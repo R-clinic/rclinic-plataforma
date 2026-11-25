@@ -83,7 +83,9 @@ exatos, tirados de Supabase → Project Settings → API Keys):
 
 ## 5. Primeiro administrador (tu)
 
-1. Supabase → **Authentication → Users → "Invite user"** → o teu email.
+1. Supabase → **Authentication → Users → "Add user" → "Create new user"** → o teu email, uma
+   palavra-passe forte (12+, maiúsculas, minúsculas, algarismos) e **"Auto Confirm User"**.
+   (Enquanto o Supabase for gratuito e sem email próprio, os convites saem em inglês.)
 2. Supabase → **SQL Editor** → colar e correr (mudando o nome e o email):
 
    ```sql
@@ -93,9 +95,9 @@ exatos, tirados de Supabase → Project Settings → API Keys):
     where email = '[o teu email]';
    ```
 
-3. Abre o email do convite → **Aceitar convite** → define a palavra-passe → lê o código QR com
-   uma app de autenticação no telemóvel (Google Authenticator, Microsoft Authenticator…) →
-   escreve o código. Estás dentro.
+3. Abre https://rclinic-plataforma.vercel.app/entrar → email e palavra-passe → lê o código QR
+   com uma app de autenticação no telemóvel (Google Authenticator, Microsoft Authenticator…)
+   → escreve o código. Estás dentro.
 
 Os restantes membros da equipa vais convidá-los tu, a partir da app (Fase 1, parte 3).
 
