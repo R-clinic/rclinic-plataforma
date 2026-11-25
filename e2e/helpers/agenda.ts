@@ -1,0 +1,136 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+/**
+ * Dados de teste da agenda no Supabase LOCAL: um profissional (com cor e
+ * especialidade), um serviço sem sala, um cliente e marcações num dia.
+ */
+function admin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
+  );
+}
+
+/** Dia de Lisboa, de segunda a sábado (se hoje for domingo, a segunda seguinte). */
+export function testDay(): string {
+  const now = new Date();
+  const key = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Lisbon",
+  }).format(now);
+  const [y, m, d] = key.split("-").map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  if (wd !== 0) return key;
+  const next = new Date(Date.UTC(y, m - 1, d + 1));
+  return next.toISOString().slice(0, 10);
+}
+
+/** "2026-11-25" + "10:00" (Lisboa) → ISO. */
+function lisbon(day: string, time: string): string {
+  const guess = new Date(`${day}T${time}:00Z`);
+  const local = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Lisbon",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(guess);
+  const [lh, lm] = local.split(":").map(Number);
+  const [th, tm] = time.split(":").map(Number);
+  const diff = (lh * 60 + lm - (th * 60 + tm) + 1440) % 1440;
+  return new Date(guess.getTime() - diff * 60000).toISOString();
+}
+
+export type AgendaFixture = {
+  day: string;
+  staffId: string;
+  staffName: string;
+  clientName: string;
+  appointmentIds: string[];
+  cleanup: () => Promise<void>;
+};
+
+export async function createAgendaFixture(): Promise<AgendaFixture> {
+  const sb = admin();
+  const suffix = randomUUID().slice(0, 6);
+  const day = testDay();
+  const staffName = `Prof ${suffix}`;
+  const clientName = `Cliente ${suffix}`;
+
+  const { data: staff, error: e1 } = await sb
+    .from("staff_members")
+    .insert({
+      full_name: staffName,
+      display_name: staffName,
+      email: `prof-${suffix}@teste.pt`,
+      role_id: "clinician",
+      calendar_color: "#2f7d5b",
+    })
+    .select("id")
+    .single();
+  if (e1) throw e1;
+  await sb
+    .from("staff_disciplines")
+    .insert({ staff_id: staff.id, discipline_id: "physio" });
+  await sb.from("working_hours").insert(
+    [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+      staff_id: staff.id,
+      weekday,
+      start_time: "07:00",
+      end_time: "21:00",
+    })),
+  );
+  const { data: service, error: e2 } = await sb
+    .from("services")
+    .insert({
+      discipline_id: "physio",
+      name: `Serviço ${suffix}`,
+      duration_min: 45,
+    })
+    .select("id")
+    .single();
+  if (e2) throw e2;
+  await sb
+    .from("staff_services")
+    .insert({ staff_id: staff.id, service_id: service.id });
+  const { data: client, error: e3 } = await sb
+    .from("clients")
+    .insert({ full_name: clientName, phone_e164: "+351910000099" })
+    .select("id")
+    .single();
+  if (e3) throw e3;
+
+  const { data: appts, error: e4 } = await sb
+    .from("appointments")
+    .insert(
+      [
+        { start: "10:00", end: "10:45", status: "confirmed" },
+        { start: "14:00", end: "14:45", status: "pending" },
+      ].map((a) => ({
+        client_id: client.id,
+        service_id: service.id,
+        staff_id: staff.id,
+        starts_at: lisbon(day, a.start),
+        ends_at: lisbon(day, a.end),
+        status: a.status as "confirmed" | "pending",
+      })),
+    )
+    .select("id");
+  if (e4) throw e4;
+
+  return {
+    day,
+    staffId: staff.id,
+    staffName,
+    clientName,
+    appointmentIds: appts.map((a) => a.id),
+    cleanup: async () => {
+      await sb.from("appointments").delete().eq("staff_id", staff.id);
+      await sb.from("staff_members").delete().eq("id", staff.id);
+      await sb.from("services").delete().eq("id", service.id);
+      await sb.from("clients").delete().eq("id", client.id);
+    },
+  };
+}

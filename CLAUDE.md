@@ -44,6 +44,7 @@ npm run db:start       # Supabase local completo (Docker)
 npx supabase db start  # só o Postgres (mais leve; chega para testes)
 npm run db:reset       # recria a BD local e aplica todas as migrações + seed
 npm run db:test        # testes pgTAP (supabase/tests/database)
+npm run db:test:concurrency  # marcações em simultâneo (precisa da BD local a correr)
 npx supabase migration new <nome>   # nova migração
 ```
 
@@ -56,8 +57,13 @@ antes dos comandos `supabase`.
 ```
 src/app/             páginas (App Router), manifest.ts (PWA), ícones
 src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
+src/lib/supabase/    cliente Supabase do servidor (server.ts) e variáveis (env.ts)
+src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
+src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
+src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
+src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
 e2e/                 testes Playwright
-supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada em prod)
+supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada no staging ou em prod)
 supabase/tests/      testes pgTAP da base de dados
 docs/                plano, dúvidas legais, RGPD, migração, guias
 ```
@@ -83,36 +89,71 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   alguma tabela ficar sem RLS (`private.tables_without_rls()`).
 - Funções novas em `public` **não** são executáveis por `anon` por omissão: dar `GRANT`
   explícito só ao que for preciso.
-- Esquemas `private` e `audit` nunca expostos pela API.
+- Esquemas `private` e `audit` nunca expostos pela API. O esquema `rls` tem as funções das
+  políticas (`rls.is_staff()`, `rls.has_permission('…')`, `rls.current_staff_id()`) e é
+  executável por `authenticated`, mas também não é exposto.
+- **Permissões**: perfil (`roles` + `role_permissions`) com exceções por pessoa
+  (`staff_permission_overrides`, `granted` true/false). Acesso da equipa exige 2.º fator (`aal2`).
+- Anónimos não têm acesso a tabelas novas em `public` (default privileges). O portal público
+  recebe `GRANT`s explícitos.
+- Erros de agenda: `23P01` = conflito (hint `conflict_staff` / `conflict_resource`);
+  `23514` = regra (hint `outside_hours`, `room_required`, `staff_service`, `clinic_closed`…).
+  A app traduz o hint numa mensagem para a receção.
 - **Auditoria**: `select audit.track('schema.tabela');` em cada tabela de negócio.
   Consultas a fichas: `audit.record_view(...)`. O registo guarda nomes de colunas,
   **nunca valores**.
 - Dados de negócio não se apagam: usar estados (`cancelled`, `inactive`) e histórico.
 - Créditos: livro-razão só de acrescentar (`credit_ledger`); correções = nova linha.
 - Conflitos de agenda: garantidos na BD (tabela `occupancy` + exclusion constraints),
-  nunca só no código da app.
+  nunca só no código da app. Sobreposição forçada pela equipa: `appointments.allow_overlap`
+  → `occupancy.overlap_ok` (só com `source = 'staff'`; a app pergunta "marcar na mesma?").
 - **Nada de dados de saúde** em logs, URLs, notificações push ou mensagens WhatsApp/SMS.
 - A chave secreta do Supabase (`SUPABASE_SECRET_KEY`) só em código de servidor.
 - Testes: cada regra de negócio com teste Vitest ou pgTAP; cada perfil com teste de RLS.
+- **Sessão (Next 16 com Cache Components)**: páginas que leem a sessão têm
+  `export const instant = false`; `createClient()` chama `connection()`. Ler a sessão
+  sempre com `getStaffSession()` (estados: anonymous, not_staff, needs_enroll,
+  needs_verify, ok). Nunca confiar em `getSession()` no servidor; usar `getClaims()`.
+- Links de email (convite/recuperação) passam por `/auth/confirm?token_hash=…&type=…`
+  (modelos em `supabase/templates/`; copiar para o Supabase alojado).
+- Testes Playwright: procurar elementos por papel visível (`getByRole`) ou `data-testid`;
+  o Next mantém páginas anteriores escondidas em memória e `getByLabel` pode apanhá-las.
+  Os testes de entrada criam e apagam utilizadores no Supabase local (`e2e/helpers`).
 
 ## Decisões
 
-| Data       | Decisão                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-25 | Stack: Next.js + Supabase (UE, Frankfurt) + Vercel (`fra1`), igual ao `rclinicapp`.                                                           |
-| 2026-11-25 | Supabase de produção em plano Pro; **staging num projeto gratuito só com dados fictícios**.                                                   |
-| 2026-11-25 | `rclinicapp` (horas) fica num projeto Supabase **separado**; ligação futura por API.                                                          |
-| 2026-11-25 | Faturação **não** é construída: integração com programa certificado AT. Candidatos: Vendus, InvoiceXpress, Moloni (decidir no fim da Fase 0). |
-| 2026-11-25 | Faturação básica passa para a **Fase 3** (com os pagamentos). Convenções e relatórios ficam na Fase 5.                                        |
-| 2026-11-25 | Faturas em **A4/PDF** (sem impressora térmica).                                                                                               |
-| 2026-11-25 | Mensagens: email + notificação da app (grátis) primeiro; WhatsApp Cloud API só para lembretes e vagas de última hora (Fase 4).                |
-| 2026-11-25 | Entrada da equipa: email + palavra-passe (≥12 caracteres) + 2.º fator (TOTP).                                                                 |
-| 2026-11-25 | Registo aberto de clientes desligado até à Fase 2 (`enable_signup: false`).                                                                   |
-| 2026-11-25 | Fontes do sistema (sem Google Fonts): mais rápido e sem pedidos a terceiros.                                                                  |
-| 2026-11-25 | Identidade visual: logótipo e cores oficiais da Rclinic; só tema claro.                                                                       |
+| Data       | Decisão                                                                                                                                                                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-25 | Stack: Next.js + Supabase (UE, Frankfurt) + Vercel (`fra1`), igual ao `rclinicapp`.                                                                                                                                                                                                                                       |
+| 2026-11-25 | Supabase de produção em plano Pro; **staging num projeto gratuito só com dados fictícios**.                                                                                                                                                                                                                               |
+| 2026-11-25 | `rclinicapp` (horas) fica num projeto Supabase **separado**; ligação futura por API.                                                                                                                                                                                                                                      |
+| 2026-11-25 | Faturação **não** é construída: integração com programa certificado AT. Candidatos: Vendus, InvoiceXpress, Moloni (decidir no fim da Fase 0).                                                                                                                                                                             |
+| 2026-11-25 | Faturação básica passa para a **Fase 3** (com os pagamentos). Convenções e relatórios ficam na Fase 5.                                                                                                                                                                                                                    |
+| 2026-11-25 | Faturas em **A4/PDF** (sem impressora térmica).                                                                                                                                                                                                                                                                           |
+| 2026-11-25 | Mensagens: email + notificação da app (grátis) primeiro; WhatsApp Cloud API só para lembretes e vagas de última hora (Fase 4).                                                                                                                                                                                            |
+| 2026-11-25 | Entrada da equipa: email + palavra-passe (≥12 caracteres) + 2.º fator (TOTP).                                                                                                                                                                                                                                             |
+| 2026-11-25 | Registo aberto de clientes desligado até à Fase 2 (`enable_signup: false`).                                                                                                                                                                                                                                               |
+| 2026-11-25 | Fontes do sistema (sem Google Fonts): mais rápido e sem pedidos a terceiros.                                                                                                                                                                                                                                              |
+| 2026-11-25 | Identidade visual: logótipo e cores oficiais da Rclinic; só tema claro.                                                                                                                                                                                                                                                   |
+| 2026-11-25 | Agenda: vistas **dia, semana e mês**; intervalos de **15 min, 30 min e 1 h**; mostrar/esconder profissionais.                                                                                                                                                                                                             |
+| 2026-11-25 | **Cor por profissional** (escolhida ao criar a conta e editável); a especialidade aparece como etiqueta curta (FISIO, PIL…).                                                                                                                                                                                              |
+| 2026-11-25 | Janela da marcação completa (estado, sala, serviços, notas internas, pagamento) com acesso à ficha do cliente e à ficha clínica (só equipa que acompanha).                                                                                                                                                                |
+| 2026-11-25 | Declarações geradas da marcação: **presença** (utente ou acompanhante) e **inaptidão temporária**; especialidade omitida por omissão.                                                                                                                                                                                     |
+| 2026-11-25 | Maquetas aprovadas como base visual: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ                                                                                                                                                                                                                                    |
+| 2026-11-25 | **Só se troca o Zappy quando a plataforma estiver 100% funcional** (todas as fases, incluindo ficha clínica e migração das fichas de tratamento). A ordem das fases mantém-se.                                                                                                                                            |
+| 2026-11-25 | Leitura do **Cartão de Cidadão** na receção é necessária (usada hoje no Zappy). Abordagem técnica e base legal a estudar (dúvida n.º 16).                                                                                                                                                                                 |
+| 2026-11-25 | Tudo tem de funcionar em **Mac e Windows** (navegador e, se existir, o programa auxiliar do Cartão de Cidadão).                                                                                                                                                                                                           |
+| 2026-11-25 | Agenda: escolha de colaboradores num menu **"Colaboradores ▾"** (fechado por omissão), não em botões sempre visíveis.                                                                                                                                                                                                     |
+| 2026-11-26 | A **equipa** (o próprio, colegas ou receção) pode marcar o mesmo profissional **em sobreposição** (`allow_overlap`, fica na auditoria). **Nunca** pelo portal/online; ausências e salas continuam a bloquear (gabinete = 1 pessoa; só no **ginásio** podem estar juntos).                                                 |
+| 2026-11-26 | O **administrador vê tudo** (agenda, clientes, equipa, relatórios, auditoria). Acesso a fichas clínicas de todos: ver dúvida legal n.º 17.                                                                                                                                                                                |
+| 2026-11-26 | **Planos gratuitos** (Supabase e Vercel) enquanto só há dados fictícios; **Pro antes do primeiro dado real** (arranque em paralelo).                                                                                                                                                                                      |
+| 2026-11-26 | Endereço público (Vercel, ramo `main`): https://rclinic-plataforma.vercel.app — cada ramo tem a sua pré-visualização.                                                                                                                                                                                                     |
+| 2026-11-26 | Entrada da equipa: email + palavra-passe → app de autenticação (TOTP, código QR) na 1.ª vez → código em cada sessão. Recuperação por email.                                                                                                                                                                               |
+| 2026-11-25 | Supabase de testes `rclinic-staging` (Frankfurt, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                                                                   |
+| 2026-11-25 | Supabase gratuito **não deixa mudar os modelos de email** sem SMTP próprio: emails em PT ficam para quando houver domínio + fornecedor de email (antes da Fase 2). Até lá, os links do email padrão (`?code=` / `#access_token`) têm de ser tratados pela app. Regras de entrada do staging aplicadas pela API de gestão. |
 
 ## Pendentes (precisam do Rodrigo)
 
 - Domínio (sugestão: `rclinic.pt`) — necessário antes da Fase 2 (emails).
 - Resposta do Zappy/Vendus sobre a conta de faturação (ver `docs/PLANO.md`).
-- Contas Supabase e Vercel em nome da Rclinic (guia: `docs/GUIA-CONTAS.md`).
+- Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora.

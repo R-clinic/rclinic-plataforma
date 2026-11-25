@@ -5,16 +5,16 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ## Fases
 
-| Fase | Conteúdo                                                                                                                                      | Estado      |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso    |
-| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Por começar |
-| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —           |
-| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —           |
-| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —           |
-| 5    | Convenções e seguros, relatórios                                                                                                              | —           |
-| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —           |
-| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —           |
+| Fase | Conteúdo                                                                                                                                      | Estado   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Em curso |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —        |
+| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —        |
+| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —        |
+| 5    | Convenções e seguros, relatórios                                                                                                              | —        |
+| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —        |
+| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —        |
 
 ### Fase 0 — Preparação: "feito" quando
 
@@ -25,12 +25,32 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Migração inicial: extensões, esquemas internos, auditoria, guarda de RLS.
 - [x] `CLAUDE.md`, `.env.example`, `docs/` (plano, dúvidas legais, RGPD, migração, guia de contas).
 - [x] CI verde no GitHub (2026-11-25).
-- [ ] Supabase de produção (Pro, Frankfurt) e de staging (gratuito) criados, com a migração
-      aplicada aos dois.
-- [ ] Vercel ligado ao GitHub: pré-visualização aberta no telemóvel e "Adicionar ao ecrã principal".
+- [x] Supabase de testes (`rclinic-staging`, gratuito, Frankfurt) criado e com as migrações aplicadas.
+- [ ] Supabase de produção (Pro) — mais tarde, antes de dados reais.
+- [x] Vercel ligado ao GitHub: https://rclinic-plataforma.vercel.app
+- [ ] Abrir no telemóvel e "Adicionar ao ecrã principal" (confirmação do Rodrigo).
 - [ ] Restauro de uma cópia de segurança testado.
 - [ ] Decisão escrita do programa de faturação (Vendus / InvoiceXpress / Moloni), validada
       com o contabilista.
+
+### Fase 1 — progresso
+
+- [x] **Parte 1 — base de dados**: equipa, perfis e permissões (com exceções por pessoa e
+      2.º fator obrigatório), especialidades, salas reais, serviços (duração, intervalo,
+      paralelo), horários, encerramentos, ausências, clientes (dados administrativos),
+      marcações e ocupação sem conflitos. 73 testes pgTAP + teste de concorrência.
+- [x] **Parte 2 — entrada da equipa**: palavra-passe, ativação da app de autenticação
+      (código QR), código em cada sessão, sair, recuperar palavra-passe por email, links
+      de convite. Área da equipa fechada a quem não entrou, a quem não é da equipa e a
+      quem não confirmou o código. Testes no navegador para todo o percurso.
+- [ ] **Parte 3 — ecrãs**:
+  - [x] 3a. Agenda: dia (por profissional ou sala), semana, mês; 15/30/60 min; menu de
+        colaboradores; cor por profissional; ausências e encerramentos; linha da hora atual;
+        janela da marcação (estado, cancelar, nota interna).
+  - [ ] 3b. Nova marcação e reagendar (com conflitos e "marcar na mesma").
+  - [ ] 3c. Clientes (lista, pesquisa, ficha administrativa).
+  - [ ] 3d. Definições: equipa (convite, cor, perfil, permissões, horário, ausências),
+        serviços, salas, encerramentos.
 
 ### Fase 1 — Base: "feito" quando
 
@@ -66,6 +86,57 @@ Testes automáticos provam que:
 | Pilates               | Lugares **fixos** (mensalidade 1×/2× semana), **livres** (marcação na hora por quem tem crédito) e **reposições**. Opção "inscrições abrem a [dia/hora]". Vaga libertada → lista de espera e avisos de última hora. Aula experimental gratuita. |
 | Dependentes           | Conta própria a partir dos 16 anos; antes, gerida pelo encarregado de educação. Uma criança pode estar em várias contas.                                                                                                                        |
 | Convenções            | Nenhuma hoje; o modelo de dados prevê-as (entidades, tabelas de preços, comparticipação). Entram na Fase 5.                                                                                                                                     |
+
+## Pedidos depois das maquetas (2026-11-25)
+
+Maquetas: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ
+
+- Agenda com vistas **dia / semana / mês** e intervalos **15 min / 30 min / 1 h** (Fase 1).
+- **Cor por profissional**, escolhida ao criar a conta ou depois; especialidade como etiqueta (Fase 1).
+  → `staff_members.calendar_color`.
+- Janela da marcação ao estilo do Zappy: estado (por confirmar, confirmada, chegou, faltou,
+  cancelada), sala, serviços com duração/preço/desconto, notas internas, histórico de quem
+  criou/alterou, pagamento (Fase 1; pagamento na Fase 3).
+- Da marcação: acesso à **ficha do cliente** e à **ficha clínica** (anamnese por modelo de
+  especialidade, avaliação, registos de sessão, exercícios, anexos, consentimentos) — só a
+  equipa que acompanha (Fase 6, a confirmar se sobe de prioridade).
+- **Declarações** de presença (utente ou acompanhante) e de inaptidão temporária, geradas em
+  PDF a partir da marcação e guardadas nos documentos do cliente → `issued_documents`
+  (tipo, cliente, marcação, emitido por, versão do modelo, ficheiro). Dúvidas legais n.º 14 e 15.
+- Ficha do cliente com os campos úteis do Zappy: referência antiga, profissional preferido,
+  dívida, telemóvel alternativo, origem, observação visível na agenda, dados de faturação
+  (nome na fatura, NIF, morada).
+
+## Arranque (2026-11-25)
+
+- O Rodrigo só deixa o Zappy quando **tudo** estiver a funcionar: agenda, portal, Pilates,
+  pagamentos, faturação, mensagens, ficha clínica e migração (incluindo as fichas de
+  tratamento do Zappy). A ordem das fases mantém-se; o "arranque" é no fim da Fase 7.
+- **Leitura do Cartão de Cidadão** na receção: necessária. Hipóteses técnicas a estudar na
+  Fase 1/2 (o navegador não lê o cartão sozinho):
+  1. pequeno programa auxiliar no computador da receção que usa o software oficial do CC e
+     passa os dados à plataforma;
+  2. autenticação com o CC/Chave Móvel Digital via Autenticação.gov (exige adesão formal).
+     Dados a guardar e base legal: dúvida legal n.º 16.
+     A clínica ainda **não tem leitor**: comprar um leitor USB compatível com o Cartão de Cidadão
+     quando a solução estiver escolhida. O programa auxiliar tem de funcionar em Mac e Windows.
+
+## Ficha clínica — decisões (2026-11-25)
+
+Conteúdo aprovado pelo Rodrigo: resumo e alertas; acompanhamentos (episódios) com alta;
+anamnese com modelo por especialidade; avaliação e plano (**escala EVA** de base + mapa do
+corpo; outras escalas configuráveis); registos de sessão; reavaliações com gráfico de
+evolução; exercícios partilhados no portal; anexos; consentimentos; documentos (relatórios,
+declarações); assistente de IA opcional (só depois da validação legal); histórico do Zappy.
+
+- **Psicologia:** notas visíveis só aos psicólogos; outros profissionais só com autorização
+  do psicólogo (registada).
+- **Consentimento informado:** assinado num **tablet** na clínica.
+- **Questionário antes da consulta:** sim, preenchido pelo utente no portal e revisto pelo
+  profissional.
+- **Correções:** registos editáveis durante 24 h; depois ficam fechados e as correções são
+  acrescentos com data e autor (o original nunca desaparece).
+- O Rodrigo vai enviar os modelos em branco que usa hoje no Zappy.
 
 ## Modelo de dados (resumo)
 

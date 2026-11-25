@@ -32,6 +32,18 @@ primeira linha do ficheiro exportado, **sem dados de clientes**.
 - [ ] Resposta do suporte Zappy sobre a conta Vendus (titularidade, continuidade, exportação
       de PDF e SAF-T).
 
+## Fichas de tratamento (clínicas) do Zappy
+
+O Rodrigo só troca de sistema quando a plataforma estiver 100% funcional, por isso as
+**fichas de tratamento** guardadas no Zappy também têm de vir. A confirmar com o suporte do Zappy:
+
+- [ ] Se é possível exportar as fichas de tratamento/anamneses (formato: PDF, CSV, outro).
+- [ ] Se inclui anexos (imagens, PDF).
+- [ ] Como fica a ligação de cada ficha ao cliente (n.º de cliente).
+
+Se não houver exportação estruturada, plano B: importar os PDF de cada ficha como anexo
+clínico do cliente (só visível à equipa que acompanha).
+
 ## Regras da migração
 
 - Importar primeiro para o **staging** com uma cópia, validar contagens e duplicados, e só

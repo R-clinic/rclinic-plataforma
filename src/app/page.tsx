@@ -19,6 +19,12 @@ export default function Home() {
         <p className="text-muted mt-6">
           A nova plataforma de marcações está a ser preparada.
         </p>
+        <a
+          href="/entrar"
+          className="text-brand mt-6 inline-block text-sm font-semibold"
+        >
+          Área da equipa
+        </a>
       </div>
     </main>
   );

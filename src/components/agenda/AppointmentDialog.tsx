@@ -1,0 +1,318 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  saveInternalNote,
+  setAppointmentStatus,
+} from "@/app/(equipa)/agenda/actions";
+import {
+  type AgendaAppointment,
+  type AgendaResource,
+  type AgendaStaff,
+  type AppointmentStatus,
+  STATUS_LABELS,
+} from "@/lib/agenda/types";
+import { formatEuros } from "@/lib/money";
+import { formatLongDate, minutesToTime } from "@/lib/time/lisbon";
+
+const STATUS_ORDER: AppointmentStatus[] = [
+  "pending",
+  "confirmed",
+  "arrived",
+  "completed",
+  "no_show",
+];
+
+const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "Europe/Lisbon",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function AppointmentDialog({
+  appt,
+  staff,
+  resource,
+  canManage,
+  onClose,
+  onChanged,
+}: {
+  appt: AgendaAppointment;
+  staff?: AgendaStaff;
+  resource?: AgendaResource;
+  canManage: boolean;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [note, setNote] = useState(appt.internalNote ?? "");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const cancelled =
+    appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
+
+  function changeStatus(status: AppointmentStatus) {
+    setError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await setAppointmentStatus(appt.id, status);
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved(`Estado: ${STATUS_LABELS[status]}`);
+        setConfirmCancel(false);
+        onChanged();
+      }
+    });
+  }
+
+  function saveNote() {
+    setError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await saveInternalNote(appt.id, note);
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved("Nota guardada.");
+        onChanged();
+      }
+    });
+  }
+
+  const price =
+    appt.priceCents != null
+      ? formatEuros(appt.priceCents - appt.discountCents)
+      : "—";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0b1f33]/45 px-4 py-10"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="appt-title"
+        className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
+        <div className="flex items-start gap-4 border-b border-[#e3e7ec] px-6 py-5">
+          <span
+            aria-hidden="true"
+            className="h-12 w-3 flex-none rounded-md"
+            style={{ background: staff?.color ?? "#4a5b6b" }}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-muted text-sm">
+              {formatLongDate(appt.dateKey)} · {minutesToTime(appt.startMin)}–
+              {minutesToTime(appt.endMin)}
+            </p>
+            <h2 id="appt-title" className="mt-0.5 text-2xl font-semibold">
+              {appt.clientName}
+            </h2>
+            <p className="text-muted mt-1 text-xs">
+              Criada a {dateTimeFmt.format(new Date(appt.createdAt))}
+              {appt.updatedAt !== appt.createdAt
+                ? ` · alterada a ${dateTimeFmt.format(new Date(appt.updatedAt))}`
+                : ""}
+              {appt.source !== "staff" ? " · marcada online" : ""}
+              {appt.allowOverlap ? " · em sobreposição" : ""}
+            </p>
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="flex size-11 items-center justify-center rounded-xl bg-[#f1f3f6]"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b1f33"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-x-7 gap-y-5 px-6 py-5">
+          <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-muted">Profissional</dt>
+                <dd className="mt-0.5 flex items-center gap-2 font-semibold">
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full"
+                    style={{ background: staff?.color }}
+                  />
+                  {staff?.name ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Sala</dt>
+                <dd className="mt-0.5 font-semibold">
+                  {resource?.name ?? "Sem sala"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Serviço</dt>
+                <dd className="mt-0.5 font-semibold">{appt.serviceName}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Preço</dt>
+                <dd className="mt-0.5 font-semibold">{price}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Telemóvel</dt>
+                <dd className="mt-0.5 font-semibold">
+                  {appt.clientPhone ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Estado</dt>
+                <dd className="mt-0.5 font-semibold" data-testid="appt-status">
+                  {STATUS_LABELS[appt.status]}
+                </dd>
+              </div>
+            </dl>
+            {appt.agendaNote ? (
+              <p className="rounded-xl bg-[#fbf6ec] p-3 text-sm">
+                <span className="block text-xs text-[#5c4415]">
+                  Observação do cliente
+                </span>
+                {appt.agendaNote}
+              </p>
+            ) : null}
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">
+                Nota interna (só a equipa vê; nada clínico aqui)
+              </span>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={2}
+                maxLength={1000}
+                disabled={!canManage}
+                className="rounded-xl border border-[#d5dbe2] px-3 py-2"
+              />
+            </label>
+            {canManage ? (
+              <button
+                type="button"
+                onClick={saveNote}
+                disabled={pending || note === (appt.internalNote ?? "")}
+                className="self-start rounded-xl border border-[#d5dbe2] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+              >
+                Guardar nota
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-[1_1_240px] flex-col gap-2">
+            <span className="text-muted text-sm">Estado</span>
+            {STATUS_ORDER.map((s) => {
+              const on = appt.status === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={!canManage || pending || on}
+                  onClick={() => changeStatus(s)}
+                  className="h-11 rounded-xl px-4 text-left font-semibold disabled:cursor-default"
+                  style={
+                    on
+                      ? { background: "#083050", color: "#ffffff" }
+                      : {
+                          background: "#ffffff",
+                          border: "1px solid #d5dbe2",
+                          opacity: canManage ? 1 : 0.6,
+                        }
+                  }
+                >
+                  {on ? "● " : ""}
+                  {STATUS_LABELS[s]}
+                </button>
+              );
+            })}
+            {canManage && !cancelled ? (
+              confirmCancel ? (
+                <div className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">
+                  <span>Cancelar esta marcação? A hora fica livre.</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => changeStatus("cancelled_on_time")}
+                      className="h-10 flex-1 rounded-lg bg-[#9b1c1c] font-semibold text-white"
+                    >
+                      Sim, cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancel(false)}
+                      className="h-10 flex-1 rounded-lg border border-[#d5dbe2] bg-white font-semibold"
+                    >
+                      Não
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmCancel(true)}
+                  className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 text-left font-semibold text-[#9b1c1c]"
+                >
+                  Cancelar marcação
+                </button>
+              )
+            ) : null}
+            {cancelled ? (
+              <p className="rounded-xl bg-[#f1f3f6] p-3 text-sm">
+                Esta marcação está cancelada.
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div
+          className="min-h-[52px] border-t border-[#e3e7ec] px-6 py-3"
+          aria-live="polite"
+        >
+          {error ? (
+            <p
+              role="alert"
+              data-testid="appt-error"
+              className="text-sm text-[#8a1c1c]"
+            >
+              {error}
+            </p>
+          ) : saved ? (
+            <p className="text-sm text-[#1f5139]">{saved}</p>
+          ) : !canManage ? (
+            <p className="text-muted text-sm">
+              Só podes consultar esta marcação.
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
