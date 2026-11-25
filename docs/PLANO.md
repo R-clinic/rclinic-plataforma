@@ -87,6 +87,18 @@ Maquetas: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ
   dívida, telemóvel alternativo, origem, observação visível na agenda, dados de faturação
   (nome na fatura, NIF, morada).
 
+## Arranque (2026-11-25)
+
+- O Rodrigo só deixa o Zappy quando **tudo** estiver a funcionar: agenda, portal, Pilates,
+  pagamentos, faturação, mensagens, ficha clínica e migração (incluindo as fichas de
+  tratamento do Zappy). A ordem das fases mantém-se; o "arranque" é no fim da Fase 7.
+- **Leitura do Cartão de Cidadão** na receção: necessária. Hipóteses técnicas a estudar na
+  Fase 1/2 (o navegador não lê o cartão sozinho):
+  1. pequeno programa auxiliar no computador da receção que usa o software oficial do CC e
+     passa os dados à plataforma;
+  2. autenticação com o CC/Chave Móvel Digital via Autenticação.gov (exige adesão formal).
+     Dados a guardar e base legal: dúvida legal n.º 16.
+
 ## Modelo de dados (resumo)
 
 Princípios: `timestamptz` + Europe/Lisbon; dinheiro em cêntimos; nada se apaga (estados +
