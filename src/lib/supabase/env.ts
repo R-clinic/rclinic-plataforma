@@ -2,7 +2,14 @@
  * Variáveis de ambiente do Supabase. Lidas só quando são precisas (nunca no
  * arranque), para a build não falhar onde ainda não estão definidas.
  */
-function required(name: string, value: string | undefined): string {
+/** Tira espaços e mudanças de linha que fiquem coladas ao copiar valores para a Vercel. */
+export function clean(value: string | undefined): string | undefined {
+  const v = value?.trim();
+  return v ? v : undefined;
+}
+
+function required(name: string, raw: string | undefined): string {
+  const value = clean(raw);
   if (!value) {
     throw new Error(
       `Variável de ambiente em falta: ${name} (ver .env.example)`,
@@ -26,15 +33,14 @@ export function supabasePublishableKey(): string {
 }
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(
-    /\/$/,
-    "",
-  );
+  return (
+    clean(process.env.NEXT_PUBLIC_SITE_URL) ?? "http://localhost:3000"
+  ).replace(/\/$/, "");
 }
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    clean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   );
 }

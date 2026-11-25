@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isProtectedPath, LOGIN_PATH } from "@/lib/auth/routes";
+import { clean } from "@/lib/supabase/env";
 
 /**
  * Corre antes de cada página:
@@ -9,8 +10,8 @@ import { isProtectedPath, LOGIN_PATH } from "@/lib/auth/routes";
  * A verificação completa (2.º fator, pertencer à equipa) é feita no layout da equipa.
  */
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
   const protectedPath = isProtectedPath(request.nextUrl.pathname);
 
   if (!url || !key) {

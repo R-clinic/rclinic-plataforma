@@ -43,7 +43,17 @@ export async function signInAction(
     email,
     password,
   });
-  if (error || !data.user) return { error: authErrorMessage(error) };
+  if (error || !data.user) {
+    if (error && error.code !== "invalid_credentials") {
+      // Só o tipo de erro (nunca o email nem a palavra-passe), para diagnóstico nos registos.
+      console.error("Entrada falhou:", {
+        name: error.name,
+        code: error.code,
+        status: error.status,
+      });
+    }
+    return { error: authErrorMessage(error) };
+  }
 
   const { data: staff } = await supabase
     .from("staff_members")
