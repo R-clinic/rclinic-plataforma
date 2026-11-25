@@ -101,6 +101,23 @@ Maquetas: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ
      A clínica ainda **não tem leitor**: comprar um leitor USB compatível com o Cartão de Cidadão
      quando a solução estiver escolhida. O programa auxiliar tem de funcionar em Mac e Windows.
 
+## Ficha clínica — decisões (2026-11-25)
+
+Conteúdo aprovado pelo Rodrigo: resumo e alertas; acompanhamentos (episódios) com alta;
+anamnese com modelo por especialidade; avaliação e plano (**escala EVA** de base + mapa do
+corpo; outras escalas configuráveis); registos de sessão; reavaliações com gráfico de
+evolução; exercícios partilhados no portal; anexos; consentimentos; documentos (relatórios,
+declarações); assistente de IA opcional (só depois da validação legal); histórico do Zappy.
+
+- **Psicologia:** notas visíveis só aos psicólogos; outros profissionais só com autorização
+  do psicólogo (registada).
+- **Consentimento informado:** assinado num **tablet** na clínica.
+- **Questionário antes da consulta:** sim, preenchido pelo utente no portal e revisto pelo
+  profissional.
+- **Correções:** registos editáveis durante 24 h; depois ficam fechados e as correções são
+  acrescentos com data e autor (o original nunca desaparece).
+- O Rodrigo vai enviar os modelos em branco que usa hoje no Zappy.
+
 ## Modelo de dados (resumo)
 
 Princípios: `timestamptz` + Europe/Lisbon; dinheiro em cêntimos; nada se apaga (estados +
