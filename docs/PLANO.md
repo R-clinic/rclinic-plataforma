@@ -67,6 +67,26 @@ Testes automáticos provam que:
 | Dependentes           | Conta própria a partir dos 16 anos; antes, gerida pelo encarregado de educação. Uma criança pode estar em várias contas.                                                                                                                        |
 | Convenções            | Nenhuma hoje; o modelo de dados prevê-as (entidades, tabelas de preços, comparticipação). Entram na Fase 5.                                                                                                                                     |
 
+## Pedidos depois das maquetas (2026-11-25)
+
+Maquetas: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ
+
+- Agenda com vistas **dia / semana / mês** e intervalos **15 min / 30 min / 1 h** (Fase 1).
+- **Cor por profissional**, escolhida ao criar a conta ou depois; especialidade como etiqueta (Fase 1).
+  → `staff_members.calendar_color`.
+- Janela da marcação ao estilo do Zappy: estado (por confirmar, confirmada, chegou, faltou,
+  cancelada), sala, serviços com duração/preço/desconto, notas internas, histórico de quem
+  criou/alterou, pagamento (Fase 1; pagamento na Fase 3).
+- Da marcação: acesso à **ficha do cliente** e à **ficha clínica** (anamnese por modelo de
+  especialidade, avaliação, registos de sessão, exercícios, anexos, consentimentos) — só a
+  equipa que acompanha (Fase 6, a confirmar se sobe de prioridade).
+- **Declarações** de presença (utente ou acompanhante) e de inaptidão temporária, geradas em
+  PDF a partir da marcação e guardadas nos documentos do cliente → `issued_documents`
+  (tipo, cliente, marcação, emitido por, versão do modelo, ficheiro). Dúvidas legais n.º 14 e 15.
+- Ficha do cliente com os campos úteis do Zappy: referência antiga, profissional preferido,
+  dívida, telemóvel alternativo, origem, observação visível na agenda, dados de faturação
+  (nome na fatura, NIF, morada).
+
 ## Modelo de dados (resumo)
 
 Princípios: `timestamptz` + Europe/Lisbon; dinheiro em cêntimos; nada se apaga (estados +
