@@ -5,6 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/supabase/env";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { passwordProblems } from "@/lib/auth/password";
+import {
+  lockedMessage,
+  lockedUntil,
+  registerAttempt,
+} from "@/lib/auth/lockout";
 import { LOGIN_PATH, safeNext } from "@/lib/auth/routes";
 
 export type FormState = {
@@ -38,13 +43,20 @@ export async function signInAction(
   if (!email || !password)
     return { error: "Preenche o email e a palavra-passe." };
 
+  // Conta bloqueada por demasiadas tentativas erradas?
+  const locked = await lockedUntil(email);
+  if (locked) return { error: lockedMessage(locked) };
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
   if (error || !data.user) {
-    if (error && error.code !== "invalid_credentials") {
+    if (error?.code === "invalid_credentials") {
+      const nowLocked = await registerAttempt(email, false);
+      if (nowLocked) return { error: lockedMessage(nowLocked) };
+    } else if (error) {
       // Só o tipo de erro (nunca o email nem a palavra-passe), para diagnóstico nos registos.
       console.error("Entrada falhou:", {
         name: error.name,
@@ -65,6 +77,12 @@ export async function signInAction(
     await supabase.auth.signOut();
     return { error: "Esta conta não tem acesso à área da equipa." };
   }
+
+  await registerAttempt(email, true);
+
+  // 2.º fator: só se a base de dados o exigir (private.auth_settings.require_mfa).
+  const { data: requireMfa } = await supabase.rpc("auth_requires_mfa");
+  if (requireMfa === false) redirect(next);
 
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const hasFactor = factors?.all.some(
@@ -192,6 +210,9 @@ export async function setPasswordAction(
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: authErrorMessage(error) };
+
+  const { data: requireMfa } = await supabase.rpc("auth_requires_mfa");
+  if (requireMfa === false) redirect("/agenda");
 
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const hasFactor = factors?.all.some(

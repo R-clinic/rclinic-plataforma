@@ -58,6 +58,10 @@ export const getStaffSession = cache(
       calendarColor: row.calendar_color,
     };
 
+    // 2.º fator só quando a base de dados o exige (por agora, não exige).
+    const { data: requireMfa } = await supabase.rpc("auth_requires_mfa");
+    if (requireMfa === false) return { state: "ok", staff };
+
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const verified = factors?.all.find(
       (f) => f.factor_type === "totp" && f.status === "verified",

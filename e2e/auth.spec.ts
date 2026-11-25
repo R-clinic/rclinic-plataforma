@@ -6,7 +6,6 @@ import {
   latestEmailHtml,
   type TestUser,
 } from "./helpers/supabase";
-import { totp, waitForNextTotpWindow } from "./helpers/totp";
 
 // No CI o Supabase local tem de estar ligado: falhar em vez de saltar os testes.
 if (process.env.CI && !hasSupabase) {
@@ -16,10 +15,10 @@ if (process.env.CI && !hasSupabase) {
 }
 test.skip(!hasSupabase, "Supabase local não configurado (.env.local)");
 
-async function signIn(page: Page, user: TestUser) {
+async function signIn(page: Page, email: string, password: string) {
   await page.goto("/entrar");
-  await page.getByRole("textbox", { name: "Email" }).fill(user.email);
-  await page.getByLabel("Palavra-passe").fill(user.password);
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
@@ -34,7 +33,7 @@ test("a área da equipa sem sessão manda para a página de entrada", async ({
 test("palavra-passe errada mostra uma mensagem clara", async ({ page }) => {
   const user = await createTestUser("reception");
   try {
-    await signIn(page, { ...user, password: "Errada-123456" });
+    await signIn(page, user.email, "Errada-123456");
     await expect(page.getByTestId("form-error")).toHaveText(
       "Email ou palavra-passe incorretos.",
     );
@@ -46,7 +45,7 @@ test("palavra-passe errada mostra uma mensagem clara", async ({ page }) => {
 test("conta que não pertence à equipa não entra", async ({ page }) => {
   const user = await createTestUser();
   try {
-    await signIn(page, user);
+    await signIn(page, user.email, user.password);
     await expect(page.getByTestId("form-error")).toHaveText(
       "Esta conta não tem acesso à área da equipa.",
     );
@@ -57,52 +56,56 @@ test("conta que não pertence à equipa não entra", async ({ page }) => {
   }
 });
 
-test("primeira entrada ativa o código de segurança; depois entra-se com o código", async ({
+test("membro da equipa entra com email e palavra-passe e sai", async ({
   page,
 }) => {
-  test.setTimeout(120_000);
   const user = await createTestUser("reception");
   try {
-    // 1.ª vez: palavra-passe → ativar a app de autenticação
-    await signIn(page, user);
-    await expect(page).toHaveURL(/\/entrar\/configurar-codigo/);
-    await expect(
-      page.getByAltText("Código QR para a app de autenticação"),
-    ).toBeVisible();
-    await page.getByText("Não consigo ler o código QR").click();
-    const secret = (await page
-      .getByTestId("totp-secret")
-      .textContent())!.trim();
-    expect(secret.length).toBeGreaterThan(10);
-
-    // Código errado primeiro
-    await page.getByLabel("Código de 6 algarismos").fill("000000");
-    await page.getByRole("button", { name: "Ativar e entrar" }).click();
-    await expect(page.getByTestId("form-error")).toContainText("Código errado");
-
-    await page.getByLabel("Código de 6 algarismos").fill(totp(secret));
-    await page.getByRole("button", { name: "Ativar e entrar" }).click();
+    await signIn(page, user.email, user.password);
     await expect(page).toHaveURL(/\/agenda$/);
     await expect(page.getByTestId("agenda-title")).toBeVisible();
     await expect(page.getByRole("banner").getByText(user.name)).toBeVisible();
 
-    // Sair
+    // As páginas do código de segurança não são usadas: voltam para a agenda.
+    await page.goto("/entrar/codigo");
+    await expect(page).toHaveURL(/\/agenda$/);
+
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/entrar$/);
     await page.goto("/agenda");
     await expect(page).toHaveURL(/\/entrar\?next=/);
+  } finally {
+    await deleteTestUser(user);
+  }
+});
 
-    // 2.ª vez: palavra-passe → código
-    await signIn(page, user);
-    await expect(page).toHaveURL(/\/entrar\/codigo/);
-    // Sem o código, a agenda continua fechada
-    await page.goto("/agenda");
-    await expect(page).toHaveURL(/\/entrar\/codigo/);
+test("8 palavras-passe erradas seguidas bloqueiam a conta temporariamente", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Um teste de bloqueio por execução chega",
+  );
+  test.setTimeout(90_000);
+  const user = await createTestUser("reception");
+  try {
+    for (let i = 1; i <= 7; i++) {
+      await signIn(page, user.email, `Errada-${i}-Aa123`);
+      await expect(page.getByTestId("form-error")).toHaveText(
+        "Email ou palavra-passe incorretos.",
+      );
+    }
+    await signIn(page, user.email, "Errada-8-Aa123");
+    await expect(page.getByTestId("form-error")).toContainText(
+      "bloqueada até às",
+    );
 
-    await waitForNextTotpWindow();
-    await page.getByLabel("Código de 6 algarismos").fill(totp(secret));
-    await page.getByRole("button", { name: "Confirmar" }).click();
-    await expect(page).toHaveURL(/\/agenda$/);
+    // Mesmo com a palavra-passe certa, enquanto durar o bloqueio não entra.
+    await signIn(page, user.email, user.password);
+    await expect(page.getByTestId("form-error")).toContainText(
+      "bloqueada até às",
+    );
+    await expect(page).toHaveURL(/\/entrar/);
   } finally {
     await deleteTestUser(user);
   }
@@ -113,7 +116,7 @@ test("esqueci-me da palavra-passe: recebe o email, define uma nova e entra", asy
   baseURL,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Um email por execução chega");
-  const user = await createTestUser("reception");
+  const user: TestUser = await createTestUser("reception");
   try {
     await page.goto("/entrar");
     await expect(
@@ -144,12 +147,7 @@ test("esqueci-me da palavra-passe: recebe o email, define uma nova e entra", asy
     await page.getByLabel("Nova palavra-passe").fill(newPassword);
     await page.getByLabel("Repetir a palavra-passe").fill(newPassword);
     await page.getByRole("button", { name: "Guardar palavra-passe" }).click();
-    // Ainda sem código de segurança: segue para o ativar
-    await expect(page).toHaveURL(/\/entrar\/configurar-codigo/);
-
-    // O link do email só funciona uma vez
-    await page.goto(`${baseURL}${link.pathname}${link.search}`);
-    await expect(page).toHaveURL(/\/(entrar|definir-palavra-passe)/);
+    await expect(page).toHaveURL(/\/agenda$/);
   } finally {
     await deleteTestUser(user);
   }

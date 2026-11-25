@@ -66,11 +66,13 @@ reset role;
 -- ---------------------------------------------------------------------------
 -- Receção
 -- ---------------------------------------------------------------------------
+update private.auth_settings set require_mfa = true;
 select pg_temp.act_as('a0000000-0000-0000-0000-00000000000b', 'aal1');
 set local role authenticated;
-select is((select count(*)::int from public.clients), 0, 'receção sem 2.º fator: não vê clientes');
-select is((select count(*)::int from public.staff_members), 1, 'receção sem 2.º fator: só vê a própria linha da equipa');
+select is((select count(*)::int from public.clients), 0, '2.º fator exigido e sem código: receção não vê clientes');
+select is((select count(*)::int from public.staff_members), 1, '2.º fator exigido e sem código: só vê a própria linha da equipa');
 reset role;
+update private.auth_settings set require_mfa = false;
 
 select pg_temp.act_as('a0000000-0000-0000-0000-00000000000b');
 set local role authenticated;

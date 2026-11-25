@@ -753,6 +753,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      login_locked_until: { Args: { p_email_hash: string }; Returns: string };
+      login_register_attempt: {
+        Args: { p_email_hash: string; p_success: boolean };
+        Returns: string;
+      };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
     };
     Enums: {
