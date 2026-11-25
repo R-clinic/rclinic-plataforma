@@ -5,16 +5,16 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ## Fases
 
-| Fase | Conteúdo                                                                                                                                      | Estado      |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso    |
-| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Por começar |
-| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —           |
-| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —           |
-| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —           |
-| 5    | Convenções e seguros, relatórios                                                                                                              | —           |
-| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —           |
-| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —           |
+| Fase | Conteúdo                                                                                                                                      | Estado   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Em curso |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —        |
+| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —        |
+| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —        |
+| 5    | Convenções e seguros, relatórios                                                                                                              | —        |
+| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —        |
+| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —        |
 
 ### Fase 0 — Preparação: "feito" quando
 
@@ -31,6 +31,16 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [ ] Restauro de uma cópia de segurança testado.
 - [ ] Decisão escrita do programa de faturação (Vendus / InvoiceXpress / Moloni), validada
       com o contabilista.
+
+### Fase 1 — progresso
+
+- [x] **Parte 1 — base de dados**: equipa, perfis e permissões (com exceções por pessoa e
+      2.º fator obrigatório), especialidades, salas reais, serviços (duração, intervalo,
+      paralelo), horários, encerramentos, ausências, clientes (dados administrativos),
+      marcações e ocupação sem conflitos. 73 testes pgTAP + teste de concorrência.
+- [ ] **Parte 2 — entrada da equipa**: convite, palavra-passe, 2.º fator, sessão.
+- [ ] **Parte 3 — ecrãs**: agenda (dia/semana/mês, 15/30/60 min, colaboradores), janela da
+      marcação, clientes, definições (serviços, salas, equipa com cor, horários, permissões).
 
 ### Fase 1 — Base: "feito" quando
 

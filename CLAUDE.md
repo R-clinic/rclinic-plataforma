@@ -44,6 +44,7 @@ npm run db:start       # Supabase local completo (Docker)
 npx supabase db start  # só o Postgres (mais leve; chega para testes)
 npm run db:reset       # recria a BD local e aplica todas as migrações + seed
 npm run db:test        # testes pgTAP (supabase/tests/database)
+npm run db:test:concurrency  # marcações em simultâneo (precisa da BD local a correr)
 npx supabase migration new <nome>   # nova migração
 ```
 
@@ -83,7 +84,16 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   alguma tabela ficar sem RLS (`private.tables_without_rls()`).
 - Funções novas em `public` **não** são executáveis por `anon` por omissão: dar `GRANT`
   explícito só ao que for preciso.
-- Esquemas `private` e `audit` nunca expostos pela API.
+- Esquemas `private` e `audit` nunca expostos pela API. O esquema `rls` tem as funções das
+  políticas (`rls.is_staff()`, `rls.has_permission('…')`, `rls.current_staff_id()`) e é
+  executável por `authenticated`, mas também não é exposto.
+- **Permissões**: perfil (`roles` + `role_permissions`) com exceções por pessoa
+  (`staff_permission_overrides`, `granted` true/false). Acesso da equipa exige 2.º fator (`aal2`).
+- Anónimos não têm acesso a tabelas novas em `public` (default privileges). O portal público
+  recebe `GRANT`s explícitos.
+- Erros de agenda: `23P01` = conflito (hint `conflict_staff` / `conflict_resource`);
+  `23514` = regra (hint `outside_hours`, `room_required`, `staff_service`, `clinic_closed`…).
+  A app traduz o hint numa mensagem para a receção.
 - **Auditoria**: `select audit.track('schema.tabela');` em cada tabela de negócio.
   Consultas a fichas: `audit.record_view(...)`. O registo guarda nomes de colunas,
   **nunca valores**.
