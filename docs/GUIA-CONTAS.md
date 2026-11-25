@@ -1,4 +1,4 @@
-# Guia: criar e ligar as contas (Fase 0)
+# Guia: criar e ligar as contas
 
 Passos para o Rodrigo. Os nomes dos botões podem mudar ligeiramente nos sites;
 se algo não bater certo, tira uma captura de ecrã e pergunta.
@@ -7,73 +7,109 @@ se algo não bater certo, tira uma captura de ecrã e pergunta.
 > do projeto. Ficam num gestor de palavras-passe e são coladas só nas definições do
 > GitHub, Supabase ou Vercel.
 
-## 1. Supabase (base de dados)
+> **Planos:** enquanto só houver dados fictícios, usamos os **planos gratuitos** do Supabase e
+> da Vercel. Antes de entrar o primeiro dado real de um cliente (arranque em paralelo com o
+> Zappy) passa-se para **Pro** (cópias de segurança diárias, uso comercial). Ver secção 6.
+
+## 1. Vercel (alojamento do site)
+
+1. Abre **vercel.com/rclinic** → **"+ Create New" → "Project"**.
+2. Em "Import Git Repository", procura `rclinic-plataforma` → **Import**.
+   - Se não aparecer: abre **github.com/apps/vercel** → **Configure** → conta **R-clinic** →
+     "Only select repositories" → acrescenta `rclinic-plataforma` → **Save**. Volta à Vercel.
+   - **Não** mexer no projeto `rclinic_app` (é a app das horas).
+3. No ecrã seguinte não mexas em nada (Framework: **Next.js**, sem variáveis) → **Deploy**.
+4. No fim, em **Domains**, aparece o endereço `…vercel.app`. Manda-o ao Claude.
+
+## 2. Supabase (base de dados) — por agora, só o projeto de testes
 
 Usa a mesma conta do `rclinicapp` (entrar com o GitHub em supabase.com).
 
-### 1.1 Produção (plano Pro)
+O plano gratuito permite poucos projetos gratuitos ativos (e o `rclinicapp` pode já estar a
+usar um). Por isso, agora cria-se **só o projeto de testes**; o de produção cria-se mais
+tarde, já em Pro.
 
-1. No painel, **New organization** → nome `Rclinic` → plano **Pro** → dados de faturação
-   da empresa.
-2. Dentro da organização `Rclinic`: **New project**
-   - Name: `rclinic-prod`
-   - Database password: carrega em **Generate a password** e **guarda-a** no gestor de
-     palavras-passe (vais precisar dela no passo 3).
+1. **New organization** → nome `Rclinic` → plano **Free**.
+2. **New project**:
+   - Name: `rclinic-staging`
+   - Database password: **Generate a password** e **guarda-a** no gestor de palavras-passe.
    - Region: **Central EU (Frankfurt)**
-3. Em **Organization settings → Legal documents** (ou semelhante), aceita/assina o **DPA**
-   (contrato de tratamento de dados). Anota em `docs/RGPD.md`.
+3. Projetos gratuitos "adormecem" depois de uma semana sem uso; acordam com um clique.
 
-### 1.2 Staging (gratuito, só dados fictícios)
+### 2.1 Token de acesso (para o GitHub aplicar as migrações)
 
-1. **New organization** → nome `Rclinic Staging` → plano **Free**.
-2. **New project** → `rclinic-staging`, palavra-passe gerada e guardada, região
-   **Central EU (Frankfurt)**.
-   (Os projetos gratuitos "adormecem" sem uso; acorda-se com um clique. Não faz mal no staging.)
-
-### 1.3 Token de acesso (para o GitHub aplicar as migrações)
-
-1. Clica no teu avatar → **Account preferences → Access Tokens** → **Generate new token**,
+1. Avatar → **Account preferences → Access Tokens** → **Generate new token**,
    nome `github-rclinic-plataforma`.
-2. Copia o token (só aparece uma vez) — vai já para o passo 3.
-
-## 2. Vercel (alojamento do site)
-
-1. Entra em vercel.com com a conta que já tens (a do `rclinicapp`).
-2. Se essa conta estiver no plano gratuito (Hobby), passa-a para **Pro** ou cria uma **Team**
-   `Rclinic` no plano Pro: o plano gratuito não permite uso comercial (isto também se
-   aplica ao `rclinicapp`).
-3. **Add New… → Project** → importa `R-clinic/rclinic-plataforma`.
-   - Se o repositório não aparecer: **Adjust GitHub App Permissions** e dá acesso a ele.
-   - Framework: Next.js (deteta sozinho). Não mexas em mais nada.
-4. **Deploy**. No fim aparece um endereço `…vercel.app` — abre-o no telemóvel.
-5. Em **Settings → Legal / Data Processing**, aceita o DPA da Vercel e anota em `docs/RGPD.md`.
-
-As variáveis do Supabase só são precisas a partir da Fase 1 — trato disso contigo nessa altura.
+2. Copia o token (só aparece uma vez) e segue para a secção 3.
 
 ## 3. Segredos no GitHub (para as migrações)
 
 No repositório `R-clinic/rclinic-plataforma` no GitHub → **Settings**:
 
 1. **Secrets and variables → Actions → New repository secret**
-   - Name: `SUPABASE_ACCESS_TOKEN` — Value: o token do passo 1.3.
+   - Name: `SUPABASE_ACCESS_TOKEN` — Value: o token do passo 2.1.
 2. **Environments → New environment** → `staging`:
    - **Add environment variable**: `SUPABASE_PROJECT_ID` = o _Project ID_ do
      `rclinic-staging` (no Supabase: Project Settings → General).
    - **Add environment secret**: `SUPABASE_DB_PASSWORD` = a palavra-passe do `rclinic-staging`.
-3. **Environments → New environment** → `production`: o mesmo, com os valores do `rclinic-prod`.
 
-Depois avisa-me. Eu corro a ação "Base de dados — aplicar migrações" para o staging; para a
-produção és tu que carregas no botão (GitHub → **Actions** → essa ação → **Run workflow** →
-`production`), para nada chegar à produção sem a tua decisão.
+A partir daí, cada migração nova no ramo `main` é aplicada sozinha ao staging.
+O ambiente `production` cria-se mais tarde, igual, quando houver o projeto Pro; a produção
+só recebe migrações quando tu carregares no botão (GitHub → **Actions** → "Base de dados —
+aplicar migrações" → **Run workflow** → `production`).
 
-## 4. Experimentar no telemóvel
+## 4. Definições de entrada no Supabase (o Claude guia-te)
+
+No projeto `rclinic-staging` → **Authentication**:
+
+- **Sign In / Providers → Email**: ligado; **"Allow new users to sign up": desligado**
+  (a equipa entra por convite; o registo de clientes abre na Fase 2).
+- **URL Configuration**: _Site URL_ = o endereço `…vercel.app`; em _Redirect URLs_
+  acrescentar o mesmo endereço.
+- **Multi-Factor**: **TOTP (app de autenticação)** ligado.
+- **Passwords**: mínimo **12** caracteres; exigir minúsculas, maiúsculas e algarismos.
+- **Email Templates**: "Invite user" e "Reset password" → copiar os textos de
+  `supabase/templates/invite.html` e `recovery.html` (o Claude dá-te o texto pronto a colar).
+
+Na **Vercel** → projeto → **Settings → Environment Variables** (o Claude diz-te os valores
+exatos, tirados de Supabase → Project Settings → API Keys):
+
+| Nome                                   | Onde se vê no Supabase                    |
+| -------------------------------------- | ----------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Project URL                               |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`)      |
+| `SUPABASE_SECRET_KEY`                  | Secret key (`sb_secret_…`) — **secreta**  |
+| `NEXT_PUBLIC_SITE_URL`                 | o endereço `…vercel.app` (sem `/` no fim) |
+
+## 5. Primeiro administrador (tu)
+
+1. Supabase → **Authentication → Users → "Invite user"** → o teu email.
+2. Supabase → **SQL Editor** → colar e correr (mudando o nome e o email):
+
+   ```sql
+   insert into public.staff_members (user_id, full_name, display_name, email, role_id)
+   select id, '[o teu nome completo]', 'Rodrigo', email, 'admin'
+     from auth.users
+    where email = '[o teu email]';
+   ```
+
+3. Abre o email do convite → **Aceitar convite** → define a palavra-passe → lê o código QR com
+   uma app de autenticação no telemóvel (Google Authenticator, Microsoft Authenticator…) →
+   escreve o código. Estás dentro.
+
+Os restantes membros da equipa vais convidá-los tu, a partir da app (Fase 1, parte 3).
+
+## 6. Mais tarde: passar a Pro (antes de dados reais)
+
+- **Supabase:** organização `Rclinic` → plano **Pro** → novo projeto `rclinic-prod`
+  (Frankfurt); assinar o **DPA**; confirmar **Database → Backups** (cópias diárias) e fazer
+  um teste de restauro com o Claude; ambiente `production` no GitHub (secção 3).
+- **Vercel:** passar a **Pro** (uso comercial) e aceitar o **DPA**.
+- Anotar tudo em `docs/RGPD.md`.
+
+## 7. Experimentar no telemóvel
 
 1. Abre o endereço `…vercel.app` no telemóvel.
-2. **Android (Chrome):** menu ⋮ → **Instalar app** / **Adicionar ao ecrã principal**.
+2. **Android (Chrome):** menu ⋮ → **Instalar app**.
    **iPhone (Safari):** botão Partilhar → **Adicionar ao ecrã principal**.
-3. Deve aparecer o ícone "R" verde e, ao abrir, a página da Rclinic sem a barra do navegador.
-
-## 5. Cópias de segurança (quando o `rclinic-prod` existir)
-
-No Supabase, projeto `rclinic-prod` → **Database → Backups**: confirmar que há cópias
-diárias. Fazemos juntos um teste de restauro antes de haver dados reais.
+3. Aparece o ícone com o "R" da Rclinic e, ao abrir, a página sem a barra do navegador.

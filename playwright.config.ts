@@ -1,5 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Variáveis locais (Supabase em Docker). Sem .env.local, os testes que precisam
+// do Supabase são saltados; no CI as variáveis vêm do próprio workflow.
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  /* sem .env.local */
+}
+
 const PORT = 3100;
 const isCI = !!process.env.CI;
 

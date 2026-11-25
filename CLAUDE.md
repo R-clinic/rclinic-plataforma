@@ -57,6 +57,11 @@ antes dos comandos `supabase`.
 ```
 src/app/             páginas (App Router), manifest.ts (PWA), ícones
 src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
+src/lib/supabase/    cliente Supabase do servidor (server.ts) e variáveis (env.ts)
+src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
+src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
+src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
+src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
 e2e/                 testes Playwright
 supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada em prod)
 supabase/tests/      testes pgTAP da base de dados
@@ -105,6 +110,15 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - **Nada de dados de saúde** em logs, URLs, notificações push ou mensagens WhatsApp/SMS.
 - A chave secreta do Supabase (`SUPABASE_SECRET_KEY`) só em código de servidor.
 - Testes: cada regra de negócio com teste Vitest ou pgTAP; cada perfil com teste de RLS.
+- **Sessão (Next 16 com Cache Components)**: páginas que leem a sessão têm
+  `export const instant = false`; `createClient()` chama `connection()`. Ler a sessão
+  sempre com `getStaffSession()` (estados: anonymous, not_staff, needs_enroll,
+  needs_verify, ok). Nunca confiar em `getSession()` no servidor; usar `getClaims()`.
+- Links de email (convite/recuperação) passam por `/auth/confirm?token_hash=…&type=…`
+  (modelos em `supabase/templates/`; copiar para o Supabase alojado).
+- Testes Playwright: procurar elementos por papel visível (`getByRole`) ou `data-testid`;
+  o Next mantém páginas anteriores escondidas em memória e `getByLabel` pode apanhá-las.
+  Os testes de entrada criam e apagam utilizadores no Supabase local (`e2e/helpers`).
 
 ## Decisões
 
@@ -132,9 +146,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-25 | Agenda: escolha de colaboradores num menu **"Colaboradores ▾"** (fechado por omissão), não em botões sempre visíveis.                                                                                                                                                     |
 | 2026-11-26 | A **equipa** (o próprio, colegas ou receção) pode marcar o mesmo profissional **em sobreposição** (`allow_overlap`, fica na auditoria). **Nunca** pelo portal/online; ausências e salas continuam a bloquear (gabinete = 1 pessoa; só no **ginásio** podem estar juntos). |
 | 2026-11-26 | O **administrador vê tudo** (agenda, clientes, equipa, relatórios, auditoria). Acesso a fichas clínicas de todos: ver dúvida legal n.º 17.                                                                                                                                |
+| 2026-11-26 | **Planos gratuitos** (Supabase e Vercel) enquanto só há dados fictícios; **Pro antes do primeiro dado real** (arranque em paralelo).                                                                                                                                      |
+| 2026-11-26 | Endereço público (Vercel, ramo `main`): https://rclinic-plataforma.vercel.app — cada ramo tem a sua pré-visualização.                                                                                                                                                     |
+| 2026-11-26 | Entrada da equipa: email + palavra-passe → app de autenticação (TOTP, código QR) na 1.ª vez → código em cada sessão. Recuperação por email.                                                                                                                               |
 
 ## Pendentes (precisam do Rodrigo)
 
 - Domínio (sugestão: `rclinic.pt`) — necessário antes da Fase 2 (emails).
 - Resposta do Zappy/Vendus sobre a conta de faturação (ver `docs/PLANO.md`).
-- Contas Supabase e Vercel em nome da Rclinic (guia: `docs/GUIA-CONTAS.md`).
+- Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora.

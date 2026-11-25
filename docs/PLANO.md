@@ -27,7 +27,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] CI verde no GitHub (2026-11-25).
 - [ ] Supabase de produção (Pro, Frankfurt) e de staging (gratuito) criados, com a migração
       aplicada aos dois.
-- [ ] Vercel ligado ao GitHub: pré-visualização aberta no telemóvel e "Adicionar ao ecrã principal".
+- [x] Vercel ligado ao GitHub: https://rclinic-plataforma.vercel.app
+- [ ] Abrir no telemóvel e "Adicionar ao ecrã principal" (confirmação do Rodrigo).
 - [ ] Restauro de uma cópia de segurança testado.
 - [ ] Decisão escrita do programa de faturação (Vendus / InvoiceXpress / Moloni), validada
       com o contabilista.
@@ -38,7 +39,10 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       2.º fator obrigatório), especialidades, salas reais, serviços (duração, intervalo,
       paralelo), horários, encerramentos, ausências, clientes (dados administrativos),
       marcações e ocupação sem conflitos. 73 testes pgTAP + teste de concorrência.
-- [ ] **Parte 2 — entrada da equipa**: convite, palavra-passe, 2.º fator, sessão.
+- [x] **Parte 2 — entrada da equipa**: palavra-passe, ativação da app de autenticação
+      (código QR), código em cada sessão, sair, recuperar palavra-passe por email, links
+      de convite. Área da equipa fechada a quem não entrou, a quem não é da equipa e a
+      quem não confirmou o código. Testes no navegador para todo o percurso.
 - [ ] **Parte 3 — ecrãs**: agenda (dia/semana/mês, 15/30/60 min, colaboradores), janela da
       marcação, clientes, definições (serviços, salas, equipa com cor, horários, permissões).
 

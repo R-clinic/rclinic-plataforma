@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-PT">
+  <body
+    style="
+      font-family: Arial, Helvetica, sans-serif;
+      color: #0b1f33;
+      background: #f6f7f9;
+      padding: 24px;
+    "
+  >
+    <div
+      style="
+        max-width: 520px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 28px;
+      "
+    >
+      <h1 style="font-size: 20px; color: #083050; margin: 0 0 16px">
+        Convite para a equipa Rclinic
+      </h1>
+      <p>Foste convidado(a) para a área da equipa da Rclinic.</p>
+      <p>
+        Carrega no botão para definires a tua palavra-passe. Depois vais ativar
+        o código de segurança no telemóvel.
+      </p>
+      <p style="margin: 28px 0">
+        <a
+          href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite"
+          style="
+            background: #083050;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+          "
+        >
+          Aceitar convite
+        </a>
+      </p>
+      <p style="font-size: 13px; color: #4a5b6b">
+        Se não esperavas este convite, ignora este email.
+      </p>
+    </div>
+  </body>
+</html>
