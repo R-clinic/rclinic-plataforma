@@ -83,9 +83,8 @@ test("primeira entrada ativa o código de segurança; depois entra-se com o cód
     await page.getByLabel("Código de 6 algarismos").fill(totp(secret));
     await page.getByRole("button", { name: "Ativar e entrar" }).click();
     await expect(page).toHaveURL(/\/agenda$/);
-    await expect(
-      page.getByRole("heading", { name: `Olá, ${user.name}` }),
-    ).toBeVisible();
+    await expect(page.getByTestId("agenda-title")).toBeVisible();
+    await expect(page.getByRole("banner").getByText(user.name)).toBeVisible();
 
     // Sair
     await page.getByRole("button", { name: "Sair" }).click();

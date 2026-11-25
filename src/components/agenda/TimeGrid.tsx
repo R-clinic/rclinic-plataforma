@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { assignLanes } from "@/lib/agenda/layout";
+import {
+  type AgendaAppointment,
+  type AgendaBlock,
+  DAY_END_MIN,
+  DAY_START_MIN,
+} from "@/lib/agenda/types";
+import type { AgendaStep } from "@/lib/agenda/range";
+import { dateKeyOf, localMinutes, minutesToTime } from "@/lib/time/lisbon";
+
+export type GridColumn = {
+  key: string;
+  title: string;
+  subtitle?: string;
+  dot?: string;
+  headBg?: string;
+  /** Dia desta coluna (para a linha de "agora"). */
+  dateKey: string;
+  closedReason?: string;
+  items: AgendaAppointment[];
+  blocks: AgendaBlock[];
+};
+
+export type CardStyle = { bg: string; dot: string; meta: string };
+
+const SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 28, 60: 44 };
+const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
+  arrived: " ✓",
+  completed: " ✓✓",
+  no_show: " ✕",
+};
+
+export function TimeGrid({
+  columns,
+  step,
+  minColWidth,
+  styleFor,
+  onOpen,
+}: {
+  columns: GridColumn[];
+  step: AgendaStep;
+  minColWidth: number;
+  styleFor: (a: AgendaAppointment) => CardStyle;
+  onOpen: (a: AgendaAppointment) => void;
+}) {
+  const slotPx = SLOT_PX[step];
+  const pxPerMin = slotPx / step;
+  const height = (DAY_END_MIN - DAY_START_MIN) * pxPerMin;
+  const y = (min: number) => (min - DAY_START_MIN) * pxPerMin;
+
+  const ticks: number[] = [];
+  for (let m = DAY_START_MIN; m < DAY_END_MIN; m += step) ticks.push(m);
+
+  // Linha da hora atual (só depois de abrir no navegador, para não variar entre servidor e cliente).
+  const [now, setNow] = useState<{ day: string; min: number } | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      setNow({ day: dateKeyOf(d), min: localMinutes(d) });
+    };
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="max-h-[72vh] overflow-auto">
+      <div
+        className="flex"
+        style={{ minWidth: 60 + columns.length * minColWidth }}
+      >
+        <div className="sticky left-0 z-30 w-[60px] flex-none border-r border-[#e3e7ec] bg-white">
+          <div className="sticky top-0 z-40 h-14 border-b border-[#e3e7ec] bg-white" />
+          <div className="relative" style={{ height }}>
+            {ticks.map((m) => (
+              <div
+                key={m}
+                className={`absolute right-2 left-0 text-right text-xs ${m === DAY_START_MIN ? "translate-y-0.5" : "-translate-y-[7px]"}`}
+                style={{
+                  top: y(m),
+                  color: m % 60 === 0 ? "#33475a" : "#7b8a98",
+                  fontWeight: m % 60 === 0 ? 600 : 400,
+                }}
+              >
+                {minutesToTime(m)}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {columns.map((col) => {
+          const visible = col.items.filter(
+            (a) => a.endMin > DAY_START_MIN && a.startMin < DAY_END_MIN,
+          );
+          const lanes = new Map(
+            assignLanes(
+              visible.map((a) => ({
+                id: a.id,
+                start: a.startMin,
+                end: a.endMin,
+              })),
+            ).map((p) => [p.id, p]),
+          );
+          return (
+            <section
+              key={col.key}
+              aria-label={col.title}
+              className="flex-1 border-r border-[#e3e7ec]"
+              style={{ minWidth: minColWidth }}
+            >
+              <div
+                className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-[#e3e7ec] px-2.5"
+                style={{ background: col.headBg ?? "#ffffff" }}
+              >
+                {col.dot ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 flex-none rounded-full"
+                    style={{ background: col.dot }}
+                  />
+                ) : null}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">
+                    {col.title}
+                  </span>
+                  {col.subtitle ? (
+                    <span className="text-muted block truncate text-xs">
+                      {col.subtitle}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+              <div
+                className="relative"
+                style={{
+                  height,
+                  backgroundImage:
+                    "linear-gradient(to bottom, #edf0f3 1px, transparent 1px)",
+                  backgroundSize: `100% ${slotPx}px`,
+                }}
+              >
+                {col.closedReason ? (
+                  <div className="absolute inset-0 z-10 flex items-start justify-center bg-[#f1f3f6]/80 p-3 text-center text-sm text-[#4a5b6b]">
+                    Clínica fechada — {col.closedReason}
+                  </div>
+                ) : null}
+                {col.blocks.map((b) => (
+                  <div
+                    key={b.id}
+                    className="absolute right-1 left-1 rounded-md p-1.5 text-xs text-[#4a5b6b]"
+                    style={{
+                      top: y(b.startMin) + 1,
+                      height: Math.max(
+                        (b.endMin - b.startMin) * pxPerMin - 2,
+                        16,
+                      ),
+                      background:
+                        "repeating-linear-gradient(135deg, #eef1f4 0 8px, #e2e7ec 8px 16px)",
+                    }}
+                  >
+                    Ausência — {b.reason}
+                  </div>
+                ))}
+                {visible.map((a) => {
+                  const lane = lanes.get(a.id) ?? { lane: 0, lanes: 1 };
+                  const w = 100 / lane.lanes;
+                  const s = styleFor(a);
+                  const top = y(Math.max(a.startMin, DAY_START_MIN)) + 1;
+                  const h = Math.max(
+                    (Math.min(a.endMin, DAY_END_MIN) -
+                      Math.max(a.startMin, DAY_START_MIN)) *
+                      pxPerMin -
+                      2,
+                    18,
+                  );
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => onOpen(a)}
+                      data-testid="appointment-card"
+                      aria-label={`${minutesToTime(a.startMin)} ${a.clientName}, ${a.serviceName}`}
+                      className="absolute z-[5] cursor-pointer overflow-hidden rounded-md px-1.5 py-0.5 text-left leading-tight text-[#0b1f33] hover:ring-2 hover:ring-[#0b1f33]/40 focus-visible:ring-2 focus-visible:ring-[#0b1f33]"
+                      style={{
+                        top,
+                        height: h,
+                        left: `calc(${lane.lane * w}% + 2px)`,
+                        width: `calc(${w}% - 4px)`,
+                        background: s.bg,
+                        border:
+                          a.status === "pending"
+                            ? "1.5px dashed #4a5b6b"
+                            : "1px solid transparent",
+                      }}
+                    >
+                      <span className="flex items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap text-[#33475a]">
+                        <span
+                          aria-hidden="true"
+                          className="size-[7px] flex-none rounded-full"
+                          style={{ background: s.dot }}
+                        />
+                        {minutesToTime(a.startMin)}
+                        <span
+                          className="font-bold tracking-wide"
+                          style={{ color: s.dot }}
+                        >
+                          {a.specLabel}
+                        </span>
+                        {STATUS_ICON[a.status] ?? ""}
+                      </span>
+                      <span className="block truncate text-xs font-semibold">
+                        {a.clientName}
+                      </span>
+                      <span className="text-muted block truncate text-[11px]">
+                        {s.meta}
+                      </span>
+                    </button>
+                  );
+                })}
+                {now &&
+                now.day === col.dateKey &&
+                now.min >= DAY_START_MIN &&
+                now.min < DAY_END_MIN ? (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-0 left-0 z-[6] border-t-2 border-[#c0392b]"
+                    style={{ top: y(now.min) }}
+                  />
+                ) : null}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

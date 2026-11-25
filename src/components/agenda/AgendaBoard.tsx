@@ -1,0 +1,495 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AppointmentDialog } from "./AppointmentDialog";
+import { MonthGrid } from "./MonthGrid";
+import { type CardStyle, type GridColumn, TimeGrid } from "./TimeGrid";
+import {
+  type AgendaColumns,
+  type AgendaStep,
+  type AgendaView,
+  shiftDate,
+} from "@/lib/agenda/range";
+import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
+import {
+  dayOfMonth,
+  formatLongDate,
+  formatMonth,
+  formatShortWeekday,
+} from "@/lib/time/lisbon";
+
+const HIDDEN_KEY = "rclinic.agenda.ocultos";
+const CANCELLED = new Set(["cancelled_on_time", "cancelled_late"]);
+
+function Segmented<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex rounded-xl bg-[#e9edf1] p-1"
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.value)}
+            className="h-9 rounded-lg px-3 text-sm font-semibold"
+            style={
+              on
+                ? { background: "#ffffff", color: "#083050" }
+                : { color: "#4a5b6b" }
+            }
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function AgendaBoard({
+  data,
+  step,
+  columnsMode,
+}: {
+  data: AgendaData;
+  step: AgendaStep;
+  columnsMode: AgendaColumns;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Preferência de cada pessoa neste computador: que colaboradores esconder.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(HIDDEN_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- ler preferência guardada no navegador
+      if (raw) setHidden(new Set(JSON.parse(raw) as string[]));
+    } catch {
+      /* sem acesso ao armazenamento local: mostra todos */
+    }
+  }, []);
+  const saveHidden = (next: Set<string>) => {
+    setHidden(next);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next]));
+    } catch {
+      /* ignora */
+    }
+  };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node))
+        setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const go = useCallback(
+    (
+      patch: Partial<{
+        vista: AgendaView;
+        data: string;
+        intervalo: AgendaStep;
+        colunas: AgendaColumns;
+      }>,
+    ) => {
+      const q = new URLSearchParams({
+        vista: data.view,
+        data: data.dateKey,
+        intervalo: String(step),
+        colunas: columnsMode,
+      });
+      for (const [k, v] of Object.entries(patch)) q.set(k, String(v));
+      router.push(`${pathname}?${q.toString()}`);
+    },
+    [data.view, data.dateKey, step, columnsMode, pathname, router],
+  );
+
+  const staffById = useMemo(
+    () => new Map(data.staff.map((s) => [s.id, s])),
+    [data.staff],
+  );
+  const resById = useMemo(
+    () => new Map(data.resources.map((r) => [r.id, r])),
+    [data.resources],
+  );
+  const closures = useMemo(
+    () => new Map(data.closures.map((c) => [c.day, c.reason])),
+    [data.closures],
+  );
+  const visibleStaff = data.staff.filter((s) => !hidden.has(s.id));
+  const visibleIds = new Set(visibleStaff.map((s) => s.id));
+  const shown = data.appointments.filter(
+    (a) =>
+      !CANCELLED.has(a.status) &&
+      (visibleIds.has(a.staffId) || !staffById.has(a.staffId)),
+  );
+
+  const canManage = (a: AgendaAppointment) =>
+    data.permissions.includes("agenda.manage") ||
+    (data.permissions.includes("agenda.manage_own") &&
+      a.staffId === data.myStaffId);
+
+  const styleFor =
+    (meta: (a: AgendaAppointment) => string) =>
+    (a: AgendaAppointment): CardStyle => {
+      const s = staffById.get(a.staffId);
+      return {
+        bg: s?.tint ?? "#eef1f4",
+        dot: s?.color ?? "#4a5b6b",
+        meta: meta(a),
+      };
+    };
+
+  let columns: GridColumn[] = [];
+  let minColWidth = 150;
+  let cardMeta: (a: AgendaAppointment) => string = () => "";
+  if (data.view === "dia") {
+    const day = data.dateKey;
+    const items = shown.filter((a) => a.dateKey === day);
+    if (columnsMode === "profissional") {
+      cardMeta = (a) =>
+        a.resourceId ? (resById.get(a.resourceId)?.name ?? "") : "";
+      columns = visibleStaff.map((s) => ({
+        key: s.id,
+        title: s.name,
+        subtitle: s.specs.join(" · "),
+        dot: s.color,
+        headBg: s.tint,
+        dateKey: day,
+        closedReason: closures.get(day),
+        items: items.filter((a) => a.staffId === s.id),
+        blocks: data.blocks.filter(
+          (b) => b.staffId === s.id && b.dateKey === day,
+        ),
+      }));
+    } else {
+      cardMeta = (a) => staffById.get(a.staffId)?.name ?? "";
+      minColWidth = 130;
+      columns = data.resources.map((r) => ({
+        key: r.id,
+        title: r.name,
+        subtitle: r.capacity > 1 ? `até ${r.capacity} pessoas` : undefined,
+        dateKey: day,
+        closedReason: closures.get(day),
+        items: items.filter((a) => a.resourceId === r.id),
+        blocks: data.blocks.filter(
+          (b) => b.resourceId === r.id && b.dateKey === day,
+        ),
+      }));
+    }
+  } else if (data.view === "semana") {
+    minColWidth = 180;
+    cardMeta = (a) =>
+      [
+        staffById.get(a.staffId)?.name,
+        a.resourceId ? resById.get(a.resourceId)?.name : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    columns = data.days.map((day) => ({
+      key: day,
+      title: `${formatShortWeekday(day)} ${dayOfMonth(day)}`,
+      subtitle: day === data.todayKey ? "Hoje" : undefined,
+      dot: day === data.todayKey ? "#c89d56" : undefined,
+      headBg: day === data.todayKey ? "#fbf6ec" : undefined,
+      dateKey: day,
+      closedReason: closures.get(day),
+      items: shown.filter((a) => a.dateKey === day),
+      blocks: [],
+    }));
+  }
+
+  const title =
+    data.view === "dia"
+      ? formatLongDate(data.dateKey)
+      : data.view === "semana"
+        ? `${dayOfMonth(data.days[0])} – ${formatLongDate(data.days.at(-1)!).replace(/^[^,]+, /, "")}`
+        : formatMonth(data.dateKey);
+
+  const opened = openId
+    ? data.appointments.find((a) => a.id === openId)
+    : undefined;
+  const hiddenCount = data.staff.length - visibleStaff.length;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Anterior"
+            onClick={() => go({ data: shiftDate(data.view, data.dateKey, -1) })}
+            className="flex size-11 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b1f33"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => go({ data: data.todayKey })}
+            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+          >
+            Hoje
+          </button>
+          <button
+            type="button"
+            aria-label="Seguinte"
+            onClick={() => go({ data: shiftDate(data.view, data.dateKey, 1) })}
+            className="flex size-11 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b1f33"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+        <h1
+          className="min-w-[220px] text-xl font-semibold first-letter:uppercase"
+          data-testid="agenda-title"
+        >
+          {title}
+        </h1>
+        <div className="flex-1" />
+        <Segmented<AgendaView>
+          label="Período"
+          value={data.view}
+          onChange={(v) => go({ vista: v })}
+          options={[
+            { value: "dia", label: "Dia" },
+            { value: "semana", label: "Semana" },
+            { value: "mes", label: "Mês" },
+          ]}
+        />
+        {data.view !== "mes" ? (
+          <Segmented<AgendaStep>
+            label="Intervalo"
+            value={step}
+            onChange={(v) => go({ intervalo: v })}
+            options={[
+              { value: 15, label: "15 min" },
+              { value: 30, label: "30 min" },
+              { value: 60, label: "1 h" },
+            ]}
+          />
+        ) : null}
+        {data.view === "dia" ? (
+          <Segmented<AgendaColumns>
+            label="Colunas"
+            value={columnsMode}
+            onChange={(v) => go({ colunas: v })}
+            options={[
+              { value: "profissional", label: "Profissional" },
+              { value: "sala", label: "Sala" },
+            ]}
+          />
+        ) : null}
+
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            aria-haspopup="true"
+            aria-expanded={menuOpen}
+            onClick={(e) => {
+              // Abre para o lado onde há espaço (o botão pode estar à esquerda quando a barra parte em duas linhas).
+              const r = e.currentTarget.getBoundingClientRect();
+              setMenuAlign(r.left + 288 > window.innerWidth ? "right" : "left");
+              setMenuOpen((o) => !o);
+            }}
+            className="flex h-11 items-center gap-2 rounded-xl border border-[#d5dbe2] bg-white pr-3 pl-4 font-semibold"
+          >
+            Colaboradores
+            <span className="text-muted font-normal">
+              {hiddenCount
+                ? `${visibleStaff.length} de ${data.staff.length}`
+                : "todos"}
+            </span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b1f33"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              style={{ transform: menuOpen ? "rotate(180deg)" : undefined }}
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          {menuOpen ? (
+            <div
+              className={`absolute top-13 z-[60] max-h-[min(60vh,440px)] w-72 overflow-y-auto rounded-2xl border border-[#e3e7ec] bg-white p-2 shadow-xl ${menuAlign === "right" ? "right-0" : "left-0"}`}
+            >
+              <div className="mb-1 flex gap-2 border-b border-[#e3e7ec] px-1 pt-1 pb-2">
+                <button
+                  type="button"
+                  onClick={() => saveHidden(new Set())}
+                  className="h-9 rounded-lg border border-[#d5dbe2] px-3 text-sm font-semibold"
+                >
+                  Mostrar todos
+                </button>
+                {staffById.has(data.myStaffId) ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveHidden(
+                        new Set(
+                          data.staff
+                            .filter((s) => s.id !== data.myStaffId)
+                            .map((s) => s.id),
+                        ),
+                      )
+                    }
+                    className="h-9 rounded-lg border border-[#d5dbe2] px-3 text-sm font-semibold"
+                  >
+                    Só a minha
+                  </button>
+                ) : null}
+              </div>
+              {data.staff.map((s) => {
+                const on = !hidden.has(s.id);
+                return (
+                  <label
+                    key={s.id}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-[#f6f7f9]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => {
+                        const next = new Set(hidden);
+                        if (on) next.add(s.id);
+                        else next.delete(s.id);
+                        saveHidden(next);
+                      }}
+                      className="size-5"
+                      style={{ accentColor: s.color }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{s.name}</span>
+                      <span className="text-muted block text-xs">
+                        {s.specs.join(" · ")}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="size-3 rounded-full"
+                      style={{ background: s.color }}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <section
+        aria-label="Agenda"
+        className="overflow-hidden rounded-2xl border border-[#e3e7ec] bg-white"
+      >
+        {data.view === "mes" ? (
+          <MonthGrid
+            days={data.days}
+            monthPrefix={data.dateKey.slice(0, 7)}
+            todayKey={data.todayKey}
+            staff={visibleStaff}
+            appointments={shown}
+            closures={closures}
+            onPickDay={(day) => go({ vista: "dia", data: day })}
+          />
+        ) : columns.length === 0 ? (
+          <p className="text-muted p-8 text-center">
+            Não há colaboradores para mostrar. Escolhe-os no menu
+            “Colaboradores”.
+          </p>
+        ) : (
+          <TimeGrid
+            columns={columns}
+            step={step}
+            minColWidth={minColWidth}
+            styleFor={styleFor(cardMeta)}
+            onOpen={(a) => setOpenId(a.id)}
+          />
+        )}
+        <div className="text-muted flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e3e7ec] px-4 py-2.5 text-xs">
+          <span>Cor = profissional · etiqueta = especialidade</span>
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-4 rounded-sm border-[1.5px] border-dashed border-[#4a5b6b]"
+            />
+            Por confirmar
+          </span>
+          <span>✓ chegou · ✓✓ concluída · ✕ faltou</span>
+        </div>
+      </section>
+
+      {opened ? (
+        <AppointmentDialog
+          appt={opened}
+          staff={staffById.get(opened.staffId)}
+          resource={
+            opened.resourceId ? resById.get(opened.resourceId) : undefined
+          }
+          canManage={canManage(opened)}
+          onClose={() => setOpenId(null)}
+          onChanged={() => router.refresh()}
+        />
+      ) : null}
+    </div>
+  );
+}
