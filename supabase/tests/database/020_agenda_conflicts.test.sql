@@ -1,7 +1,7 @@
 -- Agenda sem conflitos: a base de dados recusa sobreposições.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(36);
 
 -- ---------------------------------------------------------------------------
 -- Dados de teste (segunda-feira, 11 de janeiro de 2027)
@@ -155,6 +155,12 @@ select throws_ok($$ select pg_temp.book(1, 1, 'Gabinete 3', '2027-02-02 10:30', 
   '23P01', null, 'o portal vê o profissional ocupado (incluindo a marcação forçada)');
 select throws_ok($$ select pg_temp.book(2, 1, 'Gabinete 2', '2027-02-02 10:30', '2027-02-02 11:15', false, true) $$,
   '23P01', null, 'forçar a sobreposição do profissional não liberta a sala ocupada');
+select throws_ok($$ select pg_temp.book(1, 1, 'Gabinete 1', '2027-02-02 10:30', '2027-02-02 11:15', false, true) $$,
+  '23P01', null, 'sobreposição: dois utentes do mesmo profissional nunca no mesmo gabinete');
+select lives_ok(
+  $$ select pg_temp.book(5, 1, 'Ginásio', '2027-02-02 16:00', '2027-02-02 16:45');
+     select pg_temp.book(5, 1, 'Ginásio', '2027-02-02 16:00', '2027-02-02 16:45', false, true) $$,
+  'sobreposição: dois utentes do mesmo profissional no ginásio é permitido');
 insert into public.time_off (staff_id, period, reason)
 values ('51000000-0000-0000-0000-000000000004', '[2027-02-02 14:00 Europe/Lisbon, 2027-02-02 18:00 Europe/Lisbon)', 'Formação');
 select throws_ok($$ select pg_temp.book(4, 1, 'Gabinete 3', '2027-02-02 15:00', '2027-02-02 15:45', false, true) $$,
