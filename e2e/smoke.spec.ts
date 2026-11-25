@@ -6,6 +6,13 @@ test("a página inicial abre em português", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Rclinic" }),
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
+
+  // O logótipo carrega mesmo (não é uma imagem partida).
+  const logo = page.getByRole("img", { name: "Rclinic" });
+  await expect(logo).toBeVisible();
+  expect(
+    await logo.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
 });
 
 test("a app é instalável (manifesto e ícones)", async ({ page, request }) => {

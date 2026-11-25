@@ -62,6 +62,16 @@ supabase/tests/      testes pgTAP da base de dados
 docs/                plano, dúvidas legais, RGPD, migração, guias
 ```
 
+## Marca
+
+- Logótipo original: `docs/marca/Rclinic_logomarca.pdf` (8 variantes + paleta).
+- Ficheiros para a web em `public/brand/`: `logo-vertical.svg`, `logo-horizontal.svg`,
+  `symbol.svg` (só o "R"). Ícones da app gerados a partir do símbolo sobre fundo branco.
+- Cores: azul **#083050** (Pantone 2965 C) e dourado **#c89d56** (Pantone 10121 C),
+  definidas como tokens em `src/app/globals.css` (`brand`, `accent`).
+- O dourado não tem contraste suficiente sobre branco → só decoração, nunca texto.
+- Só tema claro por agora: o logótipo azul não se lê em fundo escuro.
+
 ## Convenções
 
 - **Dinheiro em cêntimos** (inteiros). Formatar com `formatEuros` (`src/lib/money.ts`).
@@ -99,10 +109,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-25 | Entrada da equipa: email + palavra-passe (≥12 caracteres) + 2.º fator (TOTP).                                                                 |
 | 2026-11-25 | Registo aberto de clientes desligado até à Fase 2 (`enable_signup: false`).                                                                   |
 | 2026-11-25 | Fontes do sistema (sem Google Fonts): mais rápido e sem pedidos a terceiros.                                                                  |
+| 2026-11-25 | Identidade visual: logótipo e cores oficiais da Rclinic; só tema claro.                                                                       |
 
 ## Pendentes (precisam do Rodrigo)
 
-- Logótipo e cores oficiais (as atuais em `globals.css` são provisórias).
 - Domínio (sugestão: `rclinic.pt`) — necessário antes da Fase 2 (emails).
 - Resposta do Zappy/Vendus sobre a conta de faturação (ver `docs/PLANO.md`).
 - Contas Supabase e Vercel em nome da Rclinic (guia: `docs/GUIA-CONTAS.md`).

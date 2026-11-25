@@ -1,32 +1,28 @@
 @import "tailwindcss";
 
 /*
- * Cores da marca (provisórias): trocar pelas cores oficiais da Rclinic
- * quando o Rodrigo enviar o logótipo. Ver CLAUDE.md → "Pendentes".
+ * Cores oficiais da Rclinic (docs/marca/Rclinic_logomarca.pdf):
+ *   azul  Pantone 2965 C  → #083050
+ *   dourado Pantone 10121 C → #c89d56
+ * O dourado tem pouco contraste com o branco: usar só em detalhes
+ * decorativos, nunca em texto.
+ * Por agora só tema claro (o logótipo azul não se lê em fundo escuro).
  */
 :root {
-  --brand: #0f766e;
+  --brand: #083050;
   --brand-contrast: #ffffff;
-  --background: #f8faf9;
+  --accent: #c89d56;
+  --background: #f6f7f9;
   --surface: #ffffff;
-  --foreground: #10201e;
-  --muted: #4b5f5c;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --brand: #2dd4bf;
-    --brand-contrast: #062421;
-    --background: #0b1514;
-    --surface: #12201e;
-    --foreground: #e6f0ee;
-    --muted: #9fb5b1;
-  }
+  --foreground: #0b1f33;
+  --muted: #4a5b6b;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-brand: var(--brand);
   --color-brand-contrast: var(--brand-contrast);
+  --color-accent: var(--accent);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);

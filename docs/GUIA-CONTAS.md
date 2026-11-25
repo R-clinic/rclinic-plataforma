@@ -38,8 +38,10 @@ Usa a mesma conta do `rclinicapp` (entrar com o GitHub em supabase.com).
 
 ## 2. Vercel (alojamento do site)
 
-1. Entra em vercel.com com o GitHub (a mesma conta do `rclinicapp`, se for o caso).
-2. Cria uma **Team** `Rclinic` no plano **Pro** (o plano gratuito não permite uso comercial).
+1. Entra em vercel.com com a conta que já tens (a do `rclinicapp`).
+2. Se essa conta estiver no plano gratuito (Hobby), passa-a para **Pro** ou cria uma **Team**
+   `Rclinic` no plano Pro: o plano gratuito não permite uso comercial (isto também se
+   aplica ao `rclinicapp`).
 3. **Add New… → Project** → importa `R-clinic/rclinic-plataforma`.
    - Se o repositório não aparecer: **Adjust GitHub App Permissions** e dá acesso a ele.
    - Framework: Next.js (deteta sozinho). Não mexas em mais nada.
