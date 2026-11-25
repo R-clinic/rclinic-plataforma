@@ -117,6 +117,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-25 | Maquetas aprovadas como base visual: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ                                                                                         |
 | 2026-11-25 | **Só se troca o Zappy quando a plataforma estiver 100% funcional** (todas as fases, incluindo ficha clínica e migração das fichas de tratamento). A ordem das fases mantém-se. |
 | 2026-11-25 | Leitura do **Cartão de Cidadão** na receção é necessária (usada hoje no Zappy). Abordagem técnica e base legal a estudar (dúvida n.º 16).                                      |
+| 2026-11-25 | Tudo tem de funcionar em **Mac e Windows** (navegador e, se existir, o programa auxiliar do Cartão de Cidadão).                                                                |
+| 2026-11-25 | Agenda: escolha de colaboradores num menu **"Colaboradores ▾"** (fechado por omissão), não em botões sempre visíveis.                                                          |
 
 ## Pendentes (precisam do Rodrigo)
 

@@ -98,6 +98,8 @@ Maquetas: https://claude.ai/artifact/A8g2oYYj3wbZ6PrsKZzZRQ
      passa os dados à plataforma;
   2. autenticação com o CC/Chave Móvel Digital via Autenticação.gov (exige adesão formal).
      Dados a guardar e base legal: dúvida legal n.º 16.
+     A clínica ainda **não tem leitor**: comprar um leitor USB compatível com o Cartão de Cidadão
+     quando a solução estiver escolhida. O programa auxiliar tem de funcionar em Mac e Windows.
 
 ## Modelo de dados (resumo)
 
