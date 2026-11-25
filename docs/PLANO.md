@@ -25,8 +25,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Migração inicial: extensões, esquemas internos, auditoria, guarda de RLS.
 - [x] `CLAUDE.md`, `.env.example`, `docs/` (plano, dúvidas legais, RGPD, migração, guia de contas).
 - [x] CI verde no GitHub (2026-11-25).
-- [ ] Supabase de produção (Pro, Frankfurt) e de staging (gratuito) criados, com a migração
-      aplicada aos dois.
+- [x] Supabase de testes (`rclinic-staging`, gratuito, Frankfurt) criado e com as migrações aplicadas.
+- [ ] Supabase de produção (Pro) — mais tarde, antes de dados reais.
 - [x] Vercel ligado ao GitHub: https://rclinic-plataforma.vercel.app
 - [ ] Abrir no telemóvel e "Adicionar ao ecrã principal" (confirmação do Rodrigo).
 - [ ] Restauro de uma cópia de segurança testado.

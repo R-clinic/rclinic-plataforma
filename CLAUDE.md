@@ -63,7 +63,7 @@ src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entr
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
 e2e/                 testes Playwright
-supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada em prod)
+supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada no staging ou em prod)
 supabase/tests/      testes pgTAP da base de dados
 docs/                plano, dúvidas legais, RGPD, migração, guias
 ```
@@ -149,6 +149,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | **Planos gratuitos** (Supabase e Vercel) enquanto só há dados fictícios; **Pro antes do primeiro dado real** (arranque em paralelo).                                                                                                                                      |
 | 2026-11-26 | Endereço público (Vercel, ramo `main`): https://rclinic-plataforma.vercel.app — cada ramo tem a sua pré-visualização.                                                                                                                                                     |
 | 2026-11-26 | Entrada da equipa: email + palavra-passe → app de autenticação (TOTP, código QR) na 1.ª vez → código em cada sessão. Recuperação por email.                                                                                                                               |
+| 2026-11-25 | Supabase de testes `rclinic-staging` (Frankfurt, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                   |
 
 ## Pendentes (precisam do Rodrigo)
 
