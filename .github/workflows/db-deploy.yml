@@ -55,4 +55,4 @@ jobs:
           npx supabase link --project-ref "$PROJECT_ID"
           # Mostra o que vai ser aplicado e depois aplica (--remote = projeto online, não o local)
           npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --dry-run
-          npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
+          npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
