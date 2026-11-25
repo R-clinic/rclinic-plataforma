@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/*
+ * Cores oficiais da Rclinic (docs/marca/Rclinic_logomarca.pdf):
+ *   azul  Pantone 2965 C  → #083050
+ *   dourado Pantone 10121 C → #c89d56
+ * O dourado tem pouco contraste com o branco: usar só em detalhes
+ * decorativos, nunca em texto.
+ * Por agora só tema claro (o logótipo azul não se lê em fundo escuro).
+ */
+:root {
+  --brand: #083050;
+  --brand-contrast: #ffffff;
+  --accent: #c89d56;
+  --background: #f6f7f9;
+  --surface: #ffffff;
+  --foreground: #0b1f33;
+  --muted: #4a5b6b;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-contrast: var(--brand-contrast);
+  --color-accent: var(--accent);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}

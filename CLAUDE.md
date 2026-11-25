@@ -1,0 +1,118 @@
+# Rclinic — Plataforma de marcações, gestão e Pilates
+
+@AGENTS.md
+
+Plataforma web da **Rclinic** (fisioterapia multidisciplinar, Vagos) e do seu estúdio de Pilates.
+Dono: Rodrigo (fisioterapeuta, **não é programador**). Plano completo: `docs/PLANO.md`.
+
+## Como trabalhar neste projeto
+
+- **Explicar ao Rodrigo em português de Portugal**, linguagem simples, sem jargão.
+  Código, nomes de tabelas e comentários técnicos podem ser em inglês; comentários
+  que explicam regras de negócio podem ser em português.
+- **Uma fase de cada vez.** No fim de cada fase: testes a passar, migrações aplicadas,
+  passos simples para o Rodrigo experimentar, e lista do que ficou por fazer.
+- **Nunca inventar regras legais ou fiscais.** Dúvidas → `docs/DUVIDAS-LEGAIS.md`,
+  e seguir a opção mais conservadora até haver resposta.
+- **Nunca guardar segredos no código.** Chaves só em variáveis de ambiente;
+  manter `.env.example` atualizado. O CI (gitleaks) bloqueia segredos.
+- Atualizar **este ficheiro** sempre que se decidir algo (secção "Decisões").
+- Fornecedor novo que trate dados pessoais → acrescentar a `docs/RGPD.md`.
+
+## Stack
+
+| Camada             | Escolha                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| Frontend           | Next.js 16 (App Router) + TypeScript (strict) + Tailwind 4, PWA instalável |
+| Base de dados/Auth | Supabase (Postgres 17, Auth, Storage, RLS) — **região UE (Frankfurt)**     |
+| Alojamento         | Vercel (funções em `fra1`, ver `vercel.json`)                              |
+| Testes             | Vitest (lógica), Playwright (fluxos), pgTAP (base de dados/RLS)            |
+| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks                     |
+
+Node 22 (`.nvmrc`). Gestor de pacotes: **npm**.
+
+## Comandos
+
+```bash
+npm run dev            # app em http://localhost:3000
+npm run check          # formatação + lint + tipos + testes unitários
+npm test               # Vitest (src/**/*.test.ts)
+npm run test:e2e       # Playwright (e2e/), arranca o servidor sozinho
+npm run build          # build de produção
+
+npm run db:start       # Supabase local completo (Docker)
+npx supabase db start  # só o Postgres (mais leve; chega para testes)
+npm run db:reset       # recria a BD local e aplica todas as migrações + seed
+npm run db:test        # testes pgTAP (supabase/tests/database)
+npx supabase migration new <nome>   # nova migração
+```
+
+Ambiente cloud do Claude Code: o Docker não arranca sozinho (`dockerd &`) e o registo
+`public.ecr.aws` está bloqueado — usar `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`
+antes dos comandos `supabase`.
+
+## Estrutura
+
+```
+src/app/             páginas (App Router), manifest.ts (PWA), ícones
+src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
+e2e/                 testes Playwright
+supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada em prod)
+supabase/tests/      testes pgTAP da base de dados
+docs/                plano, dúvidas legais, RGPD, migração, guias
+```
+
+## Marca
+
+- Logótipo original: `docs/marca/Rclinic_logomarca.pdf` (8 variantes + paleta).
+- Ficheiros para a web em `public/brand/`: `logo-vertical.svg`, `logo-horizontal.svg`,
+  `symbol.svg` (só o "R"). Ícones da app gerados a partir do símbolo sobre fundo branco.
+- Cores: azul **#083050** (Pantone 2965 C) e dourado **#c89d56** (Pantone 10121 C),
+  definidas como tokens em `src/app/globals.css` (`brand`, `accent`).
+- O dourado não tem contraste suficiente sobre branco → só decoração, nunca texto.
+- Só tema claro por agora: o logótipo azul não se lê em fundo escuro.
+
+## Convenções
+
+- **Dinheiro em cêntimos** (inteiros). Formatar com `formatEuros` (`src/lib/money.ts`).
+- **Datas** sempre `timestamptz`; mostrar em `Europe/Lisbon`. Aulas recorrentes geram-se
+  a partir da hora local (cuidado com a mudança de hora).
+- **Telefones** em E.164 (`+351…`) via `normalizePhone` (`src/lib/phone.ts`) — base da
+  deteção de duplicados.
+- **RLS em todas as tabelas**, sem exceção. O teste `000_security_baseline` falha se
+  alguma tabela ficar sem RLS (`private.tables_without_rls()`).
+- Funções novas em `public` **não** são executáveis por `anon` por omissão: dar `GRANT`
+  explícito só ao que for preciso.
+- Esquemas `private` e `audit` nunca expostos pela API.
+- **Auditoria**: `select audit.track('schema.tabela');` em cada tabela de negócio.
+  Consultas a fichas: `audit.record_view(...)`. O registo guarda nomes de colunas,
+  **nunca valores**.
+- Dados de negócio não se apagam: usar estados (`cancelled`, `inactive`) e histórico.
+- Créditos: livro-razão só de acrescentar (`credit_ledger`); correções = nova linha.
+- Conflitos de agenda: garantidos na BD (tabela `occupancy` + exclusion constraints),
+  nunca só no código da app.
+- **Nada de dados de saúde** em logs, URLs, notificações push ou mensagens WhatsApp/SMS.
+- A chave secreta do Supabase (`SUPABASE_SECRET_KEY`) só em código de servidor.
+- Testes: cada regra de negócio com teste Vitest ou pgTAP; cada perfil com teste de RLS.
+
+## Decisões
+
+| Data       | Decisão                                                                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-25 | Stack: Next.js + Supabase (UE, Frankfurt) + Vercel (`fra1`), igual ao `rclinicapp`.                                                           |
+| 2026-11-25 | Supabase de produção em plano Pro; **staging num projeto gratuito só com dados fictícios**.                                                   |
+| 2026-11-25 | `rclinicapp` (horas) fica num projeto Supabase **separado**; ligação futura por API.                                                          |
+| 2026-11-25 | Faturação **não** é construída: integração com programa certificado AT. Candidatos: Vendus, InvoiceXpress, Moloni (decidir no fim da Fase 0). |
+| 2026-11-25 | Faturação básica passa para a **Fase 3** (com os pagamentos). Convenções e relatórios ficam na Fase 5.                                        |
+| 2026-11-25 | Faturas em **A4/PDF** (sem impressora térmica).                                                                                               |
+| 2026-11-25 | Mensagens: email + notificação da app (grátis) primeiro; WhatsApp Cloud API só para lembretes e vagas de última hora (Fase 4).                |
+| 2026-11-25 | Entrada da equipa: email + palavra-passe (≥12 caracteres) + 2.º fator (TOTP).                                                                 |
+| 2026-11-25 | Registo aberto de clientes desligado até à Fase 2 (`enable_signup: false`).                                                                   |
+| 2026-11-25 | Fontes do sistema (sem Google Fonts): mais rápido e sem pedidos a terceiros.                                                                  |
+| 2026-11-25 | Identidade visual: logótipo e cores oficiais da Rclinic; só tema claro.                                                                       |
+
+## Pendentes (precisam do Rodrigo)
+
+- Domínio (sugestão: `rclinic.pt`) — necessário antes da Fase 2 (emails).
+- Resposta do Zappy/Vendus sobre a conta de faturação (ver `docs/PLANO.md`).
+- Contas Supabase e Vercel em nome da Rclinic (guia: `docs/GUIA-CONTAS.md`).

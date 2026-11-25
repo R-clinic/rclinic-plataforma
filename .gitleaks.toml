@@ -1,0 +1,11 @@
+# Configuração do gitleaks (deteção de segredos no código).
+# Usa as regras por omissão. Só se acrescentam exceções para valores
+# que sabemos serem públicos e inofensivos.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores locais de desenvolvimento, públicos e sem acesso a nada real"
+paths = [
+  '''package-lock\.json''',
+]

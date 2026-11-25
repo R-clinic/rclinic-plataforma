@@ -1,0 +1,54 @@
+# RGPD — dados tratados e fornecedores
+
+Documento de trabalho (não é aconselhamento jurídico). Validar com jurista — ver
+`docs/DUVIDAS-LEGAIS.md`.
+
+## Responsável pelo tratamento
+
+Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD).
+
+## Categorias de dados
+
+| Categoria                                              | Exemplos                                        | Fase | Notas                                                                                    |
+| ------------------------------------------------------ | ----------------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| Identificação e contacto                               | nome, telemóvel, email, NIF, data de nascimento | 1–2  | Base para marcações e faturação.                                                         |
+| Marcações e frequência                                 | horas, serviços, faltas, créditos               | 1–3  | Indiretamente revelam que a pessoa é doente → tratar com o mesmo cuidado.                |
+| Pagamentos e faturação                                 | valores, método, número da fatura               | 3    | Dados de cartão **nunca** passam pela plataforma (ficam no fornecedor de pagamentos).    |
+| Consentimentos                                         | tipo, versão do texto, data                     | 2    | Separados: clínico / marketing WhatsApp / marketing email.                               |
+| **Dados de saúde** (categoria especial, art. 9.º RGPD) | ficha clínica, anamnese, exercícios, anexos     | 6    | Esquema separado, acesso só pela equipa que acompanha o doente, cada consulta registada. |
+| Dados de menores                                       | dependentes                                     | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                  |
+
+## Medidas técnicas em vigor
+
+- Base de dados na UE (Supabase, Frankfurt); funções da Vercel em Frankfurt (`fra1`).
+- Row Level Security em **todas** as tabelas, com teste automático que falha se alguma ficar sem.
+- Registo de auditoria (`audit.log`): quem criou/alterou/apagou/consultou, **sem guardar valores**.
+- Nada de dados de saúde em logs, URLs, notificações push, WhatsApp ou SMS.
+- Segredos só em variáveis de ambiente; deteção automática de segredos no código (gitleaks).
+- Equipa com palavra-passe forte + segundo fator.
+- Cabeçalhos de segurança no site; sem Google Fonts nem rastreadores de terceiros.
+- Cópias de segurança diárias (Supabase Pro) — restauro a testar na Fase 0.
+- Staging só com dados fictícios.
+
+## Fornecedores (subcontratantes) e contratos de tratamento de dados
+
+| Fornecedor                              | Para quê                               | Dados pessoais?                                   | Localização dos dados                 | Contrato (DPA)                                                | Estado                          |
+| --------------------------------------- | -------------------------------------- | ------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| Supabase                                | Base de dados, autenticação, ficheiros | Sim (todos)                                       | UE (Frankfurt)                        | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
+| Vercel                                  | Alojamento do site e funções           | Em trânsito (pedidos)                             | Funções em Frankfurt; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
+| GitHub                                  | Código-fonte                           | **Não** (proibido pôr dados reais no repositório) | EUA                                   | —                                                             | n/a                             |
+| Email (a escolher)                      | Confirmações, códigos, faturas         | Sim (email, nome)                                 | Preferir UE                           | A definir                                                     | Fase 2                          |
+| SMS (a escolher)                        | Códigos/alternativa                    | Sim (telemóvel)                                   | A definir                             | A definir                                                     | Fase 2/4                        |
+| Meta — WhatsApp Cloud API               | Lembretes, vagas                       | Sim (telemóvel, nome)                             | Meta (EUA/UE)                         | Termos WhatsApp Business                                      | Fase 4                          |
+| Pagamentos (a escolher)                 | MB WAY, Multibanco, cartão             | Sim                                               | A definir (preferir PT/UE)            | A definir                                                     | Fase 3                          |
+| Faturação (Vendus/InvoiceXpress/Moloni) | Faturas certificadas                   | Sim (nome, NIF)                                   | PT                                    | A definir                                                     | Fase 3                          |
+| Fornecedor de IA (a escolher)           | Anamnese assistida                     | **Sim — saúde**                                   | Exigir UE                             | Obrigatório antes de usar                                     | Fase 6                          |
+| Zappy                                   | Sistema atual (migração)               | Sim                                               | —                                     | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
+
+## Direitos dos titulares (a implementar)
+
+- Acesso / portabilidade: exportação dos dados do cliente pela receção (Fase 2).
+- Retificação: o cliente edita contactos no portal; a receção edita o resto.
+- Apagamento: só após os prazos legais de conservação (dúvida n.º 5); até lá, anonimização
+  de contactos de marketing a pedido.
+- Retirada de consentimento de marketing: no portal, a qualquer momento.
