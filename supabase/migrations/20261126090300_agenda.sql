@@ -8,6 +8,10 @@
 --   * profissional: 1 de cada vez, ou até `max_parallel` do serviço;
 --   * sala: até `resources.capacity` pessoas (gabinete 1, ginásio 4, sauna 3);
 --   * ausências bloqueiam tudo.
+-- Exceção: a EQUIPA (profissional, colega ou receção) pode marcar por cima de
+-- outra marcação do mesmo profissional com `allow_overlap` (registado na
+-- auditoria). Marcações do portal/online nunca podem sobrepor-se e contam
+-- sempre as marcações forçadas como ocupadas.
 -- Duas proteções independentes:
 --   1. trigger com bloqueio por profissional/sala (capacidades > 1);
 --   2. exclusion constraints do Postgres para os casos exclusivos (= 1).
@@ -53,6 +57,7 @@ create table public.appointments (
   discount_cents      integer not null default 0 check (discount_cents >= 0),
   internal_note       text check (length(internal_note) <= 1000),
   allow_outside_hours boolean not null default false,
+  allow_overlap       boolean not null default false,
   rescheduled_from_id uuid references public.appointments (id),
   cancelled_at        timestamptz,
   cancel_reason       text check (length(cancel_reason) <= 300),
@@ -63,6 +68,8 @@ create table public.appointments (
   check (ends_at - starts_at <= interval '8 hours')
 );
 comment on column public.appointments.internal_note is 'Nota interna da equipa. Proibido conteúdo clínico.';
+comment on column public.appointments.allow_overlap is
+  'Marcada pela equipa por cima de outra marcação do mesmo profissional. Nunca pelo portal.';
 
 create index appointments_staff_time_idx on public.appointments (staff_id, starts_at);
 create index appointments_resource_time_idx on public.appointments (resource_id, starts_at);
@@ -101,6 +108,7 @@ create table public.occupancy (
   staff_limit    smallint not null default 1 check (staff_limit between 1 and 10),
   resource_limit smallint not null default 1 check (resource_limit between 1 and 50),
   blocks_all     boolean not null default false,
+  overlap_ok     boolean not null default false,
   is_active      boolean not null default true,
   check (staff_id is not null or resource_id is not null)
 );
@@ -115,7 +123,7 @@ create index occupancy_resource_idx on public.occupancy using gist (resource_id,
 alter table public.occupancy
   add constraint occupancy_staff_exclusive_no_overlap
   exclude using gist (staff_id with =, period with &&)
-  where (is_active and staff_id is not null and staff_limit = 1);
+  where (is_active and staff_id is not null and staff_limit = 1 and not overlap_ok);
 
 alter table public.occupancy
   add constraint occupancy_resource_exclusive_no_overlap
@@ -183,6 +191,15 @@ begin
 
     v_max := private.max_concurrency(new.staff_id, null, new.period, new.id);
 
+    -- Sobreposição forçada pela equipa: só as ausências a impedem.
+    if new.overlap_ok then
+      select coalesce(bool_or(o.blocks_all), false) into v_blocked
+        from public.occupancy o
+       where o.is_active and o.staff_id = new.staff_id
+         and o.id is distinct from new.id and o.period && new.period;
+      v_max := 0;
+    end if;
+
     if coalesce(v_blocked, false) or v_max > v_limit then
       raise exception 'Conflito de agenda: o profissional já está ocupado nesse horário.'
         using errcode = '23P01',
@@ -247,12 +264,19 @@ begin
      and new.starts_at = old.starts_at and new.ends_at = old.ends_at
      and new.staff_id = old.staff_id and new.service_id = old.service_id
      and new.resource_id is not distinct from old.resource_id
-     and new.allow_outside_hours = old.allow_outside_hours then
+     and new.allow_outside_hours = old.allow_outside_hours
+     and new.allow_overlap = old.allow_overlap then
     return new;
   end if;
 
   if not private.is_active_status(new.status) then
     return new;
+  end if;
+
+  -- Só a equipa pode forçar sobreposições; o portal e as ligações nunca.
+  if new.allow_overlap and new.source <> 'staff' then
+    raise exception 'Marcações online não podem sobrepor-se a outras.'
+      using errcode = 'check_violation', hint = 'overlap_not_allowed';
   end if;
 
   select * into v_service from public.services where id = new.service_id;
@@ -344,11 +368,12 @@ begin
   select s.buffer_min, s.max_parallel into v_buffer, v_limit
     from public.services s where s.id = new.service_id;
 
-  insert into public.occupancy (source_type, source_id, staff_id, resource_id, period, staff_limit)
+  insert into public.occupancy (source_type, source_id, staff_id, resource_id, period, staff_limit, overlap_ok)
   values (
     'appointment', new.id, new.staff_id, new.resource_id,
     tstzrange(new.starts_at, new.ends_at + make_interval(mins => v_buffer), '[)'),
-    v_limit
+    v_limit,
+    new.allow_overlap
   );
   return null;
 end;

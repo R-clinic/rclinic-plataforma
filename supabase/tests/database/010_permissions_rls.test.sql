@@ -1,7 +1,7 @@
 -- Quem vê o quê: cada perfil só vê o que lhe compete.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(31);
 
 -- ---------------------------------------------------------------------------
 -- Dados de teste
@@ -137,6 +137,12 @@ reset role;
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as('a0000000-0000-0000-0000-00000000000a');
 set local role authenticated;
+select is((select count(*)::int from public.appointments where client_id = 'c0000000-0000-0000-0000-000000000001'), 2,
+  'administrador: vê as marcações de todos');
+select is((select count(*)::int from public.clients where id = 'c0000000-0000-0000-0000-000000000001'), 1,
+  'administrador: vê os clientes');
+select is((select count(*)::int from public.staff_members where email like '%@teste.pt'), 5,
+  'administrador: vê toda a equipa');
 select lives_ok(
   $$ insert into public.services (discipline_id, name, duration_min) values ('physio', 'Serviço novo', 30) $$,
   'administrador: cria serviços');

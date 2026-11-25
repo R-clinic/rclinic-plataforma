@@ -1,7 +1,7 @@
 -- Agenda sem conflitos: a base de dados recusa sobreposições.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(34);
 
 -- ---------------------------------------------------------------------------
 -- Dados de teste (segunda-feira, 11 de janeiro de 2027)
@@ -38,16 +38,18 @@ insert into public.clients (id, full_name) values ('c1000000-0000-0000-0000-0000
 
 -- Atalho para marcar: (profissional, serviço, sala, início, fim) em hora de Lisboa.
 create function pg_temp.book(p_staff int, p_service int, p_room text, p_from text, p_to text,
-                             p_outside boolean default false)
+                             p_outside boolean default false, p_overlap boolean default false,
+                             p_source text default 'staff')
 returns uuid language sql as $$
-  insert into public.appointments (client_id, service_id, staff_id, resource_id, starts_at, ends_at, allow_outside_hours)
+  insert into public.appointments (client_id, service_id, staff_id, resource_id, starts_at, ends_at,
+                                   allow_outside_hours, allow_overlap, source)
   values ('c1000000-0000-0000-0000-000000000001',
           ('5e100000-0000-0000-0000-00000000000' || p_service)::uuid,
           ('51000000-0000-0000-0000-00000000000' || p_staff)::uuid,
           (select id from public.resources where name = p_room),
           (p_from || ' Europe/Lisbon')::timestamptz,
           (p_to || ' Europe/Lisbon')::timestamptz,
-          p_outside)
+          p_outside, p_overlap, p_source::public.appointment_source)
   returning id;
 $$;
 
@@ -139,6 +141,24 @@ select lives_ok($$ select pg_temp.book(2, 1, 'Gabinete 2', '2027-03-29 08:00', '
   'mudança de hora: 08:00 de Lisboa é dentro do horário');
 select throws_ok($$ select pg_temp.book(2, 1, 'Gabinete 2', '2027-03-29 07:30', '2027-03-29 08:15') $$,
   '23514', null, 'mudança de hora: 07:30 de Lisboa continua fora do horário');
+
+-- ---------------------------------------------------------------------------
+-- Sobreposição forçada pela equipa (terça, 2 de fevereiro de 2027)
+-- ---------------------------------------------------------------------------
+select lives_ok($$ select pg_temp.book(1, 1, 'Gabinete 1', '2027-02-02 10:00', '2027-02-02 10:45') $$,
+  'sobreposição: primeira marcação normal');
+select lives_ok($$ select pg_temp.book(1, 1, 'Gabinete 2', '2027-02-02 10:15', '2027-02-02 11:00', false, true) $$,
+  'a equipa pode marcar o mesmo profissional por cima de outra marcação');
+select throws_ok($$ select pg_temp.book(1, 1, 'Gabinete 3', '2027-02-02 10:30', '2027-02-02 11:15', false, true, 'portal') $$,
+  '23514', null, 'pelo portal nunca se pode forçar uma sobreposição');
+select throws_ok($$ select pg_temp.book(1, 1, 'Gabinete 3', '2027-02-02 10:30', '2027-02-02 11:15', false, false, 'portal') $$,
+  '23P01', null, 'o portal vê o profissional ocupado (incluindo a marcação forçada)');
+select throws_ok($$ select pg_temp.book(2, 1, 'Gabinete 2', '2027-02-02 10:30', '2027-02-02 11:15', false, true) $$,
+  '23P01', null, 'forçar a sobreposição do profissional não liberta a sala ocupada');
+insert into public.time_off (staff_id, period, reason)
+values ('51000000-0000-0000-0000-000000000004', '[2027-02-02 14:00 Europe/Lisbon, 2027-02-02 18:00 Europe/Lisbon)', 'Formação');
+select throws_ok($$ select pg_temp.book(4, 1, 'Gabinete 3', '2027-02-02 15:00', '2027-02-02 15:45', false, true) $$,
+  '23P01', null, 'nem forçando se marca durante uma ausência');
 
 -- ---------------------------------------------------------------------------
 -- Proteção 2: mesmo sem o trigger, o Postgres recusa sobreposições exclusivas
