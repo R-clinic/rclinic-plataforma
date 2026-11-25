@@ -1,0 +1,56 @@
+# Aplica as migrações da base de dados ao Supabase.
+#  - Staging: automaticamente quando há migrações novas no ramo main.
+#  - Produção: SÓ manualmente (GitHub → Actions → "Base de dados — aplicar migrações"
+#    → Run workflow → escolher "production").
+#
+# Configuração (feita uma vez, no GitHub → Settings):
+#  - Secrets and variables → Actions → Repository secret: SUPABASE_ACCESS_TOKEN
+#  - Environments → "staging" e "production", cada um com:
+#      variable SUPABASE_PROJECT_ID   (Project Settings → General → Project ID)
+#      secret   SUPABASE_DB_PASSWORD  (palavra-passe da base de dados desse projeto)
+# Enquanto não estiver configurado, o passo termina sem erro e com um aviso.
+name: Base de dados — aplicar migrações
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Onde aplicar"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Aplicar migrações (${{ github.event_name == 'push' && 'staging' || inputs.target }})
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'push' && 'staging' || inputs.target }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Ligar ao projeto e aplicar migrações
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+        run: |
+          if [ -z "$PROJECT_ID" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::notice::Supabase ainda não configurado para este ambiente — nada aplicado."
+            exit 0
+          fi
+          npx supabase link --project-ref "$PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+          npx supabase db push --password "$SUPABASE_DB_PASSWORD"

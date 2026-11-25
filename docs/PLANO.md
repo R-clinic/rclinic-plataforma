@@ -1,0 +1,130 @@
+# Plano — Plataforma Rclinic + Pilates
+
+Versão de 2026-11-25. Junta o plano inicial com as respostas do Rodrigo.
+Decisões técnicas e convenções: ver `CLAUDE.md`.
+
+## Fases
+
+| Fase | Conteúdo                                                                                                                                      | Estado      |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso    |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Por começar |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —           |
+| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —           |
+| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —           |
+| 5    | Convenções e seguros, relatórios                                                                                                              | —           |
+| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —           |
+| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —           |
+
+### Fase 0 — Preparação: "feito" quando
+
+- [x] Repositório com Next.js + TypeScript + Tailwind e esqueleto de PWA (manifesto, ícones).
+- [x] Testes: Vitest, Playwright (computador + telemóvel) e pgTAP a passar localmente.
+- [x] CI no GitHub: formatação, lint, tipos, testes, build, testes no navegador, testes da BD
+      e deteção de segredos.
+- [x] Migração inicial: extensões, esquemas internos, auditoria, guarda de RLS.
+- [x] `CLAUDE.md`, `.env.example`, `docs/` (plano, dúvidas legais, RGPD, migração, guia de contas).
+- [ ] CI verde no GitHub (confirmar depois do primeiro envio).
+- [ ] Supabase de produção (Pro, Frankfurt) e de staging (gratuito) criados, com a migração
+      aplicada aos dois.
+- [ ] Vercel ligado ao GitHub: pré-visualização aberta no telemóvel e "Adicionar ao ecrã principal".
+- [ ] Restauro de uma cópia de segurança testado.
+- [ ] Decisão escrita do programa de faturação (Vendus / InvoiceXpress / Moloni), validada
+      com o contabilista.
+
+### Fase 1 — Base: "feito" quando
+
+Testes automáticos provam que:
+
+- duas marcações sobrepostas do mesmo profissional são recusadas (exceto serviços
+  "permite paralelo", até ao limite configurado — por omissão 2);
+- duas marcações sobrepostas no mesmo gabinete são recusadas;
+- marcação cancelada liberta a hora;
+- não se marca em férias/ausências nem fora do horário;
+- dois pedidos simultâneos para a mesma hora → só um passa;
+- ginásio (capacidade 4) e sauna (capacidade 3) aceitam até ao limite e recusam o seguinte;
+- gabinetes marcados "excluir da atribuição automática" nunca são escolhidos automaticamente;
+- horas livres certas na mudança de hora (março e outubro);
+- cada perfil vê só o que a matriz de permissões permite; anónimos não veem nada;
+- teste Playwright: rececionista entra, cria cliente, marca, tenta conflito (aviso claro), move.
+
+## Decisões a partir das respostas do Rodrigo
+
+| Tema                  | Decisão                                                                                                                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faturação             | Modelo "como o Zappy": a plataforma liga-se a um programa certificado AT (emite FT, FR, FS, RG, NC, proforma se disponível; IVA e isenções por linha; ATCUD, QR, SAF-T pelo programa). Faturas A4/PDF por email, impressão e portal.            |
+| Programa de faturação | Comparar Vendus, InvoiceXpress e Moloni com contas de teste. O acesso ao Vendus atual é só através do Zappy → perguntar ao Zappy se a conta é da Rclinic e se pode continuar.                                                                   |
+| Pagamentos            | Hoje: dinheiro e Multibanco (terminal). Fase 3: fornecedor PT com MB WAY, referência Multibanco e cartão; mensalidades automáticas por cartão ou débito direto.                                                                                 |
+| WhatsApp              | API oficial da Meta só para lembretes da véspera e vagas de última hora; verificação do telemóvel por mensagem enviada pelo cliente (gratuita); botão manual "Enviar por WhatsApp" até lá. Nada de ferramentas não oficiais.                    |
+| Zappy                 | +3000 fichas, ~500 ativas, exportável. Ver `docs/MIGRACAO.md`.                                                                                                                                                                                  |
+| Gabinetes             | Gabinete fixo ou lista de preferências por profissional; opção por gabinete "excluir da atribuição automática"; receção pode sempre trocar. Marquesas fazem parte do gabinete.                                                                  |
+| Capacidades           | Ginásio 4, sauna 3 (partilhada), estúdios Pilates 5 e 8 — tudo editável, também aula a aula.                                                                                                                                                    |
+| Duração               | Duração por serviço (já inclui registos e limpeza) + intervalo extra opcional (0 por omissão).                                                                                                                                                  |
+| Permissões            | Matriz editável pelo administrador, por perfil e por pessoa. Por omissão: receção vê tudo exceto relatórios de faturação; notas clínicas só para quem acompanha o doente (acesso extra só autorizado e registado).                              |
+| Paralelo              | Serviços "permite paralelo": um profissional com até 2 utentes ao mesmo tempo (editável), podendo começar a horas diferentes.                                                                                                                   |
+| Cancelamentos         | **Só no Pilates**: aviso > 24 h dá reposição válida 1 mês; aviso < 24 h ou falta perde a aula. Restantes serviços sem penalização. Regras configuráveis por serviço.                                                                            |
+| Pilates               | Lugares **fixos** (mensalidade 1×/2× semana), **livres** (marcação na hora por quem tem crédito) e **reposições**. Opção "inscrições abrem a [dia/hora]". Vaga libertada → lista de espera e avisos de última hora. Aula experimental gratuita. |
+| Dependentes           | Conta própria a partir dos 16 anos; antes, gerida pelo encarregado de educação. Uma criança pode estar em várias contas.                                                                                                                        |
+| Convenções            | Nenhuma hoje; o modelo de dados prevê-as (entidades, tabelas de preços, comparticipação). Entram na Fase 5.                                                                                                                                     |
+
+## Modelo de dados (resumo)
+
+Princípios: `timestamptz` + Europe/Lisbon; dinheiro em cêntimos; nada se apaga (estados +
+histórico); conflitos garantidos pela BD; créditos em livro-razão; dados clínicos num esquema
+separado `clinical` (Fase 6).
+
+```
+auth.users ─┬─ staff_members ── staff_roles / permissions ── services ── disciplines
+            │        │                                           │
+            │        └─ working_hours / time_off      service_resource_requirements
+            │                                                    │
+            └─ accounts ── account_members ── clients       resources (gabinetes, estúdios,
+                                 │                           ginásio, sauna)
+          ┌──────────────────────┼───────────────────────────────┤
+     appointments          class_enrollments ── class_sessions ── class_templates
+          │                      │                    │
+          └───────────┬──────────┘                    │
+                 occupancy  ◄─────────────────────────┘   (+ time_off)
+                      │
+     credit_ledger ── entitlements ── products ── subscriptions
+                           │
+                orders ── payments ── invoices (id externo do programa certificado)
+```
+
+- **Identidade:** `staff_members`, `roles`, `permissions`, `role_permissions`,
+  `staff_permission_overrides`; `clients` (pessoa), `accounts` (login), `account_members`
+  (titular/dependente/encarregado); `consent_texts` + `consents` (tipo, versão, data).
+- **Catálogo:** `disciplines`, `services` (duração, intervalo, preço, tipo, regra de marcação
+  online, permite paralelo + limite), `service_resource_requirements`, `resources` (tipo,
+  capacidade, `auto_assign`), `staff_services`, `staff_resource_preferences`,
+  `working_hours`, `time_off`, `clinic_hours`, `holidays`.
+- **Agenda:** `appointments` (estados: por confirmar, confirmada, presente, concluída,
+  cancelada a tempo, cancelada tarde, falta); `class_templates`, `class_sessions`
+  (lotação, abertura de inscrições), `class_enrollments` (fixo/livre/reposição);
+  **`occupancy`** (quem/que sala está ocupado de que hora a que hora — regras de
+  exclusão impedem sobreposições; capacidades > 1 verificadas com bloqueio);
+  `waitlist_entries`; `cancellation_policies`.
+- **Créditos:** `products`, `product_services`, `entitlements`, **`credit_ledger`**
+  (só de acrescentar; saldo = soma), `subscriptions` (mensalidade = pacote que se renova).
+- **Dinheiro:** `orders`, `payments`, `invoices` (referência + PDF do programa certificado);
+  `payers` + `agreements` (convenções, Fase 5).
+- **Transversais:** `notification_outbox` (sem dados de saúde), `audit.log`.
+
+## Riscos (resumo)
+
+Ver também `docs/DUVIDAS-LEGAIS.md`.
+
+1. Erros de RLS (o maior risco de segurança) → testes por perfil + guarda automática.
+2. WhatsApp: aprovação e custos → email/notificações primeiro; limite de gasto.
+3. Fraude de SMS no registo aberto → limites, só +351 no início, anti-robô, alerta de custos.
+4. Ligação a fichas existentes usada para aceder a dados de outros → só após código no
+   próprio contacto; casos duvidosos validados pela receção.
+5. MB WAY não serve para débito automático → cartão/débito direto nas mensalidades.
+6. Faturação: falhas entre pagamento e fatura → fila com novas tentativas; IVA definido
+   pelo contabilista.
+7. Dados de saúde: AIPD, prazos de conservação, menores, IA → dúvidas legais registadas.
+8. Fornecedores dos EUA (Vercel, Meta) → listados em `RGPD.md`; dados ficam no Supabase UE.
+9. Mudança de hora nas aulas recorrentes → geração em hora local + testes.
+10. Arranque em paralelo com o Zappy → um só sistema aceita cada tipo de marcação.
+11. Manutenção por quem não programa → fases pequenas, testes, `CLAUDE.md` sempre atualizado.
+12. Custos mensais → estimativa antes de assinar cada serviço.
