@@ -24,7 +24,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       e deteção de segredos.
 - [x] Migração inicial: extensões, esquemas internos, auditoria, guarda de RLS.
 - [x] `CLAUDE.md`, `.env.example`, `docs/` (plano, dúvidas legais, RGPD, migração, guia de contas).
-- [ ] CI verde no GitHub (confirmar depois do primeiro envio).
+- [x] CI verde no GitHub (2026-11-25).
 - [ ] Supabase de produção (Pro, Frankfurt) e de staging (gratuito) criados, com a migração
       aplicada aos dois.
 - [ ] Vercel ligado ao GitHub: pré-visualização aberta no telemóvel e "Adicionar ao ecrã principal".
