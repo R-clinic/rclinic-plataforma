@@ -32,9 +32,10 @@ set local role authenticated;
 select ok('agenda.view_all' = any (public.my_permissions()), 'profissional com exceção: vê a agenda de todos');
 reset role;
 
+update private.auth_settings set require_mfa = true;
 select pg_temp.act_as('a3000000-0000-0000-0000-000000000002', 'aal1');
 set local role authenticated;
-select is(public.my_permissions(), '{}'::text[], 'sem 2.º fator: nenhuma permissão');
+select is(public.my_permissions(), '{}'::text[], '2.º fator exigido e sem código: nenhuma permissão');
 reset role;
 
 select * from finish();

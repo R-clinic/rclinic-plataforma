@@ -25,7 +25,8 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 - Registo de auditoria (`audit.log`): quem criou/alterou/apagou/consultou, **sem guardar valores**.
 - Nada de dados de saúde em logs, URLs, notificações push, WhatsApp ou SMS.
 - Segredos só em variáveis de ambiente; deteção automática de segredos no código (gitleaks).
-- Equipa com palavra-passe forte + segundo fator.
+- Equipa com palavra-passe forte (12+, maiúsculas, minúsculas, algarismos) e bloqueio de 15 min após 8
+  tentativas erradas. Segundo fator preparado mas **desligado por agora** (dúvida legal n.º 18).
 - Cabeçalhos de segurança no site; sem Google Fonts nem rastreadores de terceiros.
 - Cópias de segurança diárias (Supabase Pro) — restauro a testar na Fase 0.
 - Staging só com dados fictícios.

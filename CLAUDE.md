@@ -93,7 +93,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   políticas (`rls.is_staff()`, `rls.has_permission('…')`, `rls.current_staff_id()`) e é
   executável por `authenticated`, mas também não é exposto.
 - **Permissões**: perfil (`roles` + `role_permissions`) com exceções por pessoa
-  (`staff_permission_overrides`, `granted` true/false). Acesso da equipa exige 2.º fator (`aal2`).
+  (`staff_permission_overrides`, `granted` true/false). 2.º fator (`aal2`) **opcional por interruptor**:
+  `private.auth_settings.require_mfa` (hoje `false`); `rls.require_mfa()` / `public.auth_requires_mfa()`.
+- Entrada: bloqueio de 15 min após 8 palavras-passe erradas seguidas (`private.login_attempts`,
+  email só em SHA-256; funções `login_*` só para o servidor com a chave secreta).
 - Anónimos não têm acesso a tabelas novas em `public` (default privileges). O portal público
   recebe `GRANT`s explícitos.
 - Erros de agenda: `23P01` = conflito (hint `conflict_staff` / `conflict_resource`);
@@ -131,7 +134,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-25 | Faturação básica passa para a **Fase 3** (com os pagamentos). Convenções e relatórios ficam na Fase 5.                                                                                                                                                                                                                    |
 | 2026-11-25 | Faturas em **A4/PDF** (sem impressora térmica).                                                                                                                                                                                                                                                                           |
 | 2026-11-25 | Mensagens: email + notificação da app (grátis) primeiro; WhatsApp Cloud API só para lembretes e vagas de última hora (Fase 4).                                                                                                                                                                                            |
-| 2026-11-25 | Entrada da equipa: email + palavra-passe (≥12 caracteres) + 2.º fator (TOTP).                                                                                                                                                                                                                                             |
+| 2026-11-25 | Entrada da equipa: email + palavra-passe (≥12 caracteres) + 2.º fator (TOTP) — **desligado a 2026-11-26** (ver abaixo).                                                                                                                                                                                                   |
 | 2026-11-25 | Registo aberto de clientes desligado até à Fase 2 (`enable_signup: false`).                                                                                                                                                                                                                                               |
 | 2026-11-25 | Fontes do sistema (sem Google Fonts): mais rápido e sem pedidos a terceiros.                                                                                                                                                                                                                                              |
 | 2026-11-25 | Identidade visual: logótipo e cores oficiais da Rclinic; só tema claro.                                                                                                                                                                                                                                                   |
@@ -151,6 +154,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | Entrada da equipa: email + palavra-passe → app de autenticação (TOTP, código QR) na 1.ª vez → código em cada sessão. Recuperação por email.                                                                                                                                                                               |
 | 2026-11-25 | Supabase de testes `rclinic-staging` (Frankfurt, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                                                                   |
 | 2026-11-25 | Supabase gratuito **não deixa mudar os modelos de email** sem SMTP próprio: emails em PT ficam para quando houver domínio + fornecedor de email (antes da Fase 2). Até lá, os links do email padrão (`?code=` / `#access_token`) têm de ser tratados pela app. Regras de entrada do staging aplicadas pela API de gestão. |
+| 2026-11-26 | **2.º fator desligado por agora** (decisão do Rodrigo): entrada com email + palavra-passe forte + bloqueio após 8 tentativas. Volta a ligar-se com `update private.auth_settings set require_mfa = true` (dúvida legal n.º 18).                                                                                           |
 
 ## Pendentes (precisam do Rodrigo)
 
