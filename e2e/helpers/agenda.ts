@@ -50,6 +50,8 @@ export type AgendaFixture = {
   staffId: string;
   staffName: string;
   clientName: string;
+  /** Telemóvel do cliente (9 algarismos, único por teste). */
+  clientPhone: string;
   appointmentIds: string[];
   /** Muda o horário de trabalho do profissional (todos os dias). */
   setHours: (start: string, end: string) => Promise<void>;
@@ -62,6 +64,8 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
   const day = testDay();
   const staffName = `Prof ${suffix}`;
   const clientName = `Cliente ${suffix}`;
+  // Telemóvel único por teste (os testes correm em paralelo).
+  const clientPhone = `91${String(parseInt(suffix, 16) % 10_000_000).padStart(7, "0")}`;
 
   const { data: staff, error: e1 } = await sb
     .from("staff_members")
@@ -101,7 +105,7 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
     .insert({ staff_id: staff.id, service_id: service.id });
   const { data: client, error: e3 } = await sb
     .from("clients")
-    .insert({ full_name: clientName, phone_e164: "+351910000099" })
+    .insert({ full_name: clientName, phone_e164: `+351${clientPhone}` })
     .select("id")
     .single();
   if (e3) throw e3;
@@ -131,6 +135,7 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
     staffId: staff.id,
     staffName,
     clientName,
+    clientPhone,
     appointmentIds: appts.map((a) => a.id),
     setHours: async (start, end) => {
       const { error } = await sb

@@ -554,6 +554,7 @@ export function AgendaBoard({
             opened.resourceId ? resById.get(opened.resourceId) : undefined
           }
           canManage={canManage(opened)}
+          canViewClient={data.permissions.includes("clients.view")}
           onClose={() => setOpenId(null)}
           onChanged={() => router.refresh()}
           onReschedule={() => {

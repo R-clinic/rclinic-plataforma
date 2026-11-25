@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   saveInternalNote,
@@ -36,6 +37,7 @@ export function AppointmentDialog({
   staff,
   resource,
   canManage,
+  canViewClient,
   onClose,
   onChanged,
   onReschedule,
@@ -44,6 +46,7 @@ export function AppointmentDialog({
   staff?: AgendaStaff;
   resource?: AgendaResource;
   canManage: boolean;
+  canViewClient: boolean;
   onClose: () => void;
   onChanged: () => void;
   onReschedule: () => void;
@@ -130,6 +133,14 @@ export function AppointmentDialog({
               {appt.source !== "staff" ? " · marcada online" : ""}
               {appt.allowOverlap ? " · em sobreposição" : ""}
             </p>
+            {canViewClient ? (
+              <Link
+                href={`/clientes/${appt.clientId}`}
+                className="mt-2 inline-block text-sm font-semibold text-[#083050] underline"
+              >
+                Abrir ficha do cliente
+              </Link>
+            ) : null}
           </div>
           <button
             ref={closeRef}

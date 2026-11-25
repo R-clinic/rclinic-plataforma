@@ -59,6 +59,8 @@ src/app/             páginas (App Router), manifest.ts (PWA), ícones
 src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
 src/lib/supabase/    cliente Supabase do servidor (server.ts) e variáveis (env.ts)
 src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
+src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT
+src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
@@ -103,7 +105,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `23514` = regra (hint `outside_hours`, `room_required`, `staff_service`, `clinic_closed`…).
   A app traduz o hint numa mensagem para a receção.
 - **Auditoria**: `select audit.track('schema.tabela');` em cada tabela de negócio.
-  Consultas a fichas: `audit.record_view(...)`. O registo guarda nomes de colunas,
+  Consultas a fichas: `audit.record_view(...)` (a app usa `public.log_client_view(id)` ao abrir
+  a ficha de um cliente). O registo guarda nomes de colunas,
   **nunca valores**.
 - Dados de negócio não se apagam: usar estados (`cancelled`, `inactive`) e histórico.
 - Créditos: livro-razão só de acrescentar (`credit_ledger`); correções = nova linha.
@@ -119,6 +122,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   needs_verify, ok). Nunca confiar em `getSession()` no servidor; usar `getClaims()`.
 - Links de email (convite/recuperação) passam por `/auth/confirm?token_hash=…&type=…`
   (modelos em `supabase/templates/`; copiar para o Supabase alojado).
+- Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
+  sempre, a app só esconde botões.
+- Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar
+  contactos. Ao editar, só se avisa sobre o que mudou.
 - Testes Playwright: procurar elementos por papel visível (`getByRole`) ou `data-testid`;
   o Next mantém páginas anteriores escondidas em memória e `getByLabel` pode apanhá-las.
   Os testes de entrada criam e apagam utilizadores no Supabase local (`e2e/helpers`).

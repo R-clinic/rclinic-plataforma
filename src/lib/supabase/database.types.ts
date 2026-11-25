@@ -754,6 +754,7 @@ export type Database = {
     };
     Functions: {
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      log_client_view: { Args: { p_client_id: string }; Returns: undefined };
       login_locked_until: { Args: { p_email_hash: string }; Returns: string };
       login_register_attempt: {
         Args: { p_email_hash: string; p_success: boolean };

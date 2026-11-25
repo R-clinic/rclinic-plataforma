@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOutAction } from "@/app/entrar/actions";
 import { getStaffSession, ROLE_LABELS } from "@/lib/auth/staff";
+import { getMyPermissions } from "@/lib/auth/permissions";
+import { StaffNav } from "@/components/StaffNav";
 
 // Área da equipa: lê a sessão em cada pedido.
 export const instant = false;
@@ -32,14 +33,7 @@ export default async function StaffLayout({
           height={142}
           className="h-8 w-auto"
         />
-        <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-1">
-          <Link
-            href="/agenda"
-            className="text-brand border-accent border-b-[3px] px-3 pt-5 pb-4 font-semibold"
-          >
-            Agenda
-          </Link>
-        </nav>
+        <StaffNav permissions={[...(await getMyPermissions())]} />
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"

@@ -153,7 +153,7 @@ test("criar um cliente novo durante a marcação, com aviso de duplicado", async
   await expect(dialog.getByLabel("Nome completo")).toHaveValue(
     `Outro ${fx.suffix}`,
   );
-  await dialog.getByLabel("Telemóvel").fill("910 000 099");
+  await dialog.getByLabel("Telemóvel").fill(fx.clientPhone);
   await dialog.getByRole("button", { name: "Criar cliente" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
     "Já existe uma ficha com este telemóvel ou email.",

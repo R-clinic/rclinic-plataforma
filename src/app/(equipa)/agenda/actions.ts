@@ -5,6 +5,7 @@ import { agendaError, type AgendaErrorKind } from "@/lib/agenda/errors";
 import { STATUS_LABELS, type AppointmentStatus } from "@/lib/agenda/types";
 import { bookingTimes, isUuid, parseBookingInput } from "@/lib/agenda/booking";
 import { normalizePhone } from "@/lib/phone";
+import { clientSearchFilter } from "@/lib/clients/search";
 
 export type ActionResult =
   | { ok: true }
@@ -72,12 +73,9 @@ export type ClientHit = {
 export async function searchClients(query: string): Promise<ClientHit[]> {
   const q = query.trim().slice(0, 60);
   if (q.length < 2) return [];
+  const filter = clientSearchFilter(q);
+  if (!filter) return [];
   const supabase = await createClient();
-  const phone = normalizePhone(q);
-  const like = `%${q.replace(/[%_,()"\\:]/g, " ")}%`;
-  const filter = phone
-    ? `full_name.ilike.${like},phone_e164.eq.${phone},phone_alt_e164.eq.${phone}`
-    : `full_name.ilike.${like},email.ilike.${like}`;
   const { data } = await supabase
     .from("clients")
     .select("id, full_name, phone_e164, email")
