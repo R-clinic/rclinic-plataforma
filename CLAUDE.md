@@ -21,13 +21,13 @@ Dono: Rodrigo (fisioterapeuta, **não é programador**). Plano completo: `docs/P
 
 ## Stack
 
-| Camada             | Escolha                                                                    |
-| ------------------ | -------------------------------------------------------------------------- |
-| Frontend           | Next.js 16 (App Router) + TypeScript (strict) + Tailwind 4, PWA instalável |
-| Base de dados/Auth | Supabase (Postgres 17, Auth, Storage, RLS) — **região UE (Frankfurt)**     |
-| Alojamento         | Vercel (funções em `fra1`, ver `vercel.json`)                              |
-| Testes             | Vitest (lógica), Playwright (fluxos), pgTAP (base de dados/RLS)            |
-| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks                     |
+| Camada             | Escolha                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| Frontend           | Next.js 16 (App Router) + TypeScript (strict) + Tailwind 4, PWA instalável      |
+| Base de dados/Auth | Supabase (Postgres 17, Auth, Storage, RLS) — **região UE (Irlanda, eu-west-1)** |
+| Alojamento         | Vercel (funções em `dub1` Dublin, ao lado da BD, ver `vercel.json`)             |
+| Testes             | Vitest (lógica), Playwright (fluxos), pgTAP (base de dados/RLS)                 |
+| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks                          |
 
 Node 22 (`.nvmrc`). Gestor de pacotes: **npm**.
 
@@ -152,9 +152,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | **Planos gratuitos** (Supabase e Vercel) enquanto só há dados fictícios; **Pro antes do primeiro dado real** (arranque em paralelo).                                                                                                                                                                                      |
 | 2026-11-26 | Endereço público (Vercel, ramo `main`): https://rclinic-plataforma.vercel.app — cada ramo tem a sua pré-visualização.                                                                                                                                                                                                     |
 | 2026-11-26 | Entrada da equipa: email + palavra-passe → app de autenticação (TOTP, código QR) na 1.ª vez → código em cada sessão. Recuperação por email.                                                                                                                                                                               |
-| 2026-11-25 | Supabase de testes `rclinic-staging` (Frankfurt, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                                                                   |
+| 2026-11-25 | Supabase de testes `rclinic-staging` (Irlanda eu-west-1, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                                                           |
 | 2026-11-25 | Supabase gratuito **não deixa mudar os modelos de email** sem SMTP próprio: emails em PT ficam para quando houver domínio + fornecedor de email (antes da Fase 2). Até lá, os links do email padrão (`?code=` / `#access_token`) têm de ser tratados pela app. Regras de entrada do staging aplicadas pela API de gestão. |
 | 2026-11-26 | **2.º fator desligado por agora** (decisão do Rodrigo): entrada com email + palavra-passe forte + bloqueio após 8 tentativas. Volta a ligar-se com `update private.auth_settings set require_mfa = true` (dúvida legal n.º 18).                                                                                           |
+| 2026-11-26 | Supabase ficou na **Irlanda (eu-west-1)**, não em Frankfurt (continua na UE). Funções da Vercel passam para **Dublin (`dub1`)**, ao lado da base de dados. Produção: escolher a mesma região.                                                                                                                             |
 
 ## Pendentes (precisam do Rodrigo)
 

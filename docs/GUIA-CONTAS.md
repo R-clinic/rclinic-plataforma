@@ -33,7 +33,7 @@ tarde, já em Pro.
 2. **New project**:
    - Name: `rclinic-staging`
    - Database password: **Generate a password** e **guarda-a** no gestor de palavras-passe.
-   - Region: **Central EU (Frankfurt)**
+   - Region: **West EU (Ireland)** (a mesma do staging; qualquer região da UE serve)
 3. Projetos gratuitos "adormecem" depois de uma semana sem uso; acordam com um clique.
 
 ### 2.1 Token de acesso (para o GitHub aplicar as migrações)
@@ -104,7 +104,7 @@ Os restantes membros da equipa vais convidá-los tu, a partir da app (Fase 1, pa
 ## 6. Mais tarde: passar a Pro (antes de dados reais)
 
 - **Supabase:** organização `Rclinic` → plano **Pro** → novo projeto `rclinic-prod`
-  (Frankfurt); assinar o **DPA**; confirmar **Database → Backups** (cópias diárias) e fazer
+  (Irlanda); assinar o **DPA**; confirmar **Database → Backups** (cópias diárias) e fazer
   um teste de restauro com o Claude; ambiente `production` no GitHub (secção 3).
 - **Vercel:** passar a **Pro** (uso comercial) e aceitar o **DPA**.
 - Anotar tudo em `docs/RGPD.md`.
