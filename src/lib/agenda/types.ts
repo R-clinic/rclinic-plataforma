@@ -30,7 +30,32 @@ export type AgendaStaff = {
   specs: string[];
 };
 
-export type AgendaResource = { id: string; name: string; capacity: number };
+export type AgendaResource = {
+  id: string;
+  name: string;
+  capacity: number;
+  autoAssign: boolean;
+  sort: number;
+};
+
+export type AgendaService = {
+  id: string;
+  name: string;
+  durationMin: number;
+  priceCents: number;
+  specLabel: string;
+};
+
+/** O que o formulário de marcação precisa de saber sobre o catálogo. */
+export type AgendaCatalog = {
+  services: AgendaService[];
+  /** profissional → serviços que faz */
+  staffServices: Record<string, string[]>;
+  /** serviço → salas onde pode ser feito (vazio = não precisa de sala) */
+  serviceRooms: Record<string, string[]>;
+  /** profissional → salas preferidas, por ordem */
+  roomPrefs: Record<string, string[]>;
+};
 
 export type AgendaAppointment = {
   id: string;
@@ -80,6 +105,7 @@ export type AgendaData = {
   closures: { day: string; reason: string }[];
   permissions: string[];
   myStaffId: string;
+  catalog: AgendaCatalog;
 };
 
 /** Horas visíveis na grelha (Lisboa). */

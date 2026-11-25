@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { agendaError, type AgendaErrorKind } from "@/lib/agenda/errors";
 import { STATUS_LABELS, type AppointmentStatus } from "@/lib/agenda/types";
+import { bookingTimes, isUuid, parseBookingInput } from "@/lib/agenda/booking";
+import { normalizePhone } from "@/lib/phone";
 
 export type ActionResult =
   | { ok: true }
@@ -55,4 +57,250 @@ export async function saveInternalNote(
   if (error) return { ok: false, ...agendaError(error) };
   if (!data?.length) return NOT_ALLOWED;
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Clientes (pesquisa e criação rápida a partir da marcação)
+// ---------------------------------------------------------------------------
+export type ClientHit = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+};
+
+export async function searchClients(query: string): Promise<ClientHit[]> {
+  const q = query.trim().slice(0, 60);
+  if (q.length < 2) return [];
+  const supabase = await createClient();
+  const phone = normalizePhone(q);
+  const like = `%${q.replace(/[%_,()"\\:]/g, " ")}%`;
+  const filter = phone
+    ? `full_name.ilike.${like},phone_e164.eq.${phone},phone_alt_e164.eq.${phone}`
+    : `full_name.ilike.${like},email.ilike.${like}`;
+  const { data } = await supabase
+    .from("clients")
+    .select("id, full_name, phone_e164, email")
+    .eq("is_active", true)
+    .or(filter)
+    .order("full_name")
+    .limit(8);
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    name: c.full_name,
+    phone: c.phone_e164,
+    email: c.email,
+  }));
+}
+
+export type QuickClientResult =
+  | { ok: true; client: ClientHit }
+  | { ok: false; message: string; duplicates?: ClientHit[] };
+
+export async function createQuickClient(input: {
+  fullName: string;
+  phone: string;
+  email: string;
+  ignoreDuplicates?: boolean;
+}): Promise<QuickClientResult> {
+  const fullName = input.fullName.trim().replace(/\s+/g, " ");
+  if (fullName.length < 2 || fullName.length > 120) {
+    return { ok: false, message: "Escreve o nome do cliente." };
+  }
+  const phone = input.phone.trim() ? normalizePhone(input.phone) : null;
+  if (input.phone.trim() && !phone)
+    return { ok: false, message: "Telemóvel inválido." };
+  const email = input.email.trim().toLowerCase() || null;
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return { ok: false, message: "Email inválido." };
+  }
+
+  const supabase = await createClient();
+
+  // Evitar fichas duplicadas: o mesmo telemóvel ou email já existe?
+  if (!input.ignoreDuplicates && (phone || email)) {
+    const ors = [
+      phone ? `phone_e164.eq.${phone}` : null,
+      email ? `email.eq.${email}` : null,
+    ]
+      .filter(Boolean)
+      .join(",");
+    const { data: dups } = await supabase
+      .from("clients")
+      .select("id, full_name, phone_e164, email")
+      .or(ors)
+      .limit(5);
+    if (dups?.length) {
+      return {
+        ok: false,
+        message: "Já existe uma ficha com este telemóvel ou email.",
+        duplicates: dups.map((c) => ({
+          id: c.id,
+          name: c.full_name,
+          phone: c.phone_e164,
+          email: c.email,
+        })),
+      };
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("clients")
+    .insert({ full_name: fullName, phone_e164: phone, email })
+    .select("id, full_name, phone_e164, email")
+    .single();
+  if (error || !data) {
+    return {
+      ok: false,
+      message:
+        error?.code === "42501"
+          ? "Não tens permissão para criar clientes."
+          : "Não foi possível criar o cliente.",
+    };
+  }
+  return {
+    ok: true,
+    client: {
+      id: data.id,
+      name: data.full_name,
+      phone: data.phone_e164,
+      email: data.email,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Marcar e reagendar
+// ---------------------------------------------------------------------------
+export type BookingResult =
+  | { ok: true; id: string }
+  | {
+      ok: false;
+      kind: AgendaErrorKind | "invalid";
+      message: string;
+      /** A pessoa pode confirmar e repetir com esta opção ligada. */
+      canForce?: "overlap" | "outside_hours";
+    };
+
+async function bookingOptions(serviceId: string) {
+  const supabase = await createClient();
+  const [{ data: service }, { data: perms }] = await Promise.all([
+    supabase
+      .from("services")
+      .select("duration_min, price_cents, is_active")
+      .eq("id", serviceId)
+      .maybeSingle(),
+    supabase.rpc("my_permissions"),
+  ]);
+  return { supabase, service, perms: perms ?? [] };
+}
+
+function failure(
+  error: Parameters<typeof agendaError>[0],
+  perms: string[],
+): BookingResult {
+  const e = agendaError(error);
+  const canForce =
+    e.kind === "conflict_staff"
+      ? ("overlap" as const)
+      : error?.hint === "outside_hours" &&
+          perms.includes("agenda.outside_hours")
+        ? ("outside_hours" as const)
+        : undefined;
+  return { ok: false, ...e, canForce };
+}
+
+export async function createAppointment(
+  raw: Record<string, unknown>,
+): Promise<BookingResult> {
+  const parsed = parseBookingInput(raw);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      kind: "invalid",
+      message: Object.values(parsed.errors)[0] ?? "Pedido inválido.",
+    };
+  }
+  const b = parsed.value;
+  const { supabase, service, perms } = await bookingOptions(b.serviceId);
+  if (!service?.is_active)
+    return {
+      ok: false,
+      kind: "rule",
+      message: "Este serviço está desativado.",
+    };
+
+  const { startsAt, endsAt } = bookingTimes(
+    b.dateKey,
+    b.time,
+    service.duration_min,
+  );
+  const { data, error } = await supabase
+    .from("appointments")
+    .insert({
+      client_id: b.clientId,
+      service_id: b.serviceId,
+      staff_id: b.staffId,
+      resource_id: b.resourceId,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      status: "confirmed",
+      source: "staff",
+      price_cents: service.price_cents,
+      internal_note: b.internalNote || null,
+      allow_overlap: b.allowOverlap,
+      allow_outside_hours: b.allowOutsideHours,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return failure(error, perms);
+  return { ok: true, id: data.id };
+}
+
+export async function rescheduleAppointment(
+  id: string,
+  raw: Record<string, unknown>,
+): Promise<BookingResult> {
+  if (!isUuid(id))
+    return { ok: false, kind: "invalid", message: "Pedido inválido." };
+  const parsed = parseBookingInput(raw);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      kind: "invalid",
+      message: Object.values(parsed.errors)[0] ?? "Pedido inválido.",
+    };
+  }
+  const b = parsed.value;
+  const { supabase, service, perms } = await bookingOptions(b.serviceId);
+  if (!service)
+    return { ok: false, kind: "rule", message: "Serviço não encontrado." };
+
+  const { startsAt, endsAt } = bookingTimes(
+    b.dateKey,
+    b.time,
+    service.duration_min,
+  );
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({
+      service_id: b.serviceId,
+      staff_id: b.staffId,
+      resource_id: b.resourceId,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      allow_overlap: b.allowOverlap,
+      allow_outside_hours: b.allowOutsideHours,
+    })
+    .eq("id", id)
+    .select("id");
+  if (error) return failure(error, perms);
+  if (!data?.length) {
+    return {
+      ok: false,
+      kind: "forbidden",
+      message: "Não tens permissão para alterar esta marcação.",
+    };
+  }
+  return { ok: true, id };
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
+import { BookingDialog, type BookingMode } from "./BookingDialog";
 import { MonthGrid } from "./MonthGrid";
 import { type CardStyle, type GridColumn, TimeGrid } from "./TimeGrid";
 import {
@@ -13,7 +14,10 @@ import {
 } from "@/lib/agenda/range";
 import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
 import {
+  dateKeyOf,
   dayOfMonth,
+  localMinutes,
+  minutesToTime,
   formatLongDate,
   formatMonth,
   formatShortWeekday,
@@ -77,6 +81,7 @@ export function AgendaBoard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [booking, setBooking] = useState<BookingMode | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Preferência de cada pessoa neste computador: que colaboradores esconder.
@@ -154,6 +159,11 @@ export function AgendaBoard({
       !CANCELLED.has(a.status) &&
       (visibleIds.has(a.staffId) || !staffById.has(a.staffId)),
   );
+
+  const canBook =
+    data.permissions.includes("agenda.manage") ||
+    (data.permissions.includes("agenda.manage_own") &&
+      staffById.has(data.myStaffId));
 
   const canManage = (a: AgendaAppointment) =>
     data.permissions.includes("agenda.manage") ||
@@ -335,6 +345,43 @@ export function AgendaBoard({
           />
         ) : null}
 
+        {canBook ? (
+          <button
+            type="button"
+            onClick={() => {
+              const now = new Date();
+              const today = dateKeyOf(now);
+              const day = data.view === "dia" ? data.dateKey : today;
+              const next = Math.ceil((localMinutes(now) + 1) / 15) * 15;
+              setBooking({
+                kind: "new",
+                dateKey: day,
+                time:
+                  day === today && next < 20 * 60
+                    ? minutesToTime(next)
+                    : "09:00",
+                staffId: staffById.has(data.myStaffId)
+                  ? data.myStaffId
+                  : undefined,
+              });
+            }}
+            className="flex h-11 items-center gap-2 rounded-xl bg-[#083050] px-4 font-semibold text-white"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Nova marcação
+          </button>
+        ) : null}
         <div ref={menuRef} className="relative">
           <button
             type="button"
@@ -463,6 +510,27 @@ export function AgendaBoard({
             minColWidth={minColWidth}
             styleFor={styleFor(cardMeta)}
             onOpen={(a) => setOpenId(a.id)}
+            onSlotClick={
+              canBook
+                ? (col, minute) => {
+                    const isStaffCol =
+                      data.view === "dia" && columnsMode === "profissional";
+                    const isRoomCol =
+                      data.view === "dia" && columnsMode === "sala";
+                    setBooking({
+                      kind: "new",
+                      dateKey: col.dateKey,
+                      time: minutesToTime(minute),
+                      staffId: isStaffCol
+                        ? col.key
+                        : staffById.has(data.myStaffId)
+                          ? data.myStaffId
+                          : undefined,
+                      resourceId: isRoomCol ? col.key : undefined,
+                    });
+                  }
+                : undefined
+            }
           />
         )}
         <div className="text-muted flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e3e7ec] px-4 py-2.5 text-xs">
@@ -488,6 +556,21 @@ export function AgendaBoard({
           canManage={canManage(opened)}
           onClose={() => setOpenId(null)}
           onChanged={() => router.refresh()}
+          onReschedule={() => {
+            setOpenId(null);
+            setBooking({ kind: "edit", appt: opened });
+          }}
+        />
+      ) : null}
+      {booking ? (
+        <BookingDialog
+          mode={booking}
+          data={data}
+          onClose={() => setBooking(null)}
+          onSaved={() => {
+            setBooking(null);
+            router.refresh();
+          }}
         />
       ) : null}
     </div>

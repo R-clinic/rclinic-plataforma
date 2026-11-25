@@ -38,6 +38,7 @@ export function AppointmentDialog({
   canManage,
   onClose,
   onChanged,
+  onReschedule,
 }: {
   appt: AgendaAppointment;
   staff?: AgendaStaff;
@@ -45,6 +46,7 @@ export function AppointmentDialog({
   canManage: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onReschedule: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -252,6 +254,15 @@ export function AppointmentDialog({
                 </button>
               );
             })}
+            {canManage && !cancelled ? (
+              <button
+                type="button"
+                onClick={onReschedule}
+                className="h-11 rounded-xl border border-[#083050] bg-white px-4 text-left font-semibold text-[#083050]"
+              >
+                Reagendar
+              </button>
+            ) : null}
             {canManage && !cancelled ? (
               confirmCancel ? (
                 <div className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">

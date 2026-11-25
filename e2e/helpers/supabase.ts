@@ -64,8 +64,14 @@ export async function createTestUser(role?: string): Promise<TestUser> {
 
 export async function deleteTestUser(user: TestUser): Promise<void> {
   const sb = admin();
-  if (user.staffId)
-    await sb.from("staff_members").delete().eq("id", user.staffId);
+  if (user.staffId) {
+    const { error } = await sb
+      .from("staff_members")
+      .delete()
+      .eq("id", user.staffId);
+    if (error)
+      throw new Error(`Não apaguei o profissional de teste: ${error.message}`);
+  }
   await sb.auth.admin.deleteUser(user.userId);
 }
 
