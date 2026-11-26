@@ -5,16 +5,17 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ## Fases
 
-| Fase | Conteúdo                                                                                                                                      | Estado   |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Quase    |
-| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Feita    |
-| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | Em curso |
-| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —        |
-| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —        |
-| 5    | Convenções e seguros, relatórios                                                                                                              | —        |
-| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —        |
-| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —        |
+| Fase | Conteúdo                                                                                                                                                                                                           | Estado   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                                                                                       | Quase    |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                                                                                           | Feita    |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                                                                                         | Em curso |
+| 2B   | **Equipa (RH)**: picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | —        |
+| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica**                                                                      | —        |
+| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                                                                                                  | —        |
+| 5    | Convenções e seguros, relatórios                                                                                                                                                                                   | —        |
+| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                                                                                       | —        |
+| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                                                                                                   | —        |
 
 ### Fase 0 — Preparação: "feito" quando
 
@@ -80,6 +81,21 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       mudar de hora e cancelar (até 12 h antes). Página provisória "Os teus dados".
 - [x] 2c. Definições → Portal (abrir/fechar, 12 h, 2 h, 60 dias, máximo por cliente); aviso na
       agenda das marcações online por confirmar.
+
+### Fase 2B — Equipa (RH): pedido do Rodrigo (2026-11-26)
+
+- **Picagem de ponto** num **computador/tablet da clínica**, cada pessoa com o seu **PIN**
+  (sem GPS nem biometria). Entradas, saídas e pausas; correções só pelo administrador, com
+  motivo e o original guardado; resumo mensal de horas vs. horário.
+- **Férias com aprovação**: pedido → aprovação do administrador → ausência na agenda
+  (bloqueia marcações; lista das marcações a remarcar). Mapa anual e saldo de dias
+  (dias por ano configuráveis).
+- **Faltas e baixas**: tipo + período + comprovativo. Comprovativos de baixa = **dados de
+  saúde** → só o administrador vê (dúvida n.º 22). A baixa bloqueia a agenda e lista os
+  clientes a remarcar.
+- **Resumo para o contabilista**: horas, faltas, férias e baixas do mês, para exportar.
+- A **`rclinicapp`** deixa de ser usada para picar o ponto (o Rodrigo não a acha boa).
+  Histórico antigo: ver se é preciso importar (dúvida n.º 21).
 
 ### Fase 1 — Base: "feito" quando
 
