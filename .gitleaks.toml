@@ -9,3 +9,7 @@ description = "Valores locais de desenvolvimento, públicos e sem acesso a nada 
 paths = [
   '''package-lock\.json''',
 ]
+# Palavras-passe fictícias usadas só nos testes (nunca usadas em contas reais).
+regexes = [
+  '''UmaFraseSegura2026''',
+]
