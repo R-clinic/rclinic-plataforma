@@ -238,6 +238,173 @@ export type Database = {
         };
         Relationships: [];
       };
+      hr_settings: {
+        Row: {
+          allowed_ips: string[];
+          annual_leave_days: number;
+          clinic_lat: number | null;
+          clinic_lng: number | null;
+          id: boolean;
+          radius_m: number;
+          require_location: boolean;
+          require_network: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          allowed_ips?: string[];
+          annual_leave_days?: number;
+          clinic_lat?: number | null;
+          clinic_lng?: number | null;
+          id?: boolean;
+          radius_m?: number;
+          require_location?: boolean;
+          require_network?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          allowed_ips?: string[];
+          annual_leave_days?: number;
+          clinic_lat?: number | null;
+          clinic_lng?: number | null;
+          id?: boolean;
+          radius_m?: number;
+          require_location?: boolean;
+          require_network?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      leave_documents: {
+        Row: {
+          content: string;
+          created_at: string;
+          filename: string;
+          id: string;
+          leave_id: string;
+          mime: string;
+          size_bytes: number;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          filename: string;
+          id?: string;
+          leave_id: string;
+          mime: string;
+          size_bytes: number;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          filename?: string;
+          id?: string;
+          leave_id?: string;
+          mime?: string;
+          size_bytes?: number;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leave_documents_leave_id_fkey";
+            columns: ["leave_id"];
+            isOneToOne: false;
+            referencedRelation: "leave_requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leave_documents_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      leave_requests: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          ends_on: string;
+          id: string;
+          kind: Database["public"]["Enums"]["leave_kind"];
+          note: string | null;
+          requested_by: string | null;
+          staff_id: string;
+          starts_on: string;
+          status: Database["public"]["Enums"]["leave_status"];
+          time_off_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          ends_on: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["leave_kind"];
+          note?: string | null;
+          requested_by?: string | null;
+          staff_id: string;
+          starts_on: string;
+          status?: Database["public"]["Enums"]["leave_status"];
+          time_off_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          ends_on?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["leave_kind"];
+          note?: string | null;
+          requested_by?: string | null;
+          staff_id?: string;
+          starts_on?: string;
+          status?: Database["public"]["Enums"]["leave_status"];
+          time_off_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leave_requests_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leave_requests_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leave_requests_time_off_id_fkey";
+            columns: ["time_off_id"];
+            isOneToOne: false;
+            referencedRelation: "time_off";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       occupancy: {
         Row: {
           blocks_all: boolean;
@@ -554,6 +721,7 @@ export type Database = {
       };
       staff_members: {
         Row: {
+          annual_leave_days: number | null;
           calendar_color: string;
           created_at: string;
           display_name: string;
@@ -567,6 +735,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          annual_leave_days?: number | null;
           calendar_color?: string;
           created_at?: string;
           display_name: string;
@@ -579,6 +748,7 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          annual_leave_days?: number | null;
           calendar_color?: string;
           created_at?: string;
           display_name?: string;
@@ -699,11 +869,93 @@ export type Database = {
           },
         ];
       };
+      time_clock_events: {
+        Row: {
+          at: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["clock_kind"];
+          location_ok: boolean | null;
+          network_ok: boolean | null;
+          note: string | null;
+          replaces_id: string | null;
+          source: string;
+          staff_id: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["clock_kind"];
+          location_ok?: boolean | null;
+          network_ok?: boolean | null;
+          note?: string | null;
+          replaces_id?: string | null;
+          source: string;
+          staff_id: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["clock_kind"];
+          location_ok?: boolean | null;
+          network_ok?: boolean | null;
+          note?: string | null;
+          replaces_id?: string | null;
+          source?: string;
+          staff_id?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_clock_events_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_clock_events_replaces_id_fkey";
+            columns: ["replaces_id"];
+            isOneToOne: false;
+            referencedRelation: "time_clock_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_clock_events_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_clock_events_voided_by_fkey";
+            columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       time_off: {
         Row: {
           created_at: string;
           created_by: string | null;
           id: string;
+          over_existing: boolean;
           period: unknown;
           reason: string;
           resource_id: string | null;
@@ -714,6 +966,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          over_existing?: boolean;
           period: unknown;
           reason: string;
           resource_id?: string | null;
@@ -723,6 +976,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          over_existing?: boolean;
           period?: unknown;
           reason?: string;
           resource_id?: string | null;
@@ -791,6 +1045,88 @@ export type Database = {
     };
     Functions: {
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      clock_add_manual: {
+        Args: {
+          p_at: string;
+          p_kind: Database["public"]["Enums"]["clock_kind"];
+          p_reason: string;
+          p_staff: string;
+        };
+        Returns: string;
+      };
+      clock_punch: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["clock_kind"];
+          p_location_ok: boolean;
+          p_network_ok: boolean;
+          p_pin: string;
+          p_source: string;
+          p_staff: string;
+        };
+        Returns: string;
+      };
+      clock_staff_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          color: string;
+          has_pin: boolean;
+          id: string;
+          last_at: string;
+          last_kind: string;
+          name: string;
+        }[];
+      };
+      clock_void: {
+        Args: { p_event: string; p_reason: string };
+        Returns: undefined;
+      };
+      leave_affected_appointments: {
+        Args: { p_id: string };
+        Returns: {
+          client_name: string;
+          client_phone: string;
+          id: string;
+          service_name: string;
+          starts_at: string;
+        }[];
+      };
+      leave_cancel: { Args: { p_id: string }; Returns: undefined };
+      leave_decide: {
+        Args: { p_approve: boolean; p_id: string; p_note: string };
+        Returns: undefined;
+      };
+      leave_document_get: {
+        Args: { p_id: string };
+        Returns: {
+          content_base64: string;
+          filename: string;
+          mime: string;
+        }[];
+      };
+      leave_documents_list: {
+        Args: { p_leave: string };
+        Returns: {
+          created_at: string;
+          filename: string;
+          id: string;
+          mime: string;
+          size_bytes: number;
+        }[];
+      };
+      leave_register: {
+        Args: {
+          p_from: string;
+          p_kind: Database["public"]["Enums"]["leave_kind"];
+          p_note: string;
+          p_staff: string;
+          p_to: string;
+        };
+        Returns: string;
+      };
+      leave_working_days: {
+        Args: { p_from: string; p_staff: string; p_to: string };
+        Returns: number;
+      };
       link_staff_account: { Args: { p_staff_id: string }; Returns: string };
       log_client_view: { Args: { p_client_id: string }; Returns: undefined };
       login_locked_until: { Args: { p_email_hash: string }; Returns: string };
@@ -859,6 +1195,8 @@ export type Database = {
           staff: Json;
         }[];
       };
+      reset_staff_pin: { Args: { p_staff: string }; Returns: undefined };
+      set_my_pin: { Args: { p_pin: string }; Returns: undefined };
       set_service_links: {
         Args: { p_rooms: string[]; p_service_id: string; p_staff: string[] };
         Returns: undefined;
@@ -886,6 +1224,16 @@ export type Database = {
         | "no_show"
         | "cancelled_on_time"
         | "cancelled_late";
+      clock_kind: "in" | "out" | "break_start" | "break_end";
+      leave_kind:
+        | "vacation"
+        | "sick"
+        | "justified"
+        | "unjustified"
+        | "family"
+        | "training"
+        | "other";
+      leave_status: "pending" | "approved" | "rejected" | "cancelled";
       online_booking: "staff_only" | "existing_clients" | "everyone";
       resource_type: "treatment_room" | "studio" | "gym" | "sauna" | "other";
     };
@@ -1025,6 +1373,17 @@ export const Constants = {
         "cancelled_on_time",
         "cancelled_late",
       ],
+      clock_kind: ["in", "out", "break_start", "break_end"],
+      leave_kind: [
+        "vacation",
+        "sick",
+        "justified",
+        "unjustified",
+        "family",
+        "training",
+        "other",
+      ],
+      leave_status: ["pending", "approved", "rejected", "cancelled"],
       online_booking: ["staff_only", "existing_clients", "everyone"],
       resource_type: ["treatment_room", "studio", "gym", "sauna", "other"],
     },
