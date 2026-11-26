@@ -97,7 +97,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - **Resumo para o contabilista**: horas, faltas, férias e baixas do mês, para exportar.
 - A **`rclinicapp`** deixa de ser usada para picar o ponto; não há histórico a importar.
 - Comprovativos: só o administrador e quem ele autorizar (permissão pessoa a pessoa).
-- Registo de ponto: nada se apaga automaticamente (prazo a confirmar: 1 ou 5 anos, dúvida n.º 21).
+- Registo de ponto guardado **5 anos** (decisão do Rodrigo); nada se apaga antes.
 
 ### Fase 2B — progresso
 

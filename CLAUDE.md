@@ -199,11 +199,14 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | Portal (Fase 2): cancelar/reagendar online até **12 h antes**; cliente escolhe profissional ou "qualquer um"; marcar online com **≥ 2 h** e **≤ 60 dias** de antecedência. Valores editáveis.                                                                                                                                                     |
 | 2026-11-26 | Nova **Fase 2B — Equipa (RH)**, logo a seguir à Fase 2: picagem de ponto num aparelho da clínica com PIN (sem GPS/biometria), férias com aprovação ligadas à agenda, faltas e baixas com comprovativo (só o administrador vê), resumo mensal para o contabilista. **Substitui a picagem da `rclinicapp`** (deixa de ser preciso ligá-la por API). |
 | 2026-11-26 | Ponto: verificação de **localização no momento de picar** (só se guarda "dentro/fora") e/ou **rede da clínica**, ligáveis nas Definições; PIN por pessoa. Comprovativos de baixa: administrador + quem ele autorizar. Registo de ponto: sem apagamento automático (prazo: dúvida n.º 21).                                                         |
+| 2026-11-26 | Registo de ponto guardado **5 anos** (decisão do Rodrigo).                                                                                                                                                                                                                                                                                        |
+| 2026-11-26 | Domínio **rclinicvagos.pt** (Dominios.pt). A plataforma fica em **agenda.rclinicvagos.pt**; o domínio principal fica livre para o site da clínica. Emails: Brevo (a criar).                                                                                                                                                                       |
+| 2026-11-26 | Fases 2 e 2B juntas ao site principal; registo de clientes ligado no staging (portal continua **fechado** até o abrir em Definições → Portal).                                                                                                                                                                                                    |
 
 ## Pendentes (precisam do Rodrigo)
 
-- Domínio: **comprado** (Dominios.pt). Falta saber o nome exato e o endereço da plataforma
-  (domínio principal ou subdomínio) e criar a conta de envio de email (Brevo).
+- Domínio `rclinicvagos.pt`: ligar **agenda.rclinicvagos.pt** na Vercel (registo CNAME na
+  Dominios.pt) e mudar `NEXT_PUBLIC_SITE_URL`; criar conta Brevo e os registos de email.
 - Programa de faturação (antes da Fase 3): o Zappy não dá informação sobre a conta Vendus →
   por omissão **Moloni Flex**, salvo se a Cegid Vendus confirmar conta própria
   (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 (código de isenção), 19 e 20.
