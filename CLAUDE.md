@@ -27,7 +27,7 @@ Dono: Rodrigo (fisioterapeuta, **não é programador**). Plano completo: `docs/P
 | Base de dados/Auth | Supabase (Postgres 17, Auth, Storage, RLS) — **região UE (Irlanda, eu-west-1)** |
 | Alojamento         | Vercel (funções em `dub1` Dublin, ao lado da BD, ver `vercel.json`)             |
 | Testes             | Vitest (lógica), Playwright (fluxos), pgTAP (base de dados/RLS)                 |
-| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks                          |
+| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks; só docs → só gitleaks   |
 
 Node 22 (`.nvmrc`). Gestor de pacotes: **npm**.
 
