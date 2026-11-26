@@ -41,8 +41,12 @@ export function ServicesRoomsEditor({
 
   return (
     <div className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-semibold">Serviços que faz</legend>
+      <div
+        role="group"
+        aria-label="Serviços que faz"
+        className="flex flex-col gap-3"
+      >
+        <p className="mb-1 text-sm font-semibold">Serviços que faz</p>
         {services.length === 0 ? (
           <p className="text-muted text-sm">
             Ainda não há serviços. Cria-os em Definições → Serviços.
@@ -76,12 +80,16 @@ export function ServicesRoomsEditor({
             </div>
           </div>
         ))}
-      </fieldset>
+      </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-semibold">
+      <div
+        role="group"
+        aria-label="Salas preferidas (por ordem)"
+        className="flex flex-col gap-2"
+      >
+        <p className="mb-1 text-sm font-semibold">
           Salas preferidas (por ordem)
-        </legend>
+        </p>
         <p className="text-muted text-sm">
           A 1.ª é o gabinete fixo; se estiver ocupada, a agenda sugere a
           seguinte. A receção pode sempre trocar.
@@ -155,7 +163,7 @@ export function ServicesRoomsEditor({
             Acrescentar
           </button>
         </div>
-      </fieldset>
+      </div>
 
       <SaveMessage msg={msg} testId="services-result" />
       <button

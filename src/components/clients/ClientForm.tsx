@@ -108,8 +108,12 @@ export function ClientForm({
       }}
       className="flex flex-col gap-6"
     >
-      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-lg font-semibold">Contactos</legend>
+      <div
+        role="group"
+        aria-label="Contactos"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      >
+        <p className="mb-2 text-lg font-semibold">Contactos</p>
         {Field({
           name: "fullName",
           label: "Nome completo",
@@ -135,10 +139,14 @@ export function ClientForm({
           type: "date",
           hint: "Opcional",
         })}
-      </fieldset>
+      </div>
 
-      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-lg font-semibold">Faturação</legend>
+      <div
+        role="group"
+        aria-label="Faturação"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      >
+        <p className="mb-2 text-lg font-semibold">Faturação</p>
         {Field({
           name: "nif",
           label: "NIF",
@@ -162,10 +170,14 @@ export function ClientForm({
           hint: "0000-000",
         })}
         {Field({ name: "city", label: "Localidade" })}
-      </fieldset>
+      </div>
 
-      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-lg font-semibold">Na clínica</legend>
+      <div
+        role="group"
+        aria-label="Na clínica"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      >
+        <p className="mb-2 text-lg font-semibold">Na clínica</p>
         <div className="flex flex-col gap-1 text-sm">
           <label
             htmlFor={`${uid}client-preferredStaffId`}
@@ -221,7 +233,7 @@ export function ClientForm({
               "Aparece nas marcações (ex.: “prefere de manhã”). Nada clínico aqui."}
           </span>
         </div>
-      </fieldset>
+      </div>
 
       {message ? (
         <div

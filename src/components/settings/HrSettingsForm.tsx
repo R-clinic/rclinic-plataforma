@@ -34,10 +34,12 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
         run(() => saveHrSettings(v));
       }}
     >
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5">
-        <legend className="px-1 font-semibold">
-          Localização no momento de picar
-        </legend>
+      <div
+        role="group"
+        aria-label="Localização no momento de picar"
+        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      >
+        <p className="px-1 font-semibold">Localização no momento de picar</p>
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
@@ -107,10 +109,14 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
         <p className="text-muted text-xs">
           Faz isto com o aparelho dentro da clínica.
         </p>
-      </fieldset>
+      </div>
 
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5">
-        <legend className="px-1 font-semibold">Rede da clínica</legend>
+      <div
+        role="group"
+        aria-label="Rede da clínica"
+        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      >
+        <p className="px-1 font-semibold">Rede da clínica</p>
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
@@ -155,10 +161,14 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
         >
           Juntar a rede deste aparelho
         </button>
-      </fieldset>
+      </div>
 
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5">
-        <legend className="px-1 font-semibold">Férias</legend>
+      <div
+        role="group"
+        aria-label="Férias"
+        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      >
+        <p className="px-1 font-semibold">Férias</p>
         <label className="flex items-center gap-2 text-sm">
           <input
             inputMode="numeric"
@@ -168,7 +178,7 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
           />
           dias úteis por ano (valor de base; pode mudar-se por pessoa)
         </label>
-      </fieldset>
+      </div>
 
       <SaveMessage msg={msg} testId="hr-settings-result" />
       <button

@@ -88,8 +88,8 @@ export function ServiceForm({
     setSel: (s: Set<string>) => void,
     hint: string,
   ) => (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-semibold">{legend}</legend>
+    <div role="group" aria-label={legend} className="flex flex-col gap-2">
+      <p className="mb-1 text-sm font-semibold">{legend}</p>
       <p className="text-muted text-sm">{hint}</p>
       <div className="flex flex-wrap gap-2">
         {opts.map((o) => (
@@ -112,7 +112,7 @@ export function ServiceForm({
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 
   return (
