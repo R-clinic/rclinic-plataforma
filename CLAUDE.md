@@ -179,6 +179,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | Atualizações do Dependabot **juntam-se sozinhas** quando o CI passa e não há salto de versão principal (`.github/workflows/dependabot-auto.yml`). Saltos grandes (TypeScript, ESLint, @types/node, Next…) ficam para revisão.                                                                                             |
 | 2026-11-26 | Zappy não dá informação sobre a conta Vendus. Faturação por omissão: **Moloni Flex** (InvoiceXpress excluído: 700+ faturas/mês). Decisão final com o contabilista antes da Fase 3.                                                                                                                                        |
 | 2026-11-26 | Faturação: **sempre fatura-recibo**, com envio por email; **todos os serviços isentos de IVA** (saúde, incluindo Pilates) mas IVA configurável por serviço; mudança de programa só em **janeiro**. Packs/mensalidades: proposta "FR no dia do pagamento" à espera do contabilista (dúvida n.º 20).                        |
+| 2026-11-26 | **IVA escolhido por artigo, como no Zappy**: cada serviço/pack/mensalidade/produto tem "isento + motivo" ou "taxa de IVA" (lista vinda do programa de faturação). Fase 3.                                                                                                                                                 |
 
 ## Pendentes (precisam do Rodrigo)
 

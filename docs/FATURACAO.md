@@ -68,6 +68,10 @@ Em qualquer caso, antes de decidir: abrir contas de teste e eu faço a ligação
   de saúde). A plataforma deixa configurar IVA por serviço para serviços novos.
   Falta: o **motivo de isenção exato** (código e texto que aparecem na fatura) — pedir ao
   contabilista (dúvida n.º 1).
+- **IVA por artigo, como no Zappy**: cada artigo (serviço, pack, mensalidade, produto) tem a
+  sua configuração — **isento + motivo de isenção** ou **taxa de IVA** — escolhida na ficha do
+  artigo. Artigos novos começam como isentos com o motivo habitual da clínica. A lista de
+  taxas e motivos vem do programa de faturação (não é escrita à mão na plataforma).
 - **Documento**: sempre **fatura-recibo (FR)**, com opção de **enviar por email**.
 - **Mudança de programa**: **nunca a meio do ano** → a mudança faz-se em **janeiro**.
 
