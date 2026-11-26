@@ -178,11 +178,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | Supabase ficou na **Irlanda (eu-west-1)**, não em Frankfurt (continua na UE). Funções da Vercel passam para **Dublin (`dub1`)**, ao lado da base de dados. Produção: escolher a mesma região.                                                                                                                             |
 | 2026-11-26 | Atualizações do Dependabot **juntam-se sozinhas** quando o CI passa e não há salto de versão principal (`.github/workflows/dependabot-auto.yml`). Saltos grandes (TypeScript, ESLint, @types/node, Next…) ficam para revisão.                                                                                             |
 | 2026-11-26 | Zappy não dá informação sobre a conta Vendus. Faturação por omissão: **Moloni Flex** (InvoiceXpress excluído: 700+ faturas/mês). Decisão final com o contabilista antes da Fase 3.                                                                                                                                        |
+| 2026-11-26 | Faturação: **sempre fatura-recibo**, com envio por email; **todos os serviços isentos de IVA** (saúde, incluindo Pilates) mas IVA configurável por serviço; mudança de programa só em **janeiro**. Packs/mensalidades: proposta "FR no dia do pagamento" à espera do contabilista (dúvida n.º 20).                        |
 
 ## Pendentes (precisam do Rodrigo)
 
 - Domínio (sugestão: `rclinic.pt`) — necessário antes da Fase 2 (emails).
 - Programa de faturação (antes da Fase 3): o Zappy não dá informação sobre a conta Vendus →
   por omissão **Moloni Flex**, salvo se a Cegid Vendus confirmar conta própria
-  (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 e 19.
+  (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 (código de isenção), 19 e 20.
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora.
