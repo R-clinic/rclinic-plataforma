@@ -1,0 +1,78 @@
+# Junta sozinhas as atualizações do Dependabot que são SEGURAS, depois de o CI passar.
+#
+# Seguras = ações do GitHub, ou pacotes npm sem salto de versão principal
+# (ex.: 4.3.3 → 4.3.5 sim; 9.x → 10.x não). Os saltos grandes ficam à espera de revisão.
+# O repositório (privado, plano gratuito) não tem "proteção de ramo", por isso é este
+# fluxo que espera pelo CI (workflow_run) em vez do "auto-merge" do GitHub.
+name: Dependabot — juntar automaticamente
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    name: Juntar atualização segura
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar e juntar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          owner="${REPO%%/*}"
+          gh api "repos/$REPO/pulls?state=open&head=$owner:$BRANCH" > pr.json
+          if [ "$(jq length pr.json)" = "0" ]; then echo "Sem pedido aberto para $BRANCH."; exit 0; fi
+          number=$(jq -r '.[0].number' pr.json)
+          author=$(jq -r '.[0].user.login' pr.json)
+          head_sha=$(jq -r '.[0].head.sha' pr.json)
+          head_repo=$(jq -r '.[0].head.repo.full_name' pr.json)
+          base=$(jq -r '.[0].base.ref' pr.json)
+          if [ "$author" != "dependabot[bot]" ] || [ "$head_repo" != "$REPO" ] || [ "$base" != "main" ]; then
+            echo "Pedido #$number não é do Dependabot para main: não junto."; exit 0
+          fi
+          if [ "$head_sha" != "$SHA" ]; then
+            echo "O pedido #$number mudou depois deste CI: espero pelo próximo."; exit 0
+          fi
+
+          if [[ "$BRANCH" != dependabot/github_actions/* ]]; then
+            # Linhas da tabela "| pacote | `de` | `para` |" escrita pelo Dependabot.
+            jq -r '.[0].body' pr.json \
+              | grep -oE '\| `[0-9][^`]*` \| `[0-9][^`]*` \|' \
+              | sed -E 's/\| `([^`]*)` \| `([^`]*)` \|/\1 \2/' > versions.txt || true
+            if [ ! -s versions.txt ]; then
+              # Pedido de um só pacote: "from X to Y" no título.
+              jq -r '.[0].title' pr.json | grep -oE 'from [0-9][^ ]* to [0-9][^ ]*' \
+                | sed -E 's/from ([^ ]*) to ([^ ]*)/\1 \2/' > versions.txt || true
+            fi
+            if [ ! -s versions.txt ]; then
+              echo "Não consegui ler as versões do pedido #$number: fica para revisão."; exit 0
+            fi
+            while read -r from to; do
+              fmaj=${from%%.*}; tmaj=${to%%.*}
+              rest_f=${from#*.}; rest_t=${to#*.}
+              fmin=${rest_f%%.*}; tmin=${rest_t%%.*}
+              if [ "$fmaj" != "$tmaj" ]; then
+                echo "Salto grande ($from → $to) no pedido #$number: fica para revisão."; exit 0
+              fi
+              if [ "$fmaj" = "0" ] && [ "$fmin" != "$tmin" ]; then
+                echo "Versão 0.x com mudança ($from → $to) no pedido #$number: fica para revisão."; exit 0
+              fi
+            done < versions.txt
+          fi
+
+          echo "A juntar o pedido #$number ($BRANCH)…"
+          gh api -X PUT "repos/$REPO/pulls/$number/merge" -f merge_method=merge -f sha="$SHA"
