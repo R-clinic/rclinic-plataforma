@@ -202,11 +202,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | Registo de ponto guardado **5 anos** (decisão do Rodrigo).                                                                                                                                                                                                                                                                                        |
 | 2026-11-26 | Domínio **rclinicvagos.pt** (Dominios.pt). A plataforma fica em **agenda.rclinicvagos.pt**; o domínio principal fica livre para o site da clínica. Emails: Brevo (a criar).                                                                                                                                                                       |
 | 2026-11-26 | Fases 2 e 2B juntas ao site principal; registo de clientes ligado no staging (portal continua **fechado** até o abrir em Definições → Portal).                                                                                                                                                                                                    |
+| 2026-11-26 | **agenda.rclinicvagos.pt** ligado (CNAME na Dominios.pt → Vercel); `NEXT_PUBLIC_SITE_URL` e `site_url` do Supabase apontam para lá.                                                                                                                                                                                                               |
 
 ## Pendentes (precisam do Rodrigo)
 
-- Domínio `rclinicvagos.pt`: ligar **agenda.rclinicvagos.pt** na Vercel (registo CNAME na
-  Dominios.pt) e mudar `NEXT_PUBLIC_SITE_URL`; criar conta Brevo e os registos de email.
+- Emails em PT: criar conta **Brevo**, juntar os registos do domínio na Dominios.pt e pôr o
+  SMTP no Supabase (o Rodrigo, no painel; a chave nunca passa pelo chat).
 - Programa de faturação (antes da Fase 3): o Zappy não dá informação sobre a conta Vendus →
   por omissão **Moloni Flex**, salvo se a Cegid Vendus confirmar conta própria
   (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 (código de isenção), 19 e 20.
