@@ -63,10 +63,13 @@ src/lib/agenda/      leitura da agenda, regras do formulário de marcação, err
 src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
 src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
 src/lib/portal/      portal do cliente: sessão, regras do registo, leitura de serviços e marcações
+src/lib/hr/          RH: presença (localização/rede), horas do ponto, férias/ausências, resumo do mês
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
 src/app/cliente/     portal do cliente: entrar, criar conta, recuperar; (area)/ marcações e marcar
+src/app/(equipa)/ponto/  picar o ponto (aparelho da clínica) e /ponto/meu (o meu ponto, PIN, férias)
+src/app/(equipa)/rh/     RH: ponto de todos, férias e ausências, resumo do mês (+ CSV), comprovativos
 e2e/                 testes Playwright
 supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada no staging ou em prod)
 supabase/tests/      testes pgTAP da base de dados
@@ -142,6 +145,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `anon` exceto `portal_is_open`). Regras em `public.portal_settings` (fechado por omissão).
   O registo liga à ficha existente só se houver **exatamente uma** com o mesmo email confirmado.
   Sessão do cliente: `getPortalSession()` (anonymous, staff, no_client, ok).
+- **RH**: registo de ponto (`time_clock_events`) só de acrescentar — correções anulam
+  (`voided_at`, motivo) e criam registo novo. `clock_punch` só para `service_role`: o servidor
+  verifica rede (`x-forwarded-for`) e localização (só se guarda dentro/fora). PIN em
+  `private.staff_pins` (bcrypt). Férias/baixas aprovadas criam `time_off` com `over_existing`
+  (bloqueia novas marcações, aceita as existentes). Agenda só mostra "Férias"/"Formação"/"Ausência".
+  Comprovativos em `leave_documents` (bytea, ≤5 MB): só `hr.sensitive`, abertura registada.
 - Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
   sempre, a app só esconde botões.
 - Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar

@@ -1,6 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { signInAsNewStaff } from "./helpers/session";
+import { createAgendaFixture } from "./helpers/agenda";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
 if (process.env.CI && !hasSupabase)
@@ -158,4 +159,118 @@ test("com localização obrigatória: fora da clínica não pica, dentro pica", 
   expect(data).toEqual([{ location_ok: true }]);
   await adm.ctx.close();
   await far.ctx.close();
+});
+
+test("férias pedidas e aprovadas; baixa registada com comprovativo; resumo do mês", async ({
+  browser,
+}) => {
+  const sb = admin();
+  const fx = await createAgendaFixture(); // profissional com 2 marcações hoje
+  try {
+    // 1. Pedido de férias pelo próprio
+    const pro = await staffPage(browser, "clinician");
+    await sb.from("working_hours").insert(
+      [1, 2, 3, 4, 5].map((weekday) => ({
+        staff_id: pro.user.staffId,
+        weekday,
+        start_time: "09:00",
+        end_time: "18:00",
+      })),
+    );
+    await pro.page.goto("/ponto/meu");
+    const leave = pro.page.getByRole("region", { name: "Férias e ausências" });
+    await leave.getByLabel("Primeiro dia").fill("2030-07-01");
+    await leave.getByLabel("Último dia").fill("2030-07-05");
+    await leave.getByRole("button", { name: "Enviar pedido" }).click();
+    await expect(pro.page.getByTestId("leave-result")).toHaveText(
+      "Pedido enviado. Fica à espera de aprovação.",
+    );
+    await expect(
+      leave.getByRole("list", { name: "Os meus pedidos" }),
+    ).toContainText("À espera de aprovação");
+
+    // 2. O administrador aprova
+    const adm = await staffPage(browser, "admin");
+    await adm.page.getByRole("link", { name: "RH" }).click();
+    await adm.page.getByRole("link", { name: "Férias e ausências" }).click();
+    const req = adm.page
+      .getByRole("list", { name: "Pedidos à espera" })
+      .getByRole("listitem")
+      .filter({ hasText: pro.user.name });
+    await expect(req).toContainText(
+      "Férias · 01/07/2030 a 05/07/2030 · 5 dias úteis",
+    );
+    await req.getByRole("button", { name: "Aprovar" }).click();
+    await expect(adm.page.getByTestId("decision-result")).toHaveText(
+      "Aprovado: já está na agenda.",
+    );
+    await pro.page.reload();
+    await expect(
+      pro.page.getByRole("list", { name: "Os meus pedidos" }),
+    ).toContainText("Aprovado");
+
+    // 3. Baixa do profissional do fixture, hoje: as 2 marcações aparecem para mudar
+    const form = adm.page
+      .locator("form")
+      .filter({ hasText: "Registar baixa, falta ou ausência" });
+    await form.getByLabel("Pessoa").selectOption({ label: fx.staffName });
+    await form.getByLabel("Tipo").selectOption("sick");
+    await form.getByLabel("Primeiro dia").fill(fx.day);
+    await form.getByLabel("Último dia").fill(fx.day);
+    await form.getByRole("button", { name: "Registar" }).click();
+    await expect(adm.page.getByTestId("register-result")).toHaveText(
+      "Baixa médica registada: já está na agenda.",
+    );
+    await form.getByRole("button", { name: "Ver marcações a mudar" }).click();
+    await expect(form.getByTestId("affected")).toContainText(
+      "2 marcações a mudar",
+    );
+    await expect(form.getByTestId("affected")).toContainText(fx.clientName);
+
+    // Na agenda aparece só "Ausência" (nada de saúde) e as marcações continuam lá.
+    await adm.page.goto(`/agenda?vista=dia&data=${fx.day}`);
+    const col = adm.page.getByRole("region", { name: fx.staffName });
+    await expect(col.getByText("Ausência — Ausência")).toBeVisible();
+    await expect(
+      col.getByRole("button", { name: new RegExp(`10:00 ${fx.clientName}`) }),
+    ).toBeVisible();
+
+    // 4. Comprovativo: só quem tem autorização
+    const month = fx.day.slice(0, 7);
+    await adm.page.goto(`/rh/ausencias?mes=${month}`);
+    const item = adm.page
+      .getByRole("list", { name: "Ausências do mês" })
+      .getByRole("listitem")
+      .filter({ hasText: fx.staffName });
+    await item.getByLabel("Comprovativo").setInputFiles({
+      name: "baixa.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n% teste\n"),
+    });
+    await item.getByRole("button", { name: "Anexar comprovativo" }).click();
+    const link = item.getByRole("link", { name: "baixa.pdf" });
+    await expect(link).toBeVisible();
+    const href = (await link.getAttribute("href"))!;
+    const ok = await adm.page.request.get(href);
+    expect(ok.status()).toBe(200);
+    expect(ok.headers()["content-type"]).toBe("application/pdf");
+
+    const rec = await staffPage(browser, "reception");
+    expect((await rec.page.request.get(href)).status()).toBe(403);
+    await rec.page.goto("/rh");
+    await expect(rec.page.getByText("Não tens acesso ao RH.")).toBeVisible();
+
+    // 5. Resumo do mês e exportação
+    await adm.page.goto(`/rh/resumo?mes=${month}`);
+    await expect(
+      adm.page.getByRole("row", { name: new RegExp(fx.staffName) }),
+    ).toContainText("Baixa médica: 1");
+    const csv = await adm.page.request.get(`/rh/resumo/csv?mes=${month}`);
+    expect(csv.status()).toBe(200);
+    expect(await csv.text()).toContain(`${month};${fx.staffName}`);
+    for (const c of [pro.ctx, adm.ctx, rec.ctx]) await c.close();
+  } finally {
+    await sb.from("leave_requests").delete().eq("staff_id", fx.staffId);
+    await fx.cleanup();
+  }
 });

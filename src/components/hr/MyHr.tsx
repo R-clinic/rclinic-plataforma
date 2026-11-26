@@ -174,7 +174,12 @@ export function LeaveRequestForm({ today }: { today: string }) {
 export function MyLeaveList({ items }: { items: LeaveRow[] }) {
   const { msg, pending, run } = useSave();
   if (!items.length)
-    return <p className="text-muted text-sm">Ainda não tens pedidos.</p>;
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-muted text-sm">Ainda não tens pedidos.</p>
+        <SaveMessage msg={msg} />
+      </div>
+    );
   return (
     <div className="flex flex-col gap-2">
       <ul aria-label="Os meus pedidos" className="flex flex-col gap-2">
