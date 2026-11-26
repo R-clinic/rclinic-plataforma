@@ -31,7 +31,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [ ] Abrir no telemóvel e "Adicionar ao ecrã principal" (confirmação do Rodrigo).
 - [ ] Restauro de uma cópia de segurança testado.
 - [ ] Decisão escrita do programa de faturação (Vendus / InvoiceXpress / Moloni), validada
-      com o contabilista.
+      com o contabilista. Comparação pronta: `docs/FATURACAO.md`.
 
 ### Fase 1 — progresso
 

@@ -1,0 +1,78 @@
+# Programa de faturação — comparação (Vendus, InvoiceXpress, Moloni)
+
+Preparado a 2026-11-26 para o Rodrigo decidir **com o contabilista**. A plataforma não emite
+faturas: liga-se a um programa **certificado pela AT** (ver decisões em `CLAUDE.md`). Os três
+são certificados e tratam de ATCUD, código QR e SAF-T.
+
+> Preços **sem IVA**, tirados das páginas oficiais e de comparadores de 2026. Mudam muitas
+> vezes (há campanhas de Black Friday até 30/11): **confirmar no site antes de assinar**.
+
+## O que a plataforma precisa do programa
+
+1. **API** (ligação automática) para criar a fatura-recibo quando a sessão é paga, e notas de
+   crédito quando há devolução.
+2. Descarregar o **PDF** (para enviar por email e mostrar no portal do cliente).
+3. Várias pessoas da equipa a emitir (receção + administrador).
+4. Volume: ~500 clientes ativos e **mais de 700 faturas por mês** (dado do Rodrigo,
+   2026-11-26), ou seja, ~8 500 por ano, mais as notas de crédito.
+
+## Comparação
+
+|                        | **Vendus** (Cegid)                                          | **InvoiceXpress**                                       | **Moloni**                             |
+| ---------------------- | ----------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------- |
+| Plano necessário       | **Flex** (o Base não tem API)                               | Qualquer um (API em todos)                              | **Flex** (o Base não tem API)          |
+| Preço (pago ao ano)    | Flex ≈ 10,83 €/mês · Pro ≈ 15,83 €/mês                      | Por nº de documentos: X100 ≈ 20 €/mês · X500 ≈ 24 €/mês | Flex ≈ 10,90 €/mês · Pro ≈ 15,90 €/mês |
+| Preço (pago ao mês)    | Flex ≈ 17 € · Pro ≈ 22 €                                    | ligeiramente mais alto                                  | Flex ≈ 21 € · Pro ≈ 26 € (comparador)  |
+| Utilizadores           | conforme plano                                              | conforme plano                                          | +1 €/mês por utilizador extra          |
+| API — criar documentos | Sim (v1.0)                                                  | Sim, bem documentada (fatura, fatura-recibo, NC…)       | Sim (OAuth 2.0)                        |
+| API — PDF              | Sim                                                         | Sim                                                     | Sim                                    |
+| API — enviar por email | Não confirmado (a plataforma pode enviar o PDF ela própria) | Sim                                                     | A confirmar                            |
+| Conta de testes        | Experimentação grátis                                       | Experimentação grátis                                   | 30 dias grátis + conta de demonstração |
+| Continuidade           | **É o que a clínica já usa (através do Zappy)**             | Programa novo                                           | Programa novo                          |
+
+## Pontos a pesar
+
+- **Vendus**: a grande vantagem é a **continuidade**: as faturas antigas, as séries e os
+  clientes ficam no mesmo sítio e o contabilista já o conhece. Mas só serve se a conta for
+  **da Rclinic** e não do Zappy (pergunta já feita ao Zappy, ainda sem resposta). Se a conta for
+  do Zappy, abrir uma conta Vendus nova não tem esta vantagem.
+- **InvoiceXpress**: a API mais completa e mais bem documentada (inclui envio por email), mas
+  **cobra por número de documentos**. Com mais de 700 por mês, o plano de 500 (X500) não chega
+  e os planos maiores (acima de 1500 são por orçamento) ficam mais caros → **fora de questão**.
+- **Moloni**: preço parecido com o Vendus, programa português muito usado, conta de
+  demonstração para testar a ligação sem emitir faturas reais.
+
+## Recomendação (provisória)
+
+1. **Se o Zappy confirmar que a conta Vendus é da Rclinic** → ficar no **Vendus Flex**.
+2. **Se não for** (ou se o Zappy não deixar continuar) → **Moloni Flex**.
+3. **InvoiceXpress** sai da lista: cobra por documento e a clínica passa as 700 faturas/mês.
+
+Antes de assinar, confirmar por escrito com o Vendus e o Moloni que o plano Flex **não tem
+limite de documentos por mês** nem de pedidos pela API para este volume.
+
+Em qualquer caso, antes de decidir: abrir contas de teste e eu faço a ligação de experiência
+(criar fatura-recibo, nota de crédito e PDF) **sem documentos reais**.
+
+## Perguntas para o contabilista (não decidimos sozinhos — ver `DUVIDAS-LEGAIS.md`, n.º 1)
+
+- Que **motivo de isenção de IVA** (ou taxa) usar em cada serviço: fisioterapia, terapia da
+  fala, psicologia, nutrição, **Pilates** (o Pilates pode não ter o mesmo tratamento).
+- Tipo de documento em cada caso: **fatura-recibo** ao balcão? fatura + recibo nos packs e
+  mensalidades?
+- O que fazer às **faturas antigas** se mudarmos de programa (onde ficam guardadas e como se
+  consultam).
+- Mudança de programa a meio do ano: algum cuidado com séries e com o SAF-T?
+
+## Fontes
+
+- Vendus: [planos e preços](https://www.vendus.pt/planos-precos/) ·
+  [API](https://www.vendus.pt/ajuda/implementar-api-vendus/) ·
+  [comparação 2026](https://sitesmaisuteis.pt/software-de-faturacao-precos/)
+- InvoiceXpress: [planos e preços](https://invoicexpress.com/planos-precos/) ·
+  [perguntas frequentes (planos)](https://invoicexpress.com/faqs/ix/planos-precos/) ·
+  [preços (EN)](https://invoicexpress.com/en/pricing/) ·
+  [documentação da API](https://docs.invoicexpress.com/invoices)
+- Moloni: [planos](https://www.moloni.pt/planos/) ·
+  [preços 2026](https://sitesmaisuteis.pt/moloni-precos/) ·
+  [API para programadores](https://www.moloni.pt/dev/settings/deductions/insert)
