@@ -5,16 +5,17 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ## Fases
 
-| Fase | Conteúdo                                                                                                                                      | Estado   |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso |
-| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Em curso |
-| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —        |
-| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —        |
-| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —        |
-| 5    | Convenções e seguros, relatórios                                                                                                              | —        |
-| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                  | —        |
-| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                              | —        |
+| Fase | Conteúdo                                                                                                                                                                                                                                       | Estado   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                                                                                                                   | Quase    |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                                                                                                                       | Feita    |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                                                                                                                     | Em curso |
+| 2B   | **Equipa (RH)** (feita, falta experimentar): picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | —        |
+| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica**                                                                                                  | —        |
+| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                                                                                                                              | —        |
+| 5    | Convenções e seguros, relatórios                                                                                                                                                                                                               | —        |
+| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                                                                                                                   | —        |
+| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                                                                                                                               | —        |
 
 ### Fase 0 — Preparação: "feito" quando
 
@@ -58,6 +59,54 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
         serviços (duração, intervalo, preço, paralelo, salas, quem faz), salas (capacidade,
         atribuição automática) e dias fechados (aviso se já houver marcações). Proteções:
         fica sempre um administrador; o perfil Administrador não perde permissões.
+
+### Fase 2 — Portal do cliente: regras (Rodrigo, 2026-11-26)
+
+- Cancelar ou reagendar no portal **até 12 h antes**; depois disso, só pela receção.
+- O cliente **pode escolher o profissional ou "qualquer um"** (vê mais horas livres).
+- Marcar online com **pelo menos 2 h de antecedência** e **até 60 dias** à frente.
+- Só os serviços com "Marcação online" ligada aparecem; os que pedem confirmação ficam
+  "por confirmar" até a receção aceitar. Nunca há sobreposições pelo portal.
+- Valores editáveis pelo administrador (Definições).
+- Conta própria a partir dos 16 anos (dúvida n.º 6); menores pela conta do encarregado (mais tarde).
+- Os emails do portal em português e com o nome da Rclinic precisam do **domínio** + fornecedor
+  de email antes de abrir a clientes reais.
+
+### Fase 2 — progresso
+
+- [x] 2a. Base de dados: contas de clientes, regras do portal, horas livres, marcar/cancelar/
+      reagendar online (tudo verificado na BD).
+- [x] 2b. Ecrãs: criar conta (confirmação por email, 16+ anos), entrar, recuperar palavra-passe,
+      as minhas marcações, marcar (serviço → profissional ou "qualquer um" → dia → hora),
+      mudar de hora e cancelar (até 12 h antes). Página provisória "Os teus dados".
+- [x] 2c. Definições → Portal (abrir/fechar, 12 h, 2 h, 60 dias, máximo por cliente); aviso na
+      agenda das marcações online por confirmar.
+
+### Fase 2B — Equipa (RH): pedido do Rodrigo (2026-11-26)
+
+- **Picagem de ponto** num **computador/tablet da clínica** (ou telemóvel), cada pessoa com o
+  seu **PIN**. Garantia de estar na clínica: **localização no momento de picar** (guarda-se só
+  "dentro/fora") e/ou **rede da clínica** — ligáveis nas Definições. Sem biometria. Entradas, saídas e pausas; correções só pelo administrador, com
+  motivo e o original guardado; resumo mensal de horas vs. horário.
+- **Férias com aprovação**: pedido → aprovação do administrador → ausência na agenda
+  (bloqueia marcações; lista das marcações a remarcar). Mapa anual e saldo de dias
+  (dias por ano configuráveis).
+- **Faltas e baixas**: tipo + período + comprovativo. Comprovativos de baixa = **dados de
+  saúde** → só o administrador vê (dúvida n.º 22). A baixa bloqueia a agenda e lista os
+  clientes a remarcar.
+- **Resumo para o contabilista**: horas, faltas, férias e baixas do mês, para exportar.
+- A **`rclinicapp`** deixa de ser usada para picar o ponto; não há histórico a importar.
+- Comprovativos: só o administrador e quem ele autorizar (permissão pessoa a pessoa).
+- Registo de ponto: nada se apaga automaticamente (prazo a confirmar: 1 ou 5 anos, dúvida n.º 21).
+
+### Fase 2B — progresso
+
+- [x] Base de dados: PIN, registo de ponto só de acrescentar (correções com motivo), rede e/ou
+      localização da clínica, pedidos de férias/ausências, aprovação → ausência na agenda (bloqueia
+      novas marcações; lista as existentes), comprovativos só para quem tem autorização.
+- [x] Ecrãs: picar o ponto (aparelho da clínica e telemóvel), o meu ponto e férias, RH → ponto de
+      todos (correções), RH → férias e ausências (aprovar, registar baixas, mapa do mês,
+      comprovativos), RH → resumo do mês + exportação para Excel, Definições → Ponto e férias.
 
 ### Fase 1 — Base: "feito" quando
 

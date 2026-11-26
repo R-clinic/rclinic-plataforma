@@ -9,14 +9,16 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Categorias de dados
 
-| Categoria                                              | Exemplos                                        | Fase | Notas                                                                                    |
-| ------------------------------------------------------ | ----------------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
-| Identificação e contacto                               | nome, telemóvel, email, NIF, data de nascimento | 1–2  | Base para marcações e faturação.                                                         |
-| Marcações e frequência                                 | horas, serviços, faltas, créditos               | 1–3  | Indiretamente revelam que a pessoa é doente → tratar com o mesmo cuidado.                |
-| Pagamentos e faturação                                 | valores, método, número da fatura               | 3    | Dados de cartão **nunca** passam pela plataforma (ficam no fornecedor de pagamentos).    |
-| Consentimentos                                         | tipo, versão do texto, data                     | 2    | Separados: clínico / marketing WhatsApp / marketing email.                               |
-| **Dados de saúde** (categoria especial, art. 9.º RGPD) | ficha clínica, anamnese, exercícios, anexos     | 6    | Esquema separado, acesso só pela equipa que acompanha o doente, cada consulta registada. |
-| Dados de menores                                       | dependentes                                     | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                  |
+| Categoria                                              | Exemplos                                         | Fase | Notas                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------ | ---- | ---------------------------------------------------------------------------------------- |
+| Identificação e contacto                               | nome, telemóvel, email, NIF, data de nascimento  | 1–2  | Base para marcações e faturação.                                                         |
+| Marcações e frequência                                 | horas, serviços, faltas, créditos                | 1–3  | Indiretamente revelam que a pessoa é doente → tratar com o mesmo cuidado.                |
+| Pagamentos e faturação                                 | valores, método, número da fatura                | 3    | Dados de cartão **nunca** passam pela plataforma (ficam no fornecedor de pagamentos).    |
+| Consentimentos                                         | tipo, versão do texto, data                      | 2    | Separados: clínico / marketing WhatsApp / marketing email.                               |
+| **Dados de saúde** (categoria especial, art. 9.º RGPD) | ficha clínica, anamnese, exercícios, anexos      | 6    | Esquema separado, acesso só pela equipa que acompanha o doente, cada consulta registada. |
+| Dados de menores                                       | dependentes                                      | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                  |
+| Registo de ponto da equipa                             | entradas, saídas, pausas, dentro/fora da clínica | 2B   | Nunca coordenadas; só o próprio e quem gere o RH veem; nada se apaga (prazo: dúvida 21). |
+| Ausências da equipa e comprovativos                    | férias, faltas, baixas, documentos               | 2B   | **Comprovativos = saúde**: só administrador e quem ele autorizar; aberturas registadas.  |
 
 ## Medidas técnicas em vigor
 

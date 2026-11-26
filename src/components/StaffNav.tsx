@@ -7,10 +7,12 @@ import { usePathname } from "next/navigation";
 const LINKS: { href: string; label: string; perms: string[] }[] = [
   { href: "/agenda", label: "Agenda", perms: [] },
   { href: "/clientes", label: "Clientes", perms: ["clients.view"] },
+  { href: "/ponto", label: "Ponto", perms: [] },
+  { href: "/rh", label: "RH", perms: ["hr.manage"] },
   {
     href: "/definicoes",
     label: "Definições",
-    perms: ["staff.manage", "catalog.manage"],
+    perms: ["staff.manage", "catalog.manage", "hr.manage"],
   },
 ];
 

@@ -190,7 +190,7 @@ export async function requestResetAction(
   }
   return {
     message:
-      "Se o email pertencer a uma conta da equipa, vais receber um link para definir uma nova palavra-passe.",
+      "Se o email tiver uma conta, vais receber um link para definir uma nova palavra-passe.",
   };
 }
 
@@ -208,8 +208,17 @@ export async function setPasswordAction(
     return { error: "As duas palavras-passe não são iguais." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password });
+  const { data: updated, error } = await supabase.auth.updateUser({ password });
   if (error) return { error: authErrorMessage(error) };
+
+  // Clientes do portal seguem para a área de cliente.
+  const { data: staffRow } = await supabase
+    .from("staff_members")
+    .select("id")
+    .eq("user_id", updated.user.id)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!staffRow) redirect("/cliente");
 
   const { data: requireMfa } = await supabase.rpc("auth_requires_mfa");
   if (requireMfa === false) redirect("/agenda");

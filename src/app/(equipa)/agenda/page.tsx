@@ -9,6 +9,7 @@ import {
   parseView,
 } from "@/lib/agenda/range";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Agenda" };
 export const instant = false;
@@ -24,8 +25,29 @@ export default async function AgendaPage({
   const dateKey = parseDateKey(sp.data, dateKeyOf(new Date()));
   const data = await loadAgenda(view, dateKey, session.staff.id);
 
+  // Marcações feitas no portal que esperam pela receção (o RLS limita ao que a pessoa vê).
+  const supabase = await createClient();
+  const { count: pendingOnline } = await supabase
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .eq("source", "portal")
+    .eq("status", "pending")
+    .gte("starts_at", new Date().toISOString());
+
   return (
     <main className="flex-1 px-4 py-4 sm:px-6">
+      {pendingOnline ? (
+        <p
+          role="status"
+          data-testid="pending-online"
+          className="mb-3 rounded-xl bg-[#fbf6ec] p-3 text-sm text-[#5c4415]"
+        >
+          {pendingOnline === 1
+            ? "Há 1 marcação online por confirmar"
+            : `Há ${pendingOnline} marcações online por confirmar`}{" "}
+          (aparecem com contorno tracejado; abre-as e escolhe “Confirmada”).
+        </p>
+      ) : null}
       <AgendaBoard
         data={data}
         step={parseStep(sp.intervalo)}

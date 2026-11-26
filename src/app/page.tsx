@@ -20,8 +20,14 @@ export default function Home() {
           A nova plataforma de marcações está a ser preparada.
         </p>
         <a
+          href="/cliente"
+          className="bg-brand text-brand-contrast mt-6 flex h-12 items-center justify-center rounded-xl font-semibold"
+        >
+          Área de cliente
+        </a>
+        <a
           href="/entrar"
-          className="text-brand mt-6 inline-block text-sm font-semibold"
+          className="text-brand mt-4 inline-block text-sm font-semibold"
         >
           Área da equipa
         </a>

@@ -205,7 +205,7 @@
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,
     // Allow/disallow new user signups to your project. Existing users can still sign in.
-    "enable_signup": false, // Fase 0/1: só convites da equipa. Abre na Fase 2 (registo aberto).
+    "enable_signup": true, // Fase 2: registo aberto (só cria conta; a ficha exige o portal aberto).
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts

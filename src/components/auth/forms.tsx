@@ -200,7 +200,11 @@ export function EnrollForm({ next }: { next: string }) {
   );
 }
 
-export function ResetRequestForm() {
+export function ResetRequestForm({
+  backHref = "/entrar",
+}: {
+  backHref?: string;
+}) {
   const [state, action] = useActionState(requestResetAction, {});
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -216,7 +220,7 @@ export function ResetRequestForm() {
       </label>
       <Feedback state={state} />
       <Submit>Enviar link</Submit>
-      <Link href="/entrar" className="text-center text-sm font-medium">
+      <Link href={backHref} className="text-center text-sm font-medium">
         Voltar a entrar
       </Link>
     </form>
