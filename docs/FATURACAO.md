@@ -44,9 +44,17 @@ são certificados e tratam de ATCUD, código QR e SAF-T.
 
 ## Recomendação (provisória)
 
-1. **Se o Zappy confirmar que a conta Vendus é da Rclinic** → ficar no **Vendus Flex**.
-2. **Se não for** (ou se o Zappy não deixar continuar) → **Moloni Flex**.
+**Atualização 2026-11-26: o Zappy não dá informação sobre a conta Vendus.** Por isso:
+
+1. **Opção por omissão: Moloni Flex** — começar do zero num programa da própria Rclinic,
+   sem depender do Zappy.
+2. **Só se a Cegid Vendus confirmar diretamente** (contactada pelo Rodrigo, com o NIF da
+   empresa) que existe uma conta em nome da Rclinic e que a pode usar sem o Zappy → ponderar
+   ficar no **Vendus Flex**.
 3. **InvoiceXpress** sai da lista: cobra por documento e a clínica passa as 700 faturas/mês.
+
+Em qualquer dos casos, as **faturas já emitidas** pelo Zappy/Vendus continuam a ser da
+Rclinic: perguntar ao contabilista como as guardar e consultar (dúvida n.º 19).
 
 Antes de assinar, confirmar por escrito com o Vendus e o Moloni que o plano Flex **não tem
 limite de documentos por mês** nem de pedidos pela API para este volume.
@@ -61,7 +69,7 @@ Em qualquer caso, antes de decidir: abrir contas de teste e eu faço a ligação
 - Tipo de documento em cada caso: **fatura-recibo** ao balcão? fatura + recibo nos packs e
   mensalidades?
 - O que fazer às **faturas antigas** se mudarmos de programa (onde ficam guardadas e como se
-  consultam).
+  consultam), sabendo que o Zappy não dá informação sobre a conta Vendus.
 - Mudança de programa a meio do ano: algum cuidado com séries e com o SAF-T?
 
 ## Fontes
