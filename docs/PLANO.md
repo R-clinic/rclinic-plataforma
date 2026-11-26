@@ -7,9 +7,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 | Fase | Conteúdo                                                                                                                                      | Estado   |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Em curso |
-| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Em curso |
-| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | —        |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                  | Quase    |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                      | Feita    |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                    | Em curso |
 | 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica** | —        |
 | 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                             | —        |
 | 5    | Convenções e seguros, relatórios                                                                                                              | —        |
@@ -58,6 +58,25 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
         serviços (duração, intervalo, preço, paralelo, salas, quem faz), salas (capacidade,
         atribuição automática) e dias fechados (aviso se já houver marcações). Proteções:
         fica sempre um administrador; o perfil Administrador não perde permissões.
+
+### Fase 2 — Portal do cliente: regras (Rodrigo, 2026-11-26)
+
+- Cancelar ou reagendar no portal **até 12 h antes**; depois disso, só pela receção.
+- O cliente **pode escolher o profissional ou "qualquer um"** (vê mais horas livres).
+- Marcar online com **pelo menos 2 h de antecedência** e **até 60 dias** à frente.
+- Só os serviços com "Marcação online" ligada aparecem; os que pedem confirmação ficam
+  "por confirmar" até a receção aceitar. Nunca há sobreposições pelo portal.
+- Valores editáveis pelo administrador (Definições).
+- Conta própria a partir dos 16 anos (dúvida n.º 6); menores pela conta do encarregado (mais tarde).
+- Os emails do portal em português e com o nome da Rclinic precisam do **domínio** + fornecedor
+  de email antes de abrir a clientes reais.
+
+### Fase 2 — progresso
+
+- [ ] 2a. Base de dados: contas de clientes, regras do portal, horas livres, marcar/cancelar/
+      reagendar online (tudo verificado na BD).
+- [ ] 2b. Ecrãs: criar conta, entrar, as minhas marcações, marcar, cancelar, reagendar.
+- [ ] 2c. Definições do portal para o administrador; avisos à receção das marcações online.
 
 ### Fase 1 — Base: "feito" quando
 
