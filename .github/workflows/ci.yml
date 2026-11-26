@@ -1,5 +1,6 @@
 # Verificação automática: corre em cada alteração enviada para o GitHub.
 # Se algum passo falhar, a alteração fica marcada a vermelho e não deve ir para produção.
+# Quando só mudam documentos (docs/ e ficheiros .md), corre só a procura de segredos.
 name: CI
 
 on:
@@ -14,6 +15,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: O que mudou
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Só documentos? (então saltam-se os testes pesados)
+        id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Em main compara com o envio anterior; noutros ramos, com o ponto de partida em main.
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            base="$BEFORE"
+          else
+            base=$(git merge-base origin/main HEAD 2>/dev/null || true)
+          fi
+          if [ "$EVENT" != "push" ] || [ -z "$base" ] \
+             || [ "$base" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$base^{commit}" 2>/dev/null \
+             || [ "$(git rev-parse "$base")" = "$(git rev-parse HEAD)" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git diff --name-only "$base" HEAD > changed.txt
+          cat changed.txt
+          # Documentos = pasta docs/ e ficheiros .md. Tudo o resto conta como código.
+          if grep -vqE '^(docs/|.*\.md$)' changed.txt; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Só mudaram documentos: os testes pesados não correm."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   secrets:
     name: Sem segredos no código
     runs-on: ubuntu-latest
@@ -28,6 +66,8 @@ jobs:
 
   app:
     name: Formatação, lint, tipos, testes e build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +84,8 @@ jobs:
 
   e2e:
     name: Testes no navegador (Playwright)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -76,6 +118,8 @@ jobs:
 
   database:
     name: Base de dados (migrações + testes RLS)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
