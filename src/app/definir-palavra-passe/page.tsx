@@ -11,7 +11,7 @@ export default async function SetPasswordPage() {
   const session = await getStaffSession();
 
   if (session.state === "anonymous") redirect("/entrar?erro=link");
-  if (session.state === "not_staff") redirect("/entrar?erro=sem-acesso");
+  // Clientes do portal também definem aqui a palavra-passe (recuperação).
   // Quem já tem código de segurança confirma-o antes de mudar a palavra-passe.
   if (session.state === "needs_verify")
     redirect("/entrar/codigo?next=/definir-palavra-passe");
@@ -19,7 +19,11 @@ export default async function SetPasswordPage() {
   return (
     <AuthShell
       title="Definir palavra-passe"
-      subtitle={`Conta de ${session.staff.displayName}`}
+      subtitle={
+        session.state === "not_staff"
+          ? "A tua conta"
+          : `Conta de ${session.staff.displayName}`
+      }
     >
       <SetPasswordForm />
     </AuthShell>

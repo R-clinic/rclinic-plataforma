@@ -810,10 +810,12 @@ export type Database = {
         Returns: string;
       };
       portal_cancel: { Args: { p_appointment: string }; Returns: undefined };
+      portal_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       portal_me: {
         Args: Record<PropertyKey, never>;
         Returns: {
           birth_date: string;
+          cancel_cutoff_hours: number;
           email: string;
           full_name: string;
           is_open: boolean;

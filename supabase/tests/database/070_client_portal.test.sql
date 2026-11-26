@@ -57,6 +57,7 @@ select throws_ok($$ select public.portal_book('5e700000-0000-0000-0000-000000000
 reset role;
 
 -- 2. Portal fechado ------------------------------------------------------------
+update public.portal_settings set is_open = false;
 select pg_temp.act_as('a7000000-0000-0000-0000-000000000002');
 set local role authenticated;
 select throws_ok($$ select public.portal_register('Bruno', '+351910000002', '1990-01-01') $$,

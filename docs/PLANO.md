@@ -75,7 +75,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 - [x] 2a. Base de dados: contas de clientes, regras do portal, horas livres, marcar/cancelar/
       reagendar online (tudo verificado na BD).
-- [ ] 2b. Ecrãs: criar conta, entrar, as minhas marcações, marcar, cancelar, reagendar.
+- [x] 2b. Ecrãs: criar conta (confirmação por email, 16+ anos), entrar, recuperar palavra-passe,
+      as minhas marcações, marcar (serviço → profissional ou "qualquer um" → dia → hora),
+      mudar de hora e cancelar (até 12 h antes). Página provisória "Os teus dados".
 - [ ] 2c. Definições do portal para o administrador; avisos à receção das marcações online.
 
 ### Fase 1 — Base: "feito" quando

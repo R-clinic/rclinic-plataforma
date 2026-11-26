@@ -137,14 +137,16 @@ $$;
 
 -- Os meus dados (só o que o cliente pode ver).
 create function public.portal_me()
-returns table (full_name text, email text, phone_e164 text, birth_date date, is_open boolean)
+returns table (full_name text, email text, phone_e164 text, birth_date date, is_open boolean,
+               cancel_cutoff_hours smallint)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
   select c.full_name, c.email, c.phone_e164, c.birth_date,
-         (select s.is_open from public.portal_settings s)
+         (select s.is_open from public.portal_settings s),
+         (select s.cancel_cutoff_hours from public.portal_settings s)
     from public.clients c
    where c.id = private.current_client_id();
 $$;
@@ -523,3 +525,16 @@ grant execute on function public.portal_book(uuid, uuid, timestamptz) to authent
 grant execute on function public.portal_my_appointments() to authenticated;
 grant execute on function public.portal_cancel(uuid) to authenticated;
 grant execute on function public.portal_reschedule(uuid, uuid, timestamptz) to authenticated;
+
+-- O portal está aberto? (só um sim/não; serve as páginas públicas "criar conta").
+create function public.portal_is_open()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select is_open from public.portal_settings;
+$$;
+revoke all on function public.portal_is_open() from public;
+grant execute on function public.portal_is_open() to anon, authenticated;

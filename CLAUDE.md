@@ -62,9 +62,11 @@ src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe,
 src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT
 src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
 src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
+src/lib/portal/      portal do cliente: sessão, regras do registo, leitura de serviços e marcações
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
+src/app/cliente/     portal do cliente: entrar, criar conta, recuperar; (area)/ marcações e marcar
 e2e/                 testes Playwright
 supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada no staging ou em prod)
 supabase/tests/      testes pgTAP da base de dados
@@ -135,6 +137,11 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   e ids repetidos dão nomes duplicados aos campos.
 - Constantes partilhadas entre servidor e cliente ficam em `src/lib/` (nunca exportadas de
   um ficheiro `"use client"`: no servidor chegam como referência, não como valor).
+- **Portal do cliente**: os clientes nunca leem tabelas diretamente (as marcações têm notas
+  internas). Tudo por funções `portal_*` (SECURITY DEFINER, só o próprio cliente, nada para
+  `anon` exceto `portal_is_open`). Regras em `public.portal_settings` (fechado por omissão).
+  O registo liga à ficha existente só se houver **exatamente uma** com o mesmo email confirmado.
+  Sessão do cliente: `getPortalSession()` (anonymous, staff, no_client, ok).
 - Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
   sempre, a app só esconde botões.
 - Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar

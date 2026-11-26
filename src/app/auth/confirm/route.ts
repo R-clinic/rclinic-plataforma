@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/auth/routes";
 
 /**
  * Destino dos links enviados por email (convite e recuperação de palavra-passe).
@@ -9,9 +10,10 @@ import { createClient } from "@/lib/supabase/server";
  *  - `?code=…` (email padrão, pedido feito neste navegador);
  *  - `#access_token=…` (email padrão de convite) — a parte depois do "#" não
  *    chega ao servidor, por isso segue para /auth/continuar, que a lê no navegador.
- * Em todos os casos, a seguir vai-se definir a palavra-passe.
+ * Convite/recuperação → definir a palavra-passe; confirmação de conta de cliente → `next`
+ * (ex.: /cliente).
  */
-const ALLOWED: EmailOtpType[] = ["invite", "recovery"];
+const ALLOWED: EmailOtpType[] = ["invite", "recovery", "signup", "email"];
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -19,8 +21,18 @@ export async function GET(request: NextRequest) {
   const type = params.get("type") as EmailOtpType | null;
   const code = params.get("code");
 
-  const fail = new URL("/entrar?erro=link", request.url);
-  const done = new URL("/definir-palavra-passe", request.url);
+  const next = params.get("next");
+  const fail = new URL(
+    next?.startsWith("/cliente")
+      ? "/cliente/entrar?erro=link"
+      : "/entrar?erro=link",
+    request.url,
+  );
+  const isSignup = type === "signup" || type === "email";
+  const done = new URL(
+    next || isSignup ? safeNext(next, "/cliente") : "/definir-palavra-passe",
+    request.url,
+  );
   const supabase = await createClient();
 
   if (tokenHash) {
@@ -42,5 +54,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Sem nada na morada: o token vem depois do "#" (o navegador mantém-no).
-  return NextResponse.redirect(new URL("/auth/continuar", request.url));
+  const cont = new URL("/auth/continuar", request.url);
+  if (next) cont.searchParams.set("next", safeNext(next, "/cliente"));
+  return NextResponse.redirect(cont);
 }

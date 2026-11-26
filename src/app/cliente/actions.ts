@@ -1,0 +1,235 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { siteUrl } from "@/lib/supabase/env";
+import { authErrorMessage } from "@/lib/auth/errors";
+import {
+  lockedMessage,
+  lockedUntil,
+  registerAttempt,
+} from "@/lib/auth/lockout";
+import { isUuid } from "@/lib/agenda/booking";
+import { normalizePhone } from "@/lib/phone";
+import { ageOn } from "@/lib/clients/form";
+import { dateKeyOf, isDateKey } from "@/lib/time/lisbon";
+import {
+  parseSignUp,
+  portalErrorMessage,
+  type SignUpErrors,
+} from "@/lib/portal/rules";
+
+export type SignUpState = {
+  errors?: SignUpErrors;
+  error?: string;
+  sentTo?: string;
+  /** O que foi escrito (sem palavras-passe), para não se perder depois de um erro. */
+  values?: {
+    fullName: string;
+    email: string;
+    phone: string;
+    birthDate: string;
+    privacy: boolean;
+  };
+};
+export type SimpleState = { error?: string; message?: string };
+
+function field(fd: FormData, key: string): string {
+  const v = fd.get(key);
+  return typeof v === "string" ? v : "";
+}
+
+// ---------------------------------------------------------------------------
+// Conta
+// ---------------------------------------------------------------------------
+export async function clientSignUpAction(
+  _prev: SignUpState,
+  fd: FormData,
+): Promise<SignUpState> {
+  const values = {
+    fullName: field(fd, "fullName"),
+    email: field(fd, "email"),
+    phone: field(fd, "phone"),
+    birthDate: field(fd, "birthDate"),
+    privacy: field(fd, "privacy") === "on",
+  };
+  const parsed = parseSignUp(
+    {
+      ...values,
+      password: field(fd, "password"),
+      confirm: field(fd, "confirm"),
+    },
+    dateKeyOf(new Date()),
+  );
+  if (!parsed.ok)
+    return {
+      errors: parsed.errors,
+      error: "Corrige os campos assinalados.",
+      values,
+    };
+
+  const supabase = await createClient();
+  const { data: open } = await supabase.rpc("portal_is_open");
+  if (open !== true)
+    return {
+      error: "O portal ainda não está aberto. Volta em breve.",
+      values,
+    };
+
+  const { error } = await supabase.auth.signUp({
+    email: parsed.email,
+    password: parsed.password,
+    options: {
+      emailRedirectTo: `${siteUrl()}/auth/confirm?next=/cliente`,
+      // Guardado na conta só até a ficha ser criada (sem dados de saúde).
+      data: {
+        full_name: parsed.fullName,
+        phone: parsed.phone,
+        birth_date: parsed.birthDate,
+      },
+    },
+  });
+  // Por segurança a resposta é igual exista ou não já uma conta com este email.
+  if (error && (error.status === 429 || error.code?.startsWith("over_")))
+    return { error: authErrorMessage(error), values };
+  if (error && error.code !== "user_already_exists")
+    return { error: authErrorMessage(error), values };
+  return { sentTo: parsed.email };
+}
+
+export async function clientSignInAction(
+  _prev: SimpleState,
+  fd: FormData,
+): Promise<SimpleState> {
+  const email = field(fd, "email").trim().toLowerCase();
+  const password = field(fd, "password");
+  if (!email || !password)
+    return { error: "Preenche o email e a palavra-passe." };
+
+  const locked = await lockedUntil(email);
+  if (locked) return { error: lockedMessage(locked) };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+  if (error || !data.user) {
+    if (error?.code === "invalid_credentials") {
+      const nowLocked = await registerAttempt(email, false);
+      if (nowLocked) return { error: lockedMessage(nowLocked) };
+    }
+    return { error: authErrorMessage(error) };
+  }
+  await registerAttempt(email, true);
+
+  const { data: staff } = await supabase
+    .from("staff_members")
+    .select("id")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  if (staff) {
+    await supabase.auth.signOut();
+    return { error: "Esta conta é da equipa: entra pela área da equipa." };
+  }
+  redirect("/cliente");
+}
+
+export async function clientSignOutAction(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/cliente/entrar");
+}
+
+/** Concluir o registo: cria (ou liga) a ficha do cliente. */
+export async function completeProfileAction(
+  _prev: SimpleState,
+  fd: FormData,
+): Promise<SimpleState> {
+  const fullName = field(fd, "fullName").trim().replace(/\s+/g, " ");
+  const phone = normalizePhone(field(fd, "phone"));
+  const birthDate = field(fd, "birthDate");
+  if (fullName.length < 2) return { error: "Escreve o teu nome completo." };
+  if (!phone) return { error: "Telemóvel inválido (ex.: 912 345 678)." };
+  if (!isDateKey(birthDate))
+    return { error: "Escolhe a tua data de nascimento." };
+  if (ageOn(birthDate, dateKeyOf(new Date())) < 16)
+    return { error: "É preciso ter pelo menos 16 anos para criar conta." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("portal_register", {
+    p_full_name: fullName,
+    p_phone_e164: phone,
+    p_birth_date: birthDate,
+  });
+  if (error) return { error: portalErrorMessage(error) };
+  redirect("/cliente");
+}
+
+// ---------------------------------------------------------------------------
+// Marcações
+// ---------------------------------------------------------------------------
+export async function getSlotsAction(
+  serviceId: string,
+  staffId: string | null,
+  day: string,
+): Promise<{ ok: true; slots: string[] } | { ok: false; message: string }> {
+  if (
+    !isUuid(serviceId) ||
+    (staffId !== null && !isUuid(staffId)) ||
+    !isDateKey(day)
+  )
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("portal_available_slots", {
+    p_service: serviceId,
+    // A função aceita null ("qualquer um"); o tipo gerado não o diz.
+    p_staff: staffId as string,
+    p_day: day,
+  });
+  if (error) return { ok: false, message: portalErrorMessage(error) };
+  return { ok: true, slots: (data ?? []).map((r) => r.starts_at) };
+}
+
+export async function bookAction(input: {
+  serviceId: string;
+  staffId: string | null;
+  startsAt: string;
+  rescheduleId?: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { serviceId, staffId, startsAt, rescheduleId } = input ?? {};
+  if (
+    !isUuid(serviceId) ||
+    (staffId !== null && !isUuid(staffId)) ||
+    Number.isNaN(Date.parse(String(startsAt))) ||
+    (rescheduleId !== undefined && !isUuid(rescheduleId))
+  )
+    return { ok: false, message: "Pedido inválido." };
+
+  const supabase = await createClient();
+  const { error } = rescheduleId
+    ? await supabase.rpc("portal_reschedule", {
+        p_appointment: rescheduleId,
+        p_staff: staffId as string,
+        p_starts_at: startsAt,
+      })
+    : await supabase.rpc("portal_book", {
+        p_service: serviceId,
+        p_staff: staffId as string,
+        p_starts_at: startsAt,
+      });
+  if (error) return { ok: false, message: portalErrorMessage(error) };
+  return { ok: true };
+}
+
+export async function cancelAction(
+  id: string,
+): Promise<{ ok: boolean; message: string }> {
+  if (!isUuid(id)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("portal_cancel", { p_appointment: id });
+  if (error) return { ok: false, message: portalErrorMessage(error) };
+  refresh();
+  return { ok: true, message: "Marcação cancelada." };
+}
