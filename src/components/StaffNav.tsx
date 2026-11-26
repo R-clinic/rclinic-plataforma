@@ -3,17 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/agenda", label: "Agenda", perm: null },
-  { href: "/clientes", label: "Clientes", perm: "clients.view" },
-] as const;
+/** perms: basta ter uma delas (vazio = toda a equipa). */
+const LINKS: { href: string; label: string; perms: string[] }[] = [
+  { href: "/agenda", label: "Agenda", perms: [] },
+  { href: "/clientes", label: "Clientes", perms: ["clients.view"] },
+  {
+    href: "/definicoes",
+    label: "Definições",
+    perms: ["staff.manage", "catalog.manage"],
+  },
+];
 
 /** Menu principal da área da equipa (só mostra o que a pessoa pode abrir). */
 export function StaffNav({ permissions }: { permissions: string[] }) {
   const path = usePathname();
   return (
     <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-1">
-      {LINKS.filter((l) => !l.perm || permissions.includes(l.perm)).map((l) => {
+      {LINKS.filter(
+        (l) => !l.perms.length || l.perms.some((p) => permissions.includes(p)),
+      ).map((l) => {
         const on = path === l.href || path.startsWith(`${l.href}/`);
         return (
           <Link

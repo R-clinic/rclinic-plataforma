@@ -1,0 +1,76 @@
+import { isUsableStaffColor } from "@/lib/color";
+
+export type StaffFormInput = {
+  fullName: string;
+  displayName: string;
+  email: string;
+  roleId: string;
+  color: string;
+  disciplines: string[];
+  isActive: boolean;
+};
+
+export type StaffFormErrors = Partial<Record<keyof StaffFormInput, string>>;
+
+export type StaffRow = {
+  full_name: string;
+  display_name: string;
+  email: string;
+  role_id: string;
+  calendar_color: string;
+  is_active: boolean;
+};
+
+export type ParsedStaff =
+  | { ok: true; row: StaffRow; disciplines: string[] }
+  | { ok: false; errors: StaffFormErrors };
+
+/** Nome curto por omissão: primeiro e último nome ("Ana Maria Costa" → "Ana Costa"). */
+export function defaultDisplayName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return parts[0] ?? "";
+  return `${parts[0]} ${parts.at(-1)}`.slice(0, 40);
+}
+
+export function parseStaffForm(
+  input: StaffFormInput,
+  known: { roles: string[]; disciplines: string[] },
+): ParsedStaff {
+  const errors: StaffFormErrors = {};
+  const fullName = input.fullName.trim().replace(/\s+/g, " ");
+  if (fullName.length < 2) errors.fullName = "Escreve o nome completo.";
+  else if (fullName.length > 120) errors.fullName = "No máximo 120 caracteres.";
+
+  const displayName =
+    input.displayName.trim().replace(/\s+/g, " ") ||
+    defaultDisplayName(fullName);
+  if (displayName.length > 40) errors.displayName = "No máximo 40 caracteres.";
+
+  const email = input.email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    errors.email = "Email inválido.";
+
+  if (!known.roles.includes(input.roleId)) errors.roleId = "Escolhe um perfil.";
+
+  const color = input.color.trim().toLowerCase();
+  if (!isUsableStaffColor(color))
+    errors.color = "Escolhe uma cor mais escura (tem de se ler na agenda).";
+
+  const disciplines = [...new Set(input.disciplines)];
+  if (disciplines.some((d) => !known.disciplines.includes(d)))
+    errors.disciplines = "Especialidade desconhecida.";
+
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return {
+    ok: true,
+    disciplines,
+    row: {
+      full_name: fullName,
+      display_name: displayName,
+      email,
+      role_id: input.roleId,
+      calendar_color: color,
+      is_active: input.isActive,
+    },
+  };
+}

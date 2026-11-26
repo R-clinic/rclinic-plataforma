@@ -754,6 +754,7 @@ export type Database = {
     };
     Functions: {
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      link_staff_account: { Args: { p_staff_id: string }; Returns: string };
       log_client_view: { Args: { p_client_id: string }; Returns: undefined };
       login_locked_until: { Args: { p_email_hash: string }; Returns: string };
       login_register_attempt: {
@@ -761,6 +762,18 @@ export type Database = {
         Returns: string;
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      set_staff_overrides: {
+        Args: { p_overrides: Json; p_staff_id: string };
+        Returns: undefined;
+      };
+      set_staff_services_rooms: {
+        Args: { p_rooms: string[]; p_services: string[]; p_staff_id: string };
+        Returns: undefined;
+      };
+      set_working_hours: {
+        Args: { p_hours: Json; p_staff_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       appointment_source: "staff" | "portal" | "link";
