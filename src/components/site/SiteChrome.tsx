@@ -2,11 +2,17 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { siteUrl } from "@/lib/supabase/env";
 import { formatPhonePt } from "@/lib/site/format";
+import { hostsFrom } from "@/lib/site/hosts";
 import type { SiteInfo } from "@/lib/site/data";
 
-/** Endereço da plataforma (agenda) para os botões "Marcar online". */
+/**
+ * Endereço da plataforma (agenda) para os botões "Marcar online". Com domínio próprio
+ * (agenda.…) é absoluto; sem ele (local, pré-visualizações) site e agenda estão no
+ * mesmo endereço e o link é relativo.
+ */
 export function appLink(path: string) {
-  return `${siteUrl()}${path}`;
+  const app = siteUrl();
+  return hostsFrom(app) ? `${app}${path}` : path;
 }
 
 const NAV = [

@@ -87,7 +87,9 @@ test("criar conta: confirmar o email e concluir a ficha", async ({
   const email = `novo-${randomUUID().slice(0, 8)}@teste.pt`;
   emails.push(email);
   await page.goto("/");
-  await page.getByRole("link", { name: "Área de cliente" }).click();
+  await page
+    .getByRole("link", { name: "Área de cliente", exact: true })
+    .click();
   await page.getByRole("link", { name: "Criar conta" }).click();
 
   await box(page, "Nome completo").fill(`Maria Nova ${fx.suffix}`);

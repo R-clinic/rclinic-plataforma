@@ -5,6 +5,7 @@ export const SETTINGS_SECTIONS = [
   { href: "/definicoes/salas", label: "Salas", perm: "catalog.manage" },
   { href: "/definicoes/portal", label: "Portal", perm: "catalog.manage" },
   { href: "/definicoes/ponto", label: "Ponto e férias", perm: "hr.manage" },
+  { href: "/definicoes/site", label: "Site", perm: "site.manage" },
   {
     href: "/definicoes/encerramentos",
     label: "Encerramentos",

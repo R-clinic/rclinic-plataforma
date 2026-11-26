@@ -64,12 +64,15 @@ src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
 src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
 src/lib/portal/      portal do cliente: sessão, regras do registo, leitura de serviços e marcações
 src/lib/hr/          RH: presença (localização/rede), horas do ponto, férias/ausências, resumo do mês
+src/lib/site/        site público: separação de endereços (hosts.ts), leitura (data.ts), formatos
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
 src/app/cliente/     portal do cliente: entrar, criar conta, recuperar; (area)/ marcações e marcar
 src/app/(equipa)/ponto/  picar o ponto (aparelho da clínica) e /ponto/meu (o meu ponto, PIN, férias)
 src/app/(equipa)/rh/     RH: ponto de todos, férias e ausências, resumo do mês (+ CSV), comprovativos
+src/app/page.tsx, pilates/, contactos/   site da clínica (rclinicvagos.pt); componentes em src/components/site/
+src/app/(equipa)/definicoes/site/        dados do site, promoções e equipa visível (`site.manage`)
 e2e/                 testes Playwright
 supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada no staging ou em prod)
 supabase/tests/      testes pgTAP da base de dados
@@ -151,6 +154,11 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `private.staff_pins` (bcrypt). Férias/baixas aprovadas criam `time_off` com `over_existing`
   (bloqueia novas marcações, aceita as existentes). Agenda só mostra "Férias"/"Formação"/"Ausência".
   Comprovativos em `leave_documents` (bytea, ≤5 MB): só `hr.sensitive`, abertura registada.
+- **Site público** (`rclinicvagos.pt`): o `proxy.ts` usa `routeByHost` — no endereço do site só
+  abrem `SITE_PATHS` (o resto vai para `agenda.`); na agenda, `/` vai para `/cliente`. Os visitantes
+  só leem pelas funções `site_*` (anon), nunca tabelas. Só se mostra o que estiver preenchido.
+  Promoções: `site_promotions` (datas em hora de Lisboa, ligar/desligar sem apagar, máx. 6 visíveis).
+  Publicidade em saúde: só informação factual (dúvidas 24–25).
 - Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
   sempre, a app só esconde botões.
 - Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar
@@ -204,6 +212,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | Fases 2 e 2B juntas ao site principal; registo de clientes ligado no staging (portal continua **fechado** até o abrir em Definições → Portal).                                                                                                                                                                                                                 |
 | 2026-11-26 | **agenda.rclinicvagos.pt** ligado (CNAME na Dominios.pt → Vercel); `NEXT_PUBLIC_SITE_URL` e `site_url` do Supabase apontam para lá.                                                                                                                                                                                                                            |
 | 2026-11-26 | **Site da clínica** em **rclinicvagos.pt**, no mesmo projeto: várias páginas (Início, Especialidades, Pilates, Equipa, Contactos), botão "Marcar online" → agenda.rclinicvagos.pt. Textos propostos por nós e aprovados pelo Rodrigo; sem fotografias por agora. Antes do Pilates. Maqueta: https://claude.ai/artifact/6rVgSMhx9t1zQ3eDJwG86S (dúvidas 24–25). |
+| 2026-11-26 | **Promoções e novidades** no site (pedido do Rodrigo): título, texto, datas de início/fim, ligar/desligar; geridas em **Definições → Site** junto com os contactos, dados legais e equipa visível (o Rodrigo preenche os dados reais).                                                                                                                         |
 
 ## Pendentes (precisam do Rodrigo)
 

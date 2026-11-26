@@ -11,7 +11,8 @@ export default async function SettingsLayout({
   const allowed =
     perms.has("staff.manage") ||
     perms.has("catalog.manage") ||
-    perms.has("hr.manage");
+    perms.has("hr.manage") ||
+    perms.has("site.manage");
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
       <h1 className="text-2xl font-semibold">Definições</h1>
