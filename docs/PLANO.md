@@ -84,8 +84,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ### Fase 2B — Equipa (RH): pedido do Rodrigo (2026-11-26)
 
-- **Picagem de ponto** num **computador/tablet da clínica**, cada pessoa com o seu **PIN**
-  (sem GPS nem biometria). Entradas, saídas e pausas; correções só pelo administrador, com
+- **Picagem de ponto** num **computador/tablet da clínica** (ou telemóvel), cada pessoa com o
+  seu **PIN**. Garantia de estar na clínica: **localização no momento de picar** (guarda-se só
+  "dentro/fora") e/ou **rede da clínica** — ligáveis nas Definições. Sem biometria. Entradas, saídas e pausas; correções só pelo administrador, com
   motivo e o original guardado; resumo mensal de horas vs. horário.
 - **Férias com aprovação**: pedido → aprovação do administrador → ausência na agenda
   (bloqueia marcações; lista das marcações a remarcar). Mapa anual e saldo de dias
@@ -94,8 +95,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
   saúde** → só o administrador vê (dúvida n.º 22). A baixa bloqueia a agenda e lista os
   clientes a remarcar.
 - **Resumo para o contabilista**: horas, faltas, férias e baixas do mês, para exportar.
-- A **`rclinicapp`** deixa de ser usada para picar o ponto (o Rodrigo não a acha boa).
-  Histórico antigo: ver se é preciso importar (dúvida n.º 21).
+- A **`rclinicapp`** deixa de ser usada para picar o ponto; não há histórico a importar.
+- Comprovativos: só o administrador e quem ele autorizar (permissão pessoa a pessoa).
+- Registo de ponto: nada se apaga automaticamente (prazo a confirmar: 1 ou 5 anos, dúvida n.º 21).
 
 ### Fase 1 — Base: "feito" quando
 
