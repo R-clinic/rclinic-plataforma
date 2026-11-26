@@ -141,8 +141,12 @@ export function StaffForm({
         </div>
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-semibold">Especialidades</legend>
+      <div
+        role="group"
+        aria-label="Especialidades"
+        className="flex flex-col gap-2"
+      >
+        <p className="mb-1 text-sm font-semibold">Especialidades</p>
         <div className="flex flex-wrap gap-2">
           {disciplines.map((d) => {
             const on = v.disciplines.includes(d.id);
@@ -168,10 +172,14 @@ export function StaffForm({
             );
           })}
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-semibold">Cor na agenda</legend>
+      <div
+        role="group"
+        aria-label="Cor na agenda"
+        className="flex flex-col gap-2"
+      >
+        <p className="mb-1 text-sm font-semibold">Cor na agenda</p>
         <div className="flex flex-wrap items-center gap-2">
           {STAFF_COLORS.map((c) => (
             <label key={c} className="cursor-pointer">
@@ -205,7 +213,7 @@ export function StaffForm({
         {errors.color ? (
           <span className="text-sm text-[#8a1c1c]">{errors.color}</span>
         ) : null}
-      </fieldset>
+      </div>
 
       {id ? (
         <label className="flex items-center gap-2 text-sm">
