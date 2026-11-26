@@ -4,7 +4,14 @@ export const LOGIN_PATH = "/entrar";
 export const STAFF_HOME = "/agenda";
 
 /** Páginas que exigem sessão da equipa. */
-const PROTECTED_PREFIXES = ["/agenda", "/clientes", "/definicoes", "/equipa"];
+const PROTECTED_PREFIXES = [
+  "/agenda",
+  "/clientes",
+  "/definicoes",
+  "/equipa",
+  "/ponto",
+  "/rh",
+];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
