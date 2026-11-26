@@ -2,14 +2,24 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isProtectedPath, LOGIN_PATH } from "@/lib/auth/routes";
 import { clean } from "@/lib/supabase/env";
+import { routeByHost } from "@/lib/site/hosts";
 
 /**
  * Corre antes de cada página:
+ *  0. separa os endereços: rclinicvagos.pt = site, agenda.rclinicvagos.pt = plataforma;
  *  1. renova a sessão do Supabase (cookies) quando está quase a expirar;
  *  2. manda para a página de entrada quem tenta abrir a área da equipa sem sessão.
  * A verificação completa (2.º fator, pertencer à equipa) é feita no layout da equipa.
  */
 export async function proxy(request: NextRequest) {
+  const elsewhere = routeByHost(
+    request.headers.get("host"),
+    request.nextUrl.pathname,
+    request.nextUrl.search,
+    clean(process.env.NEXT_PUBLIC_SITE_URL),
+  );
+  if (elsewhere) return NextResponse.redirect(elsewhere, 307);
+
   const url = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const key = clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
   const protectedPath = isProtectedPath(request.nextUrl.pathname);

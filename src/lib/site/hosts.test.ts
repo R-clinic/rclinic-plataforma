@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { hostsFrom, routeByHost } from "./hosts";
+
+const APP = "https://agenda.rclinicvagos.pt";
+
+describe("hostsFrom", () => {
+  it("deriva o site do endereço da plataforma", () => {
+    expect(hostsFrom(APP)).toEqual({
+      app: "agenda.rclinicvagos.pt",
+      site: ["rclinicvagos.pt", "www.rclinicvagos.pt"],
+    });
+  });
+  it("sem 'agenda.' não separa nada (pré-visualizações, local)", () => {
+    expect(hostsFrom("https://rclinic-plataforma.vercel.app")).toBeNull();
+    expect(hostsFrom(undefined)).toBeNull();
+    expect(hostsFrom("não é url")).toBeNull();
+  });
+});
+
+describe("routeByHost", () => {
+  it("site: páginas do site ficam; o resto vai para a plataforma", () => {
+    expect(routeByHost("rclinicvagos.pt", "/", "", APP)).toBeNull();
+    expect(routeByHost("www.rclinicvagos.pt", "/pilates", "", APP)).toBeNull();
+    expect(routeByHost("rclinicvagos.pt", "/cliente", "?x=1", APP)).toBe(
+      "https://agenda.rclinicvagos.pt/cliente?x=1",
+    );
+    expect(routeByHost("rclinicvagos.pt", "/agenda", "", APP)).toBe(
+      "https://agenda.rclinicvagos.pt/agenda",
+    );
+  });
+  it("plataforma: a raiz é a área de cliente; páginas do site vão para o site", () => {
+    expect(routeByHost("agenda.rclinicvagos.pt", "/", "", APP)).toBe(
+      "https://agenda.rclinicvagos.pt/cliente",
+    );
+    expect(routeByHost("agenda.rclinicvagos.pt", "/contactos", "", APP)).toBe(
+      "https://rclinicvagos.pt/contactos",
+    );
+    expect(
+      routeByHost("agenda.rclinicvagos.pt", "/agenda", "", APP),
+    ).toBeNull();
+  });
+  it("páginas comuns e outros endereços seguem normalmente", () => {
+    expect(routeByHost("rclinicvagos.pt", "/privacidade", "", APP)).toBeNull();
+    expect(
+      routeByHost("agenda.rclinicvagos.pt", "/privacidade", "", APP),
+    ).toBeNull();
+    expect(
+      routeByHost("rclinic-plataforma.vercel.app", "/", "", APP),
+    ).toBeNull();
+    expect(routeByHost("localhost:3100", "/agenda", "", APP)).toBeNull();
+  });
+});
