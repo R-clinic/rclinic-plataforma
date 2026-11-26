@@ -176,6 +176,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-25 | Supabase gratuito **não deixa mudar os modelos de email** sem SMTP próprio: emails em PT ficam para quando houver domínio + fornecedor de email (antes da Fase 2). Até lá, os links do email padrão (`?code=` / `#access_token`) têm de ser tratados pela app. Regras de entrada do staging aplicadas pela API de gestão. |
 | 2026-11-26 | **2.º fator desligado por agora** (decisão do Rodrigo): entrada com email + palavra-passe forte + bloqueio após 8 tentativas. Volta a ligar-se com `update private.auth_settings set require_mfa = true` (dúvida legal n.º 18).                                                                                           |
 | 2026-11-26 | Supabase ficou na **Irlanda (eu-west-1)**, não em Frankfurt (continua na UE). Funções da Vercel passam para **Dublin (`dub1`)**, ao lado da base de dados. Produção: escolher a mesma região.                                                                                                                             |
+| 2026-11-26 | Atualizações do Dependabot **juntam-se sozinhas** quando o CI passa e não há salto de versão principal (`.github/workflows/dependabot-auto.yml`). Saltos grandes (TypeScript, ESLint, @types/node, Next…) ficam para revisão.                                                                                             |
 
 ## Pendentes (precisam do Rodrigo)
 
