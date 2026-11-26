@@ -73,7 +73,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ### Fase 2 — progresso
 
-- [ ] 2a. Base de dados: contas de clientes, regras do portal, horas livres, marcar/cancelar/
+- [x] 2a. Base de dados: contas de clientes, regras do portal, horas livres, marcar/cancelar/
       reagendar online (tudo verificado na BD).
 - [ ] 2b. Ecrãs: criar conta, entrar, as minhas marcações, marcar, cancelar, reagendar.
 - [ ] 2c. Definições do portal para o administrador; avisos à receção das marcações online.

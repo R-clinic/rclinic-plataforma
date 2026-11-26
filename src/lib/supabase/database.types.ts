@@ -142,6 +142,7 @@ export type Database = {
           preferred_staff_id: string | null;
           source: string | null;
           updated_at: string;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -163,6 +164,7 @@ export type Database = {
           preferred_staff_id?: string | null;
           source?: string | null;
           updated_at?: string;
+          user_id?: string | null;
         };
         Update: {
           agenda_note?: string | null;
@@ -183,6 +185,7 @@ export type Database = {
           preferred_staff_id?: string | null;
           source?: string | null;
           updated_at?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -306,6 +309,40 @@ export type Database = {
         Update: {
           code?: string;
           description?: string;
+        };
+        Relationships: [];
+      };
+      portal_settings: {
+        Row: {
+          cancel_cutoff_hours: number;
+          id: boolean;
+          is_open: boolean;
+          max_days_ahead: number;
+          max_future_bookings: number;
+          min_age_years: number;
+          min_lead_minutes: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_cutoff_hours?: number;
+          id?: boolean;
+          is_open?: boolean;
+          max_days_ahead?: number;
+          max_future_bookings?: number;
+          min_age_years?: number;
+          min_lead_minutes?: number;
+          updated_at?: string;
+        };
+        Update: {
+          cancel_cutoff_hours?: number;
+          id?: boolean;
+          is_open?: boolean;
+          max_days_ahead?: number;
+          max_future_bookings?: number;
+          min_age_years?: number;
+          min_lead_minutes?: number;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -762,6 +799,64 @@ export type Database = {
         Returns: string;
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      portal_available_slots: {
+        Args: { p_day: string; p_service: string; p_staff: string };
+        Returns: {
+          starts_at: string;
+        }[];
+      };
+      portal_book: {
+        Args: { p_service: string; p_staff: string; p_starts_at: string };
+        Returns: string;
+      };
+      portal_cancel: { Args: { p_appointment: string }; Returns: undefined };
+      portal_me: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          birth_date: string;
+          email: string;
+          full_name: string;
+          is_open: boolean;
+          phone_e164: string;
+        }[];
+      };
+      portal_my_appointments: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          can_change: boolean;
+          ends_at: string;
+          id: string;
+          service_id: string;
+          service_name: string;
+          staff_name: string;
+          starts_at: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        }[];
+      };
+      portal_register: {
+        Args: {
+          p_birth_date: string;
+          p_full_name: string;
+          p_phone_e164: string;
+        };
+        Returns: string;
+      };
+      portal_reschedule: {
+        Args: { p_appointment: string; p_staff: string; p_starts_at: string };
+        Returns: undefined;
+      };
+      portal_services: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          discipline: string;
+          duration_min: number;
+          id: string;
+          name: string;
+          price_cents: number;
+          requires_confirmation: boolean;
+          staff: Json;
+        }[];
+      };
       set_service_links: {
         Args: { p_rooms: string[]; p_service_id: string; p_staff: string[] };
         Returns: undefined;
