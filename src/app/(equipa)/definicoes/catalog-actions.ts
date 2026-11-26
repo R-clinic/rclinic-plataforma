@@ -12,6 +12,10 @@ import {
   type RoomFormInput,
   type ServiceFormInput,
 } from "@/lib/settings/catalog";
+import {
+  parsePortalSettings,
+  type PortalSettingsInput,
+} from "@/lib/settings/portal";
 
 const NO_PERMISSION = "Não tens permissão para alterar o catálogo.";
 
@@ -227,4 +231,36 @@ export async function removeClosure(
     return { ok: false, message: "Não foi possível reabrir o dia." };
   refresh();
   return { ok: true, message: "Dia reaberto." };
+}
+
+// ---------------------------------------------------------------------------
+// Portal do cliente
+// ---------------------------------------------------------------------------
+export async function savePortalSettings(
+  input: PortalSettingsInput,
+): Promise<{ ok: boolean; message: string }> {
+  const parsed = parsePortalSettings({
+    isOpen: input?.isOpen === true,
+    cancelCutoffHours: String(input?.cancelCutoffHours ?? ""),
+    minLeadHours: String(input?.minLeadHours ?? ""),
+    maxDaysAhead: String(input?.maxDaysAhead ?? ""),
+    maxFutureBookings: String(input?.maxFutureBookings ?? ""),
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("portal_settings")
+    .update(parsed.row)
+    .eq("id", true)
+    .select("is_open");
+  if (error)
+    return { ok: false, message: message(error, "Não foi possível guardar.") };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return {
+    ok: true,
+    message: parsed.row.is_open
+      ? "Guardado. As marcações online estão abertas."
+      : "Guardado. As marcações online estão fechadas.",
+  };
 }

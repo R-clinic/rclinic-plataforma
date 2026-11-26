@@ -78,7 +78,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] 2b. Ecrãs: criar conta (confirmação por email, 16+ anos), entrar, recuperar palavra-passe,
       as minhas marcações, marcar (serviço → profissional ou "qualquer um" → dia → hora),
       mudar de hora e cancelar (até 12 h antes). Página provisória "Os teus dados".
-- [ ] 2c. Definições do portal para o administrador; avisos à receção das marcações online.
+- [x] 2c. Definições → Portal (abrir/fechar, 12 h, 2 h, 60 dias, máximo por cliente); aviso na
+      agenda das marcações online por confirmar.
 
 ### Fase 1 — Base: "feito" quando
 

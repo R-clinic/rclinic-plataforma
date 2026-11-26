@@ -12,6 +12,7 @@ import {
   hasSupabase,
   latestEmailHtml,
 } from "./helpers/supabase";
+import { signInAsNewStaff } from "./helpers/session";
 
 if (process.env.CI && !hasSupabase) {
   throw new Error("Testes do portal precisam do Supabase local.");
@@ -220,6 +221,56 @@ test("conta da equipa não entra na área de cliente", async ({ page }) => {
       "Esta conta é da equipa: entra pela área da equipa.",
     );
   } finally {
+    await deleteTestUser(staff);
+  }
+});
+
+test("pedido que precisa de confirmação aparece à receção", async ({
+  page,
+  browser,
+}) => {
+  await admin()
+    .from("services")
+    .update({ requires_confirmation: true })
+    .eq("id", fx.serviceId);
+  await signInClient(page);
+  await page.goto("/cliente/marcar");
+  await page.getByRole("radio", { name: new RegExp(fx.serviceName) }).click();
+  await page.getByRole("radio", { name: fx.staffName }).click();
+  await pickSlot(page, 2);
+  await expect(
+    page.getByText("A clínica confirma esta marcação antes de ficar fechada."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar marcação" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Pedido enviado: a clínica vai confirmar.",
+  );
+  await page.getByRole("link", { name: "Ver as minhas marcações" }).click();
+  await expect(
+    page.getByRole("region", { name: "Próximas marcações" }),
+  ).toContainText("Por confirmar pela clínica");
+
+  // A receção vê o aviso na agenda e as regras do portal nas Definições.
+  const ctx = await browser.newContext();
+  const staffPage = await ctx.newPage();
+  const staff = await signInAsNewStaff(staffPage, "admin");
+  try {
+    await expect(staffPage.getByTestId("pending-online")).toContainText(
+      "marcaç",
+    );
+    await staffPage.goto("/definicoes/portal");
+    await expect(
+      staffPage.getByRole("checkbox", { name: /Marcações online abertas/ }),
+    ).toBeChecked();
+    await expect(
+      staffPage.getByRole("textbox", { name: "Cancelar ou mudar até" }),
+    ).toHaveValue("12");
+    await staffPage.getByRole("button", { name: "Guardar" }).click();
+    await expect(staffPage.getByTestId("portal-result")).toHaveText(
+      "Guardado. As marcações online estão abertas.",
+    );
+  } finally {
+    await ctx.close();
     await deleteTestUser(staff);
   }
 });

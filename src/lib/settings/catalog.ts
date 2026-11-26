@@ -3,7 +3,7 @@ import { isDateKey } from "@/lib/time/lisbon";
 
 export const ONLINE_BOOKING = {
   staff_only: "Só pela equipa",
-  existing_clients: "Clientes já registados (portal)",
+  existing_clients: "Só quem já é cliente (já teve sessões)",
   everyone: "Qualquer pessoa (portal)",
 } as const;
 export type OnlineBooking = keyof typeof ONLINE_BOOKING;
