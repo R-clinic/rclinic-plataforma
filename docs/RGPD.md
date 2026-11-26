@@ -20,7 +20,7 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Medidas técnicas em vigor
 
-- Base de dados na UE (Supabase, Frankfurt); funções da Vercel em Frankfurt (`fra1`).
+- Base de dados na UE (Supabase, Irlanda — eu-west-1); funções da Vercel em Dublin (`dub1`).
 - Row Level Security em **todas** as tabelas, com teste automático que falha se alguma ficar sem.
 - Registo de auditoria (`audit.log`): quem criou/alterou/apagou/consultou, **sem guardar valores**.
 - Nada de dados de saúde em logs, URLs, notificações push, WhatsApp ou SMS.
@@ -33,18 +33,18 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Fornecedores (subcontratantes) e contratos de tratamento de dados
 
-| Fornecedor                              | Para quê                               | Dados pessoais?                                   | Localização dos dados                 | Contrato (DPA)                                                | Estado                          |
-| --------------------------------------- | -------------------------------------- | ------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
-| Supabase                                | Base de dados, autenticação, ficheiros | Sim (todos)                                       | UE (Frankfurt)                        | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
-| Vercel                                  | Alojamento do site e funções           | Em trânsito (pedidos)                             | Funções em Frankfurt; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
-| GitHub                                  | Código-fonte                           | **Não** (proibido pôr dados reais no repositório) | EUA                                   | —                                                             | n/a                             |
-| Email (a escolher)                      | Confirmações, códigos, faturas         | Sim (email, nome)                                 | Preferir UE                           | A definir                                                     | Fase 2                          |
-| SMS (a escolher)                        | Códigos/alternativa                    | Sim (telemóvel)                                   | A definir                             | A definir                                                     | Fase 2/4                        |
-| Meta — WhatsApp Cloud API               | Lembretes, vagas                       | Sim (telemóvel, nome)                             | Meta (EUA/UE)                         | Termos WhatsApp Business                                      | Fase 4                          |
-| Pagamentos (a escolher)                 | MB WAY, Multibanco, cartão             | Sim                                               | A definir (preferir PT/UE)            | A definir                                                     | Fase 3                          |
-| Faturação (Vendus/InvoiceXpress/Moloni) | Faturas certificadas                   | Sim (nome, NIF)                                   | PT                                    | A definir                                                     | Fase 3                          |
-| Fornecedor de IA (a escolher)           | Anamnese assistida                     | **Sim — saúde**                                   | Exigir UE                             | Obrigatório antes de usar                                     | Fase 6                          |
-| Zappy                                   | Sistema atual (migração)               | Sim                                               | —                                     | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
+| Fornecedor                              | Para quê                               | Dados pessoais?                                   | Localização dos dados              | Contrato (DPA)                                                | Estado                          |
+| --------------------------------------- | -------------------------------------- | ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| Supabase                                | Base de dados, autenticação, ficheiros | Sim (todos)                                       | UE (Irlanda, eu-west-1)            | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
+| Vercel                                  | Alojamento do site e funções           | Em trânsito (pedidos)                             | Funções em Dublin; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
+| GitHub                                  | Código-fonte                           | **Não** (proibido pôr dados reais no repositório) | EUA                                | —                                                             | n/a                             |
+| Email (a escolher)                      | Confirmações, códigos, faturas         | Sim (email, nome)                                 | Preferir UE                        | A definir                                                     | Fase 2                          |
+| SMS (a escolher)                        | Códigos/alternativa                    | Sim (telemóvel)                                   | A definir                          | A definir                                                     | Fase 2/4                        |
+| Meta — WhatsApp Cloud API               | Lembretes, vagas                       | Sim (telemóvel, nome)                             | Meta (EUA/UE)                      | Termos WhatsApp Business                                      | Fase 4                          |
+| Pagamentos (a escolher)                 | MB WAY, Multibanco, cartão             | Sim                                               | A definir (preferir PT/UE)         | A definir                                                     | Fase 3                          |
+| Faturação (Vendus/InvoiceXpress/Moloni) | Faturas certificadas                   | Sim (nome, NIF)                                   | PT                                 | A definir                                                     | Fase 3                          |
+| Fornecedor de IA (a escolher)           | Anamnese assistida                     | **Sim — saúde**                                   | Exigir UE                          | Obrigatório antes de usar                                     | Fase 6                          |
+| Zappy                                   | Sistema atual (migração)               | Sim                                               | —                                  | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
 
 ## Direitos dos titulares (a implementar)
 

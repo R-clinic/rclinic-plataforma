@@ -1,0 +1,137 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type { AppointmentStatus } from "@/lib/agenda/types";
+import { clientSearchFilter } from "./search";
+import type { ClientRow } from "./form";
+
+export const PAGE_SIZE = 50;
+
+export type ClientListItem = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  nif: string | null;
+  legacyRef: string | null;
+  isActive: boolean;
+};
+
+export async function listClients(opts: {
+  q: string;
+  inactive: boolean;
+  page: number;
+}): Promise<{ rows: ClientListItem[]; total: number }> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("clients")
+    .select("id, full_name, phone_e164, email, nif, legacy_ref, is_active", {
+      count: "exact",
+    })
+    .eq("is_active", !opts.inactive);
+  const filter = clientSearchFilter(opts.q);
+  if (filter) query = query.or(filter);
+  const from = (opts.page - 1) * PAGE_SIZE;
+  const { data, count, error } = await query
+    .order("full_name")
+    .order("id")
+    .range(from, from + PAGE_SIZE - 1);
+  if (error) throw new Error(`Erro ao ler clientes: ${error.code ?? ""}`);
+  return {
+    total: count ?? 0,
+    rows: (data ?? []).map((c) => ({
+      id: c.id,
+      name: c.full_name,
+      phone: c.phone_e164,
+      email: c.email,
+      nif: c.nif,
+      legacyRef: c.legacy_ref,
+      isActive: c.is_active,
+    })),
+  };
+}
+
+export type ClientDetail = ClientRow & {
+  id: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  preferredStaffName: string | null;
+};
+
+export async function getClient(id: string): Promise<ClientDetail | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clients")
+    .select(
+      `id, full_name, phone_e164, phone_alt_e164, email, nif, birth_date, legacy_ref,
+       preferred_staff_id, agenda_note, billing_name, billing_address, postal_code,
+       city, source, is_active, created_at, updated_at,
+       preferred:staff_members(display_name)`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  const { preferred, ...row } = data;
+  return { ...row, preferredStaffName: preferred?.display_name ?? null };
+}
+
+export type ClientAppointment = {
+  id: string;
+  startsAt: string;
+  status: AppointmentStatus;
+  staffName: string;
+  serviceName: string;
+};
+
+/** Marcações do cliente que a pessoa pode ver (o RLS decide). */
+export async function clientAppointments(
+  id: string,
+): Promise<{ upcoming: ClientAppointment[]; past: ClientAppointment[] }> {
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+  const sel = `id, starts_at, status,
+    staff:staff_members!appointments_staff_id_fkey(display_name),
+    service:services(name)`;
+  const [up, past] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select(sel)
+      .eq("client_id", id)
+      .gte("starts_at", now)
+      .order("starts_at")
+      .limit(20),
+    supabase
+      .from("appointments")
+      .select(sel)
+      .eq("client_id", id)
+      .lt("starts_at", now)
+      .order("starts_at", { ascending: false })
+      .limit(20),
+  ]);
+  const map = (rows: typeof up.data) =>
+    (rows ?? []).map((a) => ({
+      id: a.id,
+      startsAt: a.starts_at,
+      status: a.status,
+      staffName: a.staff?.display_name ?? "—",
+      serviceName: a.service?.name ?? "—",
+    }));
+  return { upcoming: map(up.data), past: map(past.data) };
+}
+
+export async function staffOptions(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("staff_members")
+    .select("id, display_name")
+    .eq("is_active", true)
+    .order("display_name");
+  return (data ?? []).map((s) => ({ id: s.id, name: s.display_name }));
+}
+
+/** Regista que a ficha foi aberta (quem e quando; nunca os dados). */
+export async function logClientView(id: string): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("log_client_view", { p_client_id: id });
+  if (error) throw new Error("Não foi possível registar a consulta da ficha.");
+}

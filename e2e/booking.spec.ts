@@ -1,0 +1,201 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import { signInAsNewStaff } from "./helpers/session";
+import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
+
+if (process.env.CI && !hasSupabase) {
+  throw new Error(
+    "Testes de marcação precisam do Supabase local (variáveis em falta no CI).",
+  );
+}
+test.skip(!hasSupabase, "Supabase local não configurado (.env.local)");
+
+let fx: AgendaFixture;
+let user: TestUser | undefined;
+
+test.beforeEach(async () => {
+  fx = await createAgendaFixture();
+});
+test.afterEach(async () => {
+  // Primeiro as marcações (referem quem as criou), depois o utilizador.
+  await fx.cleanup();
+  if (user) await deleteTestUser(user);
+  user = undefined;
+});
+
+function column(page: Page) {
+  return page.getByRole("region", { name: fx.staffName });
+}
+
+async function fillBooking(
+  page: Page,
+  opts: { time: string; pickExisting?: boolean },
+) {
+  const dialog = page.getByRole("dialog", { name: "Nova marcação" });
+  if (opts.pickExisting !== false) {
+    await dialog
+      .getByRole("textbox", { name: "Procurar cliente" })
+      .fill(fx.clientName);
+    await dialog
+      .getByRole("button", { name: new RegExp(fx.clientName) })
+      .click();
+  }
+  await dialog
+    .getByRole("combobox", { name: "Serviço" })
+    .selectOption(fx.serviceId);
+  await dialog
+    .getByRole("combobox", { name: "Profissional" })
+    .selectOption(fx.staffId);
+  await dialog.getByLabel("Dia").fill(fx.day);
+  await dialog.getByLabel("Hora de início").fill(opts.time);
+  return dialog;
+}
+
+test('marcar pelo botão "Nova marcação"', async ({ page }) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByRole("button", { name: "Nova marcação" }).click();
+  const dialog = await fillBooking(page, { time: "11:00" });
+  await expect(dialog.getByText("Termina às 11:45")).toBeVisible();
+  await expect(
+    dialog.getByText("Este serviço não precisa de sala."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Marcar" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`11:00 ${fx.clientName}`),
+    }),
+  ).toBeVisible();
+});
+
+test("carregar num espaço vazio da agenda preenche o dia, a hora e o profissional", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}&intervalo=30`);
+  const grid = column(page).getByTestId("grid-column");
+  // 08:00 = 1 hora abaixo do início da grelha (07:00); 30 min = 28 px.
+  await grid.click({ position: { x: 20, y: 56 + 5 } });
+  const dialog = page.getByRole("dialog", { name: "Nova marcação" });
+  await expect(dialog.getByLabel("Hora de início")).toHaveValue("08:00");
+  await expect(dialog.getByLabel("Dia")).toHaveValue(fx.day);
+  await expect(
+    dialog.getByRole("combobox", { name: "Profissional" }),
+  ).toHaveValue(fx.staffId);
+});
+
+test('conflito: o profissional já está ocupado → "marcar na mesma" (sobreposição)', async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByRole("button", { name: "Nova marcação" }).click();
+  const dialog = await fillBooking(page, { time: "10:15" });
+  await dialog.getByRole("button", { name: "Marcar", exact: true }).click();
+  const err = dialog.getByTestId("booking-error");
+  await expect(err).toContainText(
+    "O profissional já tem uma marcação a essa hora.",
+  );
+  await err.getByRole("button", { name: "Marcar na mesma" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`10:15 ${fx.clientName}`),
+    }),
+  ).toBeVisible();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`10:00 ${fx.clientName}`),
+    }),
+  ).toBeVisible();
+});
+
+test("reagendar uma marcação para outra hora", async ({ page }) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await column(page)
+    .getByRole("button", { name: new RegExp(`14:00 ${fx.clientName}`) })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Reagendar" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Reagendar marcação" });
+  await dialog.getByLabel("Hora de início").fill("15:30");
+  await dialog.getByRole("button", { name: "Guardar novo horário" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`15:30 ${fx.clientName}`),
+    }),
+  ).toBeVisible();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`14:00 ${fx.clientName}`),
+    }),
+  ).toHaveCount(0);
+});
+
+test("criar um cliente novo durante a marcação, com aviso de duplicado", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByRole("button", { name: "Nova marcação" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nova marcação" });
+
+  // Telemóvel igual ao de um cliente que já existe → aviso e "Usar este"
+  await dialog
+    .getByRole("textbox", { name: "Procurar cliente" })
+    .fill(`Outro ${fx.suffix}`);
+  await dialog.getByRole("button", { name: "+ Novo cliente" }).click();
+  await expect(dialog.getByLabel("Nome completo")).toHaveValue(
+    `Outro ${fx.suffix}`,
+  );
+  await dialog.getByLabel("Telemóvel").fill(fx.clientPhone);
+  await dialog.getByRole("button", { name: "Criar cliente" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Já existe uma ficha com este telemóvel ou email.",
+  );
+  await expect(dialog.getByRole("alert")).toContainText(fx.clientName);
+
+  // É outra pessoa → criar na mesma
+  await dialog
+    .getByRole("button", { name: "É outra pessoa — criar na mesma" })
+    .click();
+  await expect(dialog.getByTestId("picked-client")).toHaveText(
+    `Outro ${fx.suffix}`,
+  );
+
+  await fillBooking(page, { time: "12:00", pickExisting: false });
+  await dialog.getByRole("button", { name: "Marcar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`12:00 Outro ${fx.suffix}`),
+    }),
+  ).toBeVisible();
+});
+
+test("fora do horário: só com permissão e depois de confirmar", async ({
+  page,
+}) => {
+  await fx.setHours("09:00", "18:00");
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByRole("button", { name: "Nova marcação" }).click();
+  const dialog = await fillBooking(page, { time: "18:30" });
+  await dialog.getByRole("button", { name: "Marcar", exact: true }).click();
+  const err = dialog.getByTestId("booking-error");
+  await expect(err).toContainText(
+    "Fora do horário de trabalho do profissional.",
+  );
+  await err.getByRole("button", { name: "Marcar fora do horário" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    column(page).getByRole("button", {
+      name: new RegExp(`18:30 ${fx.clientName}`),
+    }),
+  ).toBeVisible();
+});

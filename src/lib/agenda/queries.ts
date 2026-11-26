@@ -25,45 +25,77 @@ export async function loadAgenda(
   const toIso = range.to.toISOString();
   const lastDay = range.days.at(-1)!;
 
-  const [perms, staffRes, resRes, apptRes, offRes, closRes] = await Promise.all(
-    [
-      supabase.rpc("my_permissions"),
-      supabase
-        .from("staff_members")
-        .select(
-          "id, display_name, calendar_color, staff_disciplines(discipline:disciplines(short_label, sort))",
-        )
-        .eq("is_active", true)
-        .order("display_name"),
-      supabase
-        .from("resources")
-        .select("id, name, capacity")
-        .eq("is_active", true)
-        .order("sort"),
-      supabase
-        .from("appointments")
-        .select(
-          `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap,
+  const [
+    perms,
+    staffRes,
+    resRes,
+    apptRes,
+    offRes,
+    closRes,
+    svcRes,
+    ssRes,
+    srRes,
+    prefRes,
+  ] = await Promise.all([
+    supabase.rpc("my_permissions"),
+    supabase
+      .from("staff_members")
+      .select(
+        "id, display_name, calendar_color, staff_disciplines(discipline:disciplines(short_label, sort))",
+      )
+      .eq("is_active", true)
+      .order("display_name"),
+    supabase
+      .from("resources")
+      .select("id, name, capacity, auto_assign, sort")
+      .eq("is_active", true)
+      .order("sort"),
+    supabase
+      .from("appointments")
+      .select(
+        `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap,
          price_cents, discount_cents, source, created_at, updated_at,
          client:clients(id, full_name, phone_e164, agenda_note),
          service:services(id, name, discipline:disciplines(short_label))`,
-        )
-        .gte("starts_at", fromIso)
-        .lt("starts_at", toIso)
-        .order("starts_at"),
-      supabase
-        .from("time_off")
-        .select("id, staff_id, resource_id, period, reason")
-        .overlaps("period", `[${fromIso},${toIso})`),
-      supabase
-        .from("clinic_closures")
-        .select("day, reason")
-        .gte("day", range.days[0])
-        .lte("day", lastDay),
-    ],
-  );
+      )
+      .gte("starts_at", fromIso)
+      .lt("starts_at", toIso)
+      .order("starts_at"),
+    supabase
+      .from("time_off")
+      .select("id, staff_id, resource_id, period, reason")
+      .overlaps("period", `[${fromIso},${toIso})`),
+    supabase
+      .from("clinic_closures")
+      .select("day, reason")
+      .gte("day", range.days[0])
+      .lte("day", lastDay),
+    supabase
+      .from("services")
+      .select(
+        "id, name, duration_min, price_cents, discipline:disciplines(short_label)",
+      )
+      .eq("is_active", true)
+      .order("name"),
+    supabase.from("staff_services").select("staff_id, service_id"),
+    supabase.from("service_resources").select("service_id, resource_id"),
+    supabase
+      .from("staff_resource_preferences")
+      .select("staff_id, resource_id, rank")
+      .order("rank"),
+  ]);
 
-  for (const r of [staffRes, resRes, apptRes, offRes, closRes]) {
+  for (const r of [
+    staffRes,
+    resRes,
+    apptRes,
+    offRes,
+    closRes,
+    svcRes,
+    ssRes,
+    srRes,
+    prefRes,
+  ]) {
     if (r.error) throw new Error(`Erro ao ler a agenda: ${r.error.code ?? ""}`);
   }
 
@@ -159,11 +191,43 @@ export async function loadAgenda(
       id: r.id,
       name: r.name,
       capacity: r.capacity,
+      autoAssign: r.auto_assign,
+      sort: r.sort,
     })),
     appointments,
     blocks,
     closures: closRes.data ?? [],
     permissions,
     myStaffId,
+    catalog: {
+      services: (svcRes.data ?? []).map((v) => ({
+        id: v.id,
+        name: v.name,
+        durationMin: v.duration_min,
+        priceCents: v.price_cents,
+        specLabel: v.discipline?.short_label ?? "",
+      })),
+      staffServices: group(
+        ssRes.data ?? [],
+        (r) => r.staff_id,
+        (r) => r.service_id,
+      ),
+      serviceRooms: group(
+        srRes.data ?? [],
+        (r) => r.service_id,
+        (r) => r.resource_id,
+      ),
+      roomPrefs: group(
+        prefRes.data ?? [],
+        (r) => r.staff_id,
+        (r) => r.resource_id,
+      ),
+    },
   };
+}
+
+function group<T>(rows: T[], key: (r: T) => string, value: (r: T) => string) {
+  const out: Record<string, string[]> = {};
+  for (const r of rows) (out[key(r)] ??= []).push(value(r));
+  return out;
 }

@@ -1,0 +1,208 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ActiveToggle } from "@/components/clients/ActiveToggle";
+import { getStaffSession } from "@/lib/auth/staff";
+import { getMyPermissions } from "@/lib/auth/permissions";
+import { isUuid } from "@/lib/agenda/booking";
+import { STATUS_LABELS } from "@/lib/agenda/types";
+import { ageOn } from "@/lib/clients/form";
+import {
+  clientAppointments,
+  getClient,
+  logClientView,
+  type ClientAppointment,
+} from "@/lib/clients/queries";
+import { dateKeyOf } from "@/lib/time/lisbon";
+
+export const metadata: Metadata = { title: "Ficha do cliente" };
+export const instant = false;
+
+const whenFmt = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "Europe/Lisbon",
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const dateFmt = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "UTC",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+function Item({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div>
+      <dt className="text-muted text-sm">{label}</dt>
+      <dd className="mt-0.5 font-semibold break-words">{value || "—"}</dd>
+    </div>
+  );
+}
+
+function ApptList({
+  title,
+  items,
+  empty,
+}: {
+  title: string;
+  items: ClientAppointment[];
+  empty: string;
+}) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {items.length ? (
+        <ul className="divide-y divide-[#e3e7ec] rounded-2xl border border-[#e3e7ec] bg-white">
+          {items.map((a) => (
+            <li
+              key={a.id}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm"
+            >
+              <span className="font-semibold">
+                {whenFmt.format(new Date(a.startsAt))}
+              </span>
+              <span className="text-[#33475a]">
+                {a.serviceName} · {a.staffName}
+              </span>
+              <span className="text-muted">{STATUS_LABELS[a.status]}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted text-sm">{empty}</p>
+      )}
+    </section>
+  );
+}
+
+export default async function ClientPage({
+  params,
+  searchParams,
+}: PageProps<"/clientes/[id]">) {
+  const session = await getStaffSession();
+  if (session.state !== "ok") return null;
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+
+  const [client, perms] = await Promise.all([
+    getClient(id),
+    getMyPermissions(),
+  ]);
+  if (!client) notFound(); // sem permissão o RLS também não devolve nada
+  await logClientView(id);
+  const appts = await clientAppointments(id);
+  const saved = (await searchParams).guardado === "1";
+  const canManage = perms.has("clients.manage");
+  const today = dateKeyOf(new Date());
+
+  const address = [
+    client.billing_address,
+    [client.postal_code, client.city].filter(Boolean).join(" "),
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <Link href="/clientes" className="text-sm font-semibold underline">
+        ← Clientes
+      </Link>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{client.full_name}</h1>
+          <p className="text-muted text-sm">
+            {client.birth_date
+              ? `${ageOn(client.birth_date, today)} anos · `
+              : ""}
+            Ficha criada a{" "}
+            {dateFmt.format(new Date(client.created_at.slice(0, 10)))}
+            {client.legacy_ref ? ` · Zappy n.º ${client.legacy_ref}` : ""}
+          </p>
+          {!client.is_active ? (
+            <p className="mt-2 inline-block rounded-lg bg-[#f1f3f6] px-2 py-1 text-sm font-semibold">
+              Ficha desativada
+            </p>
+          ) : null}
+        </div>
+        {canManage ? (
+          <div className="flex flex-wrap items-start gap-2">
+            <Link
+              href={`/clientes/${id}/editar`}
+              className="flex h-11 items-center rounded-xl bg-[#083050] px-4 font-semibold text-white"
+            >
+              Editar
+            </Link>
+            <ActiveToggle id={id} active={client.is_active} />
+          </div>
+        ) : null}
+      </div>
+
+      {saved ? (
+        <p
+          role="status"
+          className="rounded-xl bg-[#e8f4ee] p-3 text-sm text-[#1f5139]"
+        >
+          Ficha guardada.
+        </p>
+      ) : null}
+
+      <section
+        aria-label="Dados da ficha"
+        className="rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      >
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Item label="Telemóvel" value={client.phone_e164} />
+          <Item label="Outro telefone" value={client.phone_alt_e164} />
+          <Item label="Email" value={client.email} />
+          <Item
+            label="Data de nascimento"
+            value={
+              client.birth_date
+                ? dateFmt.format(new Date(client.birth_date))
+                : null
+            }
+          />
+          <Item label="NIF" value={client.nif} />
+          <Item label="Nome na fatura" value={client.billing_name} />
+          <Item label="Morada" value={address} />
+          <Item
+            label="Profissional habitual"
+            value={client.preferredStaffName}
+          />
+          <Item label="Como nos conheceu" value={client.source} />
+        </dl>
+        {client.agenda_note ? (
+          <p className="mt-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
+            <span className="block text-xs text-[#5c4415]">
+              Observação na agenda
+            </span>
+            {client.agenda_note}
+          </p>
+        ) : null}
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <ApptList
+          title="Próximas marcações"
+          items={appts.upcoming}
+          empty="Sem marcações futuras."
+        />
+        <ApptList
+          title="Últimas marcações"
+          items={appts.past}
+          empty="Ainda não teve marcações."
+        />
+      </div>
+
+      <p className="text-muted text-xs">
+        A ficha clínica fica numa área separada (Fase 6), só para quem acompanha
+        o cliente.
+      </p>
+    </main>
+  );
+}

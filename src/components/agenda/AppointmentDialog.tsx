@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   saveInternalNote,
@@ -36,15 +37,19 @@ export function AppointmentDialog({
   staff,
   resource,
   canManage,
+  canViewClient,
   onClose,
   onChanged,
+  onReschedule,
 }: {
   appt: AgendaAppointment;
   staff?: AgendaStaff;
   resource?: AgendaResource;
   canManage: boolean;
+  canViewClient: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onReschedule: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -128,6 +133,14 @@ export function AppointmentDialog({
               {appt.source !== "staff" ? " · marcada online" : ""}
               {appt.allowOverlap ? " · em sobreposição" : ""}
             </p>
+            {canViewClient ? (
+              <Link
+                href={`/clientes/${appt.clientId}`}
+                className="mt-2 inline-block text-sm font-semibold text-[#083050] underline"
+              >
+                Abrir ficha do cliente
+              </Link>
+            ) : null}
           </div>
           <button
             ref={closeRef}
@@ -252,6 +265,15 @@ export function AppointmentDialog({
                 </button>
               );
             })}
+            {canManage && !cancelled ? (
+              <button
+                type="button"
+                onClick={onReschedule}
+                className="h-11 rounded-xl border border-[#083050] bg-white px-4 text-left font-semibold text-[#083050]"
+              >
+                Reagendar
+              </button>
+            ) : null}
             {canManage && !cancelled ? (
               confirmCancel ? (
                 <div className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">

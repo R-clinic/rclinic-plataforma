@@ -25,7 +25,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Migração inicial: extensões, esquemas internos, auditoria, guarda de RLS.
 - [x] `CLAUDE.md`, `.env.example`, `docs/` (plano, dúvidas legais, RGPD, migração, guia de contas).
 - [x] CI verde no GitHub (2026-11-25).
-- [x] Supabase de testes (`rclinic-staging`, gratuito, Frankfurt) criado e com as migrações aplicadas.
+- [x] Supabase de testes (`rclinic-staging`, gratuito, Irlanda eu-west-1) criado e com as migrações aplicadas.
 - [ ] Supabase de produção (Pro) — mais tarde, antes de dados reais.
 - [x] Vercel ligado ao GitHub: https://rclinic-plataforma.vercel.app
 - [ ] Abrir no telemóvel e "Adicionar ao ecrã principal" (confirmação do Rodrigo).
@@ -36,21 +36,28 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 ### Fase 1 — progresso
 
 - [x] **Parte 1 — base de dados**: equipa, perfis e permissões (com exceções por pessoa e
-      2.º fator obrigatório), especialidades, salas reais, serviços (duração, intervalo,
+      2.º fator — hoje desligado por interruptor), especialidades, salas reais, serviços (duração, intervalo,
       paralelo), horários, encerramentos, ausências, clientes (dados administrativos),
       marcações e ocupação sem conflitos. 73 testes pgTAP + teste de concorrência.
 - [x] **Parte 2 — entrada da equipa**: palavra-passe, ativação da app de autenticação
       (código QR), código em cada sessão, sair, recuperar palavra-passe por email, links
       de convite. Área da equipa fechada a quem não entrou, a quem não é da equipa e a
       quem não confirmou o código. Testes no navegador para todo o percurso.
-- [ ] **Parte 3 — ecrãs**:
+- [x] **Parte 3 — ecrãs**:
   - [x] 3a. Agenda: dia (por profissional ou sala), semana, mês; 15/30/60 min; menu de
         colaboradores; cor por profissional; ausências e encerramentos; linha da hora atual;
         janela da marcação (estado, cancelar, nota interna).
-  - [ ] 3b. Nova marcação e reagendar (com conflitos e "marcar na mesma").
-  - [ ] 3c. Clientes (lista, pesquisa, ficha administrativa).
-  - [ ] 3d. Definições: equipa (convite, cor, perfil, permissões, horário, ausências),
-        serviços, salas, encerramentos.
+  - [x] 3b. Nova marcação (botão ou clique na grelha) e reagendar; procura e criação rápida
+        de cliente; sala sugerida; conflitos com "marcar na mesma" e "marcar fora do horário".
+  - [x] 3c. Clientes: lista com pesquisa (nome, telemóvel, email, NIF, n.º Zappy), ficha
+        administrativa, criar/editar com validação (NIF, código postal, telefones) e aviso
+        de duplicados, desativar/reativar, marcações do cliente; cada abertura de ficha
+        fica registada (quem e quando).
+  - [x] 3d. Definições: equipa (convite por email, cor, perfil, especialidades, horário
+        semanal, ausências, serviços que faz, salas preferidas, exceções de permissões),
+        serviços (duração, intervalo, preço, paralelo, salas, quem faz), salas (capacidade,
+        atribuição automática) e dias fechados (aviso se já houver marcações). Proteções:
+        fica sempre um administrador; o perfil Administrador não perde permissões.
 
 ### Fase 1 — Base: "feito" quando
 

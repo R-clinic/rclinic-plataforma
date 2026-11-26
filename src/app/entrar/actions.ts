@@ -183,7 +183,7 @@ export async function requestResetAction(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl()}/definir-palavra-passe`,
+    redirectTo: `${siteUrl()}/auth/confirm`,
   });
   if (error && (error.status === 429 || error.code?.startsWith("over_"))) {
     return { error: authErrorMessage(error) };

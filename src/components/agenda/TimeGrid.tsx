@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { assignLanes } from "@/lib/agenda/layout";
+import { snapMinutes } from "@/lib/agenda/booking";
 import {
   type AgendaAppointment,
   type AgendaBlock,
@@ -39,12 +40,15 @@ export function TimeGrid({
   minColWidth,
   styleFor,
   onOpen,
+  onSlotClick,
 }: {
   columns: GridColumn[];
   step: AgendaStep;
   minColWidth: number;
   styleFor: (a: AgendaAppointment) => CardStyle;
   onOpen: (a: AgendaAppointment) => void;
+  /** Clique num espaço vazio da coluna (minutos desde a meia-noite, já arredondados). */
+  onSlotClick?: (col: GridColumn, minute: number) => void;
 }) {
   const slotPx = SLOT_PX[step];
   const pxPerMin = slotPx / step;
@@ -135,7 +139,16 @@ export function TimeGrid({
               </div>
               <div
                 className="relative"
+                data-testid="grid-column"
+                onClick={(e) => {
+                  if (!onSlotClick || e.target !== e.currentTarget) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const minute =
+                    DAY_START_MIN + (e.clientY - rect.top) / pxPerMin;
+                  onSlotClick(col, snapMinutes(minute, step));
+                }}
                 style={{
+                  cursor: onSlotClick ? "copy" : undefined,
                   height,
                   backgroundImage:
                     "linear-gradient(to bottom, #edf0f3 1px, transparent 1px)",

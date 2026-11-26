@@ -17,9 +17,10 @@ test.beforeEach(async () => {
   fx = await createAgendaFixture();
 });
 test.afterEach(async () => {
+  // Primeiro as marcações (referem quem as criou), depois o utilizador.
+  await fx.cleanup();
   if (user) await deleteTestUser(user);
   user = undefined;
-  await fx.cleanup();
 });
 
 test("receção: vê o dia, abre a marcação e marca que o cliente chegou", async ({

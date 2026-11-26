@@ -1,0 +1,280 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+import {
+  saveClient,
+  type ClientDuplicate,
+} from "@/app/(equipa)/clientes/actions";
+import type { ClientFormErrors, ClientFormInput } from "@/lib/clients/form";
+
+const input =
+  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20 aria-[invalid=true]:border-[#9b1c1c]";
+
+type FieldProps = {
+  name: keyof ClientFormInput;
+  label: string;
+  hint?: string;
+  type?: string;
+  inputMode?: "tel" | "email" | "numeric" | "text";
+  autoComplete?: string;
+  className?: string;
+};
+
+export function ClientForm({
+  id,
+  initial,
+  staffOptions,
+}: {
+  /** Sem id = cliente novo. */
+  id?: string;
+  initial: ClientFormInput;
+  staffOptions: { id: string; name: string }[];
+}) {
+  const uid = useId();
+  const router = useRouter();
+  const [values, setValues] = useState(initial);
+  const [errors, setErrors] = useState<ClientFormErrors>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [dups, setDups] = useState<ClientDuplicate[]>([]);
+  const [pending, startTransition] = useTransition();
+
+  const set = (k: keyof ClientFormInput, v: string) =>
+    setValues((s) => ({ ...s, [k]: v }));
+
+  function submit(ignoreDuplicates = false) {
+    setMessage(null);
+    startTransition(async () => {
+      const r = await saveClient({ id, values, ignoreDuplicates });
+      if (r.ok) {
+        router.push(`/clientes/${r.id}?guardado=1`);
+        return;
+      }
+      setMessage(r.message);
+      setErrors(r.errors ?? {});
+      setDups(r.duplicates ?? []);
+    });
+  }
+
+  function Field({
+    name,
+    label,
+    hint,
+    type = "text",
+    inputMode,
+    autoComplete = "off",
+    className,
+  }: FieldProps) {
+    const err = errors[name];
+    const fid = `${uid}client-${name}`;
+    const desc = err ? `${fid}-err` : hint ? `${fid}-hint` : undefined;
+    return (
+      <div className={`flex flex-col gap-1 text-sm ${className ?? ""}`}>
+        <label htmlFor={fid} className="font-semibold">
+          {label}
+        </label>
+        <input
+          id={fid}
+          name={name}
+          type={type}
+          inputMode={inputMode}
+          autoComplete={autoComplete}
+          className={input}
+          value={values[name]}
+          onChange={(e) => set(name, e.target.value)}
+          aria-invalid={err ? true : undefined}
+          aria-describedby={desc}
+        />
+        {err ? (
+          <span id={`${fid}-err`} className="text-[#8a1c1c]">
+            {err}
+          </span>
+        ) : hint ? (
+          <span id={`${fid}-hint`} className="text-muted">
+            {hint}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(false);
+      }}
+      className="flex flex-col gap-6"
+    >
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-lg font-semibold">Contactos</legend>
+        {Field({
+          name: "fullName",
+          label: "Nome completo",
+          className: "sm:col-span-2",
+        })}
+        {Field({ name: "phone", label: "Telemóvel", inputMode: "tel" })}
+        {Field({
+          name: "phoneAlt",
+          label: "Outro telefone",
+          inputMode: "tel",
+          hint: "Opcional",
+        })}
+        {Field({
+          name: "email",
+          label: "Email",
+          type: "email",
+          inputMode: "email",
+          hint: "Opcional",
+        })}
+        {Field({
+          name: "birthDate",
+          label: "Data de nascimento",
+          type: "date",
+          hint: "Opcional",
+        })}
+      </fieldset>
+
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-lg font-semibold">Faturação</legend>
+        {Field({
+          name: "nif",
+          label: "NIF",
+          inputMode: "numeric",
+          hint: "Opcional",
+        })}
+        {Field({
+          name: "billingName",
+          label: "Nome na fatura",
+          hint: "Se for diferente do nome do cliente",
+        })}
+        {Field({
+          name: "billingAddress",
+          label: "Morada",
+          className: "sm:col-span-2",
+        })}
+        {Field({
+          name: "postalCode",
+          label: "Código postal",
+          inputMode: "numeric",
+          hint: "0000-000",
+        })}
+        {Field({ name: "city", label: "Localidade" })}
+      </fieldset>
+
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-lg font-semibold">Na clínica</legend>
+        <div className="flex flex-col gap-1 text-sm">
+          <label
+            htmlFor={`${uid}client-preferredStaffId`}
+            className="font-semibold"
+          >
+            Profissional habitual
+          </label>
+          <select
+            id={`${uid}client-preferredStaffId`}
+            name="preferredStaffId"
+            className={input}
+            value={values.preferredStaffId}
+            onChange={(e) => set("preferredStaffId", e.target.value)}
+          >
+            <option value="">— nenhum —</option>
+            {staffOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {Field({
+          name: "source",
+          label: "Como nos conheceu",
+          hint: "Opcional (ex.: recomendação, Instagram)",
+        })}
+        {Field({
+          name: "legacyRef",
+          label: "N.º no Zappy",
+          hint: "Para a migração",
+        })}
+        <div className="flex flex-col gap-1 text-sm sm:col-span-2">
+          <label htmlFor={`${uid}client-agendaNote`} className="font-semibold">
+            Observação na agenda
+          </label>
+          <textarea
+            id={`${uid}client-agendaNote`}
+            name="agendaNote"
+            rows={2}
+            maxLength={300}
+            className="rounded-xl border border-[#c3ccd5] px-3 py-2"
+            value={values.agendaNote}
+            onChange={(e) => set("agendaNote", e.target.value)}
+            aria-invalid={errors.agendaNote ? true : undefined}
+            aria-describedby={`${uid}client-agendaNote-hint`}
+          />
+          <span
+            id={`${uid}client-agendaNote-hint`}
+            className={errors.agendaNote ? "text-[#8a1c1c]" : "text-muted"}
+          >
+            {errors.agendaNote ??
+              "Aparece nas marcações (ex.: “prefere de manhã”). Nada clínico aqui."}
+          </span>
+        </div>
+      </fieldset>
+
+      {message ? (
+        <div
+          role="alert"
+          data-testid="client-form-error"
+          className="rounded-xl bg-[#fdecec] p-3 text-sm text-[#8a1c1c]"
+        >
+          {message}
+          {dups.length ? (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {dups.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/clientes/${d.id}`}
+                    className="font-semibold underline"
+                  >
+                    {d.name}
+                  </Link>
+                  <span className="text-[#5c2a2a]">
+                    mesmo {d.match.join(" e ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={pending}
+          className="h-11 rounded-xl bg-[#083050] px-5 font-semibold text-white disabled:opacity-60"
+        >
+          {id ? "Guardar alterações" : "Criar cliente"}
+        </button>
+        {dups.length ? (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => submit(true)}
+            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+          >
+            É outra pessoa — guardar na mesma
+          </button>
+        ) : null}
+        <Link
+          href={id ? `/clientes/${id}` : "/clientes"}
+          className="flex h-11 items-center rounded-xl px-3 font-semibold text-[#4a5b6b]"
+        >
+          Cancelar
+        </Link>
+      </div>
+    </form>
+  );
+}

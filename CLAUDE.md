@@ -21,13 +21,13 @@ Dono: Rodrigo (fisioterapeuta, **não é programador**). Plano completo: `docs/P
 
 ## Stack
 
-| Camada             | Escolha                                                                    |
-| ------------------ | -------------------------------------------------------------------------- |
-| Frontend           | Next.js 16 (App Router) + TypeScript (strict) + Tailwind 4, PWA instalável |
-| Base de dados/Auth | Supabase (Postgres 17, Auth, Storage, RLS) — **região UE (Frankfurt)**     |
-| Alojamento         | Vercel (funções em `fra1`, ver `vercel.json`)                              |
-| Testes             | Vitest (lógica), Playwright (fluxos), pgTAP (base de dados/RLS)            |
-| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks                     |
+| Camada             | Escolha                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| Frontend           | Next.js 16 (App Router) + TypeScript (strict) + Tailwind 4, PWA instalável      |
+| Base de dados/Auth | Supabase (Postgres 17, Auth, Storage, RLS) — **região UE (Irlanda, eu-west-1)** |
+| Alojamento         | Vercel (funções em `dub1` Dublin, ao lado da BD, ver `vercel.json`)             |
+| Testes             | Vitest (lógica), Playwright (fluxos), pgTAP (base de dados/RLS)                 |
+| CI                 | GitHub Actions (`.github/workflows/ci.yml`) + gitleaks                          |
 
 Node 22 (`.nvmrc`). Gestor de pacotes: **npm**.
 
@@ -59,6 +59,9 @@ src/app/             páginas (App Router), manifest.ts (PWA), ícones
 src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
 src/lib/supabase/    cliente Supabase do servidor (server.ts) e variáveis (env.ts)
 src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
+src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT
+src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
+src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
@@ -103,7 +106,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `23514` = regra (hint `outside_hours`, `room_required`, `staff_service`, `clinic_closed`…).
   A app traduz o hint numa mensagem para a receção.
 - **Auditoria**: `select audit.track('schema.tabela');` em cada tabela de negócio.
-  Consultas a fichas: `audit.record_view(...)`. O registo guarda nomes de colunas,
+  Consultas a fichas: `audit.record_view(...)` (a app usa `public.log_client_view(id)` ao abrir
+  a ficha de um cliente). O registo guarda nomes de colunas,
   **nunca valores**.
 - Dados de negócio não se apagam: usar estados (`cancelled`, `inactive`) e histórico.
 - Créditos: livro-razão só de acrescentar (`credit_ledger`); correções = nova linha.
@@ -117,8 +121,24 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `export const instant = false`; `createClient()` chama `connection()`. Ler a sessão
   sempre com `getStaffSession()` (estados: anonymous, not_staff, needs_enroll,
   needs_verify, ok). Nunca confiar em `getSession()` no servidor; usar `getClaims()`.
-- Links de email (convite/recuperação) passam por `/auth/confirm?token_hash=…&type=…`
-  (modelos em `supabase/templates/`; copiar para o Supabase alojado).
+- Links de email (convite/recuperação) passam todos por `/auth/confirm`, que aceita
+  `?token_hash=…&type=…` (os nossos modelos, `supabase/templates/`), `?code=…` e, sem nada,
+  segue para `/auth/continuar`, que lê `#access_token` no navegador (email padrão do
+  Supabase gratuito). Convites: `inviteStaff` (chave secreta só depois de confirmar
+  `staff.manage`) + `public.link_staff_account` (só `service_role`).
+- Listas de um membro da equipa (horário, serviços/salas, exceções) gravam-se de uma vez
+  com `set_working_hours`, `set_staff_services_rooms`, `set_staff_overrides`,
+  `set_service_links` (SECURITY INVOKER: o RLS aplica-se).
+- Proteções: tem de ficar sempre um administrador ativo com conta (`last_admin`, só para
+  quem usa a app); o perfil `admin` não perde permissões; sem exceções para administradores.
+- Formulários com `useId()` nos `id`/`htmlFor`: o Next mantém páginas anteriores escondidas
+  e ids repetidos dão nomes duplicados aos campos.
+- Constantes partilhadas entre servidor e cliente ficam em `src/lib/` (nunca exportadas de
+  um ficheiro `"use client"`: no servidor chegam como referência, não como valor).
+- Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
+  sempre, a app só esconde botões.
+- Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar
+  contactos. Ao editar, só se avisa sobre o que mudou.
 - Testes Playwright: procurar elementos por papel visível (`getByRole`) ou `data-testid`;
   o Next mantém páginas anteriores escondidas em memória e `getByLabel` pode apanhá-las.
   Os testes de entrada criam e apagam utilizadores no Supabase local (`e2e/helpers`).
@@ -152,9 +172,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | **Planos gratuitos** (Supabase e Vercel) enquanto só há dados fictícios; **Pro antes do primeiro dado real** (arranque em paralelo).                                                                                                                                                                                      |
 | 2026-11-26 | Endereço público (Vercel, ramo `main`): https://rclinic-plataforma.vercel.app — cada ramo tem a sua pré-visualização.                                                                                                                                                                                                     |
 | 2026-11-26 | Entrada da equipa: email + palavra-passe → app de autenticação (TOTP, código QR) na 1.ª vez → código em cada sessão. Recuperação por email.                                                                                                                                                                               |
-| 2026-11-25 | Supabase de testes `rclinic-staging` (Frankfurt, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                                                                   |
+| 2026-11-25 | Supabase de testes `rclinic-staging` (Irlanda eu-west-1, gratuito) ligado ao GitHub; migrações aplicadas pela ação "Base de dados — aplicar migrações" (`supabase db push --remote --yes`). Migrações já aplicadas no staging ficam congeladas.                                                                           |
 | 2026-11-25 | Supabase gratuito **não deixa mudar os modelos de email** sem SMTP próprio: emails em PT ficam para quando houver domínio + fornecedor de email (antes da Fase 2). Até lá, os links do email padrão (`?code=` / `#access_token`) têm de ser tratados pela app. Regras de entrada do staging aplicadas pela API de gestão. |
 | 2026-11-26 | **2.º fator desligado por agora** (decisão do Rodrigo): entrada com email + palavra-passe forte + bloqueio após 8 tentativas. Volta a ligar-se com `update private.auth_settings set require_mfa = true` (dúvida legal n.º 18).                                                                                           |
+| 2026-11-26 | Supabase ficou na **Irlanda (eu-west-1)**, não em Frankfurt (continua na UE). Funções da Vercel passam para **Dublin (`dub1`)**, ao lado da base de dados. Produção: escolher a mesma região.                                                                                                                             |
 
 ## Pendentes (precisam do Rodrigo)
 
