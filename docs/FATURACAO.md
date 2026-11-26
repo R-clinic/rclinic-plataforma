@@ -62,15 +62,36 @@ limite de documentos por mês** nem de pedidos pela API para este volume.
 Em qualquer caso, antes de decidir: abrir contas de teste e eu faço a ligação de experiência
 (criar fatura-recibo, nota de crédito e PDF) **sem documentos reais**.
 
-## Perguntas para o contabilista (não decidimos sozinhos — ver `DUVIDAS-LEGAIS.md`, n.º 1)
+## Respostas do Rodrigo (2026-11-26)
 
-- Que **motivo de isenção de IVA** (ou taxa) usar em cada serviço: fisioterapia, terapia da
-  fala, psicologia, nutrição, **Pilates** (o Pilates pode não ter o mesmo tratamento).
-- Tipo de documento em cada caso: **fatura-recibo** ao balcão? fatura + recibo nos packs e
-  mensalidades?
-- O que fazer às **faturas antigas** se mudarmos de programa (onde ficam guardadas e como se
-  consultam), sabendo que o Zappy não dá informação sobre a conta Vendus.
-- Mudança de programa a meio do ano: algum cuidado com séries e com o SAF-T?
+- **IVA**: todos os serviços atuais, **incluindo o Pilates**, são faturados **isentos** (serviços
+  de saúde). A plataforma deixa configurar IVA por serviço para serviços novos.
+  Falta: o **motivo de isenção exato** (código e texto que aparecem na fatura) — pedir ao
+  contabilista (dúvida n.º 1).
+- **Documento**: sempre **fatura-recibo (FR)**, com opção de **enviar por email**.
+- **Mudança de programa**: **nunca a meio do ano** → a mudança faz-se em **janeiro**.
+
+## Packs e mensalidades — proposta (confirmar com o contabilista)
+
+Como a regra é "sempre fatura-recibo", a proposta mais simples é:
+
+| Situação                                   | Documento                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Pack pago de uma vez (ex.: 10 sessões)     | **1 FR no dia do pagamento**, pelo valor pago (ex.: "Pack 10 sessões de fisioterapia").       |
+| Pack pago em prestações                    | **1 FR por cada pagamento**, pelo valor de cada prestação.                                    |
+| Mensalidade de Pilates                     | **1 FR por mês, no dia em que é paga** (ex.: "Mensalidade Pilates 2×/semana — janeiro 2027"). |
+| Sessões gastas do pack / aulas do mês      | **Nenhum documento novo**: a plataforma só desconta créditos (livro de créditos).             |
+| Devolução (pack cancelado, sessões a mais) | **Nota de crédito** pelo valor devolvido, ligada à FR original.                               |
+
+Ou seja: **a fatura acompanha o dinheiro** (pagou → FR), e o que o cliente usa depois é
+controlado pela plataforma. Fica à espera da confirmação do contabilista (dúvida n.º 20).
+
+## Ainda para o contabilista
+
+- Motivo/código de isenção de IVA a usar (dúvida n.º 1).
+- Confirmar a proposta dos packs e mensalidades acima (dúvida n.º 20).
+- Faturas antigas do Zappy/Vendus: como as guardar e consultar depois da mudança em janeiro
+  (dúvida n.º 19).
 
 ## Fontes
 
