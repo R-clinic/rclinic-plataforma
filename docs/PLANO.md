@@ -43,7 +43,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       (código QR), código em cada sessão, sair, recuperar palavra-passe por email, links
       de convite. Área da equipa fechada a quem não entrou, a quem não é da equipa e a
       quem não confirmou o código. Testes no navegador para todo o percurso.
-- [ ] **Parte 3 — ecrãs**:
+- [x] **Parte 3 — ecrãs**:
   - [x] 3a. Agenda: dia (por profissional ou sala), semana, mês; 15/30/60 min; menu de
         colaboradores; cor por profissional; ausências e encerramentos; linha da hora atual;
         janela da marcação (estado, cancelar, nota interna).
@@ -53,8 +53,11 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
         administrativa, criar/editar com validação (NIF, código postal, telefones) e aviso
         de duplicados, desativar/reativar, marcações do cliente; cada abertura de ficha
         fica registada (quem e quando).
-  - [ ] 3d. Definições: equipa (convite, cor, perfil, permissões, horário, ausências),
-        serviços, salas, encerramentos.
+  - [x] 3d. Definições: equipa (convite por email, cor, perfil, especialidades, horário
+        semanal, ausências, serviços que faz, salas preferidas, exceções de permissões),
+        serviços (duração, intervalo, preço, paralelo, salas, quem faz), salas (capacidade,
+        atribuição automática) e dias fechados (aviso se já houver marcações). Proteções:
+        fica sempre um administrador; o perfil Administrador não perde permissões.
 
 ### Fase 1 — Base: "feito" quando
 

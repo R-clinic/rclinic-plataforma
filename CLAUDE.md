@@ -61,6 +61,7 @@ src/lib/supabase/    cliente Supabase do servidor (server.ts) e variáveis (env.
 src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
 src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT
 src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
+src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
@@ -120,8 +121,20 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `export const instant = false`; `createClient()` chama `connection()`. Ler a sessão
   sempre com `getStaffSession()` (estados: anonymous, not_staff, needs_enroll,
   needs_verify, ok). Nunca confiar em `getSession()` no servidor; usar `getClaims()`.
-- Links de email (convite/recuperação) passam por `/auth/confirm?token_hash=…&type=…`
-  (modelos em `supabase/templates/`; copiar para o Supabase alojado).
+- Links de email (convite/recuperação) passam todos por `/auth/confirm`, que aceita
+  `?token_hash=…&type=…` (os nossos modelos, `supabase/templates/`), `?code=…` e, sem nada,
+  segue para `/auth/continuar`, que lê `#access_token` no navegador (email padrão do
+  Supabase gratuito). Convites: `inviteStaff` (chave secreta só depois de confirmar
+  `staff.manage`) + `public.link_staff_account` (só `service_role`).
+- Listas de um membro da equipa (horário, serviços/salas, exceções) gravam-se de uma vez
+  com `set_working_hours`, `set_staff_services_rooms`, `set_staff_overrides`,
+  `set_service_links` (SECURITY INVOKER: o RLS aplica-se).
+- Proteções: tem de ficar sempre um administrador ativo com conta (`last_admin`, só para
+  quem usa a app); o perfil `admin` não perde permissões; sem exceções para administradores.
+- Formulários com `useId()` nos `id`/`htmlFor`: o Next mantém páginas anteriores escondidas
+  e ids repetidos dão nomes duplicados aos campos.
+- Constantes partilhadas entre servidor e cliente ficam em `src/lib/` (nunca exportadas de
+  um ficheiro `"use client"`: no servidor chegam como referência, não como valor).
 - Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
   sempre, a app só esconde botões.
 - Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar

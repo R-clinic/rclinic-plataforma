@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { saveStaff } from "@/app/(equipa)/definicoes/equipa/actions";
 import { STAFF_COLORS } from "@/lib/color";
 import type { StaffFormErrors, StaffFormInput } from "@/lib/settings/staff";
@@ -24,6 +24,7 @@ export function StaffForm({
   /** Já tem conta: o email de entrada não se muda aqui. */
   emailLocked?: boolean;
 }) {
+  const uid = useId();
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState<StaffFormErrors>({});
@@ -64,7 +65,7 @@ export function StaffForm({
     hint?: string,
     extra?: { type?: string; disabled?: boolean },
   ) => {
-    const fid = `staff-${name}`;
+    const fid = `${uid}staff-${name}`;
     const err = errors[name];
     return (
       <div className="flex flex-col gap-1 text-sm">
@@ -118,11 +119,11 @@ export function StaffForm({
           { type: "email", disabled: emailLocked },
         )}
         <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="staff-role" className="font-semibold">
+          <label htmlFor={`${uid}staff-role`} className="font-semibold">
             Perfil
           </label>
           <select
-            id="staff-role"
+            id={`${uid}staff-role`}
             className={input}
             value={v.roleId}
             onChange={(e) => set("roleId", e.target.value)}

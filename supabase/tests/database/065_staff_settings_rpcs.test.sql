@@ -1,7 +1,7 @@
 -- Gravar horário, serviços/salas e exceções de uma vez.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('a6500000-0000-0000-0000-000000000001', 'adm@rpc.pt'),
@@ -55,6 +55,18 @@ select is((select count(*)::int from public.staff_permission_overrides where sta
   2, 'duas exceções');
 select lives_ok($$ select public.set_staff_overrides('56500000-0000-0000-0000-000000000003', '{}') $$,
   'limpar exceções');
+
+select lives_ok($$ select public.set_service_links('5e500000-0000-0000-0000-000000000001',
+  array(select id from public.resources where name = 'Ginásio'),
+  array['56500000-0000-0000-0000-000000000001'::uuid]) $$, 'salas e profissionais do serviço');
+select is((select array_agg(staff_id) from public.staff_services where service_id = '5e500000-0000-0000-0000-000000000001'),
+  array['56500000-0000-0000-0000-000000000001'::uuid], 'quem faz o serviço foi substituído');
+reset role;
+
+select pg_temp.act_as('a6500000-0000-0000-0000-000000000002');
+set local role authenticated;
+select throws_ok($$ select public.set_service_links('5e500000-0000-0000-0000-000000000001', '{}', null) $$,
+  '42501', null, 'receção não muda serviços');
 reset role;
 
 select * from finish();

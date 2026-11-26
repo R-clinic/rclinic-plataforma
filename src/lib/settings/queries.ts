@@ -206,3 +206,130 @@ export async function getStaffExtras(id: string): Promise<StaffExtras> {
     ),
   };
 }
+
+export type ServiceListItem = {
+  id: string;
+  name: string;
+  discipline: string;
+  durationMin: number;
+  priceCents: number;
+  isActive: boolean;
+  rooms: number;
+  staff: number;
+};
+
+export async function listServices(): Promise<ServiceListItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("services")
+    .select(
+      "id, name, duration_min, price_cents, is_active, discipline:disciplines(name, sort), service_resources(resource_id), staff_services(staff_id)",
+    )
+    .order("name");
+  if (error) throw new Error(`Erro ao ler serviços: ${error.code ?? ""}`);
+  return (data ?? [])
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      discipline: s.discipline?.name ?? "",
+      sort: s.discipline?.sort ?? 0,
+      durationMin: s.duration_min,
+      priceCents: s.price_cents,
+      isActive: s.is_active,
+      rooms: s.service_resources.length,
+      staff: s.staff_services.length,
+    }))
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      discipline: s.discipline,
+      durationMin: s.durationMin,
+      priceCents: s.priceCents,
+      isActive: s.isActive,
+      rooms: s.rooms,
+      staff: s.staff,
+    }));
+}
+
+export type ServiceDetail = {
+  id: string;
+  disciplineId: string;
+  name: string;
+  durationMin: number;
+  bufferMin: number;
+  priceCents: number;
+  maxParallel: number;
+  onlineBooking: string;
+  requiresConfirmation: boolean;
+  isActive: boolean;
+  rooms: string[];
+  staff: string[];
+};
+
+export async function getService(id: string): Promise<ServiceDetail | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("services")
+    .select(
+      "id, discipline_id, name, duration_min, buffer_min, price_cents, max_parallel, online_booking, requires_confirmation, is_active, service_resources(resource_id), staff_services(staff_id)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    disciplineId: data.discipline_id,
+    name: data.name,
+    durationMin: data.duration_min,
+    bufferMin: data.buffer_min,
+    priceCents: data.price_cents,
+    maxParallel: data.max_parallel,
+    onlineBooking: data.online_booking,
+    requiresConfirmation: data.requires_confirmation,
+    isActive: data.is_active,
+    rooms: data.service_resources.map((r) => r.resource_id),
+    staff: data.staff_services.map((s) => s.staff_id),
+  };
+}
+
+export type RoomItem = {
+  id: string;
+  name: string;
+  type: string;
+  capacity: number;
+  autoAssign: boolean;
+  isActive: boolean;
+  sort: number;
+};
+
+export async function listRooms(): Promise<RoomItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("resources")
+    .select("id, name, type, capacity, auto_assign, is_active, sort")
+    .order("sort")
+    .order("name");
+  if (error) throw new Error(`Erro ao ler salas: ${error.code ?? ""}`);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    type: r.type,
+    capacity: r.capacity,
+    autoAssign: r.auto_assign,
+    isActive: r.is_active,
+    sort: r.sort,
+  }));
+}
+
+export async function listClosures(
+  fromDay: string,
+): Promise<{ day: string; reason: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("clinic_closures")
+    .select("day, reason")
+    .gte("day", fromDay)
+    .order("day");
+  return data ?? [];
+}

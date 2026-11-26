@@ -236,3 +236,32 @@ revoke all on function public.set_staff_overrides(uuid, jsonb) from public, anon
 grant execute on function public.set_working_hours(uuid, jsonb) to authenticated;
 grant execute on function public.set_staff_services_rooms(uuid, uuid[], uuid[]) to authenticated;
 grant execute on function public.set_staff_overrides(uuid, jsonb) to authenticated;
+
+-- Salas onde um serviço pode ser feito e (se p_staff não for null) quem o faz.
+-- Quem o faz pertence à gestão da equipa: exige também staff.manage (RLS).
+create function public.set_service_links(p_service_id uuid, p_rooms uuid[], p_staff uuid[])
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if not rls.has_permission('catalog.manage') then
+    raise exception 'sem permissão' using errcode = 'insufficient_privilege';
+  end if;
+  delete from public.service_resources where service_id = p_service_id;
+  insert into public.service_resources (service_id, resource_id)
+  select distinct p_service_id, r from unnest(p_rooms) as r;
+
+  if p_staff is not null then
+    if not rls.has_permission('staff.manage') then
+      raise exception 'sem permissão' using errcode = 'insufficient_privilege';
+    end if;
+    delete from public.staff_services where service_id = p_service_id;
+    insert into public.staff_services (staff_id, service_id)
+    select distinct s, p_service_id from unnest(p_staff) as s;
+  end if;
+end;
+$$;
+revoke all on function public.set_service_links(uuid, uuid[], uuid[]) from public, anon;
+grant execute on function public.set_service_links(uuid, uuid[], uuid[]) to authenticated;

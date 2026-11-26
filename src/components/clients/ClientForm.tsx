@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import {
   saveClient,
   type ClientDuplicate,
@@ -32,6 +32,7 @@ export function ClientForm({
   initial: ClientFormInput;
   staffOptions: { id: string; name: string }[];
 }) {
+  const uid = useId();
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ClientFormErrors>({});
@@ -66,7 +67,7 @@ export function ClientForm({
     className,
   }: FieldProps) {
     const err = errors[name];
-    const fid = `client-${name}`;
+    const fid = `${uid}client-${name}`;
     const desc = err ? `${fid}-err` : hint ? `${fid}-hint` : undefined;
     return (
       <div className={`flex flex-col gap-1 text-sm ${className ?? ""}`}>
@@ -166,11 +167,14 @@ export function ClientForm({
       <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-lg font-semibold">Na clínica</legend>
         <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="client-preferredStaffId" className="font-semibold">
+          <label
+            htmlFor={`${uid}client-preferredStaffId`}
+            className="font-semibold"
+          >
             Profissional habitual
           </label>
           <select
-            id="client-preferredStaffId"
+            id={`${uid}client-preferredStaffId`}
             name="preferredStaffId"
             className={input}
             value={values.preferredStaffId}
@@ -195,11 +199,11 @@ export function ClientForm({
           hint: "Para a migração",
         })}
         <div className="flex flex-col gap-1 text-sm sm:col-span-2">
-          <label htmlFor="client-agendaNote" className="font-semibold">
+          <label htmlFor={`${uid}client-agendaNote`} className="font-semibold">
             Observação na agenda
           </label>
           <textarea
-            id="client-agendaNote"
+            id={`${uid}client-agendaNote`}
             name="agendaNote"
             rows={2}
             maxLength={300}
@@ -207,10 +211,10 @@ export function ClientForm({
             value={values.agendaNote}
             onChange={(e) => set("agendaNote", e.target.value)}
             aria-invalid={errors.agendaNote ? true : undefined}
-            aria-describedby="client-agendaNote-hint"
+            aria-describedby={`${uid}client-agendaNote-hint`}
           />
           <span
-            id="client-agendaNote-hint"
+            id={`${uid}client-agendaNote-hint`}
             className={errors.agendaNote ? "text-[#8a1c1c]" : "text-muted"}
           >
             {errors.agendaNote ??

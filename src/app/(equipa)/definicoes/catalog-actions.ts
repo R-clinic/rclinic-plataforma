@@ -1,0 +1,230 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/agenda/booking";
+import { fromLocal, addDays } from "@/lib/time/lisbon";
+import {
+  parseClosure,
+  parseRoomForm,
+  parseServiceForm,
+  type FormErrors,
+  type RoomFormInput,
+  type ServiceFormInput,
+} from "@/lib/settings/catalog";
+
+const NO_PERMISSION = "Não tens permissão para alterar o catálogo.";
+
+function message(
+  error: { code?: string; hint?: string | null },
+  fallback: string,
+) {
+  if (error.code === "42501") return NO_PERMISSION;
+  if (error.code === "23505") return "Já existe um com este nome.";
+  return fallback;
+}
+
+// ---------------------------------------------------------------------------
+// Serviços
+// ---------------------------------------------------------------------------
+export type SaveServiceResult =
+  | { ok: true; id: string }
+  | { ok: false; message: string; errors?: FormErrors<ServiceFormInput> };
+
+export async function saveService(input: {
+  id?: string;
+  values: ServiceFormInput;
+  rooms: string[];
+  /** null = não mexer em quem faz (sem permissão de gerir a equipa). */
+  staff: string[] | null;
+}): Promise<SaveServiceResult> {
+  if (input.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  if (
+    !Array.isArray(input.rooms) ||
+    !input.rooms.every(isUuid) ||
+    (input.staff !== null &&
+      (!Array.isArray(input.staff) || !input.staff.every(isUuid)))
+  )
+    return { ok: false, message: "Pedido inválido." };
+
+  const supabase = await createClient();
+  const { data: disc } = await supabase.from("disciplines").select("id");
+  const v = input.values;
+  const parsed = parseServiceForm(
+    {
+      disciplineId: String(v?.disciplineId ?? ""),
+      name: String(v?.name ?? ""),
+      durationMin: String(v?.durationMin ?? ""),
+      bufferMin: String(v?.bufferMin ?? ""),
+      price: String(v?.price ?? ""),
+      maxParallel: String(v?.maxParallel ?? ""),
+      onlineBooking: String(v?.onlineBooking ?? ""),
+      requiresConfirmation: v?.requiresConfirmation === true,
+      isActive: v?.isActive !== false,
+    },
+    (disc ?? []).map((d) => d.id),
+  );
+  if (!parsed.ok)
+    return {
+      ok: false,
+      message: "Corrige os campos assinalados.",
+      errors: parsed.errors,
+    };
+
+  let id = input.id;
+  if (id) {
+    const { data, error } = await supabase
+      .from("services")
+      .update(parsed.row)
+      .eq("id", id)
+      .select("id");
+    if (error)
+      return {
+        ok: false,
+        message:
+          error.code === "23505"
+            ? "Já existe um serviço com este nome nesta especialidade."
+            : message(error, "Não foi possível guardar."),
+      };
+    if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  } else {
+    const { data, error } = await supabase
+      .from("services")
+      .insert(parsed.row)
+      .select("id")
+      .single();
+    if (error)
+      return {
+        ok: false,
+        message:
+          error.code === "23505"
+            ? "Já existe um serviço com este nome nesta especialidade."
+            : message(error, "Não foi possível guardar."),
+      };
+    id = data.id;
+  }
+
+  const { error } = await supabase.rpc("set_service_links", {
+    p_service_id: id,
+    p_rooms: [...new Set(input.rooms)],
+    // O tipo gerado não aceita null, mas a função sim ("não mexer").
+    p_staff: (input.staff === null
+      ? null
+      : [...new Set(input.staff)]) as string[],
+  });
+  if (error)
+    return {
+      ok: false,
+      message: message(
+        error,
+        "Serviço guardado, mas faltou gravar salas/profissionais.",
+      ),
+    };
+  return { ok: true, id };
+}
+
+// ---------------------------------------------------------------------------
+// Salas
+// ---------------------------------------------------------------------------
+export async function saveRoom(input: {
+  id?: string;
+  values: RoomFormInput;
+}): Promise<{ ok: boolean; message: string }> {
+  if (input.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const v = input.values;
+  const parsed = parseRoomForm({
+    name: String(v?.name ?? ""),
+    type: String(v?.type ?? ""),
+    capacity: String(v?.capacity ?? ""),
+    autoAssign: v?.autoAssign === true,
+    isActive: v?.isActive !== false,
+    sort: String(v?.sort ?? ""),
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const q = input.id
+    ? supabase
+        .from("resources")
+        .update(parsed.row)
+        .eq("id", input.id)
+        .select("id")
+    : supabase.from("resources").insert(parsed.row).select("id");
+  const { data, error } = await q;
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "23505"
+          ? "Já existe uma sala com este nome."
+          : message(error, "Não foi possível guardar a sala."),
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return { ok: true, message: `${parsed.row.name} guardada.` };
+}
+
+// ---------------------------------------------------------------------------
+// Encerramentos
+// ---------------------------------------------------------------------------
+export async function addClosure(input: {
+  day: string;
+  reason: string;
+  confirmed?: boolean;
+}): Promise<{ ok: boolean; message: string; bookings?: number }> {
+  const parsed = parseClosure(
+    String(input?.day ?? ""),
+    String(input?.reason ?? ""),
+  );
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+
+  if (!input.confirmed) {
+    // Marcações ativas nesse dia (as que a pessoa pode ver).
+    const { count } = await supabase
+      .from("appointments")
+      .select("id", { count: "exact", head: true })
+      .gte("starts_at", fromLocal(parsed.day).toISOString())
+      .lt("starts_at", fromLocal(addDays(parsed.day, 1)).toISOString())
+      .in("status", ["pending", "confirmed", "arrived"]);
+    if (count) {
+      return {
+        ok: false,
+        bookings: count,
+        message: `Há ${count} ${count === 1 ? "marcação" : "marcações"} nesse dia. Não são canceladas sozinhas: avisa os clientes e muda-as.`,
+      };
+    }
+  }
+
+  const { error } = await supabase
+    .from("clinic_closures")
+    .insert({ day: parsed.day, reason: parsed.reason });
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "23505"
+          ? "Esse dia já está fechado."
+          : message(error, "Não foi possível guardar."),
+    };
+  refresh();
+  return { ok: true, message: "Dia fechado." };
+}
+
+export async function removeClosure(
+  day: string,
+): Promise<{ ok: boolean; message: string }> {
+  const parsed = parseClosure(String(day), "xx");
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clinic_closures")
+    .delete()
+    .eq("day", parsed.day)
+    .select("day");
+  if (error || !data?.length)
+    return { ok: false, message: "Não foi possível reabrir o dia." };
+  refresh();
+  return { ok: true, message: "Dia reaberto." };
+}

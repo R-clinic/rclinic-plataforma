@@ -762,6 +762,10 @@ export type Database = {
         Returns: string;
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      set_service_links: {
+        Args: { p_rooms: string[]; p_service_id: string; p_staff: string[] };
+        Returns: undefined;
+      };
       set_staff_overrides: {
         Args: { p_overrides: Json; p_staff_id: string };
         Returns: undefined;
