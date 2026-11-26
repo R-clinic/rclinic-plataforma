@@ -1,4 +1,4 @@
-# Avisa (com um pedido de alteração) quando há atualizações de segurança.
+# Avisa (com um pedido de alteração) quando há atualizações.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,6 +9,19 @@ updates:
     groups:
       dependencias:
         patterns: ["*"]
+    ignore:
+      # Os tipos do Node têm de corresponder à versão que corre (Node 22, ver .nvmrc).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Saltos grandes (compilador novo, regras novas): só quando o Next os suportar
+      # oficialmente; experimentar à parte, nunca no grupo mensal.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # O ambiente de testes (Claude Code) traz o navegador do Playwright 1.63;
+      # atualizar junto com esse ambiente.
+      - dependency-name: "@playwright/test"
   - package-ecosystem: github-actions
     directory: /
     schedule:
