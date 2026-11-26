@@ -242,11 +242,9 @@ test("horário, ausências, serviços e permissões de um profissional", async (
       .getByRole("list", { name: "Salas preferidas" }),
   ).toHaveText(/1\.Gabinete 1.*2\.Gabinete 3/);
   await expect(
-    page
-      .getByRole("region", { name: "Permissões" })
-      .getByRole("combobox", {
-        name: "Ver a agenda de todos os profissionais",
-      }),
+    page.getByRole("region", { name: "Permissões" }).getByRole("combobox", {
+      name: "Ver a agenda de todos os profissionais",
+    }),
   ).toHaveValue("grant");
 });
 
