@@ -13,8 +13,8 @@ são certificados e tratam de ATCUD, código QR e SAF-T.
    crédito quando há devolução.
 2. Descarregar o **PDF** (para enviar por email e mostrar no portal do cliente).
 3. Várias pessoas da equipa a emitir (receção + administrador).
-4. Volume: ~500 clientes ativos. **Falta saber quantos documentos por mês** (ver no Vendus atual
-   → isto pesa muito no InvoiceXpress, que cobra por número de documentos).
+4. Volume: ~500 clientes ativos e **mais de 700 faturas por mês** (dado do Rodrigo,
+   2026-11-26), ou seja, ~8 500 por ano, mais as notas de crédito.
 
 ## Comparação
 
@@ -37,15 +37,19 @@ são certificados e tratam de ATCUD, código QR e SAF-T.
   **da Rclinic** e não do Zappy (pergunta já feita ao Zappy, ainda sem resposta). Se a conta for
   do Zappy, abrir uma conta Vendus nova não tem esta vantagem.
 - **InvoiceXpress**: a API mais completa e mais bem documentada (inclui envio por email), mas
-  **cobra por número de documentos**. Com muitas sessões por mês pode ficar o mais caro.
+  **cobra por número de documentos**. Com mais de 700 por mês, o plano de 500 (X500) não chega
+  e os planos maiores (acima de 1500 são por orçamento) ficam mais caros → **fora de questão**.
 - **Moloni**: preço parecido com o Vendus, programa português muito usado, conta de
   demonstração para testar a ligação sem emitir faturas reais.
 
 ## Recomendação (provisória)
 
 1. **Se o Zappy confirmar que a conta Vendus é da Rclinic** → ficar no **Vendus Flex**.
-2. **Se não for** (ou se o Zappy não deixar continuar) → **Moloni Flex**, salvo se o número de
-   documentos por mês for baixo (então o InvoiceXpress também compensa).
+2. **Se não for** (ou se o Zappy não deixar continuar) → **Moloni Flex**.
+3. **InvoiceXpress** sai da lista: cobra por documento e a clínica passa as 700 faturas/mês.
+
+Antes de assinar, confirmar por escrito com o Vendus e o Moloni que o plano Flex **não tem
+limite de documentos por mês** nem de pedidos pela API para este volume.
 
 Em qualquer caso, antes de decidir: abrir contas de teste e eu faço a ligação de experiência
 (criar fatura-recibo, nota de crédito e PDF) **sem documentos reais**.
@@ -66,6 +70,7 @@ Em qualquer caso, antes de decidir: abrir contas de teste e eu faço a ligação
   [API](https://www.vendus.pt/ajuda/implementar-api-vendus/) ·
   [comparação 2026](https://sitesmaisuteis.pt/software-de-faturacao-precos/)
 - InvoiceXpress: [planos e preços](https://invoicexpress.com/planos-precos/) ·
+  [perguntas frequentes (planos)](https://invoicexpress.com/faqs/ix/planos-precos/) ·
   [preços (EN)](https://invoicexpress.com/en/pricing/) ·
   [documentação da API](https://docs.invoicexpress.com/invoices)
 - Moloni: [planos](https://www.moloni.pt/planos/) ·
