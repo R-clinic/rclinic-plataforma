@@ -2032,6 +2032,14 @@ export type Database = {
           waiting: boolean;
         }[];
       };
+      portal_pilates_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cancel_notice_hours: number;
+          has_fixed: boolean;
+          trial_used: boolean;
+        }[];
+      };
       portal_pilates_waitlist: {
         Args: Record<PropertyKey, never>;
         Returns: {

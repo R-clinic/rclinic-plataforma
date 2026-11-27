@@ -2,7 +2,7 @@
 -- lista de espera, aula experimental, cancelamento pela clínica, pagamentos e RLS.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(66);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('a1000000-0000-0000-0000-000000000001', 'rececao@pil.pt', now()),
@@ -333,6 +333,15 @@ set local role authenticated;
 select throws_ok($$ select * from public.pilates_monthly_status(now()::date) $$, '42501', null,
   'instrutora não vê mensalidades');
 reset role;
+
+-- 12. Dia fechado → aulas desse dia canceladas ------------------------------------------
+select pg_temp.as_system();
+insert into public.clinic_closures (day, reason)
+select (starts_at at time zone 'Europe/Lisbon')::date, 'Feriado municipal' from s where n = 3;
+select is((select status::text from public.class_sessions where id = (select id from s where n = 3)),
+  'cancelled', 'aula num dia fechado é cancelada');
+select is((select cancel_reason from public.class_sessions where id = (select id from s where n = 3)),
+  'Clínica fechada: Feriado municipal', 'com o motivo');
 
 set local role anon;
 select throws_ok($$ select * from public.portal_pilates_sessions(current_date, current_date + 7) $$, '42501', null,

@@ -93,10 +93,11 @@ create trigger pilates_settings_updated_at
 alter table public.pilates_settings enable row level security;
 create policy pilates_settings_select on public.pilates_settings
   for select to authenticated using (rls.is_staff());
+-- As regras (24 h, prazos) são decisões da clínica: quem gere o catálogo (administrador).
 create policy pilates_settings_update on public.pilates_settings
   for update to authenticated
-  using (rls.has_permission('pilates.manage'))
-  with check (rls.has_permission('pilates.manage'));
+  using (rls.has_permission('catalog.manage'))
+  with check (rls.has_permission('catalog.manage'));
 select audit.track('public.pilates_settings');
 
 -- -----------------------------------------------------------------------------
@@ -839,6 +840,12 @@ begin
           and status not in ('cancelled_on_time', 'cancelled_late', 'session_cancelled', 'withdrawn')) then
     perform private.pilates_error('trial_used', 'A aula experimental já foi usada.');
   end if;
+  if p_kind = 'trial' and (
+       exists (select 1 from public.class_memberships where client_id = p_client)
+       or exists (select 1 from public.class_enrollments
+                   where client_id = p_client and kind <> 'trial' and private.enrollment_active(status))) then
+    perform private.pilates_error('trial_used', 'A aula experimental é para quem ainda não faz Pilates.');
+  end if;
   if p_kind = 'makeup' then
     v_grant := private.next_makeup_grant(p_client, v_s.starts_at);
     if v_grant is null then
@@ -1106,7 +1113,7 @@ begin
                      else ((v_day - t.opens_days_before) + time '00:00') at time zone 'Europe/Lisbon' end)
         returning id into v_id;
         perform private.enroll_members(v_id);
-      exception when exclusion_violation or check_violation then
+      exception when exclusion_violation or check_violation or unique_violation then
         template_id := t.id; day := v_day; problem := sqlerrm;
         return next;
       end;
@@ -1165,6 +1172,30 @@ $$;
 create trigger class_templates_after_change
   after update on public.class_templates
   for each row execute function private.after_template_change();
+
+-- Dia fechado (feriado…) → as aulas desse dia são canceladas (os alunos ficam com reposição).
+create function private.after_closure_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r record;
+begin
+  for r in select id from public.class_sessions
+            where status = 'scheduled'
+              and (starts_at at time zone 'Europe/Lisbon')::date = new.day
+  loop
+    perform private.cancel_session(r.id, left('Clínica fechada: ' || new.reason, 200));
+  end loop;
+  return null;
+end;
+$$;
+
+create trigger clinic_closures_cancel_classes
+  after insert on public.clinic_closures
+  for each row execute function private.after_closure_insert();
 
 -- =============================================================================
 -- Funções para a equipa (verificam a permissão; o resto é feito pela base de dados)
@@ -1564,6 +1595,30 @@ begin
 end;
 $$;
 
+-- Situação do cliente no Pilates (para mostrar os botões certos).
+create function public.portal_pilates_status()
+returns table (trial_used boolean, has_fixed boolean, cancel_notice_hours smallint)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_client uuid := private.portal_pilates_client();
+begin
+  return query
+    select exists (select 1 from public.class_enrollments e
+                    where e.client_id = v_client
+                      and (e.kind <> 'trial' or e.status not in ('cancelled_on_time', 'cancelled_late',
+                                                                 'session_cancelled', 'withdrawn'))
+                      and (e.kind = 'trial' or private.enrollment_active(e.status))),
+           exists (select 1 from public.class_memberships m
+                    where m.client_id = v_client
+                      and (m.ends_on is null or m.ends_on >= private.lisbon_today())),
+           (select ps.cancel_notice_hours from public.pilates_settings ps);
+end;
+$$;
+
 -- As minhas aulas (de hoje em diante) e as reposições por usar.
 create function public.portal_pilates_mine()
 returns table (enrollment_id uuid, session_id uuid, starts_at timestamptz, ends_at timestamptz,
@@ -1735,6 +1790,8 @@ declare
   v_client uuid := private.portal_pilates_client();
   r        record;
 begin
+  -- As aulas das próximas semanas também se criam quando um cliente abre o Pilates.
+  perform private.generate_sessions(null);
   for r in select distinct w.session_id, w.template_id from public.waitlist_entries w
             where w.client_id = v_client and w.status in ('waiting', 'offered')
   loop
@@ -1900,6 +1957,7 @@ begin
     'public.pilates_monthly_status(date)',
     'public.pilates_annual_adjustment(integer)',
     'public.portal_pilates_mine()',
+    'public.portal_pilates_status()',
     'public.portal_pilates_credits()',
     'public.portal_pilates_sessions(date, date)',
     'public.portal_pilates_book(uuid, public.enrollment_kind)',

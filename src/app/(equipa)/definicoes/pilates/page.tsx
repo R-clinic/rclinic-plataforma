@@ -10,7 +10,7 @@ export const instant = false;
 export default async function PilatesSettingsPage() {
   const session = await getStaffSession();
   if (session.state !== "ok") return null;
-  if (!(await getMyPermissions()).has("pilates.manage"))
+  if (!(await getMyPermissions()).has("catalog.manage"))
     return <p>Não tens permissão para mudar o Pilates.</p>;
   const supabase = await createClient();
   const { data: s } = await supabase

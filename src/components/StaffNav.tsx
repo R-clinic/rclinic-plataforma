@@ -17,13 +17,7 @@ const LINKS: { href: string; label: string; perms: string[] }[] = [
   {
     href: "/definicoes",
     label: "Definições",
-    perms: [
-      "staff.manage",
-      "catalog.manage",
-      "hr.manage",
-      "site.manage",
-      "pilates.manage",
-    ],
+    perms: ["staff.manage", "catalog.manage", "hr.manage", "site.manage"],
   },
 ];
 
