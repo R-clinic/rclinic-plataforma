@@ -1,10 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/supabase/env";
 import { isUuid } from "@/lib/agenda/booking";
+import { SITE_CACHE_TAG } from "@/lib/site/data";
 import {
   parseStaffForm,
   type StaffFormErrors,
@@ -136,6 +137,8 @@ export async function saveStaff(input: {
       .insert(add.map((discipline_id) => ({ staff_id: id, discipline_id })));
     if (error) return { ok: false, message: dbMessage(error) };
   }
+  // Nome, estado e especialidades aparecem na equipa do site.
+  updateTag(SITE_CACHE_TAG);
   return { ok: true, id };
 }
 

@@ -159,7 +159,7 @@ test("da marcação na agenda para a ficha do cliente", async ({ page }) => {
   await page.goto(`/agenda?vista=dia&data=${fx.day}`);
   await page
     .getByRole("region", { name: fx.staffName })
-    .getByRole("button", { name: new RegExp(`10:00 ${fx.clientName}`) })
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
   await page.getByRole("link", { name: "Abrir ficha do cliente" }).click();
   await expect(page).toHaveURL(/\/clientes\/[0-9a-f-]{36}$/);

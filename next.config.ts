@@ -1,8 +1,27 @@
 import type { NextConfig } from "next";
 
+// Só se carrega código, estilos e imagens do próprio site; nada de terceiros.
+// (Os scripts em linha do Next precisam de 'unsafe-inline'; em desenvolvimento o Next
+// precisa também de 'unsafe-eval', por isso esta regra só se aplica em produção.)
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 // Cabeçalhos de segurança aplicados a todas as páginas.
-// A Content-Security-Policy completa entra na Fase 1, quando houver login.
 const securityHeaders = [
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Content-Security-Policy", value: csp }]
+    : []),
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   // Não enviar o endereço das nossas páginas a sites externos (minimização de dados).

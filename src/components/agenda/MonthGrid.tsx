@@ -60,7 +60,7 @@ export function MonthGrid({
                 className="flex min-h-[112px] flex-col gap-1.5 border-r border-b border-[#edf0f3] p-2 text-left hover:bg-[#f6f8fb]"
                 style={{
                   background: inMonth ? undefined : "#f6f7f9",
-                  color: inMonth ? "#0b1f33" : "#7b8a98",
+                  color: inMonth ? "#0b1f33" : "#5f6f7f",
                 }}
               >
                 <span className="flex w-full items-center justify-between">

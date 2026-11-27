@@ -5,19 +5,19 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 
 ## Fases
 
-| Fase | Conteúdo                                                                                                                                                                                                                                       | Estado   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                                                                                                                   | Quase    |
-| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                                                                                                                       | Feita    |
-| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                                                                                                                     | Em curso |
-| 2B   | **Equipa (RH)** (feita, falta experimentar): picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | —        |
-| 2C   | **Site da clínica** (rclinicvagos.pt, feito, faltam os dados reais): Início, Pilates, Contactos, promoções; dados em Definições → Site                                                                                                         | —        |
-| 3A   | **Pilates** (feita, falta experimentar): turmas, aulas, lugares fixos, aulas avulsas, reposições (24 h / 1 mês), lista de espera, aula experimental, mensalidades e acerto anual; pagamentos registados na receção                             | —        |
-| 3B   | **Pagamentos online + faturação automática** (programa certificado; depende do contabilista)                                                                                                                                                   | —        |
-| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                                                                                                                              | —        |
-| 5    | Convenções e seguros, relatórios                                                                                                                                                                                                               | —        |
-| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                                                                                                                   | —        |
-| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                                                                                                                               | —        |
+| Fase | Conteúdo                                                                                                                                                                                                                                       | Estado |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0    | Preparação: repositório, testes, CI, Supabase, Vercel, documentação, escolha de fornecedores                                                                                                                                                   | Quase  |
+| 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                                                                                                                       | Feita  |
+| 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                                                                                                                     | Feita  |
+| 2B   | **Equipa (RH)** (feita, falta experimentar): picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | —      |
+| 2C   | **Site da clínica** (rclinicvagos.pt, feito, faltam os dados reais): Início, Pilates, Contactos, promoções; dados em Definições → Site                                                                                                         | —      |
+| 3A   | **Pilates** (feita, falta experimentar): turmas, aulas, lugares fixos, aulas avulsas, reposições (24 h / 1 mês), lista de espera, aula experimental, mensalidades e acerto anual; pagamentos registados na receção                             | —      |
+| 3B   | **Pagamentos online + faturação automática** (programa certificado; depende do contabilista)                                                                                                                                                   | —      |
+| 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                                                                                                                              | —      |
+| 5    | Convenções e seguros, relatórios                                                                                                                                                                                                               | —      |
+| 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                                                                                                                   | —      |
+| 7    | Migração do Zappy, testes e arranque em paralelo                                                                                                                                                                                               | —      |
 
 ### Fase 0 — Preparação: "feito" quando
 
@@ -119,7 +119,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Definições → Site (permissão `site.manage`): morada, telefone, email, horário, mapa, dados
       legais (empresa, NIF, ERS), texto de Pilates; promoções e novidades com datas de início/fim
       (ligar/desligar sem apagar); quem aparece na equipa e com que função.
-- [ ] Dados reais (o Rodrigo preenche em Definições → Site) e registos DNS de `rclinicvagos.pt`.
+- [x] Registos DNS de `rclinicvagos.pt` e `www` (2026-11-27).
+- [ ] Dados reais (o Rodrigo preenche em Definições → Site).
 - [ ] Publicidade em saúde e obrigações do site: dúvidas 24–25.
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
@@ -146,6 +147,17 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       lista de espera e aceitar vagas, aula experimental.
 - [ ] Avisos por email/notificação quando abre uma vaga (Fase 4: mensagens). Até lá a vaga
       aparece no portal e na janela da aula ("liga-lhe").
+
+### Revisão (2026-11-28)
+
+- [x] Site público em cache (atualiza ao guardar em Definições → Site, ou de hora a hora).
+- [x] Tarefas automáticas do Pilates na base de dados (pg_cron, de 15 em 15 min).
+- [x] Segurança: avisos do Supabase revistos (os restantes são funções que verificam quem as chama,
+      de propósito), teste que fixa o que anónimos e clientes podem chamar, Content-Security-Policy.
+- [x] Desempenho: índices em falta, política de acesso mais leve; Lighthouse 97–100 (velocidade) e
+      100 (acessibilidade) no site, entrada, agenda, Pilates e definições.
+- [ ] Antes de dados reais: planos Pro (cópias de segurança, proteção de palavras-passe divulgadas),
+      emails em PT (Brevo), 2.º fator, alertas de erros (fornecedor a escolher → RGPD).
 
 ### Fase 1 — Base: "feito" quando
 

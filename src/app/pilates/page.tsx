@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   description:
     "Aulas de Pilates em grupos pequenos, com horário fixo semanal, em Vagos.",
 };
-export const instant = false;
 
 export default async function PilatesPage() {
   const { site } = await loadSite();

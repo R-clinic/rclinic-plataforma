@@ -32,7 +32,7 @@ test("receção: vê o dia, abre a marcação e marca que o cliente chegou", asy
   const column = page.getByRole("region", { name: fx.staffName });
   await expect(column).toBeVisible();
   const card = column.getByRole("button", {
-    name: new RegExp(`10:00 ${fx.clientName}`),
+    name: new RegExp(`10:00.*${fx.clientName}`),
   });
   await expect(card).toBeVisible();
 
@@ -55,7 +55,7 @@ test("receção: vê o dia, abre a marcação e marca que o cliente chegou", asy
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
-    column.getByRole("button", { name: new RegExp(`10:00 ${fx.clientName}`) }),
+    column.getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) }),
   ).toContainText("✓");
 });
 
@@ -66,7 +66,7 @@ test("receção: cancelar liberta a hora (a marcação sai da agenda)", async ({
   await page.goto(`/agenda?vista=dia&data=${fx.day}`);
   const column = page.getByRole("region", { name: fx.staffName });
   await column
-    .getByRole("button", { name: new RegExp(`14:00 ${fx.clientName}`) })
+    .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("appt-status")).toHaveText("Por confirmar");
@@ -75,7 +75,7 @@ test("receção: cancelar liberta a hora (a marcação sai da agenda)", async ({
   await expect(dialog.getByText("Esta marcação está cancelada.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    column.getByRole("button", { name: new RegExp(`14:00 ${fx.clientName}`) }),
+    column.getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) }),
   ).toHaveCount(0);
 });
 
@@ -85,7 +85,7 @@ test("vistas de semana e mês, intervalos e menu de colaboradores", async ({
   user = await signInAsNewStaff(page, "reception");
   await page.goto(`/agenda?vista=semana&data=${fx.day}`);
   await expect(
-    page.getByRole("button", { name: new RegExp(`10:00 ${fx.clientName}`) }),
+    page.getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) }),
   ).toBeVisible();
 
   // Intervalo de 15 minutos mostra 10:15 na régua

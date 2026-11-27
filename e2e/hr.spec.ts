@@ -232,7 +232,7 @@ test("férias pedidas e aprovadas; baixa registada com comprovativo; resumo do m
     const col = adm.page.getByRole("region", { name: fx.staffName });
     await expect(col.getByText("Ausência — Ausência")).toBeVisible();
     await expect(
-      col.getByRole("button", { name: new RegExp(`10:00 ${fx.clientName}`) }),
+      col.getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) }),
     ).toBeVisible();
 
     // 4. Comprovativo: só quem tem autorização

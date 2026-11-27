@@ -1,0 +1,65 @@
+-- Guarda de segurança: que funções da API cada tipo de utilizador pode chamar.
+--  * Visitantes (anon): só o site público e "o portal está aberto?".
+--  * Um cliente com sessão (não é da equipa) chama as funções da equipa e
+--    recebe "sem permissão" ou nada.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(26);
+
+select results_eq(
+  $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'rls', 'private', 'audit')
+        and has_function_privilege('anon', p.oid, 'execute') order by 1 $$,
+  $$ values ('portal_is_open()'), ('site_current_promotions()'), ('site_disciplines()'),
+            ('site_info()'), ('site_team()') $$,
+  'anónimos só chamam as funções do site e portal_is_open'
+);
+
+select is_empty(
+  $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('private', 'audit')
+        and has_function_privilege('authenticated', p.oid, 'execute') $$,
+  'nenhuma função interna (private/audit) é chamável por quem tem sessão'
+);
+
+-- Um cliente do portal (conta sem ficha de equipa).
+insert into auth.users (id, email, email_confirmed_at) values
+  ('a1100000-0000-0000-0000-000000000001', 'cliente@guarda.pt', now());
+insert into public.clients (id, full_name, email, user_id) values
+  ('c1100000-0000-0000-0000-000000000001', 'Cliente Guarda', 'cliente@guarda.pt', 'a1100000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'a1100000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+set local role authenticated;
+
+-- Funções da equipa: recusam.
+select throws_ok($$ select public.pilates_enroll(gen_random_uuid(), gen_random_uuid(), 'single') $$, '42501', null, 'pilates_enroll');
+select throws_ok($$ select public.pilates_cancel_enrollment(gen_random_uuid(), false) $$, '42501', null, 'pilates_cancel_enrollment');
+select throws_ok($$ select public.pilates_set_attendance(gen_random_uuid(), 'attended') $$, '42501', null, 'pilates_set_attendance');
+select throws_ok($$ select public.pilates_cancel_session(gen_random_uuid(), 'x') $$, '42501', null, 'pilates_cancel_session');
+select throws_ok($$ select public.pilates_update_session(gen_random_uuid(), 1::smallint, gen_random_uuid()) $$, '42501', null, 'pilates_update_session');
+select throws_ok($$ select public.pilates_add_membership(gen_random_uuid(), gen_random_uuid(), current_date) $$, '42501', null, 'pilates_add_membership');
+select throws_ok($$ select public.pilates_end_membership(gen_random_uuid(), current_date) $$, '42501', null, 'pilates_end_membership');
+select throws_ok($$ select public.pilates_waitlist_add(gen_random_uuid(), gen_random_uuid(), null) $$, '42501', null, 'pilates_waitlist_add');
+select throws_ok($$ select public.pilates_waitlist_accept(gen_random_uuid()) $$, '42501', null, 'pilates_waitlist_accept');
+select throws_ok($$ select public.pilates_grant_makeup(gen_random_uuid(), 'motivo') $$, '42501', null, 'pilates_grant_makeup');
+select throws_ok($$ select * from public.pilates_client_credits(gen_random_uuid()) $$, '42501', null, 'pilates_client_credits');
+select throws_ok($$ select * from public.pilates_monthly_status(current_date) $$, '42501', null, 'pilates_monthly_status');
+select throws_ok($$ select * from public.pilates_annual_adjustment(2026) $$, '42501', null, 'pilates_annual_adjustment');
+select throws_ok($$ select public.payment_void(gen_random_uuid(), 'motivo') $$, '42501', null, 'payment_void');
+select throws_ok($$ select * from public.pilates_ensure_sessions() $$, '42501', null, 'pilates_ensure_sessions');
+select throws_ok($$ select public.set_my_pin('2468') $$, '42501', null, 'set_my_pin');
+select throws_ok($$ select public.log_client_view('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'log_client_view');
+select throws_ok($$ select public.set_staff_site(gen_random_uuid(), true, 'x') $$, '42501', null, 'set_staff_site');
+select throws_ok($$ select * from public.leave_document_get(gen_random_uuid()) $$, '42501', null, 'leave_document_get');
+
+-- Funções de leitura da equipa: não devolvem nada.
+select is_empty($$ select * from public.clock_staff_list() $$, 'clock_staff_list vazio');
+select ok(coalesce(cardinality(public.my_permissions()), 0) = 0, 'my_permissions vazio');
+select is_empty($$ select * from public.leave_affected_appointments(gen_random_uuid()) $$, 'leave_affected_appointments vazio');
+select is_empty($$ select * from public.leave_documents_list(gen_random_uuid()) $$, 'leave_documents_list vazio');
+select is((select public.leave_working_days(gen_random_uuid(), current_date, current_date + 7)), 0,
+  'leave_working_days não revela horários');
+reset role;
+
+select * from finish();
+rollback;

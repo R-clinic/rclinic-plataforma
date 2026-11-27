@@ -1,5 +1,10 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { createPublicClient } from "@/lib/supabase/public";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+/** Etiqueta da cache do site: limpa-se ao guardar em Definições → Site (e na equipa). */
+export const SITE_CACHE_TAG = "site";
 
 export type SiteInfo = {
   address: string | null;
@@ -15,15 +20,44 @@ export type SiteInfo = {
   pilatesInfo: string | null;
 };
 
-/** Tudo o que o site público mostra (só funções públicas; nunca tabelas). */
-export async function loadSite() {
-  const supabase = await createClient();
+/**
+ * Tudo o que o site público mostra (só funções públicas; nunca tabelas).
+ * Fica em cache: atualiza ao guardar em Definições → Site e, no máximo, de hora a hora
+ * (as promoções mudam de dia à meia-noite).
+ */
+export type SiteData = {
+  site: SiteInfo;
+  promotions: {
+    id: string;
+    title: string;
+    body: string | null;
+    endsOn: string | null;
+  }[];
+  team: { name: string; title: string | null; specialties: string[] }[];
+  disciplines: { id: string; name: string; short_label: string }[];
+};
+
+export async function loadSite(): Promise<SiteData> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(SITE_CACHE_TAG);
+  if (!isSupabaseConfigured()) {
+    // Sem Supabase (ex.: verificação do código no GitHub): site sem dados.
+    return emptySite();
+  }
+  const supabase = createPublicClient();
   const [info, promos, team, disciplines] = await Promise.all([
     supabase.rpc("site_info"),
     supabase.rpc("site_current_promotions"),
     supabase.rpc("site_team"),
     supabase.rpc("site_disciplines"),
   ]);
+  // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
+  const failed = [info, promos, team, disciplines].find((r) => r.error);
+  if (failed?.error)
+    throw new Error(
+      `Erro ao ler o site: ${failed.error.code ?? ""} ${failed.error.message ?? ""}`,
+    );
   const i = info.data?.[0];
   const site: SiteInfo = {
     address: i?.address ?? null,
@@ -52,5 +86,26 @@ export async function loadSite() {
       specialties: t.specialties ?? [],
     })),
     disciplines: disciplines.data ?? [],
+  };
+}
+
+function emptySite(): SiteData {
+  return {
+    site: {
+      address: null,
+      postalCode: null,
+      city: "Vagos",
+      phone: null,
+      email: null,
+      openingHours: null,
+      mapsUrl: null,
+      companyName: null,
+      nif: null,
+      ersNumber: null,
+      pilatesInfo: null,
+    },
+    promotions: [],
+    team: [],
+    disciplines: [],
   };
 }

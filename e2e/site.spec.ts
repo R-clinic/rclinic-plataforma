@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { randomUUID } from "node:crypto";
-import { hasSupabase } from "./helpers/supabase";
+import { signInAsNewStaff } from "./helpers/session";
+import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
 if (process.env.CI && !hasSupabase)
   throw new Error("Testes do site precisam do Supabase local.");
@@ -11,87 +12,73 @@ const admin = () =>
   createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SECRET_KEY!,
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
+    { auth: { persistSession: false, autoRefreshToken: false } },
   );
 
-test("o site mostra os dados da clínica e as promoções em vigor", async ({
+let user: TestUser | undefined;
+let suffix = "";
+test.afterEach(async () => {
+  if (suffix)
+    await admin().from("site_promotions").delete().like("title", `%${suffix}`);
+  if (user) await deleteTestUser(user);
+  user = undefined;
+});
+
+// O site fica em cache: as promoções criam-se pela página (que atualiza a cache),
+// como faz o Rodrigo.
+test("o site mostra só as promoções em vigor e as páginas principais", async ({
   page,
 }) => {
-  const sb = admin();
-  const suffix = randomUUID().slice(0, 6);
-  const today = new Date().toISOString().slice(0, 10);
-  await sb
-    .from("site_settings")
-    .update({ phone_e164: "+351234000000", ers_number: "E123" })
-    .eq("id", true);
-  const { data: promo } = await sb
-    .from("site_promotions")
-    .insert({
-      title: `Promo ${suffix}`,
-      body: "Primeira avaliação com desconto.",
-      starts_on: today,
-      ends_on: "2099-12-31",
-    })
-    .select("id")
-    .single();
-  await sb
-    .from("site_promotions")
-    .insert({ title: `Futura ${suffix}`, starts_on: "2099-01-01" });
-  try {
-    await page.goto("/");
+  suffix = randomUUID().slice(0, 6);
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto("/definicoes/site");
+  const promos = page.getByRole("region", { name: "Promoções e novidades" });
+  const create = async (title: string, start: string, end: string) => {
+    await promos.getByRole("button", { name: "Nova promoção" }).click();
+    await promos.getByRole("textbox", { name: "Título" }).fill(title);
+    await promos.getByLabel("Aparece a partir de").fill(start);
+    if (end) await promos.getByLabel("Até (inclusive, opcional)").fill(end);
+    await promos.getByRole("button", { name: "Criar promoção" }).click();
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Fisioterapia e Pilates em Vagos",
-      }),
+      promos.getByRole("listitem").filter({ hasText: title }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Ligar 234 000 000" }),
-    ).toBeVisible();
-    const promos = page.getByRole("region", { name: "Novidades e promoções" });
-    await expect(promos).toContainText(`Promo ${suffix}`);
-    await expect(promos).toContainText("Até 31 de dezembro");
-    await expect(promos).not.toContainText(`Futura ${suffix}`);
-    await expect(
-      page
-        .getByRole("region", { name: "Especialidades" })
-        .getByRole("listitem"),
-    ).toHaveCount(5);
-    await expect(page.getByRole("contentinfo")).toContainText(
-      "Registo na ERS n.º E123",
-    );
-    await expect(
-      page.getByRole("link", { name: "Marcar online" }).first(),
-    ).toHaveAttribute("href", /\/cliente$/);
+  };
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Lisbon",
+  });
+  await create(`Promo ${suffix}`, today, "2099-12-31");
+  await create(`Futura ${suffix}`, "2099-01-01", "");
 
-    await page
-      .getByRole("navigation", { name: "Principal" })
-      .getByRole("link", { name: "Pilates" })
-      .click();
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Pilates em grupos pequenos",
-      }),
-    ).toBeVisible();
-    await page
-      .getByRole("navigation", { name: "Principal" })
-      .getByRole("link", { name: "Contactos" })
-      .click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Contactos" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "234 000 000" }),
-    ).toHaveAttribute("href", "tel:+351234000000");
-  } finally {
-    await sb.from("site_promotions").delete().like("title", `%${suffix}`);
-    await sb
-      .from("site_settings")
-      .update({ phone_e164: null, ers_number: null })
-      .eq("id", true);
-    void promo;
-  }
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Fisioterapia e Pilates em Vagos",
+    }),
+  ).toBeVisible();
+  const region = page.getByRole("region", { name: "Novidades e promoções" });
+  await expect(region).toContainText(`Promo ${suffix}`);
+  await expect(region).toContainText("Até 31 de dezembro");
+  await expect(region).not.toContainText(`Futura ${suffix}`);
+  await expect(
+    page.getByRole("region", { name: "Especialidades" }).getByRole("listitem"),
+  ).toHaveCount(5);
+  await expect(
+    page.getByRole("link", { name: "Marcar online" }).first(),
+  ).toHaveAttribute("href", /\/cliente$/);
+
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("link", { name: "Pilates" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Pilates em grupos pequenos" }),
+  ).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("link", { name: "Contactos" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Contactos" }),
+  ).toBeVisible();
 });

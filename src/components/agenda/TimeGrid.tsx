@@ -85,7 +85,7 @@ export function TimeGrid({
                 className={`absolute right-2 left-0 text-right text-xs ${m === DAY_START_MIN ? "translate-y-0.5" : "-translate-y-[7px]"}`}
                 style={{
                   top: y(m),
-                  color: m % 60 === 0 ? "#33475a" : "#7b8a98",
+                  color: m % 60 === 0 ? "#33475a" : "#5f6f7f",
                   fontWeight: m % 60 === 0 ? 600 : 400,
                 }}
               >
@@ -195,7 +195,6 @@ export function TimeGrid({
                       type="button"
                       onClick={() => onOpen(a)}
                       data-testid="appointment-card"
-                      aria-label={`${minutesToTime(a.startMin)} ${a.clientName}, ${a.serviceName}`}
                       className="absolute z-[5] cursor-pointer overflow-hidden rounded-md px-1.5 py-0.5 text-left leading-tight text-[#0b1f33] hover:ring-2 hover:ring-[#0b1f33]/40 focus-visible:ring-2 focus-visible:ring-[#0b1f33]"
                       style={{
                         top,
@@ -216,10 +215,8 @@ export function TimeGrid({
                           style={{ background: s.dot }}
                         />
                         {minutesToTime(a.startMin)}
-                        <span
-                          className="font-bold tracking-wide"
-                          style={{ color: s.dot }}
-                        >
+                        {/* A cor do profissional fica no ponto; o texto fica escuro para se ler bem. */}
+                        <span className="font-bold tracking-wide text-[#0b1f33]">
                           {a.specLabel}
                         </span>
                         {STATUS_ICON[a.status] ?? ""}

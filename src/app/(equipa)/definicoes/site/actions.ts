@@ -1,6 +1,7 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { SITE_CACHE_TAG } from "@/lib/site/data";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import {
@@ -37,6 +38,7 @@ export async function saveSiteInfo(input: SiteInfoInput): Promise<Result> {
     .select("id");
   if (error) return { ok: false, message: "Não foi possível guardar." };
   if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Guardado. O site já mostra os dados novos." };
 }
@@ -68,6 +70,7 @@ export async function savePromo(input: {
         error.code === "42501" ? NO_PERMISSION : "Não foi possível guardar.",
     };
   if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
   refresh();
   return {
     ok: true,
@@ -97,6 +100,7 @@ export async function saveStaffSite(input: {
       message:
         error.code === "42501" ? NO_PERMISSION : "Não foi possível guardar.",
     };
+  updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Guardado." };
 }
