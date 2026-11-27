@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompleteProfileForm } from "@/components/portal/AccountForms";
+import { clientSignOutAction } from "@/app/cliente/actions";
 import { MyAppointments } from "@/components/portal/MyAppointments";
 import { getPortalSession, portalIsOpen } from "@/lib/portal/session";
 import { myAppointments } from "@/lib/portal/queries";
@@ -14,13 +15,27 @@ export default async function ClientHomePage() {
 
   if (session.state === "staff") {
     return (
-      <p>
-        Esta conta é da equipa. Usa a{" "}
-        <Link href="/agenda" className="font-semibold underline">
-          área da equipa
-        </Link>
-        .
-      </p>
+      <section className="flex flex-col gap-3">
+        <p>
+          Estás com a sessão da equipa. Usa a{" "}
+          <Link href="/agenda" className="font-semibold underline">
+            área da equipa
+          </Link>
+          , ou sai para entrares como cliente.
+        </p>
+        <form action={clientSignOutAction}>
+          <button
+            type="submit"
+            className="h-11 rounded-xl bg-[#083050] px-4 font-semibold text-white"
+          >
+            Sair para entrar como cliente
+          </button>
+        </form>
+        <p className="text-muted text-sm">
+          Para testar como cliente sem sair, abre uma janela privada do
+          navegador.
+        </p>
+      </section>
     );
   }
 

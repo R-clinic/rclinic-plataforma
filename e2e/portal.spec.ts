@@ -52,9 +52,12 @@ async function signInClient(page: Page) {
   });
   if (error) throw error;
   await page.goto("/cliente/entrar");
+  await page
+    .getByRole("button", { name: "Prefiro entrar com palavra-passe" })
+    .click();
   await box(page, "Email").fill(email);
   await page.locator("input[name=password]:visible").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Falta só um passo" }),
   ).toBeVisible();
@@ -90,6 +93,9 @@ test("criar conta: confirmar o email e concluir a ficha", async ({
   await page
     .getByRole("link", { name: "Área de cliente", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "Prefiro entrar com palavra-passe" })
+    .click();
   await page.getByRole("link", { name: "Criar conta" }).click();
 
   await box(page, "Nome completo").fill(`Maria Nova ${fx.suffix}`);
@@ -120,13 +126,11 @@ test("criar conta: confirmar o email e concluir a ficha", async ({
   );
 
   const html = await latestEmailHtml(email);
-  const href = html.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)?.[1];
+  // O link do email (modelo em PT) abre a app em /auth/confirm, que confirma e entra.
+  const href = html.match(/href="([^"]*\/auth\/confirm[^"]*)"/)?.[1];
   expect(href, "link de confirmação no email").toBeTruthy();
-  // O link aponta para o Supabase, que redireciona para a app com um código.
-  // (Segue-se o redirecionamento aqui e abre-se a app no endereço dos testes.)
-  const res = await fetch(href!.replace(/&amp;/g, "&"), { redirect: "manual" });
-  const location = new URL(res.headers.get("location")!);
-  await page.goto(`${baseURL}${location.pathname}${location.search}`);
+  const link = new URL(href!.replace(/&amp;/g, "&"));
+  await page.goto(`${baseURL}${link.pathname}${link.search}`);
   await expect(page).toHaveURL(new RegExp(`^${baseURL}/cliente$`));
   await expect(
     page.getByRole("heading", { name: "Falta só um passo" }),
@@ -216,9 +220,12 @@ test("conta da equipa não entra na área de cliente", async ({ page }) => {
   const staff = await createTestUser("reception");
   try {
     await page.goto("/cliente/entrar");
+    await page
+      .getByRole("button", { name: "Prefiro entrar com palavra-passe" })
+      .click();
     await box(page, "Email").fill(staff.email);
     await page.locator("input[name=password]:visible").fill(staff.password);
-    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByTestId("form-error")).toHaveText(
       "Esta conta é da equipa: entra pela área da equipa.",
     );

@@ -5,6 +5,8 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/supabase/env";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { clearSessionMarks, markSession } from "@/lib/auth/session-marks";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   lockedMessage,
   lockedUntil,
@@ -34,6 +36,11 @@ export type SignUpState = {
   };
 };
 export type SimpleState = { error?: string; message?: string };
+export type CodeState = {
+  step: "email" | "code";
+  email?: string;
+  error?: string;
+};
 
 function field(fd: FormData, key: string): string {
   const v = fd.get(key);
@@ -110,7 +117,7 @@ export async function clientSignInAction(
   const locked = await lockedUntil(email);
   if (locked) return { error: lockedMessage(locked) };
 
-  const supabase = await createClient();
+  const supabase = await createClient({ kind: "client" });
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
@@ -124,22 +131,32 @@ export async function clientSignInAction(
   }
   await registerAttempt(email, true);
 
-  const { data: staff } = await supabase
-    .from("staff_members")
-    .select("id")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-  if (staff) {
+  if (await isStaffUser(supabase, data.user.id)) {
     await supabase.auth.signOut();
+    await clearSessionMarks();
     return { error: "Esta conta é da equipa: entra pela área da equipa." };
   }
+  await markSession("client");
   redirect("/cliente");
 }
 
 export async function clientSignOutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  await clearSessionMarks();
   redirect("/cliente/entrar");
+}
+
+async function isStaffUser(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+) {
+  const { data } = await supabase
+    .from("staff_members")
+    .select("id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return !!data;
 }
 
 /** Concluir o registo: cria (ou liga) a ficha do cliente. */
@@ -232,4 +249,108 @@ export async function cancelAction(
   if (error) return { ok: false, message: portalErrorMessage(error) };
   refresh();
   return { ok: true, message: "Marcação cancelada." };
+}
+
+// ---------------------------------------------------------------------------
+// Entrar com código por email (sem palavra-passe)
+// ---------------------------------------------------------------------------
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** Passo 1: envia o código (e um link) para o email. */
+export async function clientSendCodeAction(
+  _prev: CodeState,
+  fd: FormData,
+): Promise<CodeState> {
+  const email = field(fd, "email").trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 254)
+    return { step: "email", error: "Escreve um email válido.", email };
+
+  const locked = await lockedUntil(email);
+  if (locked) return { step: "email", error: lockedMessage(locked), email };
+
+  // Contas da equipa nunca entram por código (têm palavra-passe e bloqueio próprios).
+  // Mostra-se o mesmo passo seguinte, para não revelar quem é da equipa.
+  const admin = createAdminClient();
+  if (admin) {
+    const { data: staff } = await admin
+      .from("staff_members")
+      .select("id")
+      .ilike("email", email)
+      .limit(1);
+    if (staff?.length) return { step: "code", email };
+  }
+
+  const supabase = await createClient({ kind: "client" });
+  // Contas novas só com o portal aberto (quem já tem conta entra sempre).
+  const { data: open } = await supabase.rpc("portal_is_open");
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: open === true,
+      emailRedirectTo: `${siteUrl()}/auth/confirm?next=/cliente`,
+    },
+  });
+  if (error) {
+    if (error.code === "otp_disabled" || error.code === "signup_disabled")
+      return {
+        step: "email",
+        email,
+        error:
+          "Ainda não há conta com este email e o portal não está aberto a contas novas.",
+      };
+    if (error.status === 429 || error.code?.startsWith("over_"))
+      return {
+        step: "email",
+        email,
+        error:
+          "Já pedimos muitos códigos. Espera uns minutos ou entra com a palavra-passe.",
+      };
+    return { step: "email", email, error: authErrorMessage(error) };
+  }
+  return { step: "code", email };
+}
+
+/** Passo 2: confere o código e entra. */
+export async function clientVerifyCodeAction(
+  _prev: CodeState,
+  fd: FormData,
+): Promise<CodeState> {
+  const email = field(fd, "email").trim().toLowerCase();
+  const code = field(fd, "code").replace(/\s/g, "");
+  if (!EMAIL_RE.test(email))
+    return { step: "email", error: "Escreve um email válido." };
+  if (!/^\d{6,8}$/.test(code))
+    return { step: "code", email, error: "O código tem 6 a 8 algarismos." };
+
+  const locked = await lockedUntil(email);
+  if (locked) return { step: "code", email, error: lockedMessage(locked) };
+
+  const supabase = await createClient({ kind: "client" });
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token: code,
+    type: "email",
+  });
+  if (error || !data.user) {
+    const nowLocked = await registerAttempt(email, false);
+    if (nowLocked)
+      return { step: "code", email, error: lockedMessage(nowLocked) };
+    return {
+      step: "code",
+      email,
+      error:
+        "Código errado ou já expirado. Confere o último email ou pede outro código.",
+    };
+  }
+  await registerAttempt(email, true);
+  if (await isStaffUser(supabase, data.user.id)) {
+    await supabase.auth.signOut();
+    await clearSessionMarks();
+    return {
+      step: "email",
+      error: "Esta conta é da equipa: entra pela área da equipa.",
+    };
+  }
+  await markSession("client");
+  redirect("/cliente");
 }

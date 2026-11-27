@@ -56,12 +56,20 @@ export function SiteHeader({ current }: { current: string }) {
             </Link>
           ))}
         </nav>
-        <a
-          href={appLink("/cliente")}
-          className="bg-brand inline-flex min-h-12 items-center rounded-xl px-5 font-bold text-white"
-        >
-          Marcar online
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={appLink("/entrar")}
+            className="border-brand text-brand inline-flex min-h-12 items-center rounded-xl border-[1.5px] px-4 font-semibold"
+          >
+            Área da equipa
+          </a>
+          <a
+            href={appLink("/cliente")}
+            className="bg-brand inline-flex min-h-12 items-center rounded-xl px-5 font-bold text-white"
+          >
+            Marcar online
+          </a>
+        </div>
       </div>
     </header>
   );
@@ -97,9 +105,7 @@ export function SiteFooter({ site }: { site: SiteInfo }) {
           <Link href="/pilates">Pilates</Link>
           <Link href="/contactos">Contactos</Link>
           <a href={appLink("/cliente")}>Área de cliente</a>
-          <a href={appLink("/entrar")} className="text-[#9fb0c0]">
-            Área da equipa
-          </a>
+          <a href={appLink("/entrar")}>Área da equipa</a>
         </nav>
         <div className="flex flex-[1_1_260px] flex-col gap-2 text-sm leading-relaxed text-[#b9c6d3]">
           <a href="https://www.livroreclamacoes.pt" className="text-[#dfe7ef]">

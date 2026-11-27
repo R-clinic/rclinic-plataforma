@@ -82,9 +82,12 @@ test("aula experimental, desmarcar e usar uma reposição", async ({
   clientId = c!.id;
 
   await page.goto("/cliente/entrar");
+  await page
+    .getByRole("button", { name: "Prefiro entrar com palavra-passe" })
+    .click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.locator("input[name=password]:visible").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: `Olá, Aluna` })).toBeVisible();
 
   await page

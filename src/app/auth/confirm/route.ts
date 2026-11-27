@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/routes";
+import { markSession } from "@/lib/auth/session-marks";
 
 /**
  * Destino dos links enviados por email (convite e recuperação de palavra-passe).
@@ -33,7 +34,9 @@ export async function GET(request: NextRequest) {
     next || isSignup ? safeNext(next, "/cliente") : "/definir-palavra-passe",
     request.url,
   );
-  const supabase = await createClient();
+  // Links de cliente (criar conta, entrar por link) → sessão de cliente; convite/recuperação → equipa.
+  const kind = next?.startsWith("/cliente") || isSignup ? "client" : "staff";
+  const supabase = await createClient({ kind });
 
   if (tokenHash) {
     if (!type || !ALLOWED.includes(type)) return NextResponse.redirect(fail);
@@ -41,11 +44,13 @@ export async function GET(request: NextRequest) {
       type,
       token_hash: tokenHash,
     });
+    if (!error) await markSession(kind);
     return NextResponse.redirect(error ? fail : done);
   }
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) await markSession(kind);
     return NextResponse.redirect(error ? fail : done);
   }
 
