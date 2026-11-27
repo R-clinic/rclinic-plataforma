@@ -688,6 +688,100 @@ export type Database = {
           },
         ];
       };
+      site_promotions: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string | null;
+          id: string;
+          is_active: boolean;
+          starts_on: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          is_active?: boolean;
+          starts_on: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          is_active?: boolean;
+          starts_on?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "site_promotions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      site_settings: {
+        Row: {
+          address: string | null;
+          city: string;
+          company_name: string | null;
+          email: string | null;
+          ers_number: string | null;
+          id: boolean;
+          maps_url: string | null;
+          nif: string | null;
+          opening_hours: string | null;
+          phone_e164: string | null;
+          pilates_info: string | null;
+          postal_code: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city?: string;
+          company_name?: string | null;
+          email?: string | null;
+          ers_number?: string | null;
+          id?: boolean;
+          maps_url?: string | null;
+          nif?: string | null;
+          opening_hours?: string | null;
+          phone_e164?: string | null;
+          pilates_info?: string | null;
+          postal_code?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          city?: string;
+          company_name?: string | null;
+          email?: string | null;
+          ers_number?: string | null;
+          id?: boolean;
+          maps_url?: string | null;
+          nif?: string | null;
+          opening_hours?: string | null;
+          phone_e164?: string | null;
+          pilates_info?: string | null;
+          postal_code?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       staff_disciplines: {
         Row: {
           discipline_id: string;
@@ -730,6 +824,8 @@ export type Database = {
           id: string;
           is_active: boolean;
           role_id: string;
+          show_on_site: boolean;
+          site_title: string | null;
           updated_at: string;
           user_id: string | null;
         };
@@ -744,6 +840,8 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           role_id: string;
+          show_on_site?: boolean;
+          site_title?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -757,6 +855,8 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           role_id?: string;
+          show_on_site?: boolean;
+          site_title?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -1209,9 +1309,55 @@ export type Database = {
         Args: { p_rooms: string[]; p_services: string[]; p_staff_id: string };
         Returns: undefined;
       };
+      set_staff_site: {
+        Args: { p_show: boolean; p_staff: string; p_title: string };
+        Returns: undefined;
+      };
       set_working_hours: {
         Args: { p_hours: Json; p_staff_id: string };
         Returns: undefined;
+      };
+      site_current_promotions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          body: string;
+          ends_on: string;
+          id: string;
+          starts_on: string;
+          title: string;
+        }[];
+      };
+      site_disciplines: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          name: string;
+          short_label: string;
+        }[];
+      };
+      site_info: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          address: string;
+          city: string;
+          company_name: string;
+          email: string;
+          ers_number: string;
+          maps_url: string;
+          nif: string;
+          opening_hours: string;
+          phone_e164: string;
+          pilates_info: string;
+          postal_code: string;
+        }[];
+      };
+      site_team: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          name: string;
+          specialties: string[];
+          title: string;
+        }[];
       };
     };
     Enums: {

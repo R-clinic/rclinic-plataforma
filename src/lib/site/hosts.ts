@@ -1,0 +1,65 @@
+/**
+ * Dois endereços, um só projeto:
+ *  - rclinicvagos.pt (e www.) → o SITE da clínica;
+ *  - agenda.rclinicvagos.pt   → a PLATAFORMA (agenda, área de cliente, equipa).
+ * Outros endereços (pré-visualizações da Vercel, localhost) mostram tudo.
+ */
+
+/** Páginas do site público. */
+export const SITE_PATHS = ["/", "/pilates", "/contactos"] as const;
+
+/** Páginas que servem nos dois endereços. */
+const SHARED_PATHS = [
+  "/privacidade",
+  "/api/saude",
+  "/robots.txt",
+  "/sitemap.xml",
+];
+
+export function isSitePath(path: string): boolean {
+  return (SITE_PATHS as readonly string[]).includes(path);
+}
+
+/** Endereço da plataforma (de NEXT_PUBLIC_SITE_URL) e do site (o mesmo sem "agenda."). */
+export function hostsFrom(
+  appUrl: string | undefined,
+): { app: string; site: string[] } | null {
+  if (!appUrl) return null;
+  let app: string;
+  try {
+    app = new URL(appUrl).host.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (!app.startsWith("agenda.")) return null;
+  const apex = app.slice("agenda.".length);
+  return { app, site: [apex, `www.${apex}`] };
+}
+
+/**
+ * Para onde mandar um pedido: null = segue normalmente; senão, o endereço completo
+ * para onde redirecionar (mantendo o caminho e a pesquisa).
+ */
+export function routeByHost(
+  host: string | null,
+  path: string,
+  search: string,
+  appUrl: string | undefined,
+): string | null {
+  const hosts = hostsFrom(appUrl);
+  if (!hosts || !host) return null;
+  const h = host.toLowerCase().split(":")[0];
+  if (SHARED_PATHS.includes(path)) return null;
+
+  if (hosts.site.includes(h)) {
+    // No endereço do site, tudo o que não é página do site vai para a plataforma.
+    if (isSitePath(path)) return null;
+    return `https://${hosts.app}${path}${search}`;
+  }
+  if (h === hosts.app) {
+    // Na plataforma, a página inicial é a área de cliente; as do site vão para o site.
+    if (path === "/") return `https://${hosts.app}/cliente`;
+    if (isSitePath(path)) return `https://${hosts.site[0]}${path}${search}`;
+  }
+  return null;
+}

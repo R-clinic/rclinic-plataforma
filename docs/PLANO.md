@@ -11,7 +11,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 | 1    | Base: contas da equipa, permissões, serviços, profissionais, salas, agenda sem conflitos                                                                                                                                                       | Feita    |
 | 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                                                                                                                     | Em curso |
 | 2B   | **Equipa (RH)** (feita, falta experimentar): picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | —        |
-| 2C   | **Site da clínica** (rclinicvagos.pt): Início, Especialidades, Pilates, Equipa, Contactos; botão para a agenda                                                                                                                                 | Maqueta  |
+| 2C   | **Site da clínica** (rclinicvagos.pt, feito, faltam os dados reais): Início, Pilates, Contactos, promoções; dados em Definições → Site                                                                                                         | —        |
 | 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica**                                                                                                  | —        |
 | 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                                                                                                                              | —        |
 | 5    | Convenções e seguros, relatórios                                                                                                                                                                                                               | —        |
@@ -108,6 +108,18 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Ecrãs: picar o ponto (aparelho da clínica e telemóvel), o meu ponto e férias, RH → ponto de
       todos (correções), RH → férias e ausências (aprovar, registar baixas, mapa do mês,
       comprovativos), RH → resumo do mês + exportação para Excel, Definições → Ponto e férias.
+
+### Fase 2C — Site da clínica: progresso
+
+- [x] Endereços separados: `rclinicvagos.pt` (e `www.`) = site; `agenda.rclinicvagos.pt` = plataforma
+      (o `proxy.ts` reencaminha o que estiver no endereço errado).
+- [x] Páginas: Início (especialidades, espaço, como marcar, equipa, promoções), Pilates, Contactos.
+      Só aparece o que estiver preenchido; sem fotografias por agora.
+- [x] Definições → Site (permissão `site.manage`): morada, telefone, email, horário, mapa, dados
+      legais (empresa, NIF, ERS), texto de Pilates; promoções e novidades com datas de início/fim
+      (ligar/desligar sem apagar); quem aparece na equipa e com que função.
+- [ ] Dados reais (o Rodrigo preenche em Definições → Site) e registos DNS de `rclinicvagos.pt`.
+- [ ] Publicidade em saúde e obrigações do site: dúvidas 24–25.
 
 ### Fase 1 — Base: "feito" quando
 

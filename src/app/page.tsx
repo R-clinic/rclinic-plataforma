@@ -1,37 +1,243 @@
-/* eslint-disable @next/next/no-img-element -- logótipo SVG estático, não precisa de otimização */
-export default function Home() {
+import type { Metadata } from "next";
+import {
+  appLink,
+  Section,
+  SiteFooter,
+  SiteHeader,
+} from "@/components/site/SiteChrome";
+import { loadSite } from "@/lib/site/data";
+import { DISCIPLINE_TEXT, formatPhonePt, promoUntil } from "@/lib/site/format";
+
+export const metadata: Metadata = {
+  title: "Rclinic — Fisioterapia e Pilates em Vagos",
+  description:
+    "Clínica de fisioterapia em Vagos, com Pilates, terapia da fala, psicologia e nutrição. Marcações online.",
+};
+export const instant = false;
+
+const card = "flex flex-col gap-2.5 rounded-[18px] border border-[#e3e7ec] p-6";
+
+export default async function HomePage() {
+  const { site, promotions, team, disciplines } = await loadSite();
+  const phone = formatPhonePt(site.phone);
+
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 py-16">
-      <div className="bg-surface w-full max-w-md rounded-2xl p-8 text-center shadow-sm">
-        <h1>
-          <img
-            src="/brand/logo-vertical.svg"
-            alt="Rclinic"
-            width={254}
-            height={307}
-            className="mx-auto h-auto w-48"
-          />
-        </h1>
-        <div
-          aria-hidden="true"
-          className="bg-accent mx-auto mt-8 h-1 w-12 rounded-full"
-        />
-        <p className="text-muted mt-6">
-          A nova plataforma de marcações está a ser preparada.
-        </p>
-        <a
-          href="/cliente"
-          className="bg-brand text-brand-contrast mt-6 flex h-12 items-center justify-center rounded-xl font-semibold"
+    <div className="flex min-h-full flex-1 flex-col bg-white">
+      <SiteHeader current="inicio" />
+      <main className="flex flex-1 flex-col">
+        <section className="w-full bg-[#f4f6f9]">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 py-16 sm:px-6 sm:py-[72px]">
+            <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
+              <div aria-hidden="true" className="bg-accent h-1 w-14 rounded" />
+              <h1 className="text-brand m-0 text-4xl leading-tight font-bold sm:text-[52px]">
+                Fisioterapia e Pilates em Vagos
+              </h1>
+              <p className="m-0 max-w-[560px] text-xl leading-normal text-[#33475a]">
+                Uma equipa de várias especialidades num só espaço:{" "}
+                {disciplines
+                  .map((d) => d.name.toLowerCase())
+                  .join(", ")
+                  .replace(/, ([^,]*)$/, " e $1")}
+                .
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                <a
+                  href={appLink("/cliente")}
+                  className="bg-brand inline-flex min-h-13 items-center rounded-xl px-6 text-[17px] font-bold text-white"
+                >
+                  Marcar online
+                </a>
+                {phone ? (
+                  <a
+                    href={`tel:${site.phone}`}
+                    className="border-brand text-brand inline-flex min-h-13 items-center rounded-xl border-[1.5px] px-6 text-[17px] font-bold"
+                  >
+                    Ligar {phone}
+                  </a>
+                ) : null}
+              </div>
+              {site.address ? (
+                <p className="m-0 text-[15px] text-[#4a5b6b]">
+                  {site.address}, {site.city}
+                </p>
+              ) : null}
+            </div>
+            <div className="bg-brand flex aspect-[4/3] min-w-0 flex-[1_1_380px] items-center justify-center rounded-3xl">
+              {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
+              <img
+                src="/brand/symbol.svg"
+                alt=""
+                aria-hidden="true"
+                className="h-auto w-24 rounded-2xl bg-white p-4"
+              />
+            </div>
+          </div>
+        </section>
+
+        {promotions.length ? (
+          <Section label="Novidades e promoções">
+            <h2 className="text-brand m-0 text-3xl font-bold">
+              Novidades e promoções
+            </h2>
+            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5 p-0">
+              {promotions.map((p) => (
+                <li
+                  key={p.id}
+                  className="border-accent flex flex-col gap-2 rounded-[18px] border-2 bg-[#fbf6ec] p-6"
+                >
+                  <h3 className="text-brand m-0 text-xl font-bold">
+                    {p.title}
+                  </h3>
+                  {p.body ? (
+                    <p className="m-0 text-[15px] leading-relaxed whitespace-pre-line text-[#33475a]">
+                      {p.body}
+                    </p>
+                  ) : null}
+                  {promoUntil(p.endsOn) ? (
+                    <span className="mt-auto text-sm font-semibold text-[#6b5121]">
+                      {promoUntil(p.endsOn)}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+
+        <Section
+          id="especialidades"
+          label="Especialidades"
+          tone={promotions.length ? "grey" : "white"}
         >
-          Área de cliente
-        </a>
-        <a
-          href="/entrar"
-          className="text-brand mt-4 inline-block text-sm font-semibold"
-        >
-          Área da equipa
-        </a>
-      </div>
-    </main>
+          <div className="flex flex-col gap-2.5">
+            <h2 className="text-brand m-0 text-4xl font-bold">
+              Especialidades
+            </h2>
+            <p className="m-0 max-w-[640px] text-lg text-[#4a5b6b]">
+              Cada pessoa é acompanhada pelo profissional da área certa — e,
+              quando faz sentido, por mais do que um.
+            </p>
+          </div>
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 p-0">
+            {disciplines.map((d) => (
+              <li key={d.id} className={`${card} bg-white`}>
+                <span className="text-xs font-extrabold tracking-wider text-[#6b5121]">
+                  {d.short_label}
+                </span>
+                <h3 className="text-brand m-0 text-[21px] font-bold">
+                  {d.name}
+                </h3>
+                {DISCIPLINE_TEXT[d.id] ? (
+                  <p className="m-0 text-[15px] leading-relaxed text-[#33475a]">
+                    {DISCIPLINE_TEXT[d.id]}
+                  </p>
+                ) : null}
+                {d.id === "pilates" ? (
+                  <a href="/pilates" className="mt-auto text-[15px] font-bold">
+                    Saber mais
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section tone="brand" label="O nosso espaço">
+          <h2 className="m-0 text-3xl font-bold text-white">O nosso espaço</h2>
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-5 p-0">
+            {[
+              ["6", "gabinetes individuais"],
+              ["2", "estúdios de Pilates"],
+              ["1", "ginásio de reabilitação"],
+              ["1", "sauna"],
+            ].map(([n, label]) => (
+              <li
+                key={label}
+                className="border-accent flex flex-col gap-1.5 border-t-2 py-5"
+              >
+                <span className="text-[44px] font-extrabold text-white">
+                  {n}
+                </span>
+                <span className="text-base text-[#dfe7ef]">{label}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section label="Marcar é simples">
+          <h2 className="text-brand m-0 text-4xl font-bold">
+            Marcar é simples
+          </h2>
+          <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5 p-0">
+            {[
+              [
+                "Crie a sua conta",
+                "Com o seu email e telemóvel. Se já é cliente, fica ligado à sua ficha.",
+              ],
+              [
+                "Escolha serviço, profissional e hora",
+                "Veja as horas livres em tempo real, até 60 dias à frente.",
+              ],
+              [
+                "Mude ou cancele quando precisar",
+                "Na sua área de cliente, até 12 horas antes da marcação.",
+              ],
+            ].map(([t, d], i) => (
+              <li
+                key={t}
+                className="flex flex-col gap-2 rounded-[18px] bg-[#f4f6f9] p-6"
+              >
+                <span
+                  aria-hidden="true"
+                  className="bg-brand flex size-10 items-center justify-center rounded-full font-extrabold text-white"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="text-brand m-0 text-[19px] font-bold">{t}</h3>
+                <p className="m-0 text-[15px] leading-relaxed text-[#33475a]">
+                  {d}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a
+              href={appLink("/cliente")}
+              className="bg-brand inline-flex min-h-13 items-center rounded-xl px-6 text-[17px] font-bold text-white"
+            >
+              Entrar na área de cliente
+            </a>
+            {phone ? (
+              <span className="text-base text-[#4a5b6b]">
+                Prefere telefonar?{" "}
+                <a href={`tel:${site.phone}`} className="font-bold">
+                  {phone}
+                </a>
+              </span>
+            ) : null}
+          </div>
+        </Section>
+
+        {team.length ? (
+          <Section id="equipa" tone="grey" label="A equipa">
+            <h2 className="text-brand m-0 text-4xl font-bold">A equipa</h2>
+            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 p-0">
+              {team.map((t) => (
+                <li
+                  key={t.name}
+                  className="flex flex-col gap-1.5 rounded-[18px] bg-white p-5"
+                >
+                  <span className="text-brand text-lg font-bold">{t.name}</span>
+                  <span className="text-sm text-[#4a5b6b]">
+                    {t.title ?? t.specialties.join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+      </main>
+      <SiteFooter site={site} />
+    </div>
   );
 }

@@ -26,6 +26,11 @@ export default async function ClientSignInPage({
             : undefined
         }
       />
+      <p className="mt-6 text-center text-sm">
+        <a href="/entrar" className="text-muted underline">
+          Área da equipa
+        </a>
+      </p>
     </AuthShell>
   );
 }
