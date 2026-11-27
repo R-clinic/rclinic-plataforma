@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
+  clientSendCodeAction,
   clientSignInAction,
+  clientVerifyCodeAction,
+  type CodeState,
   clientSignUpAction,
   completeProfileAction,
   type SignUpState,
@@ -285,5 +288,122 @@ export function CompleteProfileForm({
       <Alert text={state.error} />
       <Submit busy="A guardar…">Continuar</Submit>
     </form>
+  );
+}
+
+/**
+ * Entrar com um código enviado por email (passo 1: email; passo 2: código).
+ * Quem preferir, entra com palavra-passe.
+ */
+export function ClientCodeSignIn({ initialError }: { initialError?: string }) {
+  const uid = useId();
+  const [usePassword, setUsePassword] = useState(false);
+  const [sent, sendAction] = useActionState<CodeState, FormData>(
+    clientSendCodeAction,
+    {
+      step: "email",
+      error: initialError,
+    },
+  );
+  const [checked, verifyAction] = useActionState<CodeState, FormData>(
+    clientVerifyCodeAction,
+    {
+      step: "code",
+    },
+  );
+  // Recomeçar (outro email) volta ao passo 1.
+  const [restart, setRestart] = useState(0);
+  const onCodeStep =
+    sent.step === "code" && checked.step !== "email" && restart === 0;
+  const email = sent.email ?? "";
+
+  if (usePassword) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ClientSignInForm />
+        <button
+          type="button"
+          className="text-sm font-semibold underline"
+          onClick={() => setUsePassword(false)}
+        >
+          Entrar com código por email
+        </button>
+      </div>
+    );
+  }
+
+  if (onCodeStep) {
+    return (
+      <form action={verifyAction} className="flex flex-col gap-4">
+        <p
+          role="status"
+          className="rounded-xl bg-[#e6f2ec] p-3 text-sm text-[#1f5139]"
+        >
+          Se o email estiver certo, enviámos um código para{" "}
+          <strong>{email}</strong>. Pode demorar um minuto; vê também o spam.
+          Também podes carregar no link do email.
+        </p>
+        <input type="hidden" name="email" value={email} />
+        <Field
+          id={`${uid}c`}
+          name="code"
+          label="Código"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9 ]*"
+          maxLength={10}
+          required
+        />
+        <Alert text={checked.error} />
+        <Submit busy="A entrar…">Entrar</Submit>
+        <button
+          type="button"
+          className="text-sm font-semibold underline"
+          onClick={() => setRestart((n) => n + 1)}
+        >
+          Usar outro email ou pedir novo código
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form
+        action={(fd) => {
+          setRestart(0);
+          return sendAction(fd);
+        }}
+        className="flex flex-col gap-4"
+      >
+        <Field
+          id={`${uid}e`}
+          name="email"
+          type="email"
+          label="Email"
+          autoComplete="email"
+          defaultValue={email}
+          required
+          hint="Enviamos um código para entrares. Na primeira vez, a conta fica criada."
+        />
+        <Alert
+          text={
+            sent.step === "email"
+              ? sent.error
+              : checked.step === "email"
+                ? checked.error
+                : undefined
+          }
+        />
+        <Submit busy="A enviar…">Receber código</Submit>
+      </form>
+      <button
+        type="button"
+        className="text-sm font-semibold underline"
+        onClick={() => setUsePassword(true)}
+      >
+        Prefiro entrar com palavra-passe
+      </button>
+    </div>
   );
 }

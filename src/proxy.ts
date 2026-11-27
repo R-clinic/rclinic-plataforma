@@ -3,12 +3,21 @@ import { createServerClient } from "@supabase/ssr";
 import { isProtectedPath, LOGIN_PATH } from "@/lib/auth/routes";
 import { clean } from "@/lib/supabase/env";
 import { routeByHost } from "@/lib/site/hosts";
+import {
+  cookieOptionsFor,
+  KIND_COOKIE,
+  markerCookieOptions,
+  parseKind,
+  SEEN_COOKIE,
+  sessionDecision,
+} from "@/lib/auth/session-policy";
 
 /**
  * Corre antes de cada página:
  *  0. separa os endereços: rclinicvagos.pt = site, agenda.rclinicvagos.pt = plataforma;
  *  1. renova a sessão do Supabase (cookies) quando está quase a expirar;
- *  2. manda para a página de entrada quem tenta abrir a área da equipa sem sessão.
+ *  2. manda para a página de entrada quem tenta abrir a área da equipa sem sessão;
+ *  3. termina sessões paradas há muito tempo (equipa: 1 h; clientes: 30 dias).
  * A verificação completa (2.º fator, pertencer à equipa) é feita no layout da equipa.
  */
 export async function proxy(request: NextRequest) {
@@ -29,6 +38,13 @@ export async function proxy(request: NextRequest) {
     return protectedPath ? redirectToLogin(request) : NextResponse.next();
   }
 
+  const path = request.nextUrl.pathname;
+  const clientPath = path === "/cliente" || path.startsWith("/cliente/");
+  // Tipo de conta: o cookie que a entrada grava; para sessões antigas, deduz-se pela página.
+  const kind =
+    parseKind(request.cookies.get(KIND_COOKIE)?.value) ??
+    (protectedPath ? "staff" : clientPath ? "client" : null);
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
@@ -41,7 +57,7 @@ export async function proxy(request: NextRequest) {
           request.cookies.set(name, value);
         response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet)
-          response.cookies.set(name, value, options);
+          response.cookies.set(name, value, cookieOptionsFor(kind, options));
         for (const [k, v] of Object.entries(headers ?? {}))
           response.headers.set(k, v);
       },
@@ -53,7 +69,54 @@ export async function proxy(request: NextRequest) {
   if (!data?.claims && protectedPath) {
     return redirectToLogin(request);
   }
+
+  if (data?.claims && kind) {
+    const now = Date.now();
+    const decision = sessionDecision({
+      kind,
+      seen: request.cookies.get(SEEN_COOKIE)?.value,
+      now,
+    });
+    if (decision === "expired") {
+      // Só neste navegador (não fecha as sessões noutros aparelhos).
+      await supabase.auth.signOut({ scope: "local" });
+      const loginPage =
+        protectedPath || (clientPath && !isClientLoginPage(path))
+          ? expiredRedirect(request, kind)
+          : null;
+      const out = loginPage ?? NextResponse.next({ request });
+      for (const c of response.cookies.getAll()) out.cookies.set(c);
+      out.cookies.delete(KIND_COOKIE);
+      out.cookies.delete(SEEN_COOKIE);
+      return out;
+    }
+    if (decision === "touch")
+      response.cookies.set(SEEN_COOKIE, String(now), markerCookieOptions(kind));
+    if (!request.cookies.get(KIND_COOKIE))
+      response.cookies.set(KIND_COOKIE, kind, markerCookieOptions(kind));
+  }
   return response;
+}
+
+function isClientLoginPage(path: string) {
+  return ["/cliente/entrar", "/cliente/criar-conta", "/cliente/recuperar"].some(
+    (p) => path === p || path.startsWith(`${p}/`),
+  );
+}
+
+/** A sessão terminou por estar parada: volta à entrada com um aviso. */
+function expiredRedirect(request: NextRequest, kind: "staff" | "client") {
+  const dest = request.nextUrl.clone();
+  dest.search = "";
+  if (kind === "staff") {
+    dest.pathname = LOGIN_PATH;
+    if (isProtectedPath(request.nextUrl.pathname))
+      dest.searchParams.set("next", request.nextUrl.pathname);
+  } else {
+    dest.pathname = "/cliente/entrar";
+  }
+  dest.searchParams.set("expirou", "1");
+  return NextResponse.redirect(dest);
 }
 
 function redirectToLogin(request: NextRequest) {

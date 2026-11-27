@@ -11,6 +11,7 @@ import {
   registerAttempt,
 } from "@/lib/auth/lockout";
 import { LOGIN_PATH, safeNext } from "@/lib/auth/routes";
+import { clearSessionMarks, markSession } from "@/lib/auth/session-marks";
 
 export type FormState = {
   error?: string;
@@ -47,7 +48,8 @@ export async function signInAction(
   const locked = await lockedUntil(email);
   if (locked) return { error: lockedMessage(locked) };
 
-  const supabase = await createClient();
+  // Equipa: cookies de sessão (acabam ao fechar o navegador) e 1 h sem uso.
+  const supabase = await createClient({ kind: "staff" });
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
@@ -75,10 +77,12 @@ export async function signInAction(
     .maybeSingle();
   if (!staff) {
     await supabase.auth.signOut();
+    await clearSessionMarks();
     return { error: "Esta conta não tem acesso à área da equipa." };
   }
 
   await registerAttempt(email, true);
+  await markSession("staff");
 
   // 2.º fator: só se a base de dados o exigir (private.auth_settings.require_mfa).
   const { data: requireMfa } = await supabase.rpc("auth_requires_mfa");
@@ -233,5 +237,6 @@ export async function setPasswordAction(
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  await clearSessionMarks();
   redirect(LOGIN_PATH);
 }

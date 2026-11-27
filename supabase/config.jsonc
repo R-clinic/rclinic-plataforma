@@ -294,6 +294,14 @@
         "recovery": {
           "subject": "Rclinic — nova palavra-passe",
           "content_path": "./supabase/templates/recovery.html"
+        },
+        "confirmation": {
+          "subject": "Rclinic — confirma o teu email",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "magic_link": {
+          "subject": "Rclinic — o teu código para entrar",
+          "content_path": "./supabase/templates/magic_link.html"
         }
       },
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { ClientSignInForm } from "@/components/portal/AccountForms";
+import { ClientCodeSignIn } from "@/components/portal/AccountForms";
 import { getPortalSession } from "@/lib/portal/session";
 
 export const metadata: Metadata = { title: "Entrar — área de cliente" };
@@ -13,16 +13,21 @@ export default async function ClientSignInPage({
   const session = await getPortalSession();
   if (session.state === "ok" || session.state === "no_client")
     redirect("/cliente");
-  const erro = (await searchParams).erro;
+  const sp = await searchParams;
   return (
     <AuthShell
       title="Área de cliente"
       subtitle="Entra para ver e fazer marcações."
     >
-      <ClientSignInForm
+      {sp.expirou === "1" ? (
+        <p role="status" className="mb-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
+          A sessão terminou por estar parada há muito tempo. Entra outra vez.
+        </p>
+      ) : null}
+      <ClientCodeSignIn
         initialError={
-          erro === "link"
-            ? "O link já não é válido. Entra com o teu email e palavra-passe, ou pede um novo."
+          sp.erro === "link"
+            ? "O link já não é válido. Pede um código novo."
             : undefined
         }
       />

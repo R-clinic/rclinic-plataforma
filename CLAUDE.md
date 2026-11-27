@@ -133,6 +133,14 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `export const instant = false`; `createClient()` chama `connection()`. Ler a sessão
   sempre com `getStaffSession()` (estados: anonymous, not_staff, needs_enroll,
   needs_verify, ok). Nunca confiar em `getSession()` no servidor; usar `getClaims()`.
+- **Sessões** (`src/lib/auth/session-policy.ts`): equipa termina ao fim de **1 h sem uso** e ao fechar o
+  navegador (cookies de sessão); clientes ao fim de **30 dias sem uso**. O `proxy.ts` guarda a última
+  atividade em `rc_seen` e o tipo em `rc_kind` (gravados por `markSession()` nas entradas, apagados ao sair);
+  `createClient({ kind })` aplica as opções dos cookies. Sessão parada → entrada com `?expirou=1`.
+- **Portal: entrar com código por email** (`clientSendCodeAction`/`clientVerifyCodeAction`, OTP do Supabase,
+  6–8 algarismos; conta criada na 1.ª vez se o portal estiver aberto); palavra-passe como alternativa.
+  Emails da equipa nunca recebem código. Modelos `confirmation.html`/`magic_link.html` (PT, com código e link)
+  — no Supabase gratuito sem SMTP chega o email padrão em inglês (só link) e só 2 emails/hora.
 - Links de email (convite/recuperação) passam todos por `/auth/confirm`, que aceita
   `?token_hash=…&type=…` (os nossos modelos, `supabase/templates/`), `?code=…` e, sem nada,
   segue para `/auth/continuar`, que lê `#access_token` no navegador (email padrão do
@@ -236,6 +244,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-27 | **Site rclinicvagos.pt no ar** (A + CNAME do www na Dominios.pt → Vercel; `www` redireciona para o domínio principal).                                                                                                                                                                                                                                                          |
 | 2026-11-27 | **Pilates (Fase 3A)**: mensalidade sempre igual (4 aulas/mês × vezes por semana), **sem packs**, **acerto anual** pago pelo cliente (dúvida n.º 26); lista de espera **2 h** (vaga de uma aula; perto da aula, todos) e **24 h** (lugar fixo); a **receção regista os pagamentos** até haver pagamentos online (Fase 3B). Aula experimental só para quem ainda não faz Pilates. |
 | 2026-11-28 | **Revisão** antes da fase seguinte: site em cache (rápido; atualiza ao guardar), tarefas automáticas do Pilates na BD, índices, guarda das funções da API, Content-Security-Policy, contraste na agenda. Lighthouse: 97–100 em velocidade e 100 em acessibilidade.                                                                                                              |
+| 2026-11-27 | **Sessões**: equipa 1 h sem uso + fechar o navegador; clientes 30 dias sem uso. **Clientes entram com código por email** (palavra-passe como alternativa). **"Área da equipa" no topo do site.**                                                                                                                                                                                |
 
 ## Pendentes (precisam do Rodrigo)
 
@@ -245,4 +254,5 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   por omissão **Moloni Flex**, salvo se a Cegid Vendus confirmar conta própria
   (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 (código de isenção), 19, 20 e 26 (acerto anual do Pilates).
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:
-  ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection") e confirmar as cópias de segurança diárias.
+  ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection"), confirmar as cópias de segurança diárias
+  e copiar os modelos de email (`supabase/templates/`) para Authentication → Email Templates.
