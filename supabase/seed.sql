@@ -28,7 +28,8 @@ insert into public.services (id, discipline_id, name, duration_min, price_cents,
   ('00000000-0000-4000-b000-000000000003', 'physio',     'Fisioterapia — ginásio',           45, 0, 2, 'staff_only',       false),
   ('00000000-0000-4000-b000-000000000004', 'speech',     'Terapia da fala',                  45, 0, 1, 'existing_clients', false),
   ('00000000-0000-4000-b000-000000000005', 'psychology', 'Psicologia',                       60, 0, 1, 'existing_clients', false),
-  ('00000000-0000-4000-b000-000000000006', 'nutrition',  'Nutrição',                         60, 0, 1, 'existing_clients', false);
+  ('00000000-0000-4000-b000-000000000006', 'nutrition',  'Nutrição',                         60, 0, 1, 'existing_clients', false),
+  ('00000000-0000-4000-b000-000000000007', 'pilates',    'Pilates — aula de grupo',          50, 0, 1, 'staff_only',       false);
 
 insert into public.service_resources (service_id, resource_id)
 select s.id, r.id
@@ -38,7 +39,8 @@ select s.id, r.id
     or (s.name = 'Fisioterapia — ginásio' and r.name = 'Ginásio')
     or (s.name = 'Terapia da fala' and r.name = 'Gabinete 4')
     or (s.name = 'Psicologia' and r.name = 'Gabinete 5')
-    or (s.name = 'Nutrição' and r.name = 'Gabinete 6');
+    or (s.name = 'Nutrição' and r.name = 'Gabinete 6')
+    or (s.name = 'Pilates — aula de grupo' and r.name in ('Estúdio A', 'Estúdio B'));
 
 insert into public.staff_services (staff_id, service_id)
 select st.id, sv.id
@@ -87,3 +89,12 @@ select s.client::uuid, s.service::uuid, s.staff::uuid, r.id,
        case when s.service = '00000000-0000-4000-b000-000000000001' then 'pending'::public.appointment_status else 'confirmed' end
   from slots s cross join week w
   join public.resources r on r.name = s.room;
+
+-- Pilates: turmas de exemplo (as aulas geram-se ao abrir a página Pilates)
+insert into public.class_templates (name, service_id, staff_id, resource_id, weekday, start_time, duration_min, capacity)
+select v.name, '00000000-0000-4000-b000-000000000007', '00000000-0000-4000-a000-000000000006', r.id,
+       v.weekday, v.start_time, 50, r.capacity
+  from (values ('Pilates segunda 18h', 'Estúdio A', 1, time '18:00'),
+               ('Pilates quarta 18h',  'Estúdio A', 3, time '18:00'),
+               ('Pilates terça 9h',    'Estúdio B', 2, time '09:00')) v(name, room, weekday, start_time)
+  join public.resources r on r.name = v.room;
