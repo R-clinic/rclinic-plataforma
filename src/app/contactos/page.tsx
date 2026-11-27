@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   title: "Contactos — Rclinic, Vagos",
   description: "Morada, telefone, email e horário da Rclinic em Vagos.",
 };
-export const instant = false;
 
 export default async function ContactsPage() {
   const { site } = await loadSite();
