@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
+  cancelSeriesFrom,
   saveInternalNote,
   setAppointmentStatus,
 } from "@/app/(equipa)/agenda/actions";
@@ -41,6 +42,8 @@ export function AppointmentDialog({
   onClose,
   onChanged,
   onReschedule,
+  onCopy,
+  onCut,
 }: {
   appt: AgendaAppointment;
   staff?: AgendaStaff;
@@ -50,6 +53,10 @@ export function AppointmentDialog({
   onClose: () => void;
   onChanged: () => void;
   onReschedule: () => void;
+  /** Copiar: colar noutra hora cria outra marcação igual. */
+  onCopy: () => void;
+  /** Cortar: colar noutra hora muda esta marcação. */
+  onCut: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -76,6 +83,20 @@ export function AppointmentDialog({
       if (!r.ok) setError(r.message);
       else {
         setSaved(`Estado: ${STATUS_LABELS[status]}`);
+        setConfirmCancel(false);
+        onChanged();
+      }
+    });
+  }
+
+  function cancelRest() {
+    setError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await cancelSeriesFrom(appt.id);
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved(`Canceladas ${r.count ?? 0} marcações desta série.`);
         setConfirmCancel(false);
         onChanged();
       }
@@ -275,18 +296,46 @@ export function AppointmentDialog({
               </button>
             ) : null}
             {canManage && !cancelled ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={onCopy}
+                  className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+                >
+                  Copiar
+                </button>
+                <button
+                  type="button"
+                  onClick={onCut}
+                  className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+                >
+                  Cortar
+                </button>
+              </div>
+            ) : null}
+            {canManage && !cancelled ? (
               confirmCancel ? (
                 <div className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">
                   <span>Cancelar esta marcação? A hora fica livre.</span>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={pending}
                       onClick={() => changeStatus("cancelled_on_time")}
-                      className="h-10 flex-1 rounded-lg bg-[#9b1c1c] font-semibold text-white"
+                      className="h-10 flex-1 rounded-lg bg-[#9b1c1c] px-3 font-semibold text-white"
                     >
-                      Sim, cancelar
+                      {appt.seriesId ? "Só esta" : "Sim, cancelar"}
                     </button>
+                    {appt.seriesId ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={cancelRest}
+                        className="h-10 flex-1 rounded-lg bg-[#9b1c1c] px-3 font-semibold text-white"
+                      >
+                        Esta e as seguintes
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setConfirmCancel(false)}

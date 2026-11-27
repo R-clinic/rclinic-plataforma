@@ -27,6 +27,9 @@ export type GridColumn = {
 
 export type CardStyle = { bg: string; dot: string; meta: string };
 
+const DRAG_TYPE = "application/x-rclinic-appointment";
+const GRAB_TYPE = "application/x-rclinic-grab";
+
 const SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 28, 60: 44 };
 const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
   arrived: " ✓",
@@ -41,6 +44,8 @@ export function TimeGrid({
   styleFor,
   onOpen,
   onSlotClick,
+  onMove,
+  canMove,
 }: {
   columns: GridColumn[];
   step: AgendaStep;
@@ -49,6 +54,9 @@ export function TimeGrid({
   onOpen: (a: AgendaAppointment) => void;
   /** Clique num espaço vazio da coluna (minutos desde a meia-noite, já arredondados). */
   onSlotClick?: (col: GridColumn, minute: number) => void;
+  /** Arrastar uma marcação para outra hora (no computador). */
+  onMove?: (appointmentId: string, col: GridColumn, minute: number) => void;
+  canMove?: (a: AgendaAppointment) => boolean;
 }) {
   const slotPx = SLOT_PX[step];
   const pxPerMin = slotPx / step;
@@ -147,6 +155,23 @@ export function TimeGrid({
                     DAY_START_MIN + (e.clientY - rect.top) / pxPerMin;
                   onSlotClick(col, snapMinutes(minute, step));
                 }}
+                onDragOver={(e) => {
+                  if (onMove && e.dataTransfer.types.includes(DRAG_TYPE))
+                    e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  const id = e.dataTransfer.getData(DRAG_TYPE);
+                  if (!onMove || !id) return;
+                  e.preventDefault();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  // Topo do cartão onde se largou (desconta onde se agarrou nele).
+                  const grabbed =
+                    Number(e.dataTransfer.getData(GRAB_TYPE)) || 0;
+                  const minute =
+                    DAY_START_MIN + (e.clientY - grabbed - rect.top) / pxPerMin;
+                  // Ao largar, arredonda para a hora mais próxima (não para baixo).
+                  onMove(id, col, snapMinutes(minute + step / 2, step));
+                }}
                 style={{
                   cursor: onSlotClick ? "copy" : undefined,
                   height,
@@ -194,6 +219,18 @@ export function TimeGrid({
                       key={a.id}
                       type="button"
                       onClick={() => onOpen(a)}
+                      draggable={Boolean(onMove && canMove?.(a))}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(DRAG_TYPE, a.id);
+                        e.dataTransfer.setData(
+                          GRAB_TYPE,
+                          String(
+                            e.clientY -
+                              e.currentTarget.getBoundingClientRect().top,
+                          ),
+                        );
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
                       data-testid="appointment-card"
                       className="absolute z-[5] cursor-pointer overflow-hidden rounded-md px-1.5 py-0.5 text-left leading-tight text-[#0b1f33] hover:ring-2 hover:ring-[#0b1f33]/40 focus-visible:ring-2 focus-visible:ring-[#0b1f33]"
                       style={{

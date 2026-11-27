@@ -159,6 +159,23 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [ ] Antes de dados reais: planos Pro (cópias de segurança, proteção de palavras-passe divulgadas),
       emails em PT (Brevo), 2.º fator, alertas de erros (fornecedor a escolher → RGPD).
 
+### Comparação com o Zappy (gravação do Rodrigo, 2026-11-27)
+
+Feito: repetir marcações (frequência + "até"), copiar/cortar e colar, arrastar; serviços do Zappy no staging.
+Por fazer (por ordem de utilidade para a receção):
+
+- [ ] Menu rápido ao clicar numa marcação (Chegou, Faltou, Concluída, Cancelar, Ver ficha, Copiar, Cortar).
+- [ ] Semana com uma coluna por profissional dentro de cada dia; intervalo de 5 min.
+- [ ] Lista de clientes: idade, aniversário, última/próxima marcação (dias), estado (ativo/perdido/potencial),
+      filtro A–Z, exportar; **juntar fichas duplicadas**.
+- [ ] Feriados nacionais automáticos nos encerramentos.
+- [ ] Ficha do cliente: sexo, n.º do Cartão de Cidadão, origem, profissão, separadores (marcações, pagamentos).
+- [ ] Formulário: vários serviços seguidos, "Guardar e criar nova", desconto.
+- [ ] Fase 4: consentimentos RGPD por finalidade (lembretes, marketing, inquéritos, fotografias) + relatório.
+- [ ] Fase 3B: packs de fisioterapia (ex.: 20 sessões, pressoterapia), dívida, recebimentos.
+- [ ] Fase 5: comissões por profissional (%), relatórios (marcações, recebimentos, dívida, caixa).
+- Notas internas do Zappy têm informação clínica: na migração vão para a ficha clínica, não para a agenda.
+
 ### Fase 1 — Base: "feito" quando
 
 Testes automáticos provam que:

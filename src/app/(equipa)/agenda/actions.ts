@@ -3,9 +3,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { agendaError, type AgendaErrorKind } from "@/lib/agenda/errors";
 import { STATUS_LABELS, type AppointmentStatus } from "@/lib/agenda/types";
-import { bookingTimes, isUuid, parseBookingInput } from "@/lib/agenda/booking";
+import {
+  bookingTimes,
+  isUuid,
+  parseBookingInput,
+  type BookingInput,
+} from "@/lib/agenda/booking";
 import { normalizePhone } from "@/lib/phone";
 import { clientSearchFilter } from "@/lib/clients/search";
+import { isFrequency, seriesDates, type Frequency } from "@/lib/agenda/series";
+import { isDateKey } from "@/lib/time/lisbon";
 
 export type ActionResult =
   | { ok: true }
@@ -171,7 +178,13 @@ export async function createQuickClient(input: {
 // Marcar e reagendar
 // ---------------------------------------------------------------------------
 export type BookingResult =
-  | { ok: true; id: string }
+  | {
+      ok: true;
+      id: string;
+      /** Só nas séries ("Repetir"): quantas ficaram marcadas e os dias que não deu. */
+      created?: number;
+      skipped?: { dateKey: string; message: string }[];
+    }
   | {
       ok: false;
       kind: AgendaErrorKind | "invalid";
@@ -228,12 +241,26 @@ export async function createAppointment(
       message: "Este serviço está desativado.",
     };
 
+  const first = await insertAppointment(supabase, b, service, b.dateKey, null);
+  if (first.error || !first.data) return failure(first.error, perms);
+  return { ok: true, id: first.data.id };
+}
+
+type Supa = Awaited<ReturnType<typeof createClient>>;
+
+function insertAppointment(
+  supabase: Supa,
+  b: BookingInput,
+  service: { duration_min: number; price_cents: number },
+  dateKey: string,
+  seriesId: string | null,
+) {
   const { startsAt, endsAt } = bookingTimes(
-    b.dateKey,
+    dateKey,
     b.time,
     service.duration_min,
   );
-  const { data, error } = await supabase
+  return supabase
     .from("appointments")
     .insert({
       client_id: b.clientId,
@@ -248,11 +275,107 @@ export async function createAppointment(
       internal_note: b.internalNote || null,
       allow_overlap: b.allowOverlap,
       allow_outside_hours: b.allowOutsideHours,
+      series_id: seriesId,
     })
     .select("id")
     .single();
-  if (error || !data) return failure(error, perms);
-  return { ok: true, id: data.id };
+}
+
+/**
+ * "Repetir": a mesma marcação todas as semanas / de 2 em 2 / todos os meses até um dia.
+ * A primeira tem de dar (como uma marcação normal). As seguintes que não derem
+ * (profissional ocupado, sala cheia, dia fechado…) ficam numa lista para a receção.
+ */
+export async function createAppointmentSeries(
+  raw: Record<string, unknown>,
+  repeat: { frequency: Frequency; until: string },
+): Promise<BookingResult> {
+  const parsed = parseBookingInput(raw);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      kind: "invalid",
+      message: Object.values(parsed.errors)[0] ?? "Pedido inválido.",
+    };
+  }
+  if (!isFrequency(repeat?.frequency) || !isDateKey(String(repeat?.until)))
+    return {
+      ok: false,
+      kind: "invalid",
+      message: "Escolhe como repetir e até quando.",
+    };
+  const b = parsed.value;
+  const dates = seriesDates(b.dateKey, repeat.frequency, repeat.until);
+  if (dates.length < 2)
+    return {
+      ok: false,
+      kind: "invalid",
+      message:
+        "Com essa data final só há uma marcação. Escolhe uma data mais à frente.",
+    };
+
+  const { supabase, service, perms } = await bookingOptions(b.serviceId);
+  if (!service?.is_active)
+    return {
+      ok: false,
+      kind: "rule",
+      message: "Este serviço está desativado.",
+    };
+
+  const seriesId = crypto.randomUUID();
+  const first = await insertAppointment(
+    supabase,
+    b,
+    service,
+    dates[0],
+    seriesId,
+  );
+  if (first.error || !first.data) return failure(first.error, perms);
+
+  // A sobreposição forçada vale só para a primeira; as outras seguem as regras normais.
+  const rest = { ...b, allowOverlap: false, allowOutsideHours: false };
+  const skipped: { dateKey: string; message: string }[] = [];
+  let created = 1;
+  for (const d of dates.slice(1)) {
+    const r = await insertAppointment(supabase, rest, service, d, seriesId);
+    if (r.error || !r.data)
+      skipped.push({ dateKey: d, message: agendaError(r.error).message });
+    else created++;
+  }
+  return { ok: true, id: first.data.id, created, skipped };
+}
+
+/** Cancela esta marcação e as seguintes da mesma série (só as que ainda não aconteceram). */
+export async function cancelSeriesFrom(
+  id: string,
+): Promise<ActionResult & { count?: number }> {
+  if (!UUID.test(id))
+    return { ok: false, kind: "invalid", message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data: appt } = await supabase
+    .from("appointments")
+    .select("series_id, starts_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (!appt?.series_id)
+    return {
+      ok: false,
+      kind: "invalid",
+      message: "Esta marcação não faz parte de uma série.",
+    };
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({
+      status: "cancelled_on_time",
+      cancel_reason: "Série cancelada pela equipa",
+    })
+    .eq("series_id", appt.series_id)
+    .gte("starts_at", appt.starts_at)
+    .in("status", ["pending", "confirmed"])
+    .select("id");
+  if (error) return { ok: false, ...agendaError(error) };
+  if (!data?.length) return NOT_ALLOWED;
+  return { ok: true, count: data.length };
 }
 
 export async function rescheduleAppointment(

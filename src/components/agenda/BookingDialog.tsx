@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   createAppointment,
+  createAppointmentSeries,
   rescheduleAppointment,
   type BookingResult,
   type ClientHit,
@@ -11,7 +12,13 @@ import { ClientPicker } from "./ClientPicker";
 import { endTimeLabel, isTime, suggestResource } from "@/lib/agenda/booking";
 import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
 import { formatEuros } from "@/lib/money";
-import { minutesToTime } from "@/lib/time/lisbon";
+import { addDays, minutesToTime } from "@/lib/time/lisbon";
+import {
+  FREQUENCY_LABEL,
+  seriesDates,
+  type Frequency,
+} from "@/lib/agenda/series";
+import { fmtDay } from "@/lib/hr/format";
 
 export type BookingMode =
   | {
@@ -20,8 +27,15 @@ export type BookingMode =
       time: string;
       staffId?: string;
       resourceId?: string;
+      /** Colar uma marcação copiada: mesmo cliente, serviço e nota. */
+      copyOf?: AgendaAppointment;
     }
-  | { kind: "edit"; appt: AgendaAppointment };
+  | {
+      kind: "edit";
+      appt: AgendaAppointment;
+      /** Cortar e colar / arrastar: novo dia, hora e profissional já escolhidos. */
+      moveTo?: { dateKey: string; time: string; staffId?: string };
+    };
 
 const field =
   "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
@@ -44,43 +58,63 @@ export function BookingDialog({
   onSaved: () => void;
 }) {
   const editing = mode.kind === "edit" ? mode.appt : null;
+  const moveTo = mode.kind === "edit" ? mode.moveTo : undefined;
+  const copyOf = mode.kind === "new" ? mode.copyOf : undefined;
   const { catalog } = data;
   const manageAll = data.permissions.includes("agenda.manage");
 
+  const source = editing ?? copyOf;
   const [client, setClient] = useState<ClientHit | null>(
-    editing
+    source
       ? {
-          id: editing.clientId,
-          name: editing.clientName,
-          phone: editing.clientPhone,
+          id: source.clientId,
+          name: source.clientName,
+          phone: source.clientPhone,
           email: null,
         }
       : null,
   );
-  const [serviceId, setServiceId] = useState(editing?.serviceId ?? "");
+  const [serviceId, setServiceId] = useState(source?.serviceId ?? "");
   const [staffId, setStaffId] = useState(
-    editing?.staffId ??
+    moveTo?.staffId ??
+      editing?.staffId ??
       (mode.kind === "new"
-        ? (mode.staffId ?? (manageAll ? "" : data.myStaffId))
+        ? (mode.staffId ?? copyOf?.staffId ?? (manageAll ? "" : data.myStaffId))
         : ""),
   );
   const [dateKey, setDateKey] = useState(
-    editing?.dateKey ?? (mode.kind === "new" ? mode.dateKey : ""),
+    moveTo?.dateKey ??
+      editing?.dateKey ??
+      (mode.kind === "new" ? mode.dateKey : ""),
   );
   const [time, setTime] = useState(
-    editing
-      ? minutesToTime(editing.startMin)
-      : mode.kind === "new"
-        ? mode.time
-        : "09:00",
+    moveTo?.time ??
+      (editing
+        ? minutesToTime(editing.startMin)
+        : mode.kind === "new"
+          ? mode.time
+          : "09:00"),
   );
+  // Ao mudar de dia/hora a sala sugere-se de novo (a antiga pode estar ocupada).
   const [resourceId, setResourceId] = useState(
-    editing?.resourceId ?? (mode.kind === "new" ? (mode.resourceId ?? "") : ""),
+    moveTo
+      ? ""
+      : (editing?.resourceId ??
+          (mode.kind === "new" ? (mode.resourceId ?? "") : "")),
   );
   const [roomTouched, setRoomTouched] = useState(
-    Boolean(editing || (mode.kind === "new" && mode.resourceId)),
+    Boolean((editing && !moveTo) || (mode.kind === "new" && mode.resourceId)),
   );
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(copyOf?.internalNote ?? "");
+  const [repeat, setRepeat] = useState(false);
+  const [frequency, setFrequency] = useState<Frequency>("weekly");
+  const [until, setUntil] = useState(() =>
+    addDays(mode.kind === "new" ? mode.dateKey : (editing?.dateKey ?? ""), 63),
+  );
+  const [seriesDone, setSeriesDone] = useState<{
+    created: number;
+    skipped: { dateKey: string; message: string }[];
+  } | null>(null);
   const [result, setResult] = useState<Extract<
     BookingResult,
     { ok: false }
@@ -162,11 +196,18 @@ export function BookingDialog({
     startTransition(async () => {
       const r = editing
         ? await rescheduleAppointment(editing.id, payload)
-        : await createAppointment(payload);
-      if (r.ok) onSaved();
-      else setResult(r);
+        : repeat
+          ? await createAppointmentSeries(payload, { frequency, until })
+          : await createAppointment(payload);
+      if (!r.ok) setResult(r);
+      else if (r.skipped?.length)
+        setSeriesDone({ created: r.created ?? 1, skipped: r.skipped });
+      else onSaved();
     });
   }
+
+  const repeatDates =
+    repeat && dateKey ? seriesDates(dateKey, frequency, until) : [];
 
   const staffName =
     data.staff.find((s) => s.id === staffId)?.name ?? "O profissional";
@@ -184,7 +225,13 @@ export function BookingDialog({
       >
         <div className="flex items-center justify-between border-b border-[#e3e7ec] px-6 py-4">
           <h2 id="booking-title" className="text-xl font-semibold">
-            {editing ? "Reagendar marcação" : "Nova marcação"}
+            {editing
+              ? moveTo
+                ? "Mudar marcação"
+                : "Reagendar marcação"
+              : copyOf
+                ? "Colar marcação"
+                : "Nova marcação"}
           </h2>
           <button
             type="button"
@@ -207,200 +254,299 @@ export function BookingDialog({
           </button>
         </div>
 
-        <div className="flex flex-col gap-4 px-6 py-5">
-          {catalog.services.length === 0 ? (
-            <p className="rounded-xl bg-[#fff4e0] p-3 text-sm text-[#5c3a00]">
-              Ainda não há serviços. Cria-os primeiro em Definições → Serviços.
-            </p>
-          ) : null}
-
-          <div className={label}>
-            <span>Cliente</span>
-            {editing ? (
-              <div className="rounded-xl border border-[#e3e7ec] px-3 py-2.5 font-semibold">
-                {editing.clientName}
-              </div>
-            ) : (
-              <ClientPicker
-                value={client}
-                onChange={setClient}
-                canCreate={data.permissions.includes("clients.manage")}
-              />
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className={label}>
-              Serviço
-              <select
-                className={field}
-                value={serviceId}
-                onChange={(e) => {
-                  setServiceId(e.target.value);
-                  setRoomTouched(false);
-                }}
-              >
-                <option value="">Escolher…</option>
-                {serviceOptions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.specLabel ? `${s.specLabel} · ` : ""}
-                    {s.name} ({s.durationMin} min)
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={label}>
-              Profissional
-              <select
-                className={field}
-                value={staffId}
-                onChange={(e) => {
-                  setStaffId(e.target.value);
-                  setRoomTouched(false);
-                }}
-              >
-                <option value="">Escolher…</option>
-                {staffOptions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={label}>
-              Dia
-              <input
-                type="date"
-                className={field}
-                value={dateKey}
-                onChange={(e) => setDateKey(e.target.value)}
-              />
-            </label>
-            <label className={label}>
-              Hora de início
-              <input
-                type="time"
-                step={300}
-                className={field}
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
-              {service && isTime(time) ? (
-                <span className="text-muted text-xs">
-                  Termina às {endTimeLabel(time, service.durationMin)} ·{" "}
-                  {formatEuros(service.priceCents)}
-                </span>
-              ) : null}
-            </label>
-          </div>
-
-          {serviceId ? (
-            allowedRoomIds.length ? (
-              <label className={label}>
-                Sala
-                <select
-                  className={field}
-                  value={effectiveRoom}
-                  onChange={(e) => {
-                    setResourceId(e.target.value);
-                    setRoomTouched(true);
-                  }}
-                >
-                  <option value="">Escolher…</option>
-                  {allowedRooms.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                      {busyRooms.has(r.id) ? " (ocupada)" : ""}
-                      {r.id === suggested && !roomTouched ? " — sugerida" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className="text-muted text-sm">
-                Este serviço não precisa de sala.
-              </p>
-            )
-          ) : null}
-
-          {!editing ? (
-            <label className={label}>
-              Nota interna (opcional, nada clínico)
-              <textarea
-                rows={2}
-                maxLength={1000}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className="rounded-xl border border-[#c3ccd5] px-3 py-2"
-              />
-            </label>
-          ) : null}
-
-          {result ? (
-            <div
-              role="alert"
-              data-testid="booking-error"
-              className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm text-[#8a1c1c]"
+        {seriesDone ? (
+          <div
+            className="flex flex-col gap-3 px-6 py-5"
+            data-testid="series-result"
+          >
+            <p
+              role="status"
+              className="rounded-xl bg-[#e8f4ee] p-3 text-sm text-[#1f5139]"
             >
-              <span>{result.message}</span>
-              {result.canForce === "overlap" ? (
-                <>
-                  <span className="text-[#5c1a1a]">
-                    {staffName} já tem uma marcação a essa hora. Queres marcar
-                    na mesma, em sobreposição? Fica registado quem o fez.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => submit("overlap")}
-                    className="h-10 self-start rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
-                  >
-                    Marcar na mesma
-                  </button>
-                </>
+              Ficaram marcadas {seriesDone.created} sessões.
+            </p>
+            <p className="text-sm font-semibold">
+              Não foi possível marcar{" "}
+              {seriesDone.skipped.length === 1 ? "este dia" : "estes dias"}{" "}
+              (marca-os à mão):
+            </p>
+            <ul
+              className="flex flex-col gap-1 text-sm"
+              aria-label="Dias que não deu"
+            >
+              {seriesDone.skipped.map((s) => (
+                <li key={s.dateKey}>
+                  <strong>{fmtDay(s.dateKey)}</strong> — {s.message}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={onSaved}
+              className="h-11 self-end rounded-xl bg-[#083050] px-5 font-semibold text-white"
+            >
+              Fechar
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-4 px-6 py-5">
+              {catalog.services.length === 0 ? (
+                <p className="rounded-xl bg-[#fff4e0] p-3 text-sm text-[#5c3a00]">
+                  Ainda não há serviços. Cria-os primeiro em Definições →
+                  Serviços.
+                </p>
               ) : null}
-              {result.canForce === "outside_hours" ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => submit("outside_hours")}
-                  className="h-10 self-start rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
+
+              <div className={label}>
+                <span>Cliente</span>
+                {editing ? (
+                  <div className="rounded-xl border border-[#e3e7ec] px-3 py-2.5 font-semibold">
+                    {editing.clientName}
+                  </div>
+                ) : (
+                  <ClientPicker
+                    value={client}
+                    onChange={setClient}
+                    canCreate={data.permissions.includes("clients.manage")}
+                  />
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className={label}>
+                  Serviço
+                  <select
+                    className={field}
+                    value={serviceId}
+                    onChange={(e) => {
+                      setServiceId(e.target.value);
+                      setRoomTouched(false);
+                    }}
+                  >
+                    <option value="">Escolher…</option>
+                    {serviceOptions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.specLabel ? `${s.specLabel} · ` : ""}
+                        {s.name} ({s.durationMin} min)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={label}>
+                  Profissional
+                  <select
+                    className={field}
+                    value={staffId}
+                    onChange={(e) => {
+                      setStaffId(e.target.value);
+                      setRoomTouched(false);
+                    }}
+                  >
+                    <option value="">Escolher…</option>
+                    {staffOptions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={label}>
+                  Dia
+                  <input
+                    type="date"
+                    className={field}
+                    value={dateKey}
+                    onChange={(e) => setDateKey(e.target.value)}
+                  />
+                </label>
+                <label className={label}>
+                  Hora de início
+                  <input
+                    type="time"
+                    step={300}
+                    className={field}
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                  />
+                  {service && isTime(time) ? (
+                    <span className="text-muted text-xs">
+                      Termina às {endTimeLabel(time, service.durationMin)} ·{" "}
+                      {formatEuros(service.priceCents)}
+                    </span>
+                  ) : null}
+                </label>
+              </div>
+
+              {serviceId ? (
+                allowedRoomIds.length ? (
+                  <label className={label}>
+                    Sala
+                    <select
+                      className={field}
+                      value={effectiveRoom}
+                      onChange={(e) => {
+                        setResourceId(e.target.value);
+                        setRoomTouched(true);
+                      }}
+                    >
+                      <option value="">Escolher…</option>
+                      {allowedRooms.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                          {busyRooms.has(r.id) ? " (ocupada)" : ""}
+                          {r.id === suggested && !roomTouched
+                            ? " — sugerida"
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="text-muted text-sm">
+                    Este serviço não precisa de sala.
+                  </p>
+                )
+              ) : null}
+
+              {!editing ? (
+                <div className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3">
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={repeat}
+                      onChange={(e) => setRepeat(e.target.checked)}
+                    />
+                    Repetir
+                  </label>
+                  {repeat ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className={label}>
+                        Frequência
+                        <select
+                          className={field}
+                          value={frequency}
+                          onChange={(e) =>
+                            setFrequency(e.target.value as Frequency)
+                          }
+                        >
+                          {(Object.keys(FREQUENCY_LABEL) as Frequency[]).map(
+                            (f) => (
+                              <option key={f} value={f}>
+                                {FREQUENCY_LABEL[f]}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                      <label className={label}>
+                        Até
+                        <input
+                          type="date"
+                          className={field}
+                          min={dateKey}
+                          value={until}
+                          onChange={(e) => setUntil(e.target.value)}
+                        />
+                      </label>
+                      <p
+                        className="text-muted text-sm sm:col-span-2"
+                        data-testid="series-summary"
+                      >
+                        {repeatDates.length > 1
+                          ? `${repeatDates.length} marcações, de ${fmtDay(repeatDates[0])} a ${fmtDay(repeatDates[repeatDates.length - 1])}.`
+                          : "Escolhe uma data final mais à frente."}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!editing ? (
+                <label className={label}>
+                  Nota interna (opcional, nada clínico)
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    className="rounded-xl border border-[#c3ccd5] px-3 py-2"
+                  />
+                </label>
+              ) : null}
+
+              {result ? (
+                <div
+                  role="alert"
+                  data-testid="booking-error"
+                  className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm text-[#8a1c1c]"
                 >
-                  Marcar fora do horário
-                </button>
+                  <span>{result.message}</span>
+                  {result.canForce === "overlap" ? (
+                    <>
+                      <span className="text-[#5c1a1a]">
+                        {staffName} já tem uma marcação a essa hora. Queres
+                        marcar na mesma, em sobreposição? Fica registado quem o
+                        fez.
+                      </span>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => submit("overlap")}
+                        className="h-10 self-start rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
+                      >
+                        Marcar na mesma
+                      </button>
+                    </>
+                  ) : null}
+                  {result.canForce === "outside_hours" ? (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => submit("outside_hours")}
+                      className="h-10 self-start rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
+                    >
+                      Marcar fora do horário
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
-          ) : null}
-        </div>
 
-        <div className="flex justify-end gap-2 border-t border-[#e3e7ec] px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={
-              pending ||
-              !client ||
-              !serviceId ||
-              !staffId ||
-              !dateKey ||
-              !isTime(time)
-            }
-            onClick={() => submit()}
-            className="h-11 rounded-xl bg-[#083050] px-5 font-semibold text-white disabled:opacity-50"
-          >
-            {pending
-              ? "A guardar…"
-              : editing
-                ? "Guardar novo horário"
-                : "Marcar"}
-          </button>
-        </div>
+            <div className="flex justify-end gap-2 border-t border-[#e3e7ec] px-6 py-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  pending ||
+                  !client ||
+                  !serviceId ||
+                  !staffId ||
+                  !dateKey ||
+                  !isTime(time) ||
+                  (repeat && repeatDates.length < 2)
+                }
+                onClick={() => submit()}
+                className="h-11 rounded-xl bg-[#083050] px-5 font-semibold text-white disabled:opacity-50"
+              >
+                {pending
+                  ? "A guardar…"
+                  : editing
+                    ? "Guardar novo horário"
+                    : repeat && repeatDates.length > 1
+                      ? `Marcar ${repeatDates.length} sessões`
+                      : "Marcar"}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
