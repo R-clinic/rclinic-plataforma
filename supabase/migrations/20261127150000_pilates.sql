@@ -611,7 +611,7 @@ begin
   if tg_op = 'INSERT' and not v_t.is_active then
     perform private.pilates_error('template_inactive', 'Esta turma já não está ativa.');
   end if;
-  if not exists (select 1 from public.clients where id = new.client_id and is_active) then
+  if tg_op = 'INSERT' and not exists (select 1 from public.clients where id = new.client_id and is_active) then
     perform private.pilates_error('client_inactive', 'Ficha de cliente inativa.');
   end if;
   select count(*) into v_count from public.class_memberships m
@@ -1909,7 +1909,7 @@ begin
     'public.portal_pilates_waitlist_answer(uuid, boolean)'
   ] loop
     execute format('revoke all on function %s from public, anon', f);
-    execute format('grant execute on function %s to authenticated', f);
+    execute format('grant execute on function %s to authenticated, service_role', f);
   end loop;
 end;
 $$;

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ActiveToggle } from "@/components/clients/ActiveToggle";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
+import { ClientPilatesPanel } from "@/components/pilates/ClientPilatesPanel";
+import { loadClientPilates } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { STATUS_LABELS } from "@/lib/agenda/types";
 import { ageOn } from "@/lib/clients/form";
@@ -98,6 +100,10 @@ export default async function ClientPage({
   const saved = (await searchParams).guardado === "1";
   const canManage = perms.has("clients.manage");
   const today = dateKeyOf(new Date());
+  const pilates =
+    perms.has("pilates.attendance") || perms.has("pilates.manage")
+      ? await loadClientPilates(id, today)
+      : null;
 
   const address = [
     client.billing_address,
@@ -185,6 +191,14 @@ export default async function ClientPage({
           </p>
         ) : null}
       </section>
+
+      {pilates ? (
+        <ClientPilatesPanel
+          clientId={id}
+          data={pilates}
+          canManage={perms.has("pilates.manage")}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ApptList
