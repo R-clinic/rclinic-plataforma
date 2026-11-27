@@ -64,7 +64,7 @@ test('marcar pelo botão "Nova marcação"', async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`11:00 ${fx.clientName}`),
+      name: new RegExp(`11:00.*${fx.clientName}`),
     }),
   ).toBeVisible();
 });
@@ -101,12 +101,12 @@ test('conflito: o profissional já está ocupado → "marcar na mesma" (sobrepos
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`10:15 ${fx.clientName}`),
+      name: new RegExp(`10:15.*${fx.clientName}`),
     }),
   ).toBeVisible();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`10:00 ${fx.clientName}`),
+      name: new RegExp(`10:00.*${fx.clientName}`),
     }),
   ).toBeVisible();
 });
@@ -115,7 +115,7 @@ test("reagendar uma marcação para outra hora", async ({ page }) => {
   user = await signInAsNewStaff(page, "reception");
   await page.goto(`/agenda?vista=dia&data=${fx.day}`);
   await column(page)
-    .getByRole("button", { name: new RegExp(`14:00 ${fx.clientName}`) })
+    .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
     .click();
   await page
     .getByRole("dialog")
@@ -127,12 +127,12 @@ test("reagendar uma marcação para outra hora", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`15:30 ${fx.clientName}`),
+      name: new RegExp(`15:30.*${fx.clientName}`),
     }),
   ).toBeVisible();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`14:00 ${fx.clientName}`),
+      name: new RegExp(`14:00.*${fx.clientName}`),
     }),
   ).toHaveCount(0);
 });
@@ -173,7 +173,7 @@ test("criar um cliente novo durante a marcação, com aviso de duplicado", async
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`12:00 Outro ${fx.suffix}`),
+      name: new RegExp(`12:00.*Outro ${fx.suffix}`),
     }),
   ).toBeVisible();
 });
@@ -195,7 +195,7 @@ test("fora do horário: só com permissão e depois de confirmar", async ({
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     column(page).getByRole("button", {
-      name: new RegExp(`18:30 ${fx.clientName}`),
+      name: new RegExp(`18:30.*${fx.clientName}`),
     }),
   ).toBeVisible();
 });

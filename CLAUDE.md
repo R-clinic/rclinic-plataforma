@@ -57,7 +57,7 @@ antes dos comandos `supabase`.
 ```
 src/app/             páginas (App Router), manifest.ts (PWA), ícones
 src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
-src/lib/supabase/    cliente Supabase do servidor (server.ts) e variáveis (env.ts)
+src/lib/supabase/    cliente Supabase do servidor (server.ts), visitante sem cookies (public.ts) e variáveis (env.ts)
 src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
 src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT
 src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
@@ -163,6 +163,9 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   só leem pelas funções `site_*` (anon), nunca tabelas. Só se mostra o que estiver preenchido.
   Promoções: `site_promotions` (datas em hora de Lisboa, ligar/desligar sem apagar, máx. 6 visíveis).
   Publicidade em saúde: só informação factual (dúvidas 24–25).
+  **Cache**: `loadSite()` usa `"use cache"` + `cacheTag(SITE_CACHE_TAG)` (1 h) com `createPublicClient()`;
+  quem muda dados que o site mostra chama `updateTag(SITE_CACHE_TAG)` (Definições → Site, equipa).
+  Testes do site criam dados pela página (escrever na BD por fora não limpa a cache).
 - **Pilates**: turmas (`class_templates`) geram aulas (`class_sessions`, 8 semanas à frente) ao
   abrir o Pilates (equipa ou cliente) com `generate_sessions`; cada aula ocupa o instrutor e bloqueia
   o estúdio em `occupancy`. Lugares fixos = `class_memberships` (inscrevem nas aulas futuras).
@@ -172,6 +175,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   (equipa) e `portal_pilates_*` (cliente). Pagamentos `manual_payments` (só anular com motivo).
   Permissões: `pilates.attendance` (instrutor), `pilates.manage` e `payments.manage` (receção);
   regras em `pilates_settings` só com `catalog.manage`. Dia fechado → aulas canceladas com reposição.
+  Tarefa automática `pilates-manutencao` (pg_cron, de 15 em 15 min): cria aulas e avança a lista de espera.
+- **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
+  O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
+  não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
 - Permissões na app: `getMyPermissions()` (`src/lib/auth/permissions.ts`); o RLS decide
   sempre, a app só esconde botões.
 - Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar
@@ -228,6 +235,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-26 | **Promoções e novidades** no site (pedido do Rodrigo): título, texto, datas de início/fim, ligar/desligar; geridas em **Definições → Site** junto com os contactos, dados legais e equipa visível (o Rodrigo preenche os dados reais).                                                                                                                                          |
 | 2026-11-27 | **Site rclinicvagos.pt no ar** (A + CNAME do www na Dominios.pt → Vercel; `www` redireciona para o domínio principal).                                                                                                                                                                                                                                                          |
 | 2026-11-27 | **Pilates (Fase 3A)**: mensalidade sempre igual (4 aulas/mês × vezes por semana), **sem packs**, **acerto anual** pago pelo cliente (dúvida n.º 26); lista de espera **2 h** (vaga de uma aula; perto da aula, todos) e **24 h** (lugar fixo); a **receção regista os pagamentos** até haver pagamentos online (Fase 3B). Aula experimental só para quem ainda não faz Pilates. |
+| 2026-11-28 | **Revisão** antes da fase seguinte: site em cache (rápido; atualiza ao guardar), tarefas automáticas do Pilates na BD, índices, guarda das funções da API, Content-Security-Policy, contraste na agenda. Lighthouse: 97–100 em velocidade e 100 em acessibilidade.                                                                                                              |
 
 ## Pendentes (precisam do Rodrigo)
 
@@ -236,4 +244,5 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - Programa de faturação (antes da Fase 3): o Zappy não dá informação sobre a conta Vendus →
   por omissão **Moloni Flex**, salvo se a Cegid Vendus confirmar conta própria
   (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 (código de isenção), 19, 20 e 26 (acerto anual do Pilates).
-- Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora.
+- Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:
+  ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection") e confirmar as cópias de segurança diárias.

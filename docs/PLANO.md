@@ -147,6 +147,17 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [ ] Avisos por email/notificação quando abre uma vaga (Fase 4: mensagens). Até lá a vaga
       aparece no portal e na janela da aula ("liga-lhe").
 
+### Revisão (2026-11-28)
+
+- [x] Site público em cache (atualiza ao guardar em Definições → Site, ou de hora a hora).
+- [x] Tarefas automáticas do Pilates na base de dados (pg_cron, de 15 em 15 min).
+- [x] Segurança: avisos do Supabase revistos (os restantes são funções que verificam quem as chama,
+      de propósito), teste que fixa o que anónimos e clientes podem chamar, Content-Security-Policy.
+- [x] Desempenho: índices em falta, política de acesso mais leve; Lighthouse 97–100 (velocidade) e
+      100 (acessibilidade) no site, entrada, agenda, Pilates e definições.
+- [ ] Antes de dados reais: planos Pro (cópias de segurança, proteção de palavras-passe divulgadas),
+      emails em PT (Brevo), 2.º fator, alertas de erros (fornecedor a escolher → RGPD).
+
 ### Fase 1 — Base: "feito" quando
 
 Testes automáticos provam que:
