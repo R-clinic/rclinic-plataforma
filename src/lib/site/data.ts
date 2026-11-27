@@ -55,7 +55,9 @@ export async function loadSite(): Promise<SiteData> {
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
   const failed = [info, promos, team, disciplines].find((r) => r.error);
   if (failed?.error)
-    throw new Error(`Erro ao ler o site: ${failed.error.code ?? ""} ${failed.error.message ?? ""}`);
+    throw new Error(
+      `Erro ao ler o site: ${failed.error.code ?? ""} ${failed.error.message ?? ""}`,
+    );
   const i = info.data?.[0];
   const site: SiteInfo = {
     address: i?.address ?? null,
