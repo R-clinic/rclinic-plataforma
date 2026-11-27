@@ -12,7 +12,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 | 2    | Portal do cliente: registo aberto, marcação online, ver/cancelar/reagendar                                                                                                                                                                     | Em curso |
 | 2B   | **Equipa (RH)** (feita, falta experimentar): picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | —        |
 | 2C   | **Site da clínica** (rclinicvagos.pt, feito, faltam os dados reais): Início, Pilates, Contactos, promoções; dados em Definições → Site                                                                                                         | —        |
-| 3    | Pilates (horários fixos, aulas livres, faltas, reposições, lista de espera, pacotes, mensalidades) + **pagamentos online + faturação básica**                                                                                                  | —        |
+| 3A   | **Pilates** (feita, falta experimentar): turmas, aulas, lugares fixos, aulas avulsas, reposições (24 h / 1 mês), lista de espera, aula experimental, mensalidades e acerto anual; pagamentos registados na receção                             | —        |
+| 3B   | **Pagamentos online + faturação automática** (programa certificado; depende do contabilista)                                                                                                                                                   | —        |
 | 4    | Mensagens: email, notificações da app, WhatsApp (lembretes, vagas de última hora)                                                                                                                                                              | —        |
 | 5    | Convenções e seguros, relatórios                                                                                                                                                                                                               | —        |
 | 6    | Clínico: ficha, anamnese com IA, consentimento informado, anexos, exercícios                                                                                                                                                                   | —        |
@@ -120,6 +121,31 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       (ligar/desligar sem apagar); quem aparece na equipa e com que função.
 - [ ] Dados reais (o Rodrigo preenche em Definições → Site) e registos DNS de `rclinicvagos.pt`.
 - [ ] Publicidade em saúde e obrigações do site: dúvidas 24–25.
+
+### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
+
+- Mensalidade **sempre igual** (4 aulas por mês por cada vez por semana); **sem packs**.
+  No fim do ano conta-se o que houve a mais (meses com 5 semanas) e **o cliente paga a
+  diferença** (Pilates → Acerto anual; faturação: dúvida n.º 26).
+- Lista de espera com dois prazos: vaga de **uma aula** → o 1.º da lista tem **2 h** para
+  aceitar (perto da aula avisam-se todos e fica quem aceitar primeiro); **lugar fixo** livre →
+  **24 h**. Editáveis em Definições → Pilates.
+- Até haver pagamentos online (3B), a **receção regista os pagamentos** (dinheiro, MB WAY,
+  multibanco…) e a fatura-recibo continua a sair no programa de faturação.
+
+### Fase 3A — progresso
+
+- [x] Base de dados: turmas (horário fixo), aulas geradas 8 semanas à frente (hora de Lisboa,
+      ocupam o estúdio e o instrutor), lugares fixos, inscrições (fixo, avulsa, reposição,
+      experimental), reposições em livro-razão, lista de espera, mensalidades, pagamentos só de
+      acrescentar, acerto anual; dias fechados cancelam as aulas (com reposição).
+- [x] Equipa (menu **Pilates**, endereço `/aulas`): semana de aulas, janela da aula (presenças,
+      juntar aluno, desmarcar, lista de espera, cancelar aula), turmas e lugares fixos,
+      mensalidades (pagamentos), acerto anual; Pilates na ficha do cliente; Definições → Pilates.
+- [x] Portal (**Pilates**): as minhas aulas, desmarcar (com/sem reposição), usar reposições,
+      lista de espera e aceitar vagas, aula experimental.
+- [ ] Avisos por email/notificação quando abre uma vaga (Fase 4: mensagens). Até lá a vaga
+      aparece no portal e na janela da aula ("liga-lhe").
 
 ### Fase 1 — Base: "feito" quando
 
