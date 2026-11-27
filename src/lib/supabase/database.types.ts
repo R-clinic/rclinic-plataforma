@@ -122,6 +122,302 @@ export type Database = {
           },
         ];
       };
+      class_enrollments: {
+        Row: {
+          cancelled_at: string | null;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          credit_grant_id: number | null;
+          id: string;
+          kind: Database["public"]["Enums"]["enrollment_kind"];
+          membership_id: string | null;
+          session_id: string;
+          source: Database["public"]["Enums"]["appointment_source"];
+          status: Database["public"]["Enums"]["enrollment_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_at?: string | null;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          credit_grant_id?: number | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["enrollment_kind"];
+          membership_id?: string | null;
+          session_id: string;
+          source?: Database["public"]["Enums"]["appointment_source"];
+          status?: Database["public"]["Enums"]["enrollment_status"];
+          updated_at?: string;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          credit_grant_id?: number | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["enrollment_kind"];
+          membership_id?: string | null;
+          session_id?: string;
+          source?: Database["public"]["Enums"]["appointment_source"];
+          status?: Database["public"]["Enums"]["enrollment_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_enrollments_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_enrollments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_enrollments_credit_fk";
+            columns: ["credit_grant_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_ledger";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_enrollments_membership_id_fkey";
+            columns: ["membership_id"];
+            isOneToOne: false;
+            referencedRelation: "class_memberships";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_enrollments_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "class_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      class_memberships: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string | null;
+          id: string;
+          starts_on: string;
+          template_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          starts_on: string;
+          template_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          starts_on?: string;
+          template_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_memberships_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_memberships_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_memberships_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "class_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      class_sessions: {
+        Row: {
+          bookings_open_at: string | null;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          capacity: number;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          resource_id: string;
+          service_id: string;
+          staff_id: string;
+          starts_at: string;
+          status: Database["public"]["Enums"]["class_session_status"];
+          template_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bookings_open_at?: string | null;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          capacity: number;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          resource_id: string;
+          service_id: string;
+          staff_id: string;
+          starts_at: string;
+          status?: Database["public"]["Enums"]["class_session_status"];
+          template_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          bookings_open_at?: string | null;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          capacity?: number;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          resource_id?: string;
+          service_id?: string;
+          staff_id?: string;
+          starts_at?: string;
+          status?: Database["public"]["Enums"]["class_session_status"];
+          template_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_sessions_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "resources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_sessions_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_sessions_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_sessions_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "class_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      class_templates: {
+        Row: {
+          capacity: number;
+          created_at: string;
+          duration_min: number;
+          ends_on: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          opens_days_before: number | null;
+          resource_id: string;
+          service_id: string;
+          staff_id: string;
+          start_time: string;
+          starts_on: string;
+          updated_at: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity: number;
+          created_at?: string;
+          duration_min: number;
+          ends_on?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          opens_days_before?: number | null;
+          resource_id: string;
+          service_id: string;
+          staff_id: string;
+          start_time: string;
+          starts_on?: string;
+          updated_at?: string;
+          weekday: number;
+        };
+        Update: {
+          capacity?: number;
+          created_at?: string;
+          duration_min?: number;
+          ends_on?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          opens_days_before?: number | null;
+          resource_id?: string;
+          service_id?: string;
+          staff_id?: string;
+          start_time?: string;
+          starts_on?: string;
+          updated_at?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_templates_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "resources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_templates_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_templates_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clients: {
         Row: {
           agenda_note: string | null;
@@ -212,6 +508,72 @@ export type Database = {
           reason?: string;
         };
         Relationships: [];
+      };
+      credit_ledger: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          enrollment_id: string | null;
+          entry: string;
+          expires_at: string | null;
+          grant_id: number | null;
+          id: number;
+          note: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          enrollment_id?: string | null;
+          entry: string;
+          expires_at?: string | null;
+          grant_id?: number | null;
+          id?: never;
+          note?: string | null;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          enrollment_id?: string | null;
+          entry?: string;
+          expires_at?: string | null;
+          grant_id?: number | null;
+          id?: never;
+          note?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "credit_ledger_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "credit_ledger_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "credit_ledger_enrollment_id_fkey";
+            columns: ["enrollment_id"];
+            isOneToOne: false;
+            referencedRelation: "class_enrollments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "credit_ledger_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_ledger";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       disciplines: {
         Row: {
@@ -405,6 +767,97 @@ export type Database = {
           },
         ];
       };
+      manual_payments: {
+        Row: {
+          amount_cents: number;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          enrollment_id: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["payment_kind"];
+          method: Database["public"]["Enums"]["payment_method"];
+          note: string | null;
+          paid_on: string;
+          period_month: string | null;
+          plan_id: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          enrollment_id?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["payment_kind"];
+          method: Database["public"]["Enums"]["payment_method"];
+          note?: string | null;
+          paid_on?: string;
+          period_month?: string | null;
+          plan_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          enrollment_id?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["payment_kind"];
+          method?: Database["public"]["Enums"]["payment_method"];
+          note?: string | null;
+          paid_on?: string;
+          period_month?: string | null;
+          plan_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "manual_payments_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_enrollment_id_fkey";
+            columns: ["enrollment_id"];
+            isOneToOne: false;
+            referencedRelation: "class_enrollments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "pilates_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_voided_by_fkey";
+            columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       occupancy: {
         Row: {
           blocks_all: boolean;
@@ -476,6 +929,95 @@ export type Database = {
         Update: {
           code?: string;
           description?: string;
+        };
+        Relationships: [];
+      };
+      pilates_plans: {
+        Row: {
+          classes_per_week: number;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string | null;
+          id: string;
+          monthly_price_cents: number;
+          note: string | null;
+          starts_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          classes_per_week: number;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          monthly_price_cents: number;
+          note?: string | null;
+          starts_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          classes_per_week?: number;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          monthly_price_cents?: number;
+          note?: string | null;
+          starts_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pilates_plans_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pilates_plans_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pilates_settings: {
+        Row: {
+          cancel_notice_hours: number;
+          id: boolean;
+          makeup_valid_months: number;
+          updated_at: string;
+          waitlist_session_offer_minutes: number;
+          waitlist_spot_offer_hours: number;
+          weeks_ahead: number;
+          weeks_per_month: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_notice_hours?: number;
+          id?: boolean;
+          makeup_valid_months?: number;
+          updated_at?: string;
+          waitlist_session_offer_minutes?: number;
+          waitlist_spot_offer_hours?: number;
+          weeks_ahead?: number;
+          weeks_per_month?: number;
+        };
+        Update: {
+          cancel_notice_hours?: number;
+          id?: boolean;
+          makeup_valid_months?: number;
+          updated_at?: string;
+          waitlist_session_offer_minutes?: number;
+          waitlist_spot_offer_hours?: number;
+          weeks_ahead?: number;
+          weeks_per_month?: number;
         };
         Relationships: [];
       };
@@ -1106,6 +1648,78 @@ export type Database = {
           },
         ];
       };
+      waitlist_entries: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          offer_expires_at: string | null;
+          offered_at: string | null;
+          resolved_at: string | null;
+          session_id: string | null;
+          status: Database["public"]["Enums"]["waitlist_status"];
+          template_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          offer_expires_at?: string | null;
+          offered_at?: string | null;
+          resolved_at?: string | null;
+          session_id?: string | null;
+          status?: Database["public"]["Enums"]["waitlist_status"];
+          template_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          offer_expires_at?: string | null;
+          offered_at?: string | null;
+          resolved_at?: string | null;
+          session_id?: string | null;
+          status?: Database["public"]["Enums"]["waitlist_status"];
+          template_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_entries_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "waitlist_entries_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "waitlist_entries_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "class_sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "waitlist_entries_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "class_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       working_hours: {
         Row: {
           end_time: string;
@@ -1235,6 +1849,106 @@ export type Database = {
         Returns: string;
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      payment_void: {
+        Args: { p_payment: string; p_reason: string };
+        Returns: undefined;
+      };
+      pilates_add_membership: {
+        Args: { p_client: string; p_starts_on: string; p_template: string };
+        Returns: string;
+      };
+      pilates_annual_adjustment: {
+        Args: { p_year: number };
+        Returns: {
+          client_id: string;
+          client_name: string;
+          extra: number;
+          included: number;
+          paid_cents: number;
+          scheduled: number;
+          suggested_cents: number;
+        }[];
+      };
+      pilates_cancel_enrollment: {
+        Args: { p_enrollment: string; p_force_on_time?: boolean };
+        Returns: Database["public"]["Enums"]["enrollment_status"];
+      };
+      pilates_cancel_session: {
+        Args: { p_reason: string; p_session: string };
+        Returns: number;
+      };
+      pilates_client_credits: {
+        Args: { p_client: string };
+        Returns: {
+          created_at: string;
+          expires_at: string;
+          grant_id: number;
+          note: string;
+        }[];
+      };
+      pilates_end_membership: {
+        Args: { p_last_day: string; p_membership: string };
+        Returns: undefined;
+      };
+      pilates_enroll: {
+        Args: {
+          p_client: string;
+          p_kind: Database["public"]["Enums"]["enrollment_kind"];
+          p_session: string;
+        };
+        Returns: string;
+      };
+      pilates_ensure_sessions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          day: string;
+          problem: string;
+          template_id: string;
+        }[];
+      };
+      pilates_grant_makeup: {
+        Args: { p_client: string; p_note: string };
+        Returns: number;
+      };
+      pilates_monthly_status: {
+        Args: { p_month: string };
+        Returns: {
+          classes_per_week: number;
+          client_id: string;
+          client_name: string;
+          monthly_price_cents: number;
+          paid_cents: number;
+          payment_id: string;
+          plan_id: string;
+        }[];
+      };
+      pilates_set_attendance: {
+        Args: {
+          p_enrollment: string;
+          p_status: Database["public"]["Enums"]["enrollment_status"];
+        };
+        Returns: undefined;
+      };
+      pilates_update_session: {
+        Args: { p_capacity: number; p_session: string; p_staff: string };
+        Returns: undefined;
+      };
+      pilates_void_makeup: {
+        Args: { p_grant: number; p_note: string };
+        Returns: undefined;
+      };
+      pilates_waitlist_accept: {
+        Args: { p_entry: string };
+        Returns: undefined;
+      };
+      pilates_waitlist_add: {
+        Args: { p_client: string; p_session: string; p_template: string };
+        Returns: string;
+      };
+      pilates_waitlist_cancel: {
+        Args: { p_entry: string };
+        Returns: undefined;
+      };
       portal_available_slots: {
         Args: { p_day: string; p_service: string; p_staff: string };
         Returns: {
@@ -1270,6 +1984,79 @@ export type Database = {
           starts_at: string;
           status: Database["public"]["Enums"]["appointment_status"];
         }[];
+      };
+      portal_pilates_book: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["enrollment_kind"];
+          p_session: string;
+        };
+        Returns: string;
+      };
+      portal_pilates_cancel: {
+        Args: { p_enrollment: string };
+        Returns: Database["public"]["Enums"]["enrollment_status"];
+      };
+      portal_pilates_credits: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          expires_at: string;
+        }[];
+      };
+      portal_pilates_mine: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          class_name: string;
+          ends_at: string;
+          enrollment_id: string;
+          instructor: string;
+          kind: Database["public"]["Enums"]["enrollment_kind"];
+          on_time_until: string;
+          room: string;
+          session_id: string;
+          starts_at: string;
+        }[];
+      };
+      portal_pilates_sessions: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          can_makeup: boolean;
+          class_name: string;
+          ends_at: string;
+          enrolled: boolean;
+          free_spots: number;
+          instructor: string;
+          is_open: boolean;
+          room: string;
+          session_id: string;
+          starts_at: string;
+          waiting: boolean;
+        }[];
+      };
+      portal_pilates_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cancel_notice_hours: number;
+          has_fixed: boolean;
+          trial_used: boolean;
+        }[];
+      };
+      portal_pilates_waitlist: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          class_name: string;
+          entry_id: string;
+          offer_expires_at: string;
+          session_starts_at: string;
+          status: Database["public"]["Enums"]["waitlist_status"];
+        }[];
+      };
+      portal_pilates_waitlist_answer: {
+        Args: { p_accept: boolean; p_entry: string };
+        Returns: undefined;
+      };
+      portal_pilates_waitlist_join: {
+        Args: { p_session: string };
+        Returns: string;
       };
       portal_register: {
         Args: {
@@ -1370,7 +2157,17 @@ export type Database = {
         | "no_show"
         | "cancelled_on_time"
         | "cancelled_late";
+      class_session_status: "scheduled" | "cancelled";
       clock_kind: "in" | "out" | "break_start" | "break_end";
+      enrollment_kind: "fixed" | "single" | "makeup" | "trial";
+      enrollment_status:
+        | "booked"
+        | "attended"
+        | "no_show"
+        | "cancelled_on_time"
+        | "cancelled_late"
+        | "withdrawn"
+        | "session_cancelled";
       leave_kind:
         | "vacation"
         | "sick"
@@ -1381,7 +2178,17 @@ export type Database = {
         | "other";
       leave_status: "pending" | "approved" | "rejected" | "cancelled";
       online_booking: "staff_only" | "existing_clients" | "everyone";
+      payment_kind:
+        "pilates_monthly" | "pilates_single" | "pilates_adjustment" | "other";
+      payment_method: "cash" | "mbway" | "card" | "transfer" | "other";
       resource_type: "treatment_room" | "studio" | "gym" | "sauna" | "other";
+      waitlist_status:
+        | "waiting"
+        | "offered"
+        | "accepted"
+        | "declined"
+        | "expired"
+        | "cancelled";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1519,7 +2326,18 @@ export const Constants = {
         "cancelled_on_time",
         "cancelled_late",
       ],
+      class_session_status: ["scheduled", "cancelled"],
       clock_kind: ["in", "out", "break_start", "break_end"],
+      enrollment_kind: ["fixed", "single", "makeup", "trial"],
+      enrollment_status: [
+        "booked",
+        "attended",
+        "no_show",
+        "cancelled_on_time",
+        "cancelled_late",
+        "withdrawn",
+        "session_cancelled",
+      ],
       leave_kind: [
         "vacation",
         "sick",
@@ -1531,7 +2349,22 @@ export const Constants = {
       ],
       leave_status: ["pending", "approved", "rejected", "cancelled"],
       online_booking: ["staff_only", "existing_clients", "everyone"],
+      payment_kind: [
+        "pilates_monthly",
+        "pilates_single",
+        "pilates_adjustment",
+        "other",
+      ],
+      payment_method: ["cash", "mbway", "card", "transfer", "other"],
       resource_type: ["treatment_room", "studio", "gym", "sauna", "other"],
+      waitlist_status: [
+        "waiting",
+        "offered",
+        "accepted",
+        "declined",
+        "expired",
+        "cancelled",
+      ],
     },
   },
 } as const;

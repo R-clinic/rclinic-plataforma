@@ -6,6 +6,7 @@ export const STAFF_HOME = "/agenda";
 /** Páginas que exigem sessão da equipa. */
 const PROTECTED_PREFIXES = [
   "/agenda",
+  "/aulas",
   "/clientes",
   "/definicoes",
   "/equipa",

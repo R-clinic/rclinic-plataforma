@@ -192,11 +192,25 @@ export async function addClosure(input: {
       .gte("starts_at", fromLocal(parsed.day).toISOString())
       .lt("starts_at", fromLocal(addDays(parsed.day, 1)).toISOString())
       .in("status", ["pending", "confirmed", "arrived"]);
-    if (count) {
+    const { count: classes } = await supabase
+      .from("class_sessions")
+      .select("id", { count: "exact", head: true })
+      .gte("starts_at", fromLocal(parsed.day).toISOString())
+      .lt("starts_at", fromLocal(addDays(parsed.day, 1)).toISOString())
+      .eq("status", "scheduled");
+    if (count || classes) {
+      const parts = [
+        count
+          ? `Há ${count} ${count === 1 ? "marcação" : "marcações"} nesse dia. Não são canceladas sozinhas: avisa os clientes e muda-as.`
+          : "",
+        classes
+          ? `${classes} ${classes === 1 ? "aula" : "aulas"} de Pilates nesse dia ${classes === 1 ? "vai ser cancelada" : "vão ser canceladas"} (os alunos ficam com reposição).`
+          : "",
+      ];
       return {
         ok: false,
-        bookings: count,
-        message: `Há ${count} ${count === 1 ? "marcação" : "marcações"} nesse dia. Não são canceladas sozinhas: avisa os clientes e muda-as.`,
+        bookings: (count ?? 0) + (classes ?? 0),
+        message: parts.filter(Boolean).join(" "),
       };
     }
   }
