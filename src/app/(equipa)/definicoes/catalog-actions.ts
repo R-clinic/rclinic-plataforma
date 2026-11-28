@@ -1,6 +1,12 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { SITE_CACHE_TAG } from "@/lib/site/data";
+import {
+  disciplineId,
+  parseDiscipline,
+  type DisciplineInput,
+} from "@/lib/settings/disciplines";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import { fromLocal, addDays } from "@/lib/time/lisbon";
@@ -276,5 +282,54 @@ export async function savePortalSettings(
     message: parsed.row.is_open
       ? "Guardado. As marcações online estão abertas."
       : "Guardado. As marcações online estão fechadas.",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Especialidades
+// ---------------------------------------------------------------------------
+export async function saveDiscipline(input: {
+  id?: string;
+  values: DisciplineInput;
+  isActive?: boolean;
+}): Promise<{ ok: boolean; message: string }> {
+  if (input?.id !== undefined && !/^[a-z_]{2,30}$/.test(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const parsed = parseDiscipline({
+    name: String(input?.values?.name ?? ""),
+    shortLabel: String(input?.values?.shortLabel ?? ""),
+    description: String(input?.values?.description ?? ""),
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data: all } = await supabase.from("disciplines").select("id, sort");
+  const q = input.id
+    ? supabase
+        .from("disciplines")
+        .update({ ...parsed.row, is_active: input.isActive !== false })
+        .eq("id", input.id)
+    : supabase.from("disciplines").insert({
+        ...parsed.row,
+        id: disciplineId(
+          parsed.row.name,
+          (all ?? []).map((d) => d.id),
+        ),
+        sort: Math.max(0, ...(all ?? []).map((d) => d.sort)) + 1,
+      });
+  const { data, error } = await q.select("id");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "23505"
+          ? "Já existe uma especialidade com este nome."
+          : message(error, "Não foi possível guardar."),
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Especialidade guardada." : "Especialidade criada.",
   };
 }

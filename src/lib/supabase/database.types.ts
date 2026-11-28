@@ -580,6 +580,7 @@ export type Database = {
       };
       disciplines: {
         Row: {
+          description: string | null;
           id: string;
           is_active: boolean;
           name: string;
@@ -588,6 +589,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          description?: string | null;
           id: string;
           is_active?: boolean;
           name: string;
@@ -595,6 +597,7 @@ export type Database = {
           sort?: number;
         };
         Update: {
+          description?: string | null;
           id?: string;
           is_active?: boolean;
           name?: string;
@@ -2120,6 +2123,7 @@ export type Database = {
       site_disciplines: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          description: string;
           id: string;
           name: string;
           short_label: string;

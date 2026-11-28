@@ -36,6 +36,7 @@ export async function loadAgenda(
     ssRes,
     srRes,
     prefRes,
+    whRes,
   ] = await Promise.all([
     supabase.rpc("my_permissions"),
     supabase
@@ -83,6 +84,9 @@ export async function loadAgenda(
       .from("staff_resource_preferences")
       .select("staff_id, resource_id, rank")
       .order("rank"),
+    supabase
+      .from("working_hours")
+      .select("staff_id, weekday, start_time, end_time"),
   ]);
 
   for (const r of [
@@ -95,6 +99,7 @@ export async function loadAgenda(
     ssRes,
     srRes,
     prefRes,
+    whRes,
   ]) {
     if (r.error) throw new Error(`Erro ao ler a agenda: ${r.error.code ?? ""}`);
   }
@@ -223,8 +228,23 @@ export async function loadAgenda(
         (r) => r.staff_id,
         (r) => r.resource_id,
       ),
+      workingHours: (whRes.data ?? []).reduce<
+        Record<string, { weekday: number; startMin: number; endMin: number }[]>
+      >((acc, r) => {
+        (acc[r.staff_id] ??= []).push({
+          weekday: r.weekday,
+          startMin: timeToMin(r.start_time),
+          endMin: timeToMin(r.end_time),
+        });
+        return acc;
+      }, {}),
     },
   };
+}
+
+function timeToMin(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
 }
 
 function group<T>(rows: T[], key: (r: T) => string, value: (r: T) => string) {

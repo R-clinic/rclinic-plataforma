@@ -55,6 +55,14 @@ export type AgendaCatalog = {
   serviceRooms: Record<string, string[]>;
   /** profissional → salas preferidas, por ordem */
   roomPrefs: Record<string, string[]>;
+  /** profissional → horário (1 = segunda; minutos desde a meia-noite) */
+  workingHours: Record<string, WorkingInterval[]>;
+};
+
+export type WorkingInterval = {
+  weekday: number;
+  startMin: number;
+  endMin: number;
 };
 
 export type AgendaAppointment = {

@@ -186,6 +186,10 @@ test("fora do horário: só com permissão e depois de confirmar", async ({
   await page.goto(`/agenda?vista=dia&data=${fx.day}`);
   await page.getByRole("button", { name: "Nova marcação" }).click();
   const dialog = await fillBooking(page, { time: "18:30" });
+  // Avisa logo no formulário, antes de marcar.
+  await expect(dialog.getByTestId("outside-hours-warning")).toContainText(
+    "Fora do horário de",
+  );
   await dialog.getByRole("button", { name: "Marcar", exact: true }).click();
   const err = dialog.getByTestId("booking-error");
   await expect(err).toContainText(
@@ -198,4 +202,53 @@ test("fora do horário: só com permissão e depois de confirmar", async ({
       name: new RegExp(`18:30.*${fx.clientName}`),
     }),
   ).toBeVisible();
+});
+
+test("profissional marca fora do horário na própria agenda, depois de confirmar", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "clinician");
+  const staffId = user.staffId!;
+  const sb = (await import("./helpers/portal")).admin();
+  for (const r of [
+    await sb
+      .from("staff_disciplines")
+      .insert({ staff_id: staffId, discipline_id: "physio" }),
+    await sb
+      .from("staff_services")
+      .insert({ staff_id: staffId, service_id: fx.serviceId }),
+  ])
+    if (r.error) throw r.error;
+  await sb.from("working_hours").insert(
+    [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+      staff_id: staffId,
+      weekday,
+      start_time: "09:00",
+      end_time: "18:00",
+    })),
+  );
+  try {
+    await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+    await page.getByRole("button", { name: "Nova marcação" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nova marcação" });
+    await dialog
+      .getByRole("textbox", { name: "Procurar cliente" })
+      .fill(fx.clientName);
+    await dialog
+      .getByRole("button", { name: new RegExp(fx.clientName) })
+      .click();
+    await dialog
+      .getByRole("combobox", { name: "Serviço" })
+      .selectOption(fx.serviceId);
+    await dialog.getByLabel("Dia").fill(fx.day);
+    await dialog.getByLabel("Hora de início").fill("19:00");
+    await expect(dialog.getByTestId("outside-hours-warning")).toBeVisible();
+    await dialog.getByRole("button", { name: "Marcar", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Sim, marcar fora do horário" })
+      .click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  } finally {
+    await sb.from("appointments").delete().eq("staff_id", staffId);
+  }
 });

@@ -126,9 +126,9 @@ export default async function HomePage() {
                 <h3 className="text-brand m-0 text-[21px] font-bold">
                   {d.name}
                 </h3>
-                {DISCIPLINE_TEXT[d.id] ? (
+                {(d.description ?? DISCIPLINE_TEXT[d.id]) ? (
                   <p className="m-0 text-[15px] leading-relaxed text-[#33475a]">
-                    {DISCIPLINE_TEXT[d.id]}
+                    {d.description ?? DISCIPLINE_TEXT[d.id]}
                   </p>
                 ) : null}
                 {d.id === "pilates" ? (

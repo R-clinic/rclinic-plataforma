@@ -34,6 +34,7 @@ test.afterEach(async () => {
     await admin.from("clinic_closures").delete().eq("day", closureDay);
   closureDay = undefined;
   await admin.from("services").delete().ilike("name", `%${suffix}%`);
+  await admin.from("disciplines").delete().ilike("name", `%${suffix}%`);
   await admin.from("resources").delete().ilike("name", `%${suffix}%`);
   await fx.cleanup();
   if (user) await deleteTestUser(user);
@@ -188,4 +189,30 @@ test("fechar um dia com marcações avisa antes", async ({ page }) => {
     status: "confirmed",
   });
   expect(e2?.hint).toBe("clinic_closed");
+});
+
+test("criar uma especialidade nova e usá-la num serviço", async ({ page }) => {
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto("/definicoes/servicos");
+  const sec = page.getByRole("region", { name: "Especialidades" });
+  await sec.getByRole("button", { name: "Nova especialidade" }).click();
+  await sec
+    .getByRole("textbox", { name: "Nome da especialidade" })
+    .fill(`Osteopatia ${suffix}`);
+  await sec.getByRole("textbox", { name: "Etiqueta na agenda" }).fill("osteo");
+  await sec.getByRole("button", { name: "Criar especialidade" }).click();
+  await expect(page.getByTestId("discipline-result")).toHaveText(
+    "Especialidade criada.",
+  );
+  await expect(sec.getByRole("list", { name: "Especialidades" })).toContainText(
+    `Osteopatia ${suffix}`,
+  );
+  await expect(sec.getByRole("list", { name: "Especialidades" })).toContainText(
+    "OSTEO",
+  );
+
+  await page.goto("/definicoes/servicos/novo");
+  await expect(
+    page.getByRole("option", { name: `Osteopatia ${suffix}` }),
+  ).toHaveCount(1);
 });
