@@ -53,7 +53,7 @@ export async function loadAgenda(
     supabase
       .from("appointments")
       .select(
-        `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap,
+        `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap, series_id,
          price_cents, discount_cents, source, created_at, updated_at,
          client:clients(id, full_name, phone_e164, agenda_note),
          service:services(id, name, discipline:disciplines(short_label))`,
@@ -141,6 +141,7 @@ export async function loadAgenda(
       serviceName: a.service?.name ?? "—",
       specLabel: a.service?.discipline?.short_label ?? "",
       internalNote: a.internal_note,
+      seriesId: a.series_id,
       allowOverlap: a.allow_overlap,
       priceCents: a.price_cents,
       discountCents: a.discount_cents,

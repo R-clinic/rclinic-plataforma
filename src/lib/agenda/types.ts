@@ -76,6 +76,8 @@ export type AgendaAppointment = {
   specLabel: string;
   internalNote: string | null;
   allowOverlap: boolean;
+  /** Marcações criadas juntas com "Repetir". */
+  seriesId: string | null;
   priceCents: number | null;
   discountCents: number;
   source: Database["public"]["Enums"]["appointment_source"];

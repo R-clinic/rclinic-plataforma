@@ -82,7 +82,19 @@ export function AgendaBoard({
   const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
   const [openId, setOpenId] = useState<string | null>(null);
   const [booking, setBooking] = useState<BookingMode | null>(null);
+  // Copiar/cortar e colar: a marcação fica "na mão" até se clicar numa hora.
+  const [clip, setClip] = useState<{
+    mode: "copy" | "cut";
+    appt: AgendaAppointment;
+  } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!clip) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setClip(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [clip]);
 
   // Preferência de cada pessoa neste computador: que colaboradores esconder.
   useEffect(() => {
@@ -488,6 +500,28 @@ export function AgendaBoard({
         aria-label="Agenda"
         className="overflow-hidden rounded-2xl border border-[#e3e7ec] bg-white"
       >
+        {clip ? (
+          <div
+            role="status"
+            data-testid="clipboard"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e7ec] bg-[#fff4dd] px-4 py-2.5 text-sm text-[#5c3a00]"
+          >
+            <span>
+              <strong>{clip.mode === "copy" ? "Copiada" : "Cortada"}:</strong>{" "}
+              {clip.appt.clientName} · {clip.appt.serviceName}.{" "}
+              {clip.mode === "copy"
+                ? "Clica numa hora para colar (podes colar várias vezes)."
+                : "Clica na nova hora."}
+            </span>
+            <button
+              type="button"
+              onClick={() => setClip(null)}
+              className="h-9 rounded-lg border border-[#d9b86a] bg-white px-3 font-semibold"
+            >
+              {clip.mode === "copy" ? "Terminar" : "Cancelar"}
+            </button>
+          </div>
+        ) : null}
         {data.view === "mes" ? (
           <MonthGrid
             days={data.days}
@@ -517,10 +551,33 @@ export function AgendaBoard({
                       data.view === "dia" && columnsMode === "profissional";
                     const isRoomCol =
                       data.view === "dia" && columnsMode === "sala";
+                    const time = minutesToTime(minute);
+                    if (clip?.mode === "copy") {
+                      setBooking({
+                        kind: "new",
+                        dateKey: col.dateKey,
+                        time,
+                        staffId: isStaffCol ? col.key : clip.appt.staffId,
+                        copyOf: clip.appt,
+                      });
+                      return;
+                    }
+                    if (clip?.mode === "cut") {
+                      setBooking({
+                        kind: "edit",
+                        appt: clip.appt,
+                        moveTo: {
+                          dateKey: col.dateKey,
+                          time,
+                          staffId: isStaffCol ? col.key : undefined,
+                        },
+                      });
+                      return;
+                    }
                     setBooking({
                       kind: "new",
                       dateKey: col.dateKey,
-                      time: minutesToTime(minute),
+                      time,
                       staffId: isStaffCol
                         ? col.key
                         : staffById.has(data.myStaffId)
@@ -531,6 +588,22 @@ export function AgendaBoard({
                   }
                 : undefined
             }
+            onMove={(id, col, minute) => {
+              const appt = data.appointments.find((a) => a.id === id);
+              if (!appt || !canManage(appt)) return;
+              const isStaffCol =
+                data.view === "dia" && columnsMode === "profissional";
+              setBooking({
+                kind: "edit",
+                appt,
+                moveTo: {
+                  dateKey: col.dateKey,
+                  time: minutesToTime(minute),
+                  staffId: isStaffCol ? col.key : undefined,
+                },
+              });
+            }}
+            canMove={(a) => canManage(a)}
           />
         )}
         <div className="text-muted flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e3e7ec] px-4 py-2.5 text-xs">
@@ -561,6 +634,14 @@ export function AgendaBoard({
             setOpenId(null);
             setBooking({ kind: "edit", appt: opened });
           }}
+          onCopy={() => {
+            setOpenId(null);
+            setClip({ mode: "copy", appt: opened });
+          }}
+          onCut={() => {
+            setOpenId(null);
+            setClip({ mode: "cut", appt: opened });
+          }}
         />
       ) : null}
       {booking ? (
@@ -569,6 +650,8 @@ export function AgendaBoard({
           data={data}
           onClose={() => setBooking(null)}
           onSaved={() => {
+            // Cortar e colar: depois de mudar, a marcação sai da "mão".
+            if (booking.kind === "edit" && clip?.mode === "cut") setClip(null);
             setBooking(null);
             router.refresh();
           }}

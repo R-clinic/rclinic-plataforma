@@ -123,6 +123,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   **nunca valores**.
 - Dados de negócio não se apagam: usar estados (`cancelled`, `inactive`) e histórico.
 - Créditos: livro-razão só de acrescentar (`credit_ledger`); correções = nova linha.
+- **Repetir marcações** (`createAppointmentSeries`, `src/lib/agenda/series.ts`): semanal, quinzenal ou
+  mensal até uma data (máx. 52); cada uma é uma marcação normal com o mesmo `series_id`; a primeira tem
+  de dar, as que não derem ficam numa lista. "Cancelar esta e as seguintes" (`cancelSeriesFrom`).
+  **Copiar/cortar e colar** e **arrastar** (computador) abrem o formulário já preenchido para confirmar.
 - Conflitos de agenda: garantidos na BD (tabela `occupancy` + exclusion constraints),
   nunca só no código da app. Sobreposição forçada pela equipa: `appointments.allow_overlap`
   → `occupancy.overlap_ok` (só com `source = 'staff'`; a app pergunta "marcar na mesma?").
@@ -245,6 +249,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-27 | **Pilates (Fase 3A)**: mensalidade sempre igual (4 aulas/mês × vezes por semana), **sem packs**, **acerto anual** pago pelo cliente (dúvida n.º 26); lista de espera **2 h** (vaga de uma aula; perto da aula, todos) e **24 h** (lugar fixo); a **receção regista os pagamentos** até haver pagamentos online (Fase 3B). Aula experimental só para quem ainda não faz Pilates. |
 | 2026-11-28 | **Revisão** antes da fase seguinte: site em cache (rápido; atualiza ao guardar), tarefas automáticas do Pilates na BD, índices, guarda das funções da API, Content-Security-Policy, contraste na agenda. Lighthouse: 97–100 em velocidade e 100 em acessibilidade.                                                                                                              |
 | 2026-11-27 | **Sessões**: equipa 1 h sem uso + fechar o navegador; clientes 30 dias sem uso. **Clientes entram com código por email** (palavra-passe como alternativa). **"Área da equipa" no topo do site.**                                                                                                                                                                                |
+| 2026-11-27 | **Fichas de tratamento dentro da plataforma** (Fase 6), não no Google Drive como no Zappy (decisão do Rodrigo).                                                                                                                                                                                                                                                                 |
+| 2026-11-27 | Agenda como no Zappy: **Repetir** (frequência + "até") no formulário e, à parte, **copiar/cortar e colar** e **arrastar**. Lista de serviços do Zappy criada no staging.                                                                                                                                                                                                        |
 
 ## Pendentes (precisam do Rodrigo)
 

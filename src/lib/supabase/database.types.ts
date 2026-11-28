@@ -25,6 +25,7 @@ export type Database = {
           price_cents: number | null;
           rescheduled_from_id: string | null;
           resource_id: string | null;
+          series_id: string | null;
           service_id: string;
           source: Database["public"]["Enums"]["appointment_source"];
           staff_id: string;
@@ -48,6 +49,7 @@ export type Database = {
           price_cents?: number | null;
           rescheduled_from_id?: string | null;
           resource_id?: string | null;
+          series_id?: string | null;
           service_id: string;
           source?: Database["public"]["Enums"]["appointment_source"];
           staff_id: string;
@@ -70,6 +72,7 @@ export type Database = {
           price_cents?: number | null;
           rescheduled_from_id?: string | null;
           resource_id?: string | null;
+          series_id?: string | null;
           service_id?: string;
           source?: Database["public"]["Enums"]["appointment_source"];
           staff_id?: string;
