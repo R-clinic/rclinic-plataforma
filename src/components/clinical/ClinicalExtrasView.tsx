@@ -252,7 +252,7 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
                   <div key={f.id}>
                     <dt className="text-muted text-xs">{f.label}</dt>
                     <dd className="whitespace-pre-wrap">
-                      {answerText(q.answers[f.id])}
+                      {answerText(q.answers[f.id], f.unit)}
                     </dd>
                   </div>
                 ))}

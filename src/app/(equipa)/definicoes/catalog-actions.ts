@@ -10,6 +10,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { parseDiscount, type DiscountInput } from "@/lib/settings/discounts";
 import { cleanFields } from "@/lib/clinical/forms";
+import { cleanVideoUrl } from "@/lib/clinical/exercises";
 import { isUuid } from "@/lib/agenda/booking";
 import { fromLocal, addDays } from "@/lib/time/lisbon";
 import {
@@ -462,5 +463,52 @@ export async function saveConsentTemplate(input: {
     message: input.id
       ? "Texto guardado (nova versão se mudou)."
       : "Texto criado.",
+  };
+}
+
+/** Criar ou alterar um exercício da biblioteca. */
+export async function saveLibraryExercise(input: {
+  id?: string;
+  name: string;
+  instructions: string;
+  videoUrl: string;
+  isActive: boolean;
+}): Promise<{ ok: boolean; message: string }> {
+  const name = String(input?.name ?? "").trim();
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  if (name.length < 2 || name.length > 120)
+    return { ok: false, message: "Escreve o nome do exercício." };
+  const video = cleanVideoUrl(input.videoUrl);
+  if (video === false)
+    return { ok: false, message: "O vídeo tem de ser um endereço https." };
+  const row = {
+    name,
+    instructions:
+      String(input.instructions ?? "")
+        .trim()
+        .slice(0, 3000) || null,
+    video_url: video,
+    is_active: input.isActive !== false,
+  };
+  const supabase = await createClient();
+  const { data, error } = await (
+    input.id
+      ? supabase.from("exercises").update(row).eq("id", input.id)
+      : supabase.from("exercises").insert(row)
+  ).select("id");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "23505"
+          ? "Já existe um exercício com este nome."
+          : message(error, "Não foi possível guardar."),
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Exercício guardado." : "Exercício criado.",
   };
 }

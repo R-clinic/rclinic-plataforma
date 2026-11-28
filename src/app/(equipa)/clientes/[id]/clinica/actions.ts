@@ -10,6 +10,7 @@ import {
   type DocumentKind,
 } from "@/lib/clinical/types";
 import { safeFilename, sniffMime } from "@/lib/files";
+import { parsePlanItems } from "@/lib/clinical/exercises";
 import { isDateKey } from "@/lib/time/lisbon";
 
 type Result = { ok: boolean; message: string };
@@ -24,6 +25,8 @@ const HINTS: Record<string, string> = {
   entry_empty: "O registo está vazio.",
   already_closed: "Este acompanhamento já teve alta.",
   already_reviewed: "Este questionário já foi passado para a ficha.",
+  plan_ended: "Este plano já terminou. Cria um novo.",
+  plan_items: "O plano precisa de 1 a 30 exercícios.",
   not_restricted: "Esta especialidade não é reservada.",
 };
 
@@ -335,4 +338,81 @@ export async function reviewQuestionnaire(
   if (error) return fail(error);
   refresh();
   return { ok: true, message: "Questionário passado para a ficha (anamnese)." };
+}
+
+// --- 6C: planos de exercícios ------------------------------------------------------
+export async function saveExercisePlan(input: {
+  id?: string;
+  clientId: string;
+  episodeId: string | null;
+  disciplineId: string;
+  title: string;
+  notes: string;
+  items: unknown;
+  /** Exercícios novos também ficam na biblioteca. */
+  saveToLibrary?: boolean;
+}): Promise<Result> {
+  const title = String(input?.title ?? "").trim();
+  if (
+    (input?.id !== undefined && !isUuid(input.id)) ||
+    !isUuid(input?.clientId) ||
+    (input.episodeId !== null && !isUuid(input.episodeId)) ||
+    !discipline(input.disciplineId)
+  )
+    return { ok: false, message: "Pedido inválido." };
+  if (title.length < 2 || title.length > 120)
+    return {
+      ok: false,
+      message: "Dá um nome ao plano (ex.: Exercícios para casa).",
+    };
+  const parsed = parsePlanItems(input.items);
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("clinical_exercise_plan_save", {
+    p_id: (input.id ?? null) as string,
+    p_client: input.clientId,
+    p_episode: input.episodeId as string,
+    p_discipline: input.disciplineId,
+    p_title: title,
+    p_notes: String(input.notes ?? "").slice(0, 3000),
+    p_items: parsed.items,
+  });
+  if (error) return fail(error);
+  if (input.saveToLibrary) {
+    const { data: lib } = await supabase.from("exercises").select("name");
+    const have = new Set((lib ?? []).map((e) => e.name.toLowerCase()));
+    const fresh = parsed.items.filter(
+      (i) => !i.exercise_id && !have.has(i.name.toLowerCase()),
+    );
+    if (fresh.length)
+      await supabase.from("exercises").insert(
+        fresh.map((i) => ({
+          name: i.name,
+          instructions: i.instructions,
+          video_url: i.video_url,
+          discipline_id: input.disciplineId,
+        })),
+      );
+  }
+  refresh();
+  return {
+    ok: true,
+    message: input.id
+      ? "Plano atualizado."
+      : "Plano criado: o utente já o vê no portal.",
+  };
+}
+
+export async function endExercisePlan(id: string): Promise<Result> {
+  if (!isUuid(id)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("clinical_exercise_plan_end", {
+    p_id: id,
+  });
+  if (error) return fail(error);
+  refresh();
+  return {
+    ok: true,
+    message: "Plano terminado (deixa de aparecer no portal).",
+  };
 }

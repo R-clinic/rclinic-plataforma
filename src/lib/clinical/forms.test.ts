@@ -93,3 +93,17 @@ describe("parseEntry", () => {
     expect(parseEntry({ ...base, kind: "discharge" }).ok).toBe(false);
   });
 });
+
+describe("campos em número", () => {
+  const f = cleanFields([
+    { id: "amp", label: "Amplitude", type: "number", unit: "graus" },
+  ]);
+  it("guarda a unidade e aceita vírgula decimal", () => {
+    expect(f[0].unit).toBe("graus");
+    expect(cleanAnswers(f, { amp: "92,5" })).toEqual({ amp: 92.5 });
+    expect(cleanAnswers(f, { amp: "muito" })).toEqual({});
+  });
+  it("mostra o número com unidade", () => {
+    expect(answerText(92.5, "graus")).toBe("92,5 graus");
+  });
+});

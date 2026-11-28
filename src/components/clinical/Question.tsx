@@ -74,8 +74,23 @@ export function Question({
     <div className="flex flex-col gap-1 text-sm">
       <label htmlFor={id} className="font-semibold">
         {field.label}
+        {field.type === "number" && field.unit ? ` (${field.unit})` : ""}
       </label>
-      {field.type === "textarea" ? (
+      {field.type === "number" ? (
+        <input
+          id={id}
+          inputMode="decimal"
+          className={`${input} max-w-40`}
+          value={
+            typeof value === "number"
+              ? String(value).replace(".", ",")
+              : typeof value === "string"
+                ? value
+                : ""
+          }
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : field.type === "textarea" ? (
         <textarea
           id={id}
           rows={2}

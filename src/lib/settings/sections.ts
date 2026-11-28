@@ -48,6 +48,12 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Biblioteca de exercícios",
+        description: "Exercícios para os planos que os utentes veem no portal.",
+        href: "/definicoes/exercicios",
+        perm: "catalog.manage",
+      },
+      {
         label: "Textos de consentimento",
         description:
           "Consentimento informado (assinado no tablet), com versão.",
