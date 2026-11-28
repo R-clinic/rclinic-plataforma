@@ -19,6 +19,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           discount_cents: number;
+          discount_id: string | null;
           ends_at: string;
           id: string;
           internal_note: string | null;
@@ -43,6 +44,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           discount_cents?: number;
+          discount_id?: string | null;
           ends_at: string;
           id?: string;
           internal_note?: string | null;
@@ -66,6 +68,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           discount_cents?: number;
+          discount_id?: string | null;
           ends_at?: string;
           id?: string;
           internal_note?: string | null;
@@ -93,6 +96,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_discount_id_fkey";
+            columns: ["discount_id"];
+            isOneToOne: false;
+            referencedRelation: "discounts";
             referencedColumns: ["id"];
           },
           {
@@ -429,6 +439,7 @@ export type Database = {
           birth_date: string | null;
           city: string | null;
           created_at: string;
+          discount_id: string | null;
           email: string | null;
           full_name: string;
           id: string;
@@ -451,6 +462,7 @@ export type Database = {
           birth_date?: string | null;
           city?: string | null;
           created_at?: string;
+          discount_id?: string | null;
           email?: string | null;
           full_name: string;
           id?: string;
@@ -472,6 +484,7 @@ export type Database = {
           birth_date?: string | null;
           city?: string | null;
           created_at?: string;
+          discount_id?: string | null;
           email?: string | null;
           full_name?: string;
           id?: string;
@@ -487,6 +500,13 @@ export type Database = {
           user_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "clients_discount_id_fkey";
+            columns: ["discount_id"];
+            isOneToOne: false;
+            referencedRelation: "discounts";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "clients_preferred_staff_id_fkey";
             columns: ["preferred_staff_id"];
@@ -605,6 +625,57 @@ export type Database = {
           sort?: number;
         };
         Relationships: [];
+      };
+      discounts: {
+        Row: {
+          amount_cents: number | null;
+          created_at: string;
+          discipline_id: string | null;
+          ends_on: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          percent: number | null;
+          sort: number;
+          starts_on: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents?: number | null;
+          created_at?: string;
+          discipline_id?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          percent?: number | null;
+          sort?: number;
+          starts_on?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number | null;
+          created_at?: string;
+          discipline_id?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          percent?: number | null;
+          sort?: number;
+          starts_on?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discounts_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       hr_settings: {
         Row: {
@@ -2107,6 +2178,25 @@ export type Database = {
       portal_pilates_waitlist_join: {
         Args: { p_session: string };
         Returns: string;
+      };
+      portal_preview_services: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          audience: string;
+          discipline: string;
+          duration_min: number;
+          id: string;
+          name: string;
+          price_cents: number;
+          requires_confirmation: boolean;
+          staff: Json;
+        }[];
+      };
+      portal_preview_slots: {
+        Args: { p_day: string; p_service: string; p_staff: string };
+        Returns: {
+          starts_at: string;
+        }[];
       };
       portal_register: {
         Args: {

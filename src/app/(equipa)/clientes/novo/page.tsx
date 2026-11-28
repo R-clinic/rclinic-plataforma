@@ -4,7 +4,7 @@ import { ClientForm } from "@/components/clients/ClientForm";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { emptyClientForm } from "@/lib/clients/form";
-import { staffOptions } from "@/lib/clients/queries";
+import { activeDiscountOptions, staffOptions } from "@/lib/clients/queries";
 
 export const metadata: Metadata = { title: "Novo cliente" };
 export const instant = false;
@@ -29,6 +29,7 @@ export default async function NewClientPage() {
       <ClientForm
         initial={emptyClientForm()}
         staffOptions={await staffOptions()}
+        discountOptions={await activeDiscountOptions()}
       />
     </main>
   );

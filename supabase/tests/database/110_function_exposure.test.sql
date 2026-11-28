@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -55,6 +55,8 @@ select throws_ok($$ select public.report_activity(current_date, current_date) $$
 
 -- Funções de leitura da equipa: não devolvem nada.
 select is_empty($$ select * from public.clock_staff_list() $$, 'clock_staff_list vazio');
+select is_empty($$ select * from public.portal_preview_services() $$, 'portal_preview_services vazio');
+select is_empty($$ select * from public.portal_preview_slots(gen_random_uuid(), null, current_date) $$, 'portal_preview_slots vazio');
 select ok(coalesce(cardinality(public.my_permissions()), 0) = 0, 'my_permissions vazio');
 select is_empty($$ select * from public.leave_affected_appointments(gen_random_uuid()) $$, 'leave_affected_appointments vazio');
 select is_empty($$ select * from public.leave_documents_list(gen_random_uuid()) $$, 'leave_documents_list vazio');

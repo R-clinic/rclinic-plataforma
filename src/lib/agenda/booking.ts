@@ -14,6 +14,8 @@ export type BookingInput = {
   internalNote: string;
   allowOverlap: boolean;
   allowOutsideHours: boolean;
+  /** Desconto escolhido (o valor é calculado na BD). */
+  discountId: string | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,6 +46,10 @@ export function parseBookingInput(raw: Record<string, unknown>): ParseResult {
   if (typeof raw.dateKey !== "string" || !isDateKey(raw.dateKey))
     errors.dateKey = "Escolhe o dia.";
   if (!isTime(raw.time)) errors.time = "Escolhe a hora.";
+  const discountId =
+    raw.discountId === "" || raw.discountId == null ? null : raw.discountId;
+  if (discountId !== null && !isUuid(discountId))
+    errors.discountId = "Desconto inválido.";
   const note =
     typeof raw.internalNote === "string" ? raw.internalNote.trim() : "";
   if (note.length > 1000)
@@ -62,6 +68,7 @@ export function parseBookingInput(raw: Record<string, unknown>): ParseResult {
       internalNote: note,
       allowOverlap: raw.allowOverlap === true,
       allowOutsideHours: raw.allowOutsideHours === true,
+      discountId: discountId as string | null,
     },
   };
 }

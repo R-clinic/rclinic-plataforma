@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { bookAction, getSlotsAction } from "@/app/cliente/actions";
+import { previewSlotsAction } from "@/app/(equipa)/definicoes/simulator-actions";
 import { formatEuros } from "@/lib/money";
 import type { PortalService } from "@/lib/portal/queries";
 
@@ -34,13 +35,17 @@ export function BookingWizard({
   services,
   days,
   reschedule,
+  simulate = false,
 }: {
   services: PortalService[];
   /** Dias que se podem escolher (AAAA-MM-DD), de hoje até ao limite. */
   days: string[];
   /** Mudar a hora de uma marcação: o serviço fica fixo. */
   reschedule?: { id: string; serviceId: string; label: string };
+  /** Simulador da equipa: horas verdadeiras, mas "Confirmar" não marca nada. */
+  simulate?: boolean;
 }) {
+  const getSlots = simulate ? previewSlotsAction : getSlotsAction;
   const [serviceId, setServiceId] = useState(
     reschedule?.serviceId ?? (services.length === 1 ? services[0].id : ""),
   );
@@ -58,11 +63,7 @@ export function BookingWizard({
     if (!serviceId || !day) return;
     let stale = false;
     startLoading(async () => {
-      const r = await getSlotsAction(
-        serviceId,
-        staff === ANY ? null : staff,
-        day,
-      );
+      const r = await getSlots(serviceId, staff === ANY ? null : staff, day);
       if (stale) return;
       if (r.ok) {
         setSlots(r.slots);
@@ -75,7 +76,7 @@ export function BookingWizard({
     return () => {
       stale = true;
     };
-  }, [serviceId, staff, day]);
+  }, [serviceId, staff, day, getSlots]);
 
   if (done) {
     return (
@@ -84,9 +85,22 @@ export function BookingWizard({
         className="flex flex-col gap-3 rounded-2xl bg-[#e8f4ee] p-5 text-[#1f5139]"
       >
         <p className="text-lg font-semibold">{done}</p>
-        <Link href="/cliente" className="font-semibold underline">
-          Ver as minhas marcações
-        </Link>
+        {simulate ? (
+          <button
+            type="button"
+            className="self-start font-semibold underline"
+            onClick={() => {
+              setDone(null);
+              setSlot(null);
+            }}
+          >
+            Simular outra marcação
+          </button>
+        ) : (
+          <Link href="/cliente" className="font-semibold underline">
+            Ver as minhas marcações
+          </Link>
+        )}
       </div>
     );
   }
@@ -274,6 +288,16 @@ export function BookingWizard({
             disabled={saving}
             onClick={() =>
               startSaving(async () => {
+                if (simulate) {
+                  setDone(
+                    `Simulação: o cliente veria «${
+                      service.requiresConfirmation
+                        ? "Pedido enviado: a clínica vai confirmar."
+                        : "Marcação feita!"
+                    }». Nada foi marcado.`,
+                  );
+                  return;
+                }
                 const r = await bookAction({
                   serviceId: service.id,
                   staffId: staff === ANY ? null : staff,
@@ -292,7 +316,7 @@ export function BookingWizard({
                   setError(r.message);
                   setSlot(null);
                   // Recarregar as horas (a escolhida pode ter sido ocupada).
-                  const again = await getSlotsAction(
+                  const again = await getSlots(
                     service.id,
                     staff === ANY ? null : staff,
                     day,

@@ -17,6 +17,8 @@ export type ClientFormInput = {
   postalCode: string;
   city: string;
   source: string;
+  /** Desconto habitual (Estudante, Família…). */
+  discountId: string;
 };
 
 export const CLIENT_FIELDS = [
@@ -34,6 +36,7 @@ export const CLIENT_FIELDS = [
   "postalCode",
   "city",
   "source",
+  "discountId",
 ] as const satisfies readonly (keyof ClientFormInput)[];
 
 /** Valores prontos a gravar (colunas de public.clients). */
@@ -52,6 +55,7 @@ export type ClientRow = {
   postal_code: string | null;
   city: string | null;
   source: string | null;
+  discount_id: string | null;
 };
 
 export type ClientFormErrors = Partial<Record<keyof ClientFormInput, string>>;
@@ -143,6 +147,10 @@ export function parseClientForm(
   if (preferred && !UUID.test(preferred))
     errors.preferredStaffId = "Escolhe um profissional da lista.";
 
+  const discountId = input.discountId.trim() || null;
+  if (discountId && !UUID.test(discountId))
+    errors.discountId = "Escolhe um desconto da lista.";
+
   const row: ClientRow = {
     full_name: fullName,
     phone_e164: phoneE164,
@@ -158,6 +166,7 @@ export function parseClientForm(
     postal_code: postal,
     city: text(input.city, 80, "city"),
     source: text(input.source, 60, "source"),
+    discount_id: discountId,
   };
 
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, row };
@@ -180,6 +189,7 @@ export function clientFormFromRow(r: ClientRow): ClientFormInput {
     postalCode: r.postal_code ?? "",
     city: r.city ?? "",
     source: r.source ?? "",
+    discountId: r.discount_id ?? "",
   };
 }
 

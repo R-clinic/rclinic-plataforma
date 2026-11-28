@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import {
   cancelSeriesFrom,
   saveInternalNote,
+  setAppointmentDiscount,
   setAppointmentStatus,
 } from "@/app/(equipa)/agenda/actions";
 import {
@@ -15,6 +16,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/agenda/types";
 import { formatEuros } from "@/lib/money";
+import { discountValueLabel, type Discount } from "@/lib/settings/discounts";
 import { formatLongDate, minutesToTime } from "@/lib/time/lisbon";
 
 const STATUS_ORDER: AppointmentStatus[] = [
@@ -39,6 +41,7 @@ export function AppointmentDialog({
   resource,
   canManage,
   canViewClient,
+  discounts,
   onClose,
   onChanged,
   onReschedule,
@@ -50,6 +53,8 @@ export function AppointmentDialog({
   resource?: AgendaResource;
   canManage: boolean;
   canViewClient: boolean;
+  /** Descontos que se podem usar nesta marcação (dia e especialidade). */
+  discounts: Discount[];
   onClose: () => void;
   onChanged: () => void;
   onReschedule: () => void;
@@ -98,6 +103,19 @@ export function AppointmentDialog({
       else {
         setSaved(`Canceladas ${r.count ?? 0} marcações desta série.`);
         setConfirmCancel(false);
+        onChanged();
+      }
+    });
+  }
+
+  function changeDiscount(id: string) {
+    setError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await setAppointmentDiscount(appt.id, id || null);
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved(id ? "Desconto aplicado." : "Desconto retirado.");
         onChanged();
       }
     });
@@ -211,7 +229,34 @@ export function AppointmentDialog({
               </div>
               <div>
                 <dt className="text-muted">Preço</dt>
-                <dd className="mt-0.5 font-semibold">{price}</dd>
+                <dd className="mt-0.5 font-semibold" data-testid="appt-price">
+                  {price}
+                  {appt.discountCents > 0 ? (
+                    <span className="text-muted block text-xs font-normal">
+                      com desconto de {formatEuros(appt.discountCents)}
+                    </span>
+                  ) : null}
+                </dd>
+                {canManage && (discounts.length || appt.discountId) ? (
+                  <select
+                    aria-label="Desconto"
+                    className="mt-1 h-9 max-w-full rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm"
+                    value={appt.discountId ?? ""}
+                    disabled={pending}
+                    onChange={(e) => changeDiscount(e.target.value)}
+                  >
+                    <option value="">Sem desconto</option>
+                    {discounts.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({discountValueLabel(d)})
+                      </option>
+                    ))}
+                    {appt.discountId &&
+                    !discounts.some((d) => d.id === appt.discountId) ? (
+                      <option value={appt.discountId}>Desconto atual</option>
+                    ) : null}
+                  </select>
+                ) : null}
               </div>
               <div>
                 <dt className="text-muted">Telemóvel</dt>

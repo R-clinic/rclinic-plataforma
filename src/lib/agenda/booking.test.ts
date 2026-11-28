@@ -31,6 +31,7 @@ describe("parseBookingInput", () => {
       expect(r.value.internalNote).toBe("trazer exames");
       expect(r.value.allowOverlap).toBe(true);
       expect(r.value.allowOutsideHours).toBe(false);
+      expect(r.value.discountId).toBeNull();
     }
   });
 

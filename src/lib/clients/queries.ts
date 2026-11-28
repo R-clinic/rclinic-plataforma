@@ -64,6 +64,7 @@ export type ClientDetail = ClientRow & {
   created_at: string;
   updated_at: string;
   preferredStaffName: string | null;
+  discountName: string | null;
   /** Quem não tem `clients.contacts` não recebe telefone nem email. */
   contactsHidden: boolean;
 };
@@ -75,13 +76,14 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
     .select(
       `id, full_name, nif, birth_date, legacy_ref,
        preferred_staff_id, agenda_note, billing_name, billing_address, postal_code,
-       city, source, is_active, created_at, updated_at,
+       city, source, discount_id, is_active, created_at, updated_at,
+       discount:discounts(name),
        preferred:staff_members(display_name)`,
     )
     .eq("id", id)
     .maybeSingle();
   if (error || !data) return null;
-  const { preferred, ...row } = data;
+  const { preferred, discount, ...row } = data;
   const c = (await loadContacts(supabase, [id])).get(id);
   return {
     ...row,
@@ -90,6 +92,7 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
     email: c?.email ?? null,
     contactsHidden: !c,
     preferredStaffName: preferred?.display_name ?? null,
+    discountName: discount?.name ?? null,
   };
 }
 
@@ -152,4 +155,18 @@ export async function logClientView(id: string): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("log_client_view", { p_client_id: id });
   if (error) throw new Error("Não foi possível registar a consulta da ficha.");
+}
+
+/** Descontos ativos (para o desconto habitual na ficha). */
+export async function activeDiscountOptions(): Promise<
+  { id: string; name: string }[]
+> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("discounts")
+    .select("id, name")
+    .eq("is_active", true)
+    .order("sort")
+    .order("name");
+  return data ?? [];
 }

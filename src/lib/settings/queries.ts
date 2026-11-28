@@ -354,3 +354,28 @@ export async function listClosures(
     .order("day");
   return data ?? [];
 }
+
+/** Todos os descontos (ativos primeiro). */
+export async function listDiscounts(): Promise<
+  import("./discounts").Discount[]
+> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("discounts")
+    .select(
+      "id, name, percent, amount_cents, starts_on, ends_on, discipline_id, is_active",
+    )
+    .order("is_active", { ascending: false })
+    .order("sort")
+    .order("name");
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    percent: d.percent,
+    amountCents: d.amount_cents,
+    startsOn: d.starts_on,
+    endsOn: d.ends_on,
+    disciplineId: d.discipline_id,
+    isActive: d.is_active,
+  }));
+}

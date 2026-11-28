@@ -205,6 +205,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `report_activity(de, até)` devolve números agregados (marcações por profissional × especialidade × estado ×
   origem, Pilates, pagamentos, clientes novos, por dia). **Nunca** nomes de clientes nem dados clínicos.
   Valor = preçário (preço − desconto) das realizadas (`arrived`/`completed`). CSV com `;` e vírgula decimal.
+- **Descontos** (`discounts`, Definições → Marketing): percentagem ou valor fixo, datas opcionais (promoção) e
+  especialidade opcional. `appointments.discount_id` → o trigger `appointments_apply_discount` calcula
+  `discount_cents` **na BD** (erro `discount_invalid`/`discount_discipline`). Desconto habitual do cliente em
+  `clients.discount_id` (a agenda sugere-o). O portal marca sempre ao preço normal.
+- **Simulador** (`/definicoes/simulador`, `catalog.manage`): `portal_preview_services`/`portal_preview_slots`
+  mostram o que o portal mostraria; o `BookingWizard` com `simulate` não marca nada.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -271,6 +277,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-28 | **Contabilista confirmou**: faturação no **Moloni Flex** a partir de janeiro; todos os serviços (incl. Pilates) **isentos pelo Artigo 9.º do CIVA**; packs/mensalidades e acerto anual com **fatura-recibo no dia do pagamento** (dúvidas 1, 20 e 26 respondidas).                                                                                                              |
 | 2026-11-28 | **Níveis de acesso como no Zappy** (Gerente, Receção completa / só agenda e clientes, Profissional / sem contactos / só consulta, Instrutor) e acessos por pessoa em caixas por área. Lista da equipa com **agenda própria, marcações online e ordem** editáveis na hora. "Não vê contactos" garantido na BD.                                                                   |
 | 2026-11-28 | **Definições arrumadas por áreas** (Clínica, Preçário, Clientes online, Marketing, Faturação; o que ainda vem mostra a fase) e **Relatórios só para o administrador**: dia/semana/mês/ano/intervalo, por especialidade, por profissional e total, Pilates, pagamentos registados e clientes novos; exportação para Excel.                                                       |
+| 2026-11-28 | **Descontos** (percentagem/valor, com datas = promoção, só numa especialidade se preciso; desconto habitual na ficha; aplicar/mudar na marcação) e **simulador da área de cliente** (horas verdadeiras, nada fica marcado). Portal continua ao preço normal.                                                                                                                    |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                              |
 
 ## Pendentes (precisam do Rodrigo)

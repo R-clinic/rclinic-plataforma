@@ -5,7 +5,11 @@ import { ClientForm } from "@/components/clients/ClientForm";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { clientFormFromRow } from "@/lib/clients/form";
-import { getClient, staffOptions } from "@/lib/clients/queries";
+import {
+  getClient,
+  staffOptions,
+  activeDiscountOptions,
+} from "@/lib/clients/queries";
 import { isUuid } from "@/lib/agenda/booking";
 
 export const metadata: Metadata = { title: "Editar cliente" };
@@ -26,7 +30,11 @@ export default async function EditClientPage({
       </main>
     );
   }
-  const [client, staff] = await Promise.all([getClient(id), staffOptions()]);
+  const [client, staff, discounts] = await Promise.all([
+    getClient(id),
+    staffOptions(),
+    activeDiscountOptions(),
+  ]);
   if (!client) notFound();
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
@@ -42,6 +50,7 @@ export default async function EditClientPage({
         initial={clientFormFromRow(client)}
         staffOptions={staff}
         contactsHidden={client.contactsHidden}
+        discountOptions={discounts}
       />
     </main>
   );

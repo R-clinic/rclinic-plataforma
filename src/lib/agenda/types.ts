@@ -44,6 +44,7 @@ export type AgendaService = {
   durationMin: number;
   priceCents: number;
   specLabel: string;
+  disciplineId: string | null;
 };
 
 /** O que o formulário de marcação precisa de saber sobre o catálogo. */
@@ -57,6 +58,8 @@ export type AgendaCatalog = {
   roomPrefs: Record<string, string[]>;
   /** profissional → horário (1 = segunda; minutos desde a meia-noite) */
   workingHours: Record<string, WorkingInterval[]>;
+  /** Descontos ativos (a validade por dia/especialidade vê-se no formulário). */
+  discounts: import("@/lib/settings/discounts").Discount[];
 };
 
 export type WorkingInterval = {
@@ -88,6 +91,7 @@ export type AgendaAppointment = {
   seriesId: string | null;
   priceCents: number | null;
   discountCents: number;
+  discountId: string | null;
   source: Database["public"]["Enums"]["appointment_source"];
   createdAt: string;
   updatedAt: string;

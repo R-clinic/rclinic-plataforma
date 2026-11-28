@@ -26,12 +26,15 @@ export function ClientForm({
   id,
   initial,
   staffOptions,
+  discountOptions = [],
   contactsHidden = false,
 }: {
   /** Sem id = cliente novo. */
   id?: string;
   initial: ClientFormInput;
   staffOptions: { id: string; name: string }[];
+  /** Descontos ativos para o desconto habitual. */
+  discountOptions?: { id: string; name: string }[];
   /** Sem acesso a telefone/email (o servidor também não os grava). */
   contactsHidden?: boolean;
 }) {
@@ -211,6 +214,35 @@ export function ClientForm({
             ))}
           </select>
         </div>
+        {discountOptions.length || values.discountId ? (
+          <div className="flex flex-col gap-1 text-sm">
+            <label
+              htmlFor={`${uid}client-discountId`}
+              className="font-semibold"
+            >
+              Desconto habitual
+            </label>
+            <select
+              id={`${uid}client-discountId`}
+              name="discountId"
+              className={input}
+              value={values.discountId}
+              onChange={(e) => set("discountId", e.target.value)}
+            >
+              <option value="">— nenhum —</option>
+              {discountOptions.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+              {values.discountId &&
+              !discountOptions.some((d) => d.id === values.discountId) ? (
+                <option value={values.discountId}>Desconto desligado</option>
+              ) : null}
+            </select>
+            <span className="text-muted">A agenda escolhe-o ao marcar.</span>
+          </div>
+        ) : null}
         {Field({
           name: "source",
           label: "Como nos conheceu",
