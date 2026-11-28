@@ -1,4 +1,5 @@
 import "server-only";
+import { loadContacts } from "@/lib/clients/contacts";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, fromLocal } from "@/lib/time/lisbon";
 import {
@@ -102,7 +103,7 @@ export async function loadSession(id: string): Promise<SessionDetail | null> {
   const [{ data: enr }, { data: wl }] = await Promise.all([
     supabase
       .from("class_enrollments")
-      .select("id, kind, status, client:clients(id, full_name, phone_e164)")
+      .select("id, kind, status, client:clients(id, full_name)")
       .eq("session_id", id)
       .order("created_at"),
     supabase
@@ -112,6 +113,10 @@ export async function loadSession(id: string): Promise<SessionDetail | null> {
       .in("status", ["waiting", "offered"])
       .order("created_at"),
   ]);
+  const contacts = await loadContacts(
+    supabase,
+    (enr ?? []).map((e) => one(e.client)?.id ?? ""),
+  );
   const room = one(s.room);
   return {
     id: s.id,
@@ -131,7 +136,7 @@ export async function loadSession(id: string): Promise<SessionDetail | null> {
       id: e.id,
       clientId: one(e.client)?.id ?? "",
       clientName: one(e.client)?.full_name ?? "—",
-      phone: one(e.client)?.phone_e164 ?? null,
+      phone: contacts.get(one(e.client)?.id ?? "")?.phone ?? null,
       kind: e.kind as EnrollmentKind,
       status: e.status as EnrollmentStatus,
     })),

@@ -26,11 +26,14 @@ export function ClientForm({
   id,
   initial,
   staffOptions,
+  contactsHidden = false,
 }: {
   /** Sem id = cliente novo. */
   id?: string;
   initial: ClientFormInput;
   staffOptions: { id: string; name: string }[];
+  /** Sem acesso a telefone/email (o servidor também não os grava). */
+  contactsHidden?: boolean;
 }) {
   const uid = useId();
   const router = useRouter();
@@ -119,20 +122,28 @@ export function ClientForm({
           label: "Nome completo",
           className: "sm:col-span-2",
         })}
-        {Field({ name: "phone", label: "Telemóvel", inputMode: "tel" })}
-        {Field({
-          name: "phoneAlt",
-          label: "Outro telefone",
-          inputMode: "tel",
-          hint: "Opcional",
-        })}
-        {Field({
-          name: "email",
-          label: "Email",
-          type: "email",
-          inputMode: "email",
-          hint: "Opcional",
-        })}
+        {contactsHidden ? (
+          <p className="text-muted text-sm sm:col-span-2">
+            O teu acesso não inclui o telefone nem o email dos clientes.
+          </p>
+        ) : (
+          <>
+            {Field({ name: "phone", label: "Telemóvel", inputMode: "tel" })}
+            {Field({
+              name: "phoneAlt",
+              label: "Outro telefone",
+              inputMode: "tel",
+              hint: "Opcional",
+            })}
+            {Field({
+              name: "email",
+              label: "Email",
+              type: "email",
+              inputMode: "email",
+              hint: "Opcional",
+            })}
+          </>
+        )}
         {Field({
           name: "birthDate",
           label: "Data de nascimento",

@@ -107,6 +107,9 @@ export default async function StaffMemberPage({
             color: s.color,
             disciplines: s.disciplines,
             isActive: s.isActive,
+            hasAgenda: s.hasAgenda,
+            onlineBooking: s.onlineBooking,
+            agendaSort: String(s.agendaSort),
           }}
           roles={roles}
           disciplines={disciplines}
@@ -159,10 +162,10 @@ export default async function StaffMemberPage({
         className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5"
       >
         <h3 id="perm-title" className="font-semibold">
-          Permissões
+          Acessos
         </h3>
         {s.roleId === "admin" ? (
-          <p className="text-sm">O administrador tem todas as permissões.</p>
+          <p className="text-sm">O administrador tem acesso a tudo.</p>
         ) : (
           <PermissionsEditor
             staffId={s.id}

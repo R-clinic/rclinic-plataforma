@@ -41,6 +41,7 @@ export default async function EditClientPage({
         id={id}
         initial={clientFormFromRow(client)}
         staffOptions={staff}
+        contactsHidden={client.contactsHidden}
       />
     </main>
   );

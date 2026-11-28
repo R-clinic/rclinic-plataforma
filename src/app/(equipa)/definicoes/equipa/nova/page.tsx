@@ -41,6 +41,9 @@ export default async function NewStaffPage() {
           color,
           disciplines: [],
           isActive: true,
+          hasAgenda: true,
+          onlineBooking: true,
+          agendaSort: "",
         }}
         roles={roles}
         disciplines={disciplines}

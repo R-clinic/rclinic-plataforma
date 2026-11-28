@@ -8,6 +8,12 @@ export type StaffFormInput = {
   color: string;
   disciplines: string[];
   isActive: boolean;
+  /** Tem coluna própria na agenda. */
+  hasAgenda: boolean;
+  /** Os clientes podem escolhê-lo ao marcar online. */
+  onlineBooking: boolean;
+  /** Ordem da coluna na agenda (texto do formulário ou número). */
+  agendaSort: string;
 };
 
 export type StaffFormErrors = Partial<Record<keyof StaffFormInput, string>>;
@@ -19,6 +25,9 @@ export type StaffRow = {
   role_id: string;
   calendar_color: string;
   is_active: boolean;
+  has_agenda: boolean;
+  online_booking: boolean;
+  agenda_sort: number;
 };
 
 export type ParsedStaff =
@@ -60,6 +69,11 @@ export function parseStaffForm(
   if (disciplines.some((d) => !known.disciplines.includes(d)))
     errors.disciplines = "Especialidade desconhecida.";
 
+  const sortText = String(input.agendaSort ?? "").trim();
+  const agendaSort = sortText === "" ? 0 : Number(sortText);
+  if (!Number.isInteger(agendaSort) || agendaSort < 0 || agendaSort > 999)
+    errors.agendaSort = "Um número de 0 a 999.";
+
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -71,6 +85,10 @@ export function parseStaffForm(
       role_id: input.roleId,
       calendar_color: color,
       is_active: input.isActive,
+      has_agenda: input.hasAgenda,
+      // Sem agenda própria não há horas para marcar online.
+      online_booking: input.hasAgenda && input.onlineBooking,
+      agenda_sort: agendaSort,
     },
   };
 }

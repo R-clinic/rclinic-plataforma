@@ -4,14 +4,14 @@
 -- =============================================================================
 
 -- Equipa (sem conta de acesso; as contas criam-se pelos convites)
-insert into public.staff_members (id, full_name, display_name, email, role_id, calendar_color) values
-  ('00000000-0000-4000-a000-000000000001', 'Rodrigo Paiva',   'Rodrigo', 'rodrigo@exemplo.pt', 'admin',              '#1f5fa8'),
-  ('00000000-0000-4000-a000-000000000002', 'Marta Exemplo',   'Marta',   'marta@exemplo.pt',   'clinician',          '#2f7d5b'),
-  ('00000000-0000-4000-a000-000000000003', 'Inês Exemplo',    'Inês',    'ines@exemplo.pt',    'clinician',          '#b5476b'),
-  ('00000000-0000-4000-a000-000000000004', 'João Exemplo',    'João',    'joao@exemplo.pt',    'clinician',          '#6b4fa0'),
-  ('00000000-0000-4000-a000-000000000005', 'Carla Exemplo',   'Carla',   'carla@exemplo.pt',   'clinician',          '#c2571a'),
-  ('00000000-0000-4000-a000-000000000006', 'Sofia Exemplo',   'Sofia',   'sofia@exemplo.pt',   'pilates_instructor', '#8a6410'),
-  ('00000000-0000-4000-a000-000000000007', 'Joana Exemplo',   'Joana',   'joana@exemplo.pt',   'reception',          '#4a5b6b');
+insert into public.staff_members (id, full_name, display_name, email, role_id, calendar_color, has_agenda, agenda_sort) values
+  ('00000000-0000-4000-a000-000000000001', 'Rodrigo Paiva',   'Rodrigo', 'rodrigo@exemplo.pt', 'admin',              '#1f5fa8', true,  1),
+  ('00000000-0000-4000-a000-000000000002', 'Marta Exemplo',   'Marta',   'marta@exemplo.pt',   'clinician',          '#2f7d5b', true,  2),
+  ('00000000-0000-4000-a000-000000000003', 'Inês Exemplo',    'Inês',    'ines@exemplo.pt',    'clinician',          '#b5476b', true,  3),
+  ('00000000-0000-4000-a000-000000000004', 'João Exemplo',    'João',    'joao@exemplo.pt',    'clinician',          '#6b4fa0', true,  4),
+  ('00000000-0000-4000-a000-000000000005', 'Carla Exemplo',   'Carla',   'carla@exemplo.pt',   'clinician',          '#c2571a', true,  5),
+  ('00000000-0000-4000-a000-000000000006', 'Sofia Exemplo',   'Sofia',   'sofia@exemplo.pt',   'pilates_instructor', '#8a6410', true,  6),
+  ('00000000-0000-4000-a000-000000000007', 'Joana Exemplo',   'Joana',   'joana@exemplo.pt',   'reception',          '#4a5b6b', false, 0);
 
 insert into public.staff_disciplines (staff_id, discipline_id) values
   ('00000000-0000-4000-a000-000000000001', 'physio'),

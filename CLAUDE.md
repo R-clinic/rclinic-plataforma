@@ -107,8 +107,16 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - Esquemas `private` e `audit` nunca expostos pela API. O esquema `rls` tem as funções das
   políticas (`rls.is_staff()`, `rls.has_permission('…')`, `rls.current_staff_id()`) e é
   executável por `authenticated`, mas também não é exposto.
-- **Permissões**: perfil (`roles` + `role_permissions`) com exceções por pessoa
-  (`staff_permission_overrides`, `granted` true/false). 2.º fator (`aal2`) **opcional por interruptor**:
+- **Permissões**: nível de acesso (`roles` + `role_permissions`, ordem em `roles.sort`) com exceções
+  por pessoa (`staff_permission_overrides`, `granted` true/false); grupos e nomes simples em
+  `src/lib/settings/permissions.ts` (permissão nova → acrescentar lá).
+  Níveis: admin, manager (Gerente), reception (completa), reception_basic, clinician,
+  clinician_no_contacts, clinician_readonly, pilates_instructor.
+- **Contactos dos clientes** (`clients.contacts`): `authenticated` lê `clients` **por colunas** — telefone e
+  email só por `client_contacts(ids)`, `client_ids_by_contact` (pesquisa) e `client_duplicates`;
+  na app, `loadContacts`/`idsByContact` (`src/lib/clients/contacts.ts`). **Coluna nova em `clients` →
+  `GRANT SELECT (coluna)` explícito.** Sem a permissão também não se mudam (trigger).
+- **Equipa**: `has_agenda` (coluna na agenda), `online_booking` (portal), `agenda_sort` (ordem). 2.º fator (`aal2`) **opcional por interruptor**:
   `private.auth_settings.require_mfa` (hoje `false`); `rls.require_mfa()` / `public.auth_requires_mfa()`.
 - Entrada: bloqueio de 15 min após 8 palavras-passe erradas seguidas (`private.login_attempts`,
   email só em SHA-256; funções `login_*` só para o servidor com a chave secreta).
@@ -252,6 +260,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-27 | **Fichas de tratamento dentro da plataforma** (Fase 6), não no Google Drive como no Zappy (decisão do Rodrigo).                                                                                                                                                                                                                                                                 |
 | 2026-11-27 | Agenda como no Zappy: **Repetir** (frequência + "até") no formulário e, à parte, **copiar/cortar e colar** e **arrastar**. Lista de serviços do Zappy criada no staging.                                                                                                                                                                                                        |
 | 2026-11-28 | **Contabilista confirmou**: faturação no **Moloni Flex** a partir de janeiro; todos os serviços (incl. Pilates) **isentos pelo Artigo 9.º do CIVA**; packs/mensalidades e acerto anual com **fatura-recibo no dia do pagamento** (dúvidas 1, 20 e 26 respondidas).                                                                                                              |
+| 2026-11-28 | **Níveis de acesso como no Zappy** (Gerente, Receção completa / só agenda e clientes, Profissional / sem contactos / só consulta, Instrutor) e acessos por pessoa em caixas por área. Lista da equipa com **agenda própria, marcações online e ordem** editáveis na hora. "Não vê contactos" garantido na BD.                                                                   |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                              |
 
 ## Pendentes (precisam do Rodrigo)

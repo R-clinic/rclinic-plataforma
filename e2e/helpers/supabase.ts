@@ -53,6 +53,8 @@ export async function createTestUser(role?: string): Promise<TestUser> {
         display_name: name,
         email,
         role_id: role,
+        // Como na clínica: a receção e o administrador não têm coluna na agenda.
+        has_agenda: role === "clinician" || role === "pilates_instructor",
       })
       .select("id")
       .single();

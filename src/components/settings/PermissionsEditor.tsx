@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { saveOverrides } from "@/app/(equipa)/definicoes/equipa/actions";
+import { groupPermissions, overridesFrom } from "@/lib/settings/permissions";
 import { btnPrimary, SaveMessage, useSave } from "./useSave";
 
-type Choice = "role" | "grant" | "deny";
-
+/**
+ * Acessos de uma pessoa, por áreas. Cada caixa mostra o que a pessoa fica a ter;
+ * o que difere do nível de acesso fica marcado e é gravado como exceção.
+ */
 export function PermissionsEditor({
   staffId,
   roleName,
@@ -19,86 +22,92 @@ export function PermissionsEditor({
   rolePerms: string[];
   initial: Record<string, boolean>;
 }) {
-  const [choices, setChoices] = useState<Record<string, Choice>>(() =>
+  const uid = useId();
+  const fromRole = (code: string) => rolePerms.includes(code);
+  const [on, setOn] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
-      permissions.map((p) => [
-        p.code,
-        p.code in initial ? (initial[p.code] ? "grant" : "deny") : "role",
-      ]),
+      permissions.map((p) => [p.code, initial[p.code] ?? fromRole(p.code)]),
     ),
   );
   const { msg, pending, run, clear } = useSave();
-
-  const overrides = Object.fromEntries(
-    Object.entries(choices)
-      .filter(([, c]) => c !== "role")
-      .map(([code, c]) => [code, c === "grant"]),
-  );
+  const groups = groupPermissions(permissions);
+  const overrides = overridesFrom(on, rolePerms);
+  const changed = Object.keys(overrides).length;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <p className="text-muted text-sm">
-        Por omissão vale o perfil ({roleName}). Aqui podes dar ou tirar uma
-        permissão só a esta pessoa.
+        Por omissão, a pessoa tem o que o nível de acesso{" "}
+        <strong className="text-[#33475a]">{roleName}</strong> dá. Aqui podes
+        ligar ou desligar acessos só para ela; o que fica diferente do nível
+        aparece marcado.
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-sm">
-          <thead>
-            <tr className="text-muted text-left">
-              <th className="py-2 pr-3 font-normal">Permissão</th>
-              <th className="py-2 pr-3 font-normal">Perfil</th>
-              <th className="py-2 pr-3 font-normal">Para esta pessoa</th>
-              <th className="py-2 font-normal">Fica</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#e3e7ec]">
-            {permissions.map((p) => {
-              const fromRole = rolePerms.includes(p.code);
-              const c = choices[p.code];
-              const effective = c === "role" ? fromRole : c === "grant";
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {groups.map((g) => (
+          <fieldset
+            key={g.title}
+            className="flex flex-col gap-1 rounded-xl border border-[#e3e7ec] p-3"
+          >
+            <legend className="px-1 text-sm font-semibold">{g.title}</legend>
+            {g.items.map((p) => {
+              const id = `${uid}perm-${p.code}`;
+              const differs = on[p.code] !== fromRole(p.code);
               return (
-                <tr key={p.code}>
-                  <td className="py-2 pr-3">{p.description}</td>
-                  <td className="py-2 pr-3">{fromRole ? "Sim" : "Não"}</td>
-                  <td className="py-2 pr-3">
-                    <select
-                      aria-label={p.description}
-                      className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
-                      value={c}
-                      onChange={(e) => {
-                        clear();
-                        setChoices((s) => ({
-                          ...s,
-                          [p.code]: e.target.value as Choice,
-                        }));
-                      }}
-                    >
-                      <option value="role">Como o perfil</option>
-                      <option value="grant">Dar</option>
-                      <option value="deny">Tirar</option>
-                    </select>
-                  </td>
-                  <td
-                    className="py-2 font-semibold"
-                    style={{ color: effective ? "#1f5139" : "#8a1c1c" }}
-                  >
-                    {effective ? "Sim" : "Não"}
-                  </td>
-                </tr>
+                <div key={p.code} className="flex items-start gap-2 py-1">
+                  <input
+                    id={id}
+                    type="checkbox"
+                    className="mt-1 size-4"
+                    checked={on[p.code] ?? false}
+                    onChange={(e) => {
+                      clear();
+                      setOn((s) => ({ ...s, [p.code]: e.target.checked }));
+                    }}
+                  />
+                  <label htmlFor={id} className="text-sm">
+                    {p.label}
+                    {differs ? (
+                      <span className="ml-2 rounded bg-[#fff4d6] px-1.5 py-0.5 text-xs font-semibold text-[#6b4a00]">
+                        {on[p.code]
+                          ? "dado só a esta pessoa"
+                          : "tirado só a esta pessoa"}
+                      </span>
+                    ) : null}
+                  </label>
+                </div>
               );
             })}
-          </tbody>
-        </table>
+          </fieldset>
+        ))}
       </div>
       <SaveMessage msg={msg} testId="perms-result" />
-      <button
-        type="button"
-        disabled={pending}
-        className={`${btnPrimary} self-start`}
-        onClick={() => run(() => saveOverrides(staffId, overrides))}
-      >
-        Guardar permissões
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          className={btnPrimary}
+          onClick={() => run(() => saveOverrides(staffId, overrides))}
+        >
+          Guardar permissões
+        </button>
+        {changed ? (
+          <button
+            type="button"
+            disabled={pending}
+            className="h-11 rounded-xl border border-[#c3ccd5] bg-white px-4 font-semibold"
+            onClick={() => {
+              clear();
+              setOn(
+                Object.fromEntries(
+                  permissions.map((p) => [p.code, fromRole(p.code)]),
+                ),
+              );
+            }}
+          >
+            Repor como o nível ({changed})
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
