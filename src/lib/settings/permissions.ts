@@ -69,6 +69,10 @@ export const PERMISSION_GROUPS: {
   {
     title: "Relatórios e auditoria",
     items: [
+      {
+        code: "reports.view",
+        label: "Relatórios da clínica (atividade e valores)",
+      },
       { code: "reports.operational", label: "Relatórios de ocupação e faltas" },
       { code: "reports.billing", label: "Relatórios de faturação" },
       { code: "audit.view", label: "Registo de auditoria" },
