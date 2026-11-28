@@ -90,6 +90,14 @@ Como a regra é "sempre fatura-recibo", a proposta mais simples é:
 Ou seja: **a fatura acompanha o dinheiro** (pagou → FR), e o que o cliente usa depois é
 controlado pela plataforma. Fica à espera da confirmação do contabilista (dúvida n.º 20).
 
+## Decisão (2026-11-28, com o contabilista)
+
+- Programa: **Moloni Flex**, a partir de **janeiro** (nunca a meio do ano).
+- Todos os serviços, incluindo o Pilates, **isentos pelo Artigo 9.º do CIVA** (IVA configurável por artigo).
+- Packs e mensalidades: **fatura-recibo no dia do pagamento**; nada quando as sessões são usadas;
+  nota de crédito nas devoluções.
+- Acerto anual do Pilates: fatura-recibo no dia em que é pago, isento pelo Artigo 9.º.
+
 ## Ainda para o contabilista
 
 - Motivo/código de isenção de IVA a usar (dúvida n.º 1).
