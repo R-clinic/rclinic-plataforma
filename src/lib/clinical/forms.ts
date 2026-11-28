@@ -81,6 +81,12 @@ export function cleanFields(raw: unknown): TemplateField[] {
       if (!opts.length) continue;
       field.options = opts;
     }
+    if (type === "number") {
+      const unit = String(f.unit ?? "")
+        .trim()
+        .slice(0, 12);
+      if (unit) field.unit = unit;
+    }
     out.push(field);
   }
   return out;
@@ -99,6 +105,9 @@ export function cleanAnswers(
     if (v === undefined || v === null || v === "") continue;
     if (f.type === "yesno") {
       if (typeof v === "boolean") out[f.id] = v;
+    } else if (f.type === "number") {
+      const n = parseNumber(v);
+      if (n !== null) out[f.id] = n;
     } else if (f.type === "multi") {
       if (Array.isArray(v)) {
         const picked = v.map(String).filter((o) => f.options?.includes(o));
@@ -167,8 +176,22 @@ export function fieldId(label: string, taken: string[]): string {
 }
 
 /** Texto de uma resposta para mostrar. */
-export function answerText(a: Answer | undefined): string {
+/** "12,5" ou 12.5 → 12.5 (até 3 casas decimais; null se não for número). */
+export function parseNumber(v: unknown): number | null {
+  const n =
+    typeof v === "number"
+      ? v
+      : typeof v === "string" && /^-?\d+([.,]\d+)?$/.test(v.trim())
+        ? Number(v.trim().replace(",", "."))
+        : NaN;
+  if (!Number.isFinite(n) || Math.abs(n) > 1e6) return null;
+  return Math.round(n * 1000) / 1000;
+}
+
+export function answerText(a: Answer | undefined, unit?: string): string {
   if (a === undefined) return "—";
+  if (typeof a === "number")
+    return `${a.toLocaleString("pt-PT")}${unit ? ` ${unit}` : ""}`;
   if (typeof a === "boolean") return a ? "Sim" : "Não";
   if (Array.isArray(a)) return a.join(", ");
   return a;

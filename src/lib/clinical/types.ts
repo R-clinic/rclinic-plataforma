@@ -40,10 +40,12 @@ export const ALERT_KIND_LABEL: Record<AlertKind, string> = {
   other: "Alerta",
 };
 
-export type FieldType = "text" | "textarea" | "yesno" | "choice" | "multi";
+export type FieldType =
+  "text" | "textarea" | "number" | "yesno" | "choice" | "multi";
 export const FIELD_TYPE_LABEL: Record<FieldType, string> = {
   text: "Texto curto",
   textarea: "Texto longo",
+  number: "Número (aparece no gráfico de evolução)",
   yesno: "Sim / Não",
   choice: "Escolha uma opção",
   multi: "Escolha várias opções",
@@ -54,6 +56,8 @@ export type TemplateField = {
   label: string;
   type: FieldType;
   options?: string[];
+  /** Unidade dos campos em número (ex.: graus, kg, pontos). */
+  unit?: string;
 };
 
 export type Template = {
@@ -134,7 +138,7 @@ export type ClinicalExtras = {
   consents: ConsentSummary[];
 };
 
-export type Answer = string | string[] | boolean;
+export type Answer = string | string[] | boolean | number;
 
 export type BodyPoint = {
   view: "front" | "back";
@@ -198,4 +202,39 @@ export type ClinicalAccess = {
   follows: boolean;
   grant_until: string | null;
   my_disciplines: string[];
+};
+
+export type ExerciseItem = {
+  id?: string;
+  exercise_id: string | null;
+  name: string;
+  instructions: string | null;
+  video_url: string | null;
+  sets: number | null;
+  reps: number | null;
+  hold_seconds: number | null;
+  frequency: string | null;
+  notes: string | null;
+};
+
+export type ExercisePlan = {
+  id: string;
+  episode_id: string | null;
+  discipline_id: string;
+  title: string;
+  notes: string | null;
+  author: string;
+  created_at: string;
+  updated_at: string;
+  ended_at: string | null;
+  items: ExerciseItem[];
+};
+
+export type LibraryExercise = {
+  id: string;
+  name: string;
+  instructions: string | null;
+  videoUrl: string | null;
+  disciplineId: string | null;
+  isActive: boolean;
 };

@@ -80,6 +80,7 @@ function Editor({
               id: f.id,
               label: f.label,
               type: f.type,
+              unit: f.unit,
               options: (f.optionsText ?? "")
                 .split(";")
                 .map((o) => o.trim())
@@ -201,6 +202,19 @@ function Editor({
                   value={f.optionsText ?? ""}
                   placeholder="Ex.: Traumático; Insidioso; Outro"
                   onChange={(e) => update(i, { optionsText: e.target.value })}
+                />
+              </label>
+            ) : f.type === "number" ? (
+              <label className="flex flex-col gap-1 pl-8">
+                <span className="text-xs font-semibold">
+                  Unidade (opcional)
+                </span>
+                <input
+                  className={`${inputCls} max-w-48`}
+                  maxLength={12}
+                  value={f.unit ?? ""}
+                  placeholder="Ex.: graus, kg, pontos"
+                  onChange={(e) => update(i, { unit: e.target.value })}
                 />
               </label>
             ) : null}

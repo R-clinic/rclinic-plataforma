@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClinicalExtrasView } from "@/components/clinical/ClinicalExtrasView";
 import { ClinicalRecordView } from "@/components/clinical/ClinicalRecordView";
+import { ExercisePlansView } from "@/components/clinical/ExercisePlansView";
 import { ReasonGate } from "@/components/clinical/ReasonGate";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
@@ -12,6 +13,8 @@ import {
   colleagues,
   loadClinicalAccess,
   loadClinicalExtras,
+  loadExerciseLibrary,
+  loadExercisePlans,
   loadClinicalRecord,
   loadTemplates,
   myAppointmentsWith,
@@ -55,15 +58,25 @@ export default async function ClinicalPage({
   const record = await loadClinicalRecord(id);
   if (!record) return shell(<ReasonGate clientId={id} />, client.full_name);
 
-  const [access, extras, templates, appts, people, { disciplines }] =
-    await Promise.all([
-      loadClinicalAccess(id),
-      loadClinicalExtras(id),
-      loadTemplates(),
-      myAppointmentsWith(id, session.staff.id),
-      colleagues(),
-      rolesAndDisciplines(),
-    ]);
+  const [
+    access,
+    extras,
+    templates,
+    appts,
+    people,
+    { disciplines },
+    plans,
+    library,
+  ] = await Promise.all([
+    loadClinicalAccess(id),
+    loadClinicalExtras(id),
+    loadTemplates(),
+    myAppointmentsWith(id, session.staff.id),
+    colleagues(),
+    rolesAndDisciplines(),
+    loadExercisePlans(id),
+    loadExerciseLibrary(),
+  ]);
   const names = Object.fromEntries(disciplines.map((d) => [d.id, d.name]));
   const myDisciplines = access.my_disciplines
     .filter((d) => names[d])
@@ -93,6 +106,16 @@ export default async function ClinicalPage({
           clientName={client.full_name}
           record={record}
           extras={extras}
+          myDisciplines={myDisciplines}
+          disciplineNames={names}
+        />
+      ) : null}
+      {plans ? (
+        <ExercisePlansView
+          clientId={id}
+          record={record}
+          plans={plans}
+          library={library}
           myDisciplines={myDisciplines}
           disciplineNames={names}
         />

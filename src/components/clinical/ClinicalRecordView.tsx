@@ -23,6 +23,7 @@ import {
 } from "@/lib/clinical/types";
 import { BodyMap } from "./BodyMap";
 import { EntryForm } from "./EntryForm";
+import { EvolutionChart } from "./EvolutionChart";
 
 const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
@@ -496,7 +497,7 @@ function EntryCard({
             <div key={f.id}>
               <dt className="text-muted text-xs">{f.label}</dt>
               <dd className="whitespace-pre-wrap">
-                {answerText(answers[f.id])}
+                {answerText(answers[f.id], f.unit)}
               </dd>
             </div>
           ))}
@@ -657,6 +658,8 @@ export function ClinicalRecordView(props: Props) {
           <p className="text-muted text-sm">Ainda não há acompanhamentos.</p>
         )}
       </section>
+
+      <EvolutionChart key={filter || "all"} entries={entries} />
 
       <section aria-labelledby="entries-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

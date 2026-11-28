@@ -109,3 +109,39 @@ export async function colleagues(): Promise<{ id: string; name: string }[]> {
     .order("display_name");
   return (data ?? []).map((s) => ({ id: s.id, name: s.display_name }));
 }
+
+/** Planos de exercícios do utente (registado). Null se não houver acesso. */
+export async function loadExercisePlans(
+  clientId: string,
+): Promise<import("./types").ExercisePlan[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("clinical_exercise_plans", {
+    p_client: clientId,
+  });
+  if (error) {
+    if (error.code === "42501") return null;
+    throw new Error(`Erro ao ler os planos de exercícios: ${error.code ?? ""}`);
+  }
+  return data as unknown as import("./types").ExercisePlan[];
+}
+
+/** Biblioteca de exercícios. */
+export async function loadExerciseLibrary(
+  all = false,
+): Promise<import("./types").LibraryExercise[]> {
+  const supabase = await createClient();
+  let q = supabase
+    .from("exercises")
+    .select("id, name, instructions, video_url, discipline_id, is_active")
+    .order("name");
+  if (!all) q = q.eq("is_active", true);
+  const { data } = await q;
+  return (data ?? []).map((e) => ({
+    id: e.id,
+    name: e.name,
+    instructions: e.instructions,
+    videoUrl: e.video_url,
+    disciplineId: e.discipline_id,
+    isActive: e.is_active,
+  }));
+}

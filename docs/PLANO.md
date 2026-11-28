@@ -285,7 +285,16 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] Declaração de presença (utente ou acompanhante) a partir da marcação.
 - [x] N.º de cédula profissional na ficha da equipa.
 
-Próximas partes: **6C** reavaliações com gráfico de evolução, exercícios no portal,
+### Fase 6C — progresso (2026-11-29)
+
+- [x] Perguntas em número nos modelos (com unidade) e modelo "Reavaliação — Fisioterapia".
+- [x] Gráfico de evolução (dor EVA e medidas em número), por acompanhamento, com tabela.
+- [x] Biblioteca de exercícios (Definições → Clínica) e planos de exercícios por utente.
+- [x] Portal: "Exercícios" com os planos ativos (séries, repetições, como fazer, vídeo).
+
+Por fazer na Fase 6: assistente de IA (só depois da dúvida n.º 9); histórico do Zappy (Fase 7).
+
+Antigas próximas partes: **6C** reavaliações com gráfico de evolução, exercícios no portal,
 assistente de IA (só depois da dúvida n.º 9), histórico do Zappy (Fase 7).
 
 ## Modelo de dados (resumo)
