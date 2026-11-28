@@ -32,6 +32,11 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 - Cabeçalhos de segurança no site; sem Google Fonts nem rastreadores de terceiros.
 - Cópias de segurança diárias (Supabase Pro) — restauro a testar na Fase 0.
 - Staging só com dados fictícios.
+- **Ficha clínica (Fase 6A)**: tabelas no esquema `clinical`, **fechado à API** (sem permissões diretas);
+  tudo passa por funções que verificam o acesso. Vê e escreve quem acompanha o utente (marcação/aula ou
+  acompanhamento aberto); os outros só leem depois de indicar um motivo (registado, 12 h); especialidades
+  reservadas (Psicologia) só com autorização do profissional; cada abertura da ficha fica no `audit.log`;
+  registos fechados ao fim de 24 h (correções = acrescentos); nada se apaga. Rascunho da AIPD: `docs/AIPD.md`.
 
 ## Fornecedores (subcontratantes) e contratos de tratamento de dados
 

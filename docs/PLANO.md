@@ -263,6 +263,23 @@ declarações); assistente de IA opcional (só depois da validação legal); his
   acrescentos com data e autor (o original nunca desaparece).
 - O Rodrigo vai enviar os modelos em branco que usa hoje no Zappy.
 
+### Fase 6A — progresso (2026-11-29)
+
+Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
+
+- [x] Esquema `clinical` fechado à API; acesso só por funções; cada abertura registada.
+- [x] Quem acompanha (marcação/aula/acompanhamento) vê e escreve; outros só leem com motivo (12 h).
+- [x] Psicologia (e outras especialidades marcadas "reservada") só com autorização do profissional.
+- [x] Alertas; acompanhamentos com equipa e alta; anamnese/avaliação/reavaliação com modelos; registos de
+      sessão ligados à marcação (link na agenda); EVA; mapa do corpo (frente/costas).
+- [x] Correções: 24 h pelo autor; depois acrescentos. Nada se apaga.
+- [x] Modelos propostos por especialidade, editáveis em Definições → Clínica → Modelos da ficha clínica.
+- [x] Rascunho da AIPD (`docs/AIPD.md`).
+
+Próximas partes: **6B** anexos, consentimento informado no tablet, questionário antes da consulta (portal),
+documentos (relatórios, declarações); **6C** reavaliações com gráfico de evolução, exercícios no portal,
+assistente de IA (só depois da dúvida n.º 9), histórico do Zappy (Fase 7).
+
 ## Modelo de dados (resumo)
 
 Princípios: `timestamptz` + Europe/Lisbon; dinheiro em cêntimos; nada se apaga (estados +
