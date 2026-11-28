@@ -16,6 +16,8 @@ export type DisciplineRow = {
   shortLabel: string;
   description: string;
   isActive: boolean;
+  /** Ficha clínica reservada: só quem é desta especialidade a vê. */
+  restricted: boolean;
 };
 
 function Form({
@@ -31,6 +33,7 @@ function Form({
   const [label, setLabel] = useState(initial?.shortLabel ?? "");
   const [text, setText] = useState(initial?.description ?? "");
   const [active, setActive] = useState(initial?.isActive ?? true);
+  const [restricted, setRestricted] = useState(initial?.restricted ?? false);
   const { msg, pending, run } = useSave();
   const uid = useId();
   return (
@@ -43,6 +46,7 @@ function Form({
             id,
             values: { name, shortLabel: label, description: text },
             isActive: active,
+            restricted,
           });
           if (r.ok) onDone(r.message);
           return r;
@@ -90,6 +94,16 @@ function Form({
           onChange={(e) => setText(e.target.value)}
         />
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-5"
+          checked={restricted}
+          onChange={(e) => setRestricted(e.target.checked)}
+        />
+        Ficha clínica reservada (como a Psicologia: só os profissionais desta
+        especialidade veem as notas, ou colegas que eles autorizem)
+      </label>
       {id ? (
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -164,6 +178,7 @@ export function DisciplinesManager({ rows }: { rows: DisciplineRow[] }) {
                 <span className="font-semibold">
                   {d.name}
                   {d.isActive ? "" : " (inativa)"}
+                  {d.restricted ? " · ficha reservada" : ""}
                 </span>
               </span>
               <button

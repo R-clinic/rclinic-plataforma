@@ -9,6 +9,7 @@ import {
 } from "@/lib/settings/disciplines";
 import { createClient } from "@/lib/supabase/server";
 import { parseDiscount, type DiscountInput } from "@/lib/settings/discounts";
+import { cleanFields } from "@/lib/clinical/forms";
 import { isUuid } from "@/lib/agenda/booking";
 import { fromLocal, addDays } from "@/lib/time/lisbon";
 import {
@@ -293,6 +294,7 @@ export async function saveDiscipline(input: {
   id?: string;
   values: DisciplineInput;
   isActive?: boolean;
+  restricted?: boolean;
 }): Promise<{ ok: boolean; message: string }> {
   if (input?.id !== undefined && !/^[a-z_]{2,30}$/.test(input.id))
     return { ok: false, message: "Pedido inválido." };
@@ -307,10 +309,15 @@ export async function saveDiscipline(input: {
   const q = input.id
     ? supabase
         .from("disciplines")
-        .update({ ...parsed.row, is_active: input.isActive !== false })
+        .update({
+          ...parsed.row,
+          is_active: input.isActive !== false,
+          clinical_restricted: input.restricted === true,
+        })
         .eq("id", input.id)
     : supabase.from("disciplines").insert({
         ...parsed.row,
+        clinical_restricted: input.restricted === true,
         id: disciplineId(
           parsed.row.name,
           (all ?? []).map((d) => d.id),
@@ -371,5 +378,53 @@ export async function saveDiscount(input: {
   return {
     ok: true,
     message: input.id ? "Desconto guardado." : "Desconto criado.",
+  };
+}
+
+/** Criar ou alterar um modelo de perguntas da ficha clínica. */
+export async function saveClinicalTemplate(input: {
+  id?: string;
+  disciplineId: string;
+  kind: string;
+  name: string;
+  fields: unknown;
+  isActive: boolean;
+}): Promise<{ ok: boolean; message: string }> {
+  const name = String(input?.name ?? "").trim();
+  if (
+    (input?.id !== undefined && !isUuid(input.id)) ||
+    !/^[a-z_]{2,30}$/.test(String(input?.disciplineId)) ||
+    !["anamnesis", "assessment", "reassessment"].includes(String(input?.kind))
+  )
+    return { ok: false, message: "Pedido inválido." };
+  if (name.length < 2 || name.length > 80)
+    return { ok: false, message: "Nome do modelo entre 2 e 80 caracteres." };
+  const fields = cleanFields(input.fields);
+  if (!fields.length)
+    return {
+      ok: false,
+      message:
+        "Acrescenta pelo menos uma pergunta (as de escolha precisam de opções).",
+    };
+  const row = {
+    discipline_id: input.disciplineId,
+    kind: input.kind as "anamnesis" | "assessment" | "reassessment",
+    name,
+    fields,
+    is_active: input.isActive !== false,
+  };
+  const supabase = await createClient();
+  const { data, error } = await (
+    input.id
+      ? supabase.from("clinical_templates").update(row).eq("id", input.id)
+      : supabase.from("clinical_templates").insert(row)
+  ).select("id");
+  if (error)
+    return { ok: false, message: message(error, "Não foi possível guardar.") };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Modelo guardado." : "Modelo criado.",
   };
 }

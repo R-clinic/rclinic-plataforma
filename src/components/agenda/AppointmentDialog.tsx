@@ -41,6 +41,7 @@ export function AppointmentDialog({
   resource,
   canManage,
   canViewClient,
+  canViewClinical = false,
   discounts,
   onClose,
   onChanged,
@@ -53,6 +54,8 @@ export function AppointmentDialog({
   resource?: AgendaResource;
   canManage: boolean;
   canViewClient: boolean;
+  /** Tem acesso às fichas clínicas (a BD decide quem acompanha o utente). */
+  canViewClinical?: boolean;
   /** Descontos que se podem usar nesta marcação (dia e especialidade). */
   discounts: Discount[];
   onClose: () => void;
@@ -178,6 +181,14 @@ export function AppointmentDialog({
                 className="mt-2 inline-block text-sm font-semibold text-[#083050] underline"
               >
                 Abrir ficha do cliente
+              </Link>
+            ) : null}
+            {canViewClinical ? (
+              <Link
+                href={`/clientes/${appt.clientId}/clinica?marcacao=${appt.id}`}
+                className="mt-2 ml-4 inline-block text-sm font-semibold text-[#083050] underline"
+              >
+                Ficha clínica / registo da sessão
               </Link>
             ) : null}
           </div>
