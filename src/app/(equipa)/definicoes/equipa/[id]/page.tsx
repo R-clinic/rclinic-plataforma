@@ -110,6 +110,7 @@ export default async function StaffMemberPage({
             hasAgenda: s.hasAgenda,
             onlineBooking: s.onlineBooking,
             agendaSort: String(s.agendaSort),
+            professionalId: s.professionalId ?? "",
           }}
           roles={roles}
           disciplines={disciplines}

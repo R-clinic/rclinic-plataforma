@@ -94,6 +94,7 @@ export type StaffDetail = {
   hasAgenda: boolean;
   onlineBooking: boolean;
   agendaSort: number;
+  professionalId: string | null;
   /** Estado da conta de acesso (só com a chave secreta configurada). */
   account: "none" | "invited" | "active" | "unknown";
 };
@@ -103,7 +104,7 @@ export async function getStaffDetail(id: string): Promise<StaffDetail | null> {
   const { data } = await supabase
     .from("staff_members")
     .select(
-      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, has_agenda, online_booking, agenda_sort, staff_disciplines(discipline_id)",
+      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, has_agenda, online_booking, agenda_sort, professional_id, staff_disciplines(discipline_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -128,6 +129,7 @@ export async function getStaffDetail(id: string): Promise<StaffDetail | null> {
     hasAgenda: data.has_agenda,
     onlineBooking: data.online_booking,
     agendaSort: data.agenda_sort,
+    professionalId: data.professional_id,
     disciplines: data.staff_disciplines.map((d) => d.discipline_id),
     account,
   };

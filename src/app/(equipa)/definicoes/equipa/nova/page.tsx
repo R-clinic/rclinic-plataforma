@@ -44,6 +44,7 @@ export default async function NewStaffPage() {
           hasAgenda: true,
           onlineBooking: true,
           agendaSort: "",
+          professionalId: "",
         }}
         roles={roles}
         disciplines={disciplines}

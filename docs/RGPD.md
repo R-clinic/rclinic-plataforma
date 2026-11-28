@@ -37,6 +37,9 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
   acompanhamento aberto); os outros só leem depois de indicar um motivo (registado, 12 h); especialidades
   reservadas (Psicologia) só com autorização do profissional; cada abertura da ficha fica no `audit.log`;
   registos fechados ao fim de 24 h (correções = acrescentos); nada se apaga. Rascunho da AIPD: `docs/AIPD.md`.
+- **6B**: anexos clínicos verificados pelo conteúdo (não pela extensão) e guardados na base de dados (UE);
+  consentimentos guardam o texto exato assinado e a assinatura; respostas do portal só a perguntas do modelo;
+  documentos emitidos não se alteram; declaração de presença sem especialidade por omissão.
 
 ## Fornecedores (subcontratantes) e contratos de tratamento de dados
 

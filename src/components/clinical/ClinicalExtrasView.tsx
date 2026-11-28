@@ -1,0 +1,542 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import {
+  createDocument,
+  reviewQuestionnaire,
+  uploadAttachment,
+} from "@/app/(equipa)/clientes/[id]/clinica/actions";
+import { reportDraft, unfitnessDraft } from "@/lib/clinical/documents";
+import { answerText } from "@/lib/clinical/forms";
+import {
+  DOCUMENT_KIND_LABEL,
+  type ClinicalExtras,
+  type ClinicalRecord,
+  type DocumentKind,
+} from "@/lib/clinical/types";
+
+const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "Europe/Lisbon",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const day = (d: string) =>
+  `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const btn =
+  "h-10 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold disabled:opacity-60";
+const btnPrimary =
+  "h-10 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white disabled:opacity-60";
+const field = "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm";
+
+type Msg = { ok: boolean; text: string } | null;
+function Note({ msg, testId }: { msg: Msg; testId?: string }) {
+  if (!msg?.text) return null;
+  return (
+    <p
+      role={msg.ok ? "status" : "alert"}
+      data-testid={testId}
+      className={`rounded-xl p-3 text-sm ${msg.ok ? "bg-[#e8f4ee] text-[#1f5139]" : "bg-[#fdecec] text-[#8a1c1c]"}`}
+    >
+      {msg.text}
+    </p>
+  );
+}
+
+type Common = {
+  clientId: string;
+  clientName: string;
+  record: ClinicalRecord;
+  extras: ClinicalExtras;
+  myDisciplines: { id: string; name: string }[];
+  disciplineNames: Record<string, string>;
+};
+
+function DisciplineEpisode({
+  myDisciplines,
+  record,
+  discipline,
+  setDiscipline,
+  episodeId,
+  setEpisodeId,
+}: {
+  myDisciplines: { id: string; name: string }[];
+  record: ClinicalRecord;
+  discipline: string;
+  setDiscipline: (v: string) => void;
+  episodeId: string;
+  setEpisodeId: (v: string) => void;
+}) {
+  return (
+    <>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Especialidade
+        <select
+          className={field}
+          value={discipline}
+          disabled={myDisciplines.length < 2}
+          onChange={(e) => {
+            setDiscipline(e.target.value);
+            setEpisodeId("");
+          }}
+        >
+          {myDisciplines.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Acompanhamento
+        <select
+          className={field}
+          value={episodeId}
+          onChange={(e) => setEpisodeId(e.target.value)}
+        >
+          <option value="">— nenhum —</option>
+          {record.episodes
+            .filter((e) => e.discipline_id === discipline)
+            .map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.title}
+                {e.closed_on ? " (alta)" : ""}
+              </option>
+            ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
+function Attachments(p: Common & { canWrite: boolean }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  const [discipline, setDiscipline] = useState(p.myDisciplines[0]?.id ?? "");
+  const [episodeId, setEpisodeId] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  return (
+    <section aria-labelledby="att-title" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="att-title" className="text-lg font-semibold">
+          Anexos
+        </h2>
+        {p.canWrite && !open ? (
+          <button type="button" className={btn} onClick={() => setOpen(true)}>
+            Acrescentar anexo
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <form
+          ref={formRef}
+          aria-label="Novo anexo"
+          className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#083050]/30 bg-white p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            fd.set("clientId", p.clientId);
+            fd.set("disciplineId", discipline);
+            fd.set("episodeId", episodeId);
+            setMsg(null);
+            start(async () => {
+              const r = await uploadAttachment(fd);
+              setMsg({ ok: r.ok, text: r.message });
+              if (r.ok) {
+                formRef.current?.reset();
+                setOpen(false);
+              }
+            });
+          }}
+        >
+          <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm font-semibold">
+            Título
+            <input
+              name="title"
+              className={field}
+              maxLength={120}
+              placeholder="Ex.: Ressonância lombar"
+            />
+          </label>
+          <DisciplineEpisode
+            {...p}
+            discipline={discipline}
+            setDiscipline={setDiscipline}
+            episodeId={episodeId}
+            setEpisodeId={setEpisodeId}
+          />
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            Ficheiro (PDF, JPEG ou PNG, até 5 MB)
+            <input
+              name="file"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              className="text-sm"
+            />
+          </label>
+          <button type="submit" className={btnPrimary} disabled={pending}>
+            Guardar anexo
+          </button>
+          <button type="button" className={btn} onClick={() => setOpen(false)}>
+            Cancelar
+          </button>
+        </form>
+      ) : null}
+      <Note msg={msg} testId="attachment-result" />
+      {p.extras.attachments.length ? (
+        <ul aria-label="Anexos" className="flex flex-col gap-2">
+          {p.extras.attachments.map((a) => (
+            <li
+              key={a.id}
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+            >
+              <span className="min-w-0 flex-[1_1_200px]">
+                <span className="block font-semibold">{a.title}</span>
+                <span className="text-muted block text-xs">
+                  {p.disciplineNames[a.discipline_id] ?? a.discipline_id} ·{" "}
+                  {a.author} · {dateTimeFmt.format(new Date(a.created_at))} ·{" "}
+                  {Math.max(1, Math.round(a.size_bytes / 1024))} KB
+                </span>
+              </span>
+              <a
+                href={`/clientes/${p.clientId}/clinica/anexo/${a.id}`}
+                target="_blank"
+                rel="noopener"
+                className="font-semibold underline"
+              >
+                Abrir
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted text-sm">Sem anexos.</p>
+      )}
+    </section>
+  );
+}
+
+function Questionnaires(p: Common & { canWrite: boolean }) {
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  const [episodes, setEpisodes] = useState<Record<string, string>>({});
+  const mine = new Set(p.myDisciplines.map((d) => d.id));
+  if (!p.extras.questionnaires.length) return null;
+  return (
+    <section aria-labelledby="q-title" className="flex flex-col gap-2">
+      <h2 id="q-title" className="text-lg font-semibold">
+        Questionários preenchidos pelo utente
+      </h2>
+      <Note msg={msg} testId="questionnaire-result" />
+      <ul aria-label="Questionários" className="flex flex-col gap-2">
+        {p.extras.questionnaires.map((q) => (
+          <li
+            key={q.id}
+            className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-4 text-sm"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-semibold">{q.template_name}</span>
+              <span className="text-muted text-xs">
+                Consulta de {dateTimeFmt.format(new Date(q.appointment_at))} ·
+                respondido a {dateTimeFmt.format(new Date(q.submitted_at))}
+              </span>
+            </div>
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {q.fields
+                .filter((f) => q.answers[f.id] !== undefined)
+                .map((f) => (
+                  <div key={f.id}>
+                    <dt className="text-muted text-xs">{f.label}</dt>
+                    <dd className="whitespace-pre-wrap">
+                      {answerText(q.answers[f.id])}
+                    </dd>
+                  </div>
+                ))}
+            </dl>
+            {q.reviewed_at ? (
+              <p className="text-muted text-xs">
+                Passado para a ficha por {q.reviewer} a{" "}
+                {dateTimeFmt.format(new Date(q.reviewed_at))}.
+              </p>
+            ) : p.canWrite && mine.has(q.discipline_id) ? (
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Acompanhamento
+                  <select
+                    className={field}
+                    value={episodes[q.id] ?? ""}
+                    onChange={(e) =>
+                      setEpisodes((s) => ({ ...s, [q.id]: e.target.value }))
+                    }
+                  >
+                    <option value="">— nenhum —</option>
+                    {p.record.episodes
+                      .filter(
+                        (e) =>
+                          e.discipline_id === q.discipline_id && !e.closed_on,
+                      )
+                      .map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.title}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className={btnPrimary}
+                  disabled={pending}
+                  onClick={() => {
+                    setMsg(null);
+                    start(async () => {
+                      const r = await reviewQuestionnaire(
+                        q.id,
+                        episodes[q.id] || null,
+                      );
+                      setMsg({ ok: r.ok, text: r.message });
+                    });
+                  }}
+                >
+                  Revi — passar para a ficha
+                </button>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Documents(p: Common & { canWrite: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<DocumentKind>("report");
+  const [discipline, setDiscipline] = useState(p.myDisciplines[0]?.id ?? "");
+  const [episodeId, setEpisodeId] = useState("");
+  const [title, setTitle] = useState(DOCUMENT_KIND_LABEL.report);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [activity, setActivity] = useState("");
+  const [body, setBody] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  const dName = p.disciplineNames[discipline] ?? "";
+
+  function draft() {
+    setBody(
+      kind === "report"
+        ? reportDraft(
+            p.record.episodes.find((e) => e.id === episodeId),
+            p.record.entries.filter((e) => e.discipline_id === discipline),
+            dName,
+          )
+        : unfitnessDraft({
+            clientName: p.clientName,
+            disciplineName: dName,
+            from,
+            to,
+            activity,
+          }),
+    );
+  }
+
+  return (
+    <section aria-labelledby="doc-title" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="doc-title" className="text-lg font-semibold">
+          Documentos
+        </h2>
+        {p.canWrite && !open ? (
+          <button type="button" className={btn} onClick={() => setOpen(true)}>
+            Novo documento
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <form
+          aria-label="Novo documento"
+          className="flex flex-col gap-3 rounded-2xl border border-[#083050]/30 bg-white p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setMsg(null);
+            start(async () => {
+              const r = await createDocument({
+                clientId: p.clientId,
+                episodeId: episodeId || null,
+                disciplineId: discipline,
+                kind,
+                title,
+                body,
+                periodFrom: from,
+                periodTo: to,
+              });
+              if (r.ok)
+                router.push(
+                  `/clientes/${p.clientId}/clinica/documento/${r.id}`,
+                );
+              else setMsg({ ok: false, text: r.message });
+            });
+          }}
+        >
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              Tipo
+              <select
+                className={field}
+                value={kind}
+                onChange={(e) => {
+                  const k = e.target.value as DocumentKind;
+                  setKind(k);
+                  setTitle(DOCUMENT_KIND_LABEL[k]);
+                  setBody("");
+                }}
+              >
+                {(Object.keys(DOCUMENT_KIND_LABEL) as DocumentKind[]).map(
+                  (k) => (
+                    <option key={k} value={k}>
+                      {DOCUMENT_KIND_LABEL[k]}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <DisciplineEpisode
+              {...p}
+              discipline={discipline}
+              setDiscipline={setDiscipline}
+              episodeId={episodeId}
+              setEpisodeId={setEpisodeId}
+            />
+          </div>
+          {kind === "unfitness" ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                De
+                <input
+                  type="date"
+                  className={field}
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                Até
+                <input
+                  type="date"
+                  className={field}
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+              <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold">
+                Atividade a suspender
+                <input
+                  className={field}
+                  placeholder="Ex.: educação física"
+                  value={activity}
+                  onChange={(e) => setActivity(e.target.value)}
+                />
+              </label>
+            </div>
+          ) : null}
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            Título
+            <input
+              className={field}
+              maxLength={120}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <div className="flex flex-col gap-1 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="doc-body" className="font-semibold">
+                Texto
+              </label>
+              <button type="button" className={btn} onClick={draft}>
+                Preencher com um rascunho
+              </button>
+            </div>
+            <textarea
+              id="doc-body"
+              rows={10}
+              maxLength={20000}
+              className="rounded-xl border border-[#c3ccd5] bg-white p-3"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+            {kind === "unfitness" ? (
+              <span className="text-muted text-xs">
+                Texto de exemplo: confirma-o com o jurista antes de usar com
+                utentes reais (dúvida legal n.º 27).
+              </span>
+            ) : null}
+          </div>
+          <Note msg={msg} />
+          <div className="flex gap-2">
+            <button type="submit" className={btnPrimary} disabled={pending}>
+              Emitir e imprimir
+            </button>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => setOpen(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+          <p className="text-muted text-xs">
+            Depois de emitido, o documento não se altera (fica guardado tal como
+            foi entregue).
+          </p>
+        </form>
+      ) : null}
+      {p.extras.documents.length ? (
+        <ul aria-label="Documentos" className="flex flex-col gap-2">
+          {p.extras.documents.map((d) => (
+            <li
+              key={d.id}
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+            >
+              <span className="min-w-0 flex-[1_1_200px]">
+                <span className="block font-semibold">{d.title}</span>
+                <span className="text-muted block text-xs">
+                  {p.disciplineNames[d.discipline_id] ?? d.discipline_id} ·{" "}
+                  {d.author} · {dateTimeFmt.format(new Date(d.created_at))}
+                  {d.period_from && d.period_to
+                    ? ` · ${day(d.period_from)} a ${day(d.period_to)}`
+                    : ""}
+                </span>
+              </span>
+              <a
+                href={`/clientes/${p.clientId}/clinica/documento/${d.id}`}
+                className="font-semibold underline"
+              >
+                Ver / imprimir
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted text-sm">Sem documentos.</p>
+      )}
+    </section>
+  );
+}
+
+/** 6B: anexos, questionários do portal e documentos da ficha clínica. */
+export function ClinicalExtrasView(p: Common) {
+  const canWrite = p.record.can_write && p.myDisciplines.length > 0;
+  return (
+    <div className="flex flex-col gap-6">
+      <Questionnaires {...p} canWrite={canWrite} />
+      <Attachments {...p} canWrite={canWrite} />
+      <Documents {...p} canWrite={canWrite} />
+    </div>
+  );
+}

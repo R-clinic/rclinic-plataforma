@@ -276,8 +276,16 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] Modelos propostos por especialidade, editáveis em Definições → Clínica → Modelos da ficha clínica.
 - [x] Rascunho da AIPD (`docs/AIPD.md`).
 
-Próximas partes: **6B** anexos, consentimento informado no tablet, questionário antes da consulta (portal),
-documentos (relatórios, declarações); **6C** reavaliações com gráfico de evolução, exercícios no portal,
+### Fase 6B — progresso (2026-11-29)
+
+- [x] Anexos (PDF/imagens, tipo verificado, abertura registada).
+- [x] Consentimento informado assinado no tablet (textos com versão em Definições; revogação com motivo).
+- [x] Questionário antes da consulta no portal; o profissional revê e passa para a ficha (anamnese).
+- [x] Relatório clínico (rascunho a partir do acompanhamento) e declaração de inaptidão temporária; impressão A4.
+- [x] Declaração de presença (utente ou acompanhante) a partir da marcação.
+- [x] N.º de cédula profissional na ficha da equipa.
+
+Próximas partes: **6C** reavaliações com gráfico de evolução, exercícios no portal,
 assistente de IA (só depois da dúvida n.º 9), histórico do Zappy (Fase 7).
 
 ## Modelo de dados (resumo)

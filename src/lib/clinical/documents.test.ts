@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { reportDraft, unfitnessDraft } from "./documents";
+import type { ClinicalEntry, ClinicalEpisode } from "./types";
+
+const ep: ClinicalEpisode = {
+  id: "e1",
+  discipline_id: "physio",
+  discipline: "Fisioterapia",
+  title: "Lombalgia",
+  opened_on: "2026-10-01",
+  closed_on: null,
+  close_note: null,
+  author: "Ana",
+  restricted: false,
+  team: [],
+  authorized: null,
+};
+const entry = (kind: ClinicalEntry["kind"], vas: number | null, at: string) =>
+  ({
+    id: at,
+    episode_id: "e1",
+    discipline_id: "physio",
+    kind,
+    pain_vas: vas,
+    created_at: at,
+  }) as ClinicalEntry;
+
+describe("reportDraft", () => {
+  it("resume o acompanhamento, as sessões e a evolução da dor", () => {
+    const t = reportDraft(
+      ep,
+      [
+        entry("assessment", 7, "2026-10-01T10:00:00Z"),
+        entry("session", 5, "2026-10-08T10:00:00Z"),
+        entry("session", 2, "2026-10-15T10:00:00Z"),
+      ],
+      "Fisioterapia",
+    );
+    expect(t).toContain("Motivo do acompanhamento: Lombalgia.");
+    expect(t).toContain("desde 01/10/2026");
+    expect(t).toContain("Sessões realizadas: 2.");
+    expect(t).toContain("7/10 no início e 2/10 no último registo");
+  });
+});
+
+describe("unfitnessDraft", () => {
+  it("texto com nome, especialidade e período", () => {
+    const t = unfitnessDraft({
+      clientName: "João Silva",
+      disciplineName: "Fisioterapia",
+      from: "2026-11-30",
+      to: "2026-12-14",
+      activity: "",
+    });
+    expect(t).toContain("João Silva");
+    expect(t).toContain("entre 30/11/2026 e 14/12/2026");
+    expect(t).toContain("atividade física / desportiva");
+  });
+});

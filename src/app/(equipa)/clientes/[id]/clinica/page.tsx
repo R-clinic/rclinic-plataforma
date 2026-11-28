@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ClinicalExtrasView } from "@/components/clinical/ClinicalExtrasView";
 import { ClinicalRecordView } from "@/components/clinical/ClinicalRecordView";
 import { ReasonGate } from "@/components/clinical/ReasonGate";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -10,6 +11,7 @@ import { getClient } from "@/lib/clients/queries";
 import {
   colleagues,
   loadClinicalAccess,
+  loadClinicalExtras,
   loadClinicalRecord,
   loadTemplates,
   myAppointmentsWith,
@@ -53,16 +55,19 @@ export default async function ClinicalPage({
   const record = await loadClinicalRecord(id);
   if (!record) return shell(<ReasonGate clientId={id} />, client.full_name);
 
-  const [access, templates, appts, people, { disciplines }] = await Promise.all(
-    [
+  const [access, extras, templates, appts, people, { disciplines }] =
+    await Promise.all([
       loadClinicalAccess(id),
+      loadClinicalExtras(id),
       loadTemplates(),
       myAppointmentsWith(id, session.staff.id),
       colleagues(),
       rolesAndDisciplines(),
-    ],
-  );
+    ]);
   const names = Object.fromEntries(disciplines.map((d) => [d.id, d.name]));
+  const myDisciplines = access.my_disciplines
+    .filter((d) => names[d])
+    .map((d) => ({ id: d, name: names[d] }));
   const sp = await searchParams;
   const start =
     typeof sp.marcacao === "string" && appts.some((a) => a.id === sp.marcacao)
@@ -70,19 +75,29 @@ export default async function ClinicalPage({
       : undefined;
 
   return shell(
-    <ClinicalRecordView
-      clientId={id}
-      record={record}
-      myDisciplines={access.my_disciplines
-        .filter((d) => names[d])
-        .map((d) => ({ id: d, name: names[d] }))}
-      disciplineNames={names}
-      templates={templates}
-      appointments={appts}
-      colleagues={people.filter((p) => p.id !== session.staff.id)}
-      startAppointmentId={start}
-      readOnlyUntil={access.grant_until}
-    />,
+    <>
+      <ClinicalRecordView
+        clientId={id}
+        record={record}
+        myDisciplines={myDisciplines}
+        disciplineNames={names}
+        templates={templates.filter((t) => !t.forPortal)}
+        appointments={appts}
+        colleagues={people.filter((p) => p.id !== session.staff.id)}
+        startAppointmentId={start}
+        readOnlyUntil={access.grant_until}
+      />
+      {extras ? (
+        <ClinicalExtrasView
+          clientId={id}
+          clientName={client.full_name}
+          record={record}
+          extras={extras}
+          myDisciplines={myDisciplines}
+          disciplineNames={names}
+        />
+      ) : null}
+    </>,
     client.full_name,
   );
 }

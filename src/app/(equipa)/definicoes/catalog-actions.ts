@@ -389,6 +389,7 @@ export async function saveClinicalTemplate(input: {
   name: string;
   fields: unknown;
   isActive: boolean;
+  forPortal?: boolean;
 }): Promise<{ ok: boolean; message: string }> {
   const name = String(input?.name ?? "").trim();
   if (
@@ -412,6 +413,7 @@ export async function saveClinicalTemplate(input: {
     name,
     fields,
     is_active: input.isActive !== false,
+    for_portal: input.forPortal === true && input.kind === "anamnesis",
   };
   const supabase = await createClient();
   const { data, error } = await (
@@ -426,5 +428,39 @@ export async function saveClinicalTemplate(input: {
   return {
     ok: true,
     message: input.id ? "Modelo guardado." : "Modelo criado.",
+  };
+}
+
+/** Criar ou alterar um texto de consentimento (mudar o texto cria nova versão). */
+export async function saveConsentTemplate(input: {
+  id?: string;
+  name: string;
+  body: string;
+  isActive: boolean;
+}): Promise<{ ok: boolean; message: string }> {
+  const name = String(input?.name ?? "").trim();
+  const body = String(input?.body ?? "").trim();
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  if (name.length < 2 || name.length > 120)
+    return { ok: false, message: "Nome entre 2 e 120 caracteres." };
+  if (body.length < 10 || body.length > 20000)
+    return { ok: false, message: "Escreve o texto do consentimento." };
+  const supabase = await createClient();
+  const row = { name, body, is_active: input.isActive !== false };
+  const { data, error } = await (
+    input.id
+      ? supabase.from("consent_templates").update(row).eq("id", input.id)
+      : supabase.from("consent_templates").insert(row)
+  ).select("id");
+  if (error)
+    return { ok: false, message: message(error, "Não foi possível guardar.") };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return {
+    ok: true,
+    message: input.id
+      ? "Texto guardado (nova versão se mudou)."
+      : "Texto criado.",
   };
 }

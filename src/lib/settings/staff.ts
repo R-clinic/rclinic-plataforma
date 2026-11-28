@@ -14,6 +14,8 @@ export type StaffFormInput = {
   onlineBooking: boolean;
   /** Ordem da coluna na agenda (texto do formulário ou número). */
   agendaSort: string;
+  /** N.º de cédula profissional (aparece nos documentos clínicos). */
+  professionalId: string;
 };
 
 export type StaffFormErrors = Partial<Record<keyof StaffFormInput, string>>;
@@ -28,6 +30,7 @@ export type StaffRow = {
   has_agenda: boolean;
   online_booking: boolean;
   agenda_sort: number;
+  professional_id: string | null;
 };
 
 export type ParsedStaff =
@@ -74,6 +77,12 @@ export function parseStaffForm(
   if (!Number.isInteger(agendaSort) || agendaSort < 0 || agendaSort > 999)
     errors.agendaSort = "Um número de 0 a 999.";
 
+  const professionalId = String(input.professionalId ?? "")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (professionalId.length > 40)
+    errors.professionalId = "No máximo 40 caracteres.";
+
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -89,6 +98,7 @@ export function parseStaffForm(
       // Sem agenda própria não há horas para marcar online.
       online_booking: input.hasAgenda && input.onlineBooking,
       agenda_sort: agendaSort,
+      professional_id: professionalId || null,
     },
   };
 }

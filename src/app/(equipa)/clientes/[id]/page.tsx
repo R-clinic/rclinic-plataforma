@@ -16,6 +16,7 @@ import {
   type ClientAppointment,
 } from "@/lib/clients/queries";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
 export const instant = false;
@@ -99,6 +100,10 @@ export default async function ClientPage({
   const appts = await clientAppointments(id);
   const saved = (await searchParams).guardado === "1";
   const canManage = perms.has("clients.manage");
+  const canCollect = canManage || perms.has("clinical.access");
+  const supabaseConsents = await createClient();
+  const consents =
+    (await supabaseConsents.rpc("consents_list", { p_client: id })).data ?? [];
   const today = dateKeyOf(new Date());
   const pilates =
     perms.has("pilates.attendance") || perms.has("pilates.manage")
@@ -232,9 +237,54 @@ export default async function ClientPage({
         />
       </div>
 
+      <section aria-labelledby="consents-title" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="consents-title" className="text-lg font-semibold">
+            Consentimentos
+          </h2>
+          {canCollect ? (
+            <Link
+              href={`/clientes/${id}/consentimento`}
+              className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            >
+              Recolher assinatura (tablet)
+            </Link>
+          ) : null}
+        </div>
+        {consents.length ? (
+          <ul
+            aria-label="Consentimentos assinados"
+            className="divide-y divide-[#e3e7ec] rounded-2xl border border-[#e3e7ec] bg-white"
+          >
+            {consents.map((c) => (
+              <li
+                key={c.id}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm"
+              >
+                <Link
+                  href={`/clientes/${id}/consentimento/${c.id}`}
+                  className="font-semibold underline"
+                >
+                  {c.title}
+                </Link>
+                <span className="text-muted">
+                  v{c.version} · {c.signer_name} ·{" "}
+                  {whenFmt.format(new Date(c.signed_at))}
+                  {c.revoked_at ? " · revogado" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted text-sm">
+            Ainda não assinou consentimentos.
+          </p>
+        )}
+      </section>
+
       <p className="text-muted text-xs">
-        A ficha clínica fica numa área separada (Fase 6), só para quem acompanha
-        o cliente.
+        A ficha clínica fica numa área separada, só para quem acompanha o
+        cliente.
       </p>
     </main>
   );

@@ -537,6 +537,7 @@ export type Database = {
           created_at: string;
           discipline_id: string;
           fields: NonNullable<Json>;
+          for_portal: boolean;
           id: string;
           is_active: boolean;
           kind: Database["public"]["Enums"]["clinical_entry_kind"];
@@ -549,6 +550,7 @@ export type Database = {
           created_at?: string;
           discipline_id: string;
           fields?: NonNullable<Json>;
+          for_portal?: boolean;
           id?: string;
           is_active?: boolean;
           kind: Database["public"]["Enums"]["clinical_entry_kind"];
@@ -560,6 +562,7 @@ export type Database = {
           created_at?: string;
           discipline_id?: string;
           fields?: NonNullable<Json>;
+          for_portal?: boolean;
           id?: string;
           is_active?: boolean;
           kind?: Database["public"]["Enums"]["clinical_entry_kind"];
@@ -570,6 +573,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "clinical_templates_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      consent_templates: {
+        Row: {
+          body: string;
+          created_at: string;
+          discipline_id: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consent_templates_discipline_id_fkey";
             columns: ["discipline_id"];
             isOneToOne: false;
             referencedRelation: "disciplines";
@@ -1499,6 +1544,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           online_booking: boolean;
+          professional_id: string | null;
           role_id: string;
           show_on_site: boolean;
           site_title: string | null;
@@ -1518,6 +1564,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           online_booking?: boolean;
+          professional_id?: string | null;
           role_id: string;
           show_on_site?: boolean;
           site_title?: string | null;
@@ -1536,6 +1583,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           online_booking?: boolean;
+          professional_id?: string | null;
           role_id?: string;
           show_on_site?: boolean;
           site_title?: string | null;
@@ -1941,6 +1989,26 @@ export type Database = {
         Args: { p_episode: string; p_staff: string };
         Returns: undefined;
       };
+      clinical_attachment_add: {
+        Args: {
+          p_client: string;
+          p_content_b64: string;
+          p_discipline: string;
+          p_episode: string;
+          p_filename: string;
+          p_mime: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      clinical_attachment_get: {
+        Args: { p_id: string };
+        Returns: {
+          content_base64: string;
+          filename: string;
+          mime: string;
+        }[];
+      };
       clinical_authorize: {
         Args: {
           p_allow: boolean;
@@ -1954,6 +2022,21 @@ export type Database = {
         Args: { p_episode: string; p_note: string };
         Returns: undefined;
       };
+      clinical_document_create: {
+        Args: {
+          p_body: string;
+          p_client: string;
+          p_discipline: string;
+          p_episode: string;
+          p_from: string;
+          p_kind: string;
+          p_title: string;
+          p_to: string;
+        };
+        Returns: string;
+      };
+      clinical_document_get: { Args: { p_id: string }; Returns: Json };
+      clinical_extras: { Args: { p_client: string }; Returns: Json };
       clinical_open_episode: {
         Args: {
           p_client: string;
@@ -1965,6 +2048,10 @@ export type Database = {
       };
       clinical_open_with_reason: {
         Args: { p_client: string; p_reason: string };
+        Returns: string;
+      };
+      clinical_questionnaire_review: {
+        Args: { p_episode: string; p_id: string };
         Returns: string;
       };
       clinical_record: { Args: { p_client: string }; Returns: Json };
@@ -2019,6 +2106,34 @@ export type Database = {
       clock_void: {
         Args: { p_event: string; p_reason: string };
         Returns: undefined;
+      };
+      consent_get: { Args: { p_id: string }; Returns: Json };
+      consent_revoke: {
+        Args: { p_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      consent_sign: {
+        Args: {
+          p_client: string;
+          p_relation: string;
+          p_signature_b64: string;
+          p_signer_name: string;
+          p_template: string;
+        };
+        Returns: string;
+      };
+      consents_list: {
+        Args: { p_client: string };
+        Returns: {
+          id: string;
+          revoked_at: string;
+          signed_at: string;
+          signer_name: string;
+          signer_relation: string;
+          title: string;
+          version: number;
+          witness: string;
+        }[];
       };
       leave_affected_appointments: {
         Args: { p_id: string };
@@ -2301,6 +2416,22 @@ export type Database = {
         Args: { p_day: string; p_service: string; p_staff: string };
         Returns: {
           starts_at: string;
+        }[];
+      };
+      portal_questionnaire: { Args: { p_appointment: string }; Returns: Json };
+      portal_questionnaire_submit: {
+        Args: { p_answers: Json; p_appointment: string };
+        Returns: undefined;
+      };
+      portal_questionnaires: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          appointment_id: string;
+          reviewed: boolean;
+          service_name: string;
+          starts_at: string;
+          submitted_at: string;
+          template_name: string;
         }[];
       };
       portal_register: {

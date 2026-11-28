@@ -68,6 +68,7 @@ export async function saveStaff(input: {
       hasAgenda: v?.hasAgenda !== false,
       onlineBooking: v?.onlineBooking !== false,
       agendaSort: String(v?.agendaSort ?? ""),
+      professionalId: String(v?.professionalId ?? ""),
     },
     {
       roles: (roles.data ?? []).map((r) => r.id),

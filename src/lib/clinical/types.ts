@@ -63,6 +63,75 @@ export type Template = {
   name: string;
   fields: TemplateField[];
   isActive: boolean;
+  /** O utente preenche-o no portal antes da consulta. */
+  forPortal: boolean;
+};
+
+export type DocumentKind = "report" | "unfitness";
+export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
+  report: "Relatório clínico",
+  unfitness: "Declaração de inaptidão temporária",
+};
+
+export type ConsentRelation = "self" | "guardian" | "representative";
+export const CONSENT_RELATION_LABEL: Record<ConsentRelation, string> = {
+  self: "O próprio",
+  guardian: "Encarregado de educação / tutor",
+  representative: "Representante legal",
+};
+
+export type ClinicalAttachment = {
+  id: string;
+  episode_id: string | null;
+  discipline_id: string;
+  title: string;
+  filename: string;
+  mime: string;
+  size_bytes: number;
+  author: string;
+  created_at: string;
+};
+
+export type ClinicalDocument = {
+  id: string;
+  episode_id: string | null;
+  discipline_id: string;
+  kind: DocumentKind;
+  title: string;
+  period_from: string | null;
+  period_to: string | null;
+  author: string;
+  created_at: string;
+};
+
+export type ClinicalQuestionnaire = {
+  id: string;
+  discipline_id: string;
+  template_name: string;
+  fields: TemplateField[];
+  answers: Record<string, Answer>;
+  submitted_at: string;
+  appointment_id: string;
+  appointment_at: string;
+  reviewed_at: string | null;
+  reviewer: string | null;
+};
+
+export type ConsentSummary = {
+  id: string;
+  title: string;
+  version: number;
+  signer_name: string;
+  signer_relation: ConsentRelation;
+  signed_at: string;
+  revoked_at: string | null;
+};
+
+export type ClinicalExtras = {
+  attachments: ClinicalAttachment[];
+  documents: ClinicalDocument[];
+  questionnaires: ClinicalQuestionnaire[];
+  consents: ConsentSummary[];
 };
 
 export type Answer = string | string[] | boolean;
