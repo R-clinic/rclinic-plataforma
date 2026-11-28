@@ -55,6 +55,11 @@ test("adicionar pessoa, enviar convite e a pessoa define a palavra-passe", async
 }) => {
   user = await signInAsNewStaff(page, "admin");
   await page.getByRole("link", { name: "Definições" }).click();
+  // Início das definições: arrumado por áreas.
+  await expect(
+    page.getByRole("heading", { name: "Preçário", level: 2 }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: /Equipa e acessos/ }).click();
   await expect(
     page.getByRole("heading", { name: "Equipa", level: 2 }),
   ).toBeVisible();
@@ -320,4 +325,26 @@ test("profissional que não vê contactos: a ficha esconde o telefone", async ({
   ).toBeVisible();
   await expect(page.getByText("Sem acesso")).toBeVisible();
   await expect(page.getByText(fx.clientPhone.slice(-3))).toHaveCount(0);
+});
+
+test("gerente: vê as definições por áreas, mas não a equipa", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "manager");
+  await page.getByRole("link", { name: "Definições" }).click();
+  await expect(
+    page.getByRole("link", { name: /Serviços e especialidades/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Equipa e acessos/ }),
+  ).toHaveCount(0);
+  // O que ainda não existe aparece com a fase em que chega.
+  await expect(page.getByText("Packs")).toBeVisible();
+  await page.getByRole("link", { name: /Salas e gabinetes/ }).click();
+  const nav = page.getByRole("navigation", { name: "Definições" });
+  await expect(nav.getByRole("link", { name: "Encerramentos" })).toBeVisible();
+  await nav.getByRole("link", { name: "← Todas as definições" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Clientes online", level: 2 }),
+  ).toBeVisible();
 });

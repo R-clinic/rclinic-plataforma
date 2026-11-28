@@ -116,8 +116,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   email só por `client_contacts(ids)`, `client_ids_by_contact` (pesquisa) e `client_duplicates`;
   na app, `loadContacts`/`idsByContact` (`src/lib/clients/contacts.ts`). **Coluna nova em `clients` →
   `GRANT SELECT (coluna)` explícito.** Sem a permissão também não se mudam (trigger).
-- **Equipa**: `has_agenda` (coluna na agenda), `online_booking` (portal), `agenda_sort` (ordem). 2.º fator (`aal2`) **opcional por interruptor**:
+- **Equipa**: `has_agenda` (coluna na agenda), `online_booking` (portal), `agenda_sort` (ordem).
+- 2.º fator (`aal2`) **opcional por interruptor**:
   `private.auth_settings.require_mfa` (hoje `false`); `rls.require_mfa()` / `public.auth_requires_mfa()`.
+- **Definições por áreas** (`src/lib/settings/sections.ts`): `/definicoes` é o início com cartões por área
+  (Clínica, Preçário, Clientes online, Marketing, Faturação); o que ainda não existe mostra a fase (`soon`).
+  Secção nova → acrescentar lá (o menu e o acesso às definições vêm daí).
 - Entrada: bloqueio de 15 min após 8 palavras-passe erradas seguidas (`private.login_attempts`,
   email só em SHA-256; funções `login_*` só para o servidor com a chave secreta).
 - Anónimos não têm acesso a tabelas novas em `public` (default privileges). O portal público
