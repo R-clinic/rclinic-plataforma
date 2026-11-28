@@ -251,14 +251,14 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-27 | **Sessões**: equipa 1 h sem uso + fechar o navegador; clientes 30 dias sem uso. **Clientes entram com código por email** (palavra-passe como alternativa). **"Área da equipa" no topo do site.**                                                                                                                                                                                |
 | 2026-11-27 | **Fichas de tratamento dentro da plataforma** (Fase 6), não no Google Drive como no Zappy (decisão do Rodrigo).                                                                                                                                                                                                                                                                 |
 | 2026-11-27 | Agenda como no Zappy: **Repetir** (frequência + "até") no formulário e, à parte, **copiar/cortar e colar** e **arrastar**. Lista de serviços do Zappy criada no staging.                                                                                                                                                                                                        |
+| 2026-11-28 | **Contabilista confirmou**: faturação no **Moloni Flex** a partir de janeiro; todos os serviços (incl. Pilates) **isentos pelo Artigo 9.º do CIVA**; packs/mensalidades e acerto anual com **fatura-recibo no dia do pagamento** (dúvidas 1, 20 e 26 respondidas).                                                                                                              |
 
 ## Pendentes (precisam do Rodrigo)
 
 - Emails em PT: criar conta **Brevo**, juntar os registos do domínio na Dominios.pt e pôr o
   SMTP no Supabase (o Rodrigo, no painel; a chave nunca passa pelo chat).
-- Programa de faturação (antes da Fase 3): o Zappy não dá informação sobre a conta Vendus →
-  por omissão **Moloni Flex**, salvo se a Cegid Vendus confirmar conta própria
-  (`docs/FATURACAO.md`). Perguntas ao contabilista: dúvidas n.º 1 (código de isenção), 19, 20 e 26 (acerto anual do Pilates).
+- Faturação (Fase 3B): **Moloni Flex** decidido. Falta criar a conta Moloni (o Rodrigo) e, antes de mudar
+  em janeiro, a dúvida n.º 19 (faturas antigas do Zappy/Vendus) com o contabilista.
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:
   ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection"), confirmar as cópias de segurança diárias
   e copiar os modelos de email (`supabase/templates/`) para Authentication → Email Templates.
