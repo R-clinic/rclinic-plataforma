@@ -9,10 +9,21 @@ import {
   type ClientHit,
 } from "@/app/(equipa)/agenda/actions";
 import { ClientPicker } from "./ClientPicker";
-import { endTimeLabel, isTime, suggestResource } from "@/lib/agenda/booking";
+import {
+  endTimeLabel,
+  hoursCheck,
+  isTime,
+  suggestResource,
+} from "@/lib/agenda/booking";
 import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
 import { formatEuros } from "@/lib/money";
-import { addDays, minutesToTime } from "@/lib/time/lisbon";
+import {
+  addDays,
+  formatShortWeekday,
+  isDateKey,
+  isoWeekday,
+  minutesToTime,
+} from "@/lib/time/lisbon";
 import {
   FREQUENCY_LABEL,
   seriesDates,
@@ -212,6 +223,24 @@ export function BookingDialog({
   const staffName =
     data.staff.find((s) => s.id === staffId)?.name ?? "O profissional";
 
+  // Aviso antes de marcar: fora do horário do colaborador (o servidor volta a verificar).
+  const hours =
+    service && staffId && isTime(time) && isDateKey(dateKey)
+      ? hoursCheck(
+          catalog.workingHours[staffId] ?? [],
+          isoWeekday(dateKey),
+          toMin(time),
+          service.durationMin,
+        )
+      : null;
+  const hoursText = hours
+    ? hours.today.length
+      ? hours.today
+          .map((h) => `${minutesToTime(h.startMin)}–${minutesToTime(h.endMin)}`)
+          .join(", ")
+      : "não trabalha neste dia"
+    : "";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0b1f33]/45 px-4 py-8"
@@ -378,6 +407,18 @@ export function BookingDialog({
                 </label>
               </div>
 
+              {hours && !hours.inside ? (
+                <p
+                  data-testid="outside-hours-warning"
+
+                  className="rounded-xl bg-[#fff4dd] p-3 text-sm text-[#5c3a00]"
+                >
+                  <strong>Fora do horário de {staffName}</strong> (
+                  {formatShortWeekday(dateKey)}: {hoursText}). Ao marcar,
+                  pedimos confirmação.
+                </p>
+              ) : null}
+
               {serviceId ? (
                 allowedRoomIds.length ? (
                   <label className={label}>
@@ -501,14 +542,30 @@ export function BookingDialog({
                     </>
                   ) : null}
                   {result.canForce === "outside_hours" ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => submit("outside_hours")}
-                      className="h-10 self-start rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
-                    >
-                      Marcar fora do horário
-                    </button>
+                    <>
+                      <span className="text-[#5c1a1a]">
+                        Estás a marcar fora do horário de {staffName}
+                        {hoursText ? ` (${hoursText})` : ""}. Confirmas a
+                        marcação?
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => submit("outside_hours")}
+                          className="h-10 rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
+                        >
+                          Sim, marcar fora do horário
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setResult(null)}
+                          className="h-10 rounded-lg border border-[#d5dbe2] bg-white px-4 font-semibold text-[#0b1f33]"
+                        >
+                          Não, escolher outra hora
+                        </button>
+                      </div>
+                    </>
                   ) : null}
                 </div>
               ) : null}

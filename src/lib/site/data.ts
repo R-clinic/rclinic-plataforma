@@ -34,7 +34,12 @@ export type SiteData = {
     endsOn: string | null;
   }[];
   team: { name: string; title: string | null; specialties: string[] }[];
-  disciplines: { id: string; name: string; short_label: string }[];
+  disciplines: {
+    id: string;
+    name: string;
+    short_label: string;
+    description: string | null;
+  }[];
 };
 
 export async function loadSite(): Promise<SiteData> {

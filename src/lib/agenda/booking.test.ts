@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bookingTimes,
   endTimeLabel,
+  hoursCheck,
   isTime,
   parseBookingInput,
   snapMinutes,
@@ -131,5 +132,25 @@ describe("suggestResource", () => {
     expect(
       suggestResource({ allowed: [], preferences: ["g1"], busy: new Set() }),
     ).toBeNull();
+  });
+});
+
+describe("hoursCheck", () => {
+  const hours = [
+    { weekday: 1, startMin: 8 * 60, endMin: 13 * 60 },
+    { weekday: 1, startMin: 14 * 60, endMin: 20 * 60 },
+  ];
+  it("dentro do horário", () => {
+    expect(hoursCheck(hours, 1, 9 * 60, 45).inside).toBe(true);
+  });
+  it("passa da hora de saída ou cai na pausa", () => {
+    expect(hoursCheck(hours, 1, 19 * 60 + 30, 45).inside).toBe(false);
+    expect(hoursCheck(hours, 1, 12 * 60 + 30, 45).inside).toBe(false);
+  });
+  it("dia sem horário", () => {
+    expect(hoursCheck(hours, 7, 10 * 60, 30)).toEqual({
+      inside: false,
+      today: [],
+    });
   });
 });

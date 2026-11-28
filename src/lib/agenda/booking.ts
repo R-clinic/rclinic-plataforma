@@ -111,3 +111,27 @@ export function suggestResource(opts: {
 export function snapMinutes(min: number, step: number): number {
   return Math.max(0, Math.min(24 * 60 - step, Math.floor(min / step) * step));
 }
+
+/**
+ * A marcação cabe no horário do profissional nesse dia? (O servidor e a base de
+ * dados voltam a verificar; isto serve só para avisar antes.)
+ * Devolve o horário desse dia para mostrar no aviso.
+ */
+export function hoursCheck(
+  hours: { weekday: number; startMin: number; endMin: number }[],
+  weekday: number,
+  startMin: number,
+  durationMin: number,
+): { inside: boolean; today: { startMin: number; endMin: number }[] } {
+  const today = hours
+    .filter((h) => h.weekday === weekday)
+    .sort((a, b) => a.startMin - b.startMin);
+  const end = startMin + durationMin;
+  return {
+    inside: today.some((h) => h.startMin <= startMin && h.endMin >= end),
+    today: today.map(({ startMin: s, endMin: e }) => ({
+      startMin: s,
+      endMin: e,
+    })),
+  };
+}
