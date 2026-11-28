@@ -37,6 +37,7 @@ function Editor({
   const [kind, setKind] = useState<EntryKind>(initial?.kind ?? "anamnesis");
   const [name, setName] = useState(initial?.name ?? "");
   const [active, setActive] = useState(initial?.isActive ?? true);
+  const [forPortal, setForPortal] = useState(initial?.forPortal ?? false);
   const [fields, setFields] = useState<
     (TemplateField & { optionsText?: string })[]
   >(
@@ -74,6 +75,7 @@ function Editor({
             kind,
             name,
             isActive: active,
+            forPortal,
             fields: fields.map((f) => ({
               id: f.id,
               label: f.label,
@@ -238,6 +240,18 @@ function Editor({
           Acrescentar pergunta
         </button>
       </div>
+      {kind === "anamnesis" ? (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={forPortal}
+            onChange={(e) => setForPortal(e.target.checked)}
+          />
+          Questionário para o utente preencher no portal antes da consulta
+          (perguntas em linguagem simples)
+        </label>
+      ) : null}
       {initial ? (
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -327,7 +341,9 @@ export function ClinicalTemplatesEditor({
                 <span className="block font-semibold">{t.name}</span>
                 <span className="text-muted block text-sm">
                   {name(t.disciplineId)} · {ENTRY_KIND_LABEL[t.kind]} ·{" "}
-                  {t.fields.length} perguntas{t.isActive ? "" : " · desligado"}
+                  {t.fields.length} perguntas
+                  {t.forPortal ? " · no portal" : ""}
+                  {t.isActive ? "" : " · desligado"}
                 </span>
               </span>
               <button

@@ -24,7 +24,7 @@ export default async function StaffLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 border-b border-[#e3e7ec] bg-white px-4 sm:px-6">
+      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 border-b border-[#e3e7ec] bg-white px-4 sm:px-6 print:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
         <img
           src="/brand/logo-horizontal.svg"

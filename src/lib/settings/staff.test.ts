@@ -20,6 +20,7 @@ const base = (): StaffFormInput => ({
   hasAgenda: true,
   onlineBooking: true,
   agendaSort: " 3 ",
+  professionalId: " 12345 ",
 });
 
 describe("defaultDisplayName", () => {
@@ -46,6 +47,7 @@ describe("parseStaffForm", () => {
         has_agenda: true,
         online_booking: true,
         agenda_sort: 3,
+        professional_id: "12345",
       },
     });
   });

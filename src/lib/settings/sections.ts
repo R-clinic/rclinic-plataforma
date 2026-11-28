@@ -48,6 +48,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Textos de consentimento",
+        description:
+          "Consentimento informado (assinado no tablet), com versão.",
+        href: "/definicoes/consentimentos",
+        perm: "catalog.manage",
+      },
+      {
         label: "Encerramentos",
         description: "Feriados e dias em que a clínica fecha.",
         href: "/definicoes/encerramentos",

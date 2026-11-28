@@ -4,7 +4,13 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import { parseEntry, type EntryInput } from "@/lib/clinical/forms";
-import type { AlertKind } from "@/lib/clinical/types";
+import {
+  DOCUMENT_KIND_LABEL,
+  type AlertKind,
+  type DocumentKind,
+} from "@/lib/clinical/types";
+import { safeFilename, sniffMime } from "@/lib/files";
+import { isDateKey } from "@/lib/time/lisbon";
 
 type Result = { ok: boolean; message: string };
 
@@ -17,6 +23,7 @@ const HINTS: Record<string, string> = {
   appointment_mismatch: "A marcação não é deste utente.",
   entry_empty: "O registo está vazio.",
   already_closed: "Este acompanhamento já teve alta.",
+  already_reviewed: "Este questionário já foi passado para a ficha.",
   not_restricted: "Esta especialidade não é reservada.",
 };
 
@@ -225,4 +232,107 @@ export async function setAuthorization(input: {
     ok: true,
     message: input.allow ? "Colega autorizado." : "Autorização retirada.",
   };
+}
+
+// --- 6B: anexos, documentos, questionários -------------------------------------------
+const MAX_FILE = 5 * 1024 * 1024;
+
+export async function uploadAttachment(fd: FormData): Promise<Result> {
+  const clientId = fd.get("clientId");
+  const episodeId = fd.get("episodeId");
+  const disciplineId = fd.get("disciplineId");
+  const title = String(fd.get("title") ?? "").trim();
+  const file = fd.get("file");
+  if (
+    typeof clientId !== "string" ||
+    !isUuid(clientId) ||
+    (episodeId && (typeof episodeId !== "string" || !isUuid(episodeId))) ||
+    !discipline(disciplineId) ||
+    !(file instanceof File)
+  )
+    return { ok: false, message: "Escolhe o ficheiro." };
+  if (title.length < 2 || title.length > 120)
+    return {
+      ok: false,
+      message: "Escreve um título (ex.: Ressonância lombar).",
+    };
+  if (file.size === 0 || file.size > MAX_FILE)
+    return { ok: false, message: "O ficheiro tem de ter até 5 MB." };
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const mime = sniffMime(bytes);
+  if (!mime) return { ok: false, message: "Só PDF, JPEG ou PNG." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("clinical_attachment_add", {
+    p_client: clientId,
+    p_episode: (episodeId || null) as string,
+    p_discipline: disciplineId as string,
+    p_title: title,
+    p_filename: safeFilename(file.name, "anexo"),
+    p_mime: mime,
+    p_content_b64: bytes.toString("base64"),
+  });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, message: "Anexo guardado." };
+}
+
+export async function createDocument(input: {
+  clientId: string;
+  episodeId: string | null;
+  disciplineId: string;
+  kind: DocumentKind;
+  title: string;
+  body: string;
+  periodFrom: string;
+  periodTo: string;
+}): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const title = String(input?.title ?? "").trim();
+  const body = String(input?.body ?? "").trim();
+  if (
+    !isUuid(input?.clientId) ||
+    (input.episodeId !== null && !isUuid(input.episodeId)) ||
+    !discipline(input.disciplineId) ||
+    !(input.kind in DOCUMENT_KIND_LABEL)
+  )
+    return { ok: false, message: "Pedido inválido." };
+  if (title.length < 2 || title.length > 120)
+    return { ok: false, message: "Escreve o título." };
+  if (body.length < 10 || body.length > 20000)
+    return { ok: false, message: "Escreve o texto do documento." };
+  const from = input.periodFrom || null;
+  const to = input.periodTo || null;
+  if (input.kind === "unfitness") {
+    if (!from || !to || !isDateKey(from) || !isDateKey(to) || to < from)
+      return { ok: false, message: "Indica o período (de… até…)." };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("clinical_document_create", {
+    p_client: input.clientId,
+    p_episode: input.episodeId as string,
+    p_discipline: input.disciplineId,
+    p_kind: input.kind,
+    p_title: title,
+    p_body: body,
+    p_from: from as string,
+    p_to: to as string,
+  });
+  if (error || !data) return { ok: false, message: fail(error ?? {}).message };
+  refresh();
+  return { ok: true, id: data };
+}
+
+export async function reviewQuestionnaire(
+  id: string,
+  episodeId: string | null,
+): Promise<Result> {
+  if (!isUuid(id) || (episodeId !== null && !isUuid(episodeId)))
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("clinical_questionnaire_review", {
+    p_id: id,
+    p_episode: episodeId as string,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, message: "Questionário passado para a ficha (anamnese)." };
 }

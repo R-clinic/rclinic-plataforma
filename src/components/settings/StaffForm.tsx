@@ -60,7 +60,7 @@ export function StaffForm({
   }
 
   const field = (
-    name: "fullName" | "displayName" | "email",
+    name: "fullName" | "displayName" | "email" | "professionalId",
     label: string,
     hint?: string,
     extra?: { type?: string; disabled?: boolean },
@@ -117,6 +117,11 @@ export function StaffForm({
             ? "É o email com que entra; não se muda aqui."
             : "Para onde vai o convite.",
           { type: "email", disabled: emailLocked },
+        )}
+        {field(
+          "professionalId",
+          "N.º de cédula profissional",
+          "Opcional. Aparece nos relatórios e declarações clínicas.",
         )}
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor={`${uid}staff-role`} className="font-semibold">

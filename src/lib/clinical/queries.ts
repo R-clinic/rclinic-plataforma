@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { cleanFields } from "./forms";
 import type {
+  ClinicalExtras,
   ClinicalAccess,
   ClinicalRecord,
   EntryKind,
@@ -40,12 +41,27 @@ export async function loadClinicalRecord(
   return data as unknown as ClinicalRecord;
 }
 
+/** Anexos, documentos, questionários e consentimentos (registado). */
+export async function loadClinicalExtras(
+  clientId: string,
+): Promise<ClinicalExtras | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("clinical_extras", {
+    p_client: clientId,
+  });
+  if (error) {
+    if (error.code === "42501") return null;
+    throw new Error(`Erro ao abrir a ficha clínica: ${error.code ?? ""}`);
+  }
+  return data as unknown as ClinicalExtras;
+}
+
 /** Modelos ativos (para escolher ao escrever). */
 export async function loadTemplates(all = false): Promise<Template[]> {
   const supabase = await createClient();
   let q = supabase
     .from("clinical_templates")
-    .select("id, discipline_id, kind, name, fields, is_active")
+    .select("id, discipline_id, kind, name, fields, is_active, for_portal")
     .order("sort")
     .order("name");
   if (!all) q = q.eq("is_active", true);
@@ -57,6 +73,7 @@ export async function loadTemplates(all = false): Promise<Template[]> {
     name: t.name,
     fields: cleanFields(t.fields),
     isActive: t.is_active,
+    forPortal: t.for_portal,
   }));
 }
 

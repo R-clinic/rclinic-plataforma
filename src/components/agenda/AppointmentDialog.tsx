@@ -191,6 +191,15 @@ export function AppointmentDialog({
                 Ficha clínica / registo da sessão
               </Link>
             ) : null}
+            {canViewClient &&
+            (appt.status === "arrived" || appt.status === "completed") ? (
+              <Link
+                href={`/agenda/declaracao/${appt.id}`}
+                className="mt-2 ml-4 inline-block text-sm font-semibold text-[#083050] underline"
+              >
+                Declaração de presença
+              </Link>
+            ) : null}
           </div>
           <button
             ref={closeRef}
