@@ -38,6 +38,7 @@ export async function loadAgenda(
     srRes,
     prefRes,
     whRes,
+    discRes,
   ] = await Promise.all([
     supabase.rpc("my_permissions"),
     supabase
@@ -57,7 +58,7 @@ export async function loadAgenda(
       .from("appointments")
       .select(
         `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap, series_id,
-         price_cents, discount_cents, source, created_at, updated_at,
+         price_cents, discount_cents, discount_id, source, created_at, updated_at,
          client:clients(id, full_name, agenda_note),
          service:services(id, name, discipline:disciplines(short_label))`,
       )
@@ -76,7 +77,7 @@ export async function loadAgenda(
     supabase
       .from("services")
       .select(
-        "id, name, duration_min, price_cents, discipline:disciplines(short_label)",
+        "id, name, duration_min, price_cents, discipline_id, discipline:disciplines(short_label)",
       )
       .eq("is_active", true)
       .order("name"),
@@ -89,6 +90,14 @@ export async function loadAgenda(
     supabase
       .from("working_hours")
       .select("staff_id, weekday, start_time, end_time"),
+    supabase
+      .from("discounts")
+      .select(
+        "id, name, percent, amount_cents, starts_on, ends_on, discipline_id, is_active",
+      )
+      .eq("is_active", true)
+      .order("sort")
+      .order("name"),
   ]);
 
   for (const r of [
@@ -102,6 +111,7 @@ export async function loadAgenda(
     srRes,
     prefRes,
     whRes,
+    discRes,
   ]) {
     if (r.error) throw new Error(`Erro ao ler a agenda: ${r.error.code ?? ""}`);
   }
@@ -157,6 +167,7 @@ export async function loadAgenda(
       allowOverlap: a.allow_overlap,
       priceCents: a.price_cents,
       discountCents: a.discount_cents,
+      discountId: a.discount_id,
       source: a.source,
       createdAt: a.created_at,
       updatedAt: a.updated_at,
@@ -219,6 +230,17 @@ export async function loadAgenda(
         durationMin: v.duration_min,
         priceCents: v.price_cents,
         specLabel: v.discipline?.short_label ?? "",
+        disciplineId: v.discipline_id,
+      })),
+      discounts: (discRes.data ?? []).map((d) => ({
+        id: d.id,
+        name: d.name,
+        percent: d.percent,
+        amountCents: d.amount_cents,
+        startsOn: d.starts_on,
+        endsOn: d.ends_on,
+        disciplineId: d.discipline_id,
+        isActive: d.is_active,
       })),
       staffServices: group(
         ssRes.data ?? [],

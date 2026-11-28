@@ -8,6 +8,7 @@ import {
   type DisciplineInput,
 } from "@/lib/settings/disciplines";
 import { createClient } from "@/lib/supabase/server";
+import { parseDiscount, type DiscountInput } from "@/lib/settings/discounts";
 import { isUuid } from "@/lib/agenda/booking";
 import { fromLocal, addDays } from "@/lib/time/lisbon";
 import {
@@ -331,5 +332,44 @@ export async function saveDiscipline(input: {
   return {
     ok: true,
     message: input.id ? "Especialidade guardada." : "Especialidade criada.",
+  };
+}
+
+/** Criar ou alterar um desconto (Definições → Marketing → Descontos). */
+export async function saveDiscount(input: {
+  id?: string;
+  values: DiscountInput;
+  isActive?: boolean;
+}): Promise<{ ok: boolean; message: string }> {
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const v = input?.values;
+  const supabase = await createClient();
+  const { data: disc } = await supabase.from("disciplines").select("id");
+  const parsed = parseDiscount(
+    {
+      name: String(v?.name ?? ""),
+      kind: v?.kind === "amount" ? "amount" : "percent",
+      value: String(v?.value ?? ""),
+      startsOn: String(v?.startsOn ?? ""),
+      endsOn: String(v?.endsOn ?? ""),
+      disciplineId: String(v?.disciplineId ?? ""),
+    },
+    (disc ?? []).map((d) => d.id),
+  );
+  if (!parsed.ok) return parsed;
+  const row = { ...parsed.row, is_active: input.isActive !== false };
+  const { data, error } = await (
+    input.id
+      ? supabase.from("discounts").update(row).eq("id", input.id)
+      : supabase.from("discounts").insert(row)
+  ).select("id");
+  if (error)
+    return { ok: false, message: message(error, "Não foi possível guardar.") };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Desconto guardado." : "Desconto criado.",
   };
 }

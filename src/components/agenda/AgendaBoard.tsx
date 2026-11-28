@@ -1,5 +1,6 @@
 "use client";
 
+import { discountUsable } from "@/lib/settings/discounts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
@@ -628,6 +629,14 @@ export function AgendaBoard({
           }
           canManage={canManage(opened)}
           canViewClient={data.permissions.includes("clients.view")}
+          discounts={data.catalog.discounts.filter((d) =>
+            discountUsable(
+              d,
+              opened.dateKey,
+              data.catalog.services.find((s) => s.id === opened.serviceId)
+                ?.disciplineId ?? null,
+            ),
+          )}
           onClose={() => setOpenId(null)}
           onChanged={() => router.refresh()}
           onReschedule={() => {

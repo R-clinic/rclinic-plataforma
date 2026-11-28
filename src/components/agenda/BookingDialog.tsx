@@ -18,6 +18,11 @@ import {
 import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
 import { formatEuros } from "@/lib/money";
 import {
+  discountAmount,
+  discountUsable,
+  discountValueLabel,
+} from "@/lib/settings/discounts";
+import {
   addDays,
   formatShortWeekday,
   isDateKey,
@@ -117,6 +122,7 @@ export function BookingDialog({
     Boolean((editing && !moveTo) || (mode.kind === "new" && mode.resourceId)),
   );
   const [note, setNote] = useState(copyOf?.internalNote ?? "");
+  const [discountId, setDiscountId] = useState(copyOf?.discountId ?? "");
   const [repeat, setRepeat] = useState(false);
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [until, setUntil] = useState(() =>
@@ -191,6 +197,13 @@ export function BookingDialog({
   );
   const effectiveRoom = roomTouched ? resourceId : (suggested ?? "");
 
+  // Descontos que se podem usar neste dia e nesta especialidade.
+  const discounts = catalog.discounts.filter((d) =>
+    discountUsable(d, dateKey, service?.disciplineId ?? null),
+  );
+  const chosenDiscount = discounts.find((d) => d.id === discountId) ?? null;
+  const usableDiscount = Boolean(chosenDiscount);
+
   function submit(force?: "overlap" | "outside_hours") {
     setResult(null);
     const payload = {
@@ -203,6 +216,7 @@ export function BookingDialog({
       internalNote: note,
       allowOverlap: force === "overlap",
       allowOutsideHours: force === "outside_hours",
+      discountId: editing ? null : usableDiscount ? discountId : "",
     };
     startTransition(async () => {
       const r = editing
@@ -336,7 +350,11 @@ export function BookingDialog({
                 ) : (
                   <ClientPicker
                     value={client}
-                    onChange={setClient}
+                    onChange={(c) => {
+                      setClient(c);
+                      // O desconto habitual do cliente aparece já escolhido.
+                      setDiscountId(c?.discountId ?? "");
+                    }}
                     canCreate={data.permissions.includes("clients.manage")}
                   />
                 )}
@@ -406,6 +424,47 @@ export function BookingDialog({
                   ) : null}
                 </label>
               </div>
+
+              {!editing && service && catalog.discounts.length ? (
+                <label className={label}>
+                  Desconto
+                  <select
+                    className={field}
+                    value={usableDiscount ? discountId : ""}
+                    onChange={(e) => setDiscountId(e.target.value)}
+                  >
+                    <option value="">Sem desconto</option>
+                    {discounts.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({discountValueLabel(d)})
+                      </option>
+                    ))}
+                  </select>
+                  {chosenDiscount ? (
+                    <span
+                      className="text-muted text-xs"
+                      data-testid="price-with-discount"
+                    >
+                      {formatEuros(service.priceCents)} −{" "}
+                      {formatEuros(
+                        discountAmount(chosenDiscount, service.priceCents),
+                      )}{" "}
+                      ={" "}
+                      <strong>
+                        {formatEuros(
+                          service.priceCents -
+                            discountAmount(chosenDiscount, service.priceCents),
+                        )}
+                      </strong>
+                    </span>
+                  ) : discountId && !usableDiscount ? (
+                    <span className="text-xs text-[#8a1c1c]">
+                      O desconto habitual deste cliente não vale para este dia
+                      ou serviço.
+                    </span>
+                  ) : null}
+                </label>
+              ) : null}
 
               {hours && !hours.inside ? (
                 <p

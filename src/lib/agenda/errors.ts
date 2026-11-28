@@ -19,6 +19,8 @@ const RULES: Record<string, string> = {
   service_inactive: "Este serviço está desativado.",
   clinic_closed: "A clínica está fechada nesse dia.",
   overlap_not_allowed: "Marcações online não podem sobrepor-se a outras.",
+  discount_invalid: "Este desconto não está válido nesse dia.",
+  discount_discipline: "Este desconto é de outra especialidade.",
 };
 
 export function agendaError(error: DbErrorLike): {

@@ -76,6 +76,8 @@ export type ClientHit = {
   name: string;
   phone: string | null;
   email: string | null;
+  /** Desconto habitual do cliente (a agenda sugere-o ao marcar). */
+  discountId?: string | null;
 };
 
 export async function searchClients(query: string): Promise<ClientHit[]> {
@@ -86,7 +88,7 @@ export async function searchClients(query: string): Promise<ClientHit[]> {
   if (!filter) return [];
   const { data } = await supabase
     .from("clients")
-    .select("id, full_name")
+    .select("id, full_name, discount_id")
     .eq("is_active", true)
     .or(filter)
     .order("full_name")
@@ -100,6 +102,7 @@ export async function searchClients(query: string): Promise<ClientHit[]> {
     name: c.full_name,
     phone: contacts.get(c.id)?.phone ?? null,
     email: contacts.get(c.id)?.email ?? null,
+    discountId: c.discount_id,
   }));
 }
 
@@ -274,6 +277,7 @@ function insertAppointment(
       allow_overlap: b.allowOverlap,
       allow_outside_hours: b.allowOutsideHours,
       series_id: seriesId,
+      discount_id: b.discountId,
     })
     .select("id")
     .single();
@@ -422,4 +426,22 @@ export async function rescheduleAppointment(
     };
   }
   return { ok: true, id };
+}
+
+/** Aplicar, mudar ou tirar o desconto de uma marcação (o valor é calculado na BD). */
+export async function setAppointmentDiscount(
+  id: string,
+  discountId: string | null,
+): Promise<ActionResult> {
+  if (!UUID.test(id) || (discountId !== null && !UUID.test(discountId)))
+    return { ok: false, kind: "invalid", message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({ discount_id: discountId })
+    .eq("id", id)
+    .select("id");
+  if (error) return { ok: false, ...agendaError(error) };
+  if (!data?.length) return NOT_ALLOWED;
+  return { ok: true };
 }

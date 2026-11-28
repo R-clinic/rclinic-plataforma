@@ -186,6 +186,7 @@ export default async function ClientPage({
             label="Profissional habitual"
             value={client.preferredStaffName}
           />
+          <Item label="Desconto habitual" value={client.discountName} />
           <Item label="Como nos conheceu" value={client.source} />
         </dl>
         {client.agenda_note ? (

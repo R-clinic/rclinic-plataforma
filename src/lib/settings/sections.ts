@@ -101,7 +101,8 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Simulador da área de cliente",
         description: "Ver o portal como um cliente o vê, sem marcar a sério.",
-        soon: "Em breve",
+        href: "/definicoes/simulador",
+        perm: "catalog.manage",
       },
     ],
   },
@@ -116,8 +117,10 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       },
       {
         label: "Descontos",
-        description: "Descontos por cliente, serviço ou campanha.",
-        soon: "Em breve",
+        description:
+          "Percentagem ou valor, com datas (promoção) e desconto habitual do cliente.",
+        href: "/definicoes/descontos",
+        perm: "catalog.manage",
       },
       {
         label: "Campanhas de mensagens",
