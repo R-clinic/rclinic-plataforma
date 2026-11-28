@@ -135,15 +135,27 @@ export default async function ClientPage({
             </p>
           ) : null}
         </div>
-        {canManage ? (
+        {canManage || perms.has("clinical.access") ? (
           <div className="flex flex-wrap items-start gap-2">
-            <Link
-              href={`/clientes/${id}/editar`}
-              className="flex h-11 items-center rounded-xl bg-[#083050] px-4 font-semibold text-white"
-            >
-              Editar
-            </Link>
-            <ActiveToggle id={id} active={client.is_active} />
+            {perms.has("clinical.access") ? (
+              <Link
+                href={`/clientes/${id}/clinica`}
+                className="flex h-11 items-center rounded-xl border border-[#083050] bg-white px-4 font-semibold text-[#083050]"
+              >
+                Ficha clínica
+              </Link>
+            ) : null}
+            {canManage ? (
+              <Link
+                href={`/clientes/${id}/editar`}
+                className="flex h-11 items-center rounded-xl bg-[#083050] px-4 font-semibold text-white"
+              >
+                Editar
+              </Link>
+            ) : null}
+            {canManage ? (
+              <ActiveToggle id={id} active={client.is_active} />
+            ) : null}
           </div>
         ) : null}
       </div>

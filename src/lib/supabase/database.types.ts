@@ -532,6 +532,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      clinical_templates: {
+        Row: {
+          created_at: string;
+          discipline_id: string;
+          fields: NonNullable<Json>;
+          id: string;
+          is_active: boolean;
+          kind: Database["public"]["Enums"]["clinical_entry_kind"];
+          name: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          discipline_id: string;
+          fields?: NonNullable<Json>;
+          id?: string;
+          is_active?: boolean;
+          kind: Database["public"]["Enums"]["clinical_entry_kind"];
+          name: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          discipline_id?: string;
+          fields?: NonNullable<Json>;
+          id?: string;
+          is_active?: boolean;
+          kind?: Database["public"]["Enums"]["clinical_entry_kind"];
+          name?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clinical_templates_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       credit_ledger: {
         Row: {
           client_id: string;
@@ -600,6 +645,7 @@ export type Database = {
       };
       disciplines: {
         Row: {
+          clinical_restricted: boolean;
           description: string | null;
           id: string;
           is_active: boolean;
@@ -609,6 +655,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          clinical_restricted?: boolean;
           description?: string | null;
           id: string;
           is_active?: boolean;
@@ -617,6 +664,7 @@ export type Database = {
           sort?: number;
         };
         Update: {
+          clinical_restricted?: boolean;
           description?: string | null;
           id?: string;
           is_active?: boolean;
@@ -1880,6 +1928,63 @@ export type Database = {
         Args: { p_email?: string; p_phone?: string };
         Returns: string[];
       };
+      clinical_access: { Args: { p_client: string }; Returns: Json };
+      clinical_add_addendum: {
+        Args: { p_body: string; p_entry: string };
+        Returns: string;
+      };
+      clinical_add_alert: {
+        Args: { p_client: string; p_kind: string; p_text: string };
+        Returns: string;
+      };
+      clinical_add_to_team: {
+        Args: { p_episode: string; p_staff: string };
+        Returns: undefined;
+      };
+      clinical_authorize: {
+        Args: {
+          p_allow: boolean;
+          p_client: string;
+          p_discipline: string;
+          p_staff: string;
+        };
+        Returns: undefined;
+      };
+      clinical_close_episode: {
+        Args: { p_episode: string; p_note: string };
+        Returns: undefined;
+      };
+      clinical_open_episode: {
+        Args: {
+          p_client: string;
+          p_discipline: string;
+          p_team?: string[];
+          p_title: string;
+        };
+        Returns: string;
+      };
+      clinical_open_with_reason: {
+        Args: { p_client: string; p_reason: string };
+        Returns: string;
+      };
+      clinical_record: { Args: { p_client: string }; Returns: Json };
+      clinical_resolve_alert: { Args: { p_alert: string }; Returns: undefined };
+      clinical_save_entry: {
+        Args: {
+          p_appointment: string;
+          p_body: string;
+          p_body_map: Json;
+          p_client: string;
+          p_data: Json;
+          p_discipline: string;
+          p_episode: string;
+          p_id: string;
+          p_kind: Database["public"]["Enums"]["clinical_entry_kind"];
+          p_pain_vas: number;
+          p_template_name: string;
+        };
+        Returns: string;
+      };
       clock_add_manual: {
         Args: {
           p_at: string;
@@ -2303,6 +2408,13 @@ export type Database = {
         | "cancelled_on_time"
         | "cancelled_late";
       class_session_status: "scheduled" | "cancelled";
+      clinical_entry_kind:
+        | "anamnesis"
+        | "assessment"
+        | "session"
+        | "reassessment"
+        | "note"
+        | "discharge";
       clock_kind: "in" | "out" | "break_start" | "break_end";
       enrollment_kind: "fixed" | "single" | "makeup" | "trial";
       enrollment_status:
@@ -2472,6 +2584,14 @@ export const Constants = {
         "cancelled_late",
       ],
       class_session_status: ["scheduled", "cancelled"],
+      clinical_entry_kind: [
+        "anamnesis",
+        "assessment",
+        "session",
+        "reassessment",
+        "note",
+        "discharge",
+      ],
       clock_kind: ["in", "out", "break_start", "break_end"],
       enrollment_kind: ["fixed", "single", "makeup", "trial"],
       enrollment_status: [

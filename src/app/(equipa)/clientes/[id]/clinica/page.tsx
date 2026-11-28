@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ClinicalRecordView } from "@/components/clinical/ClinicalRecordView";
+import { ReasonGate } from "@/components/clinical/ReasonGate";
+import { getStaffSession } from "@/lib/auth/staff";
+import { getMyPermissions } from "@/lib/auth/permissions";
+import { isUuid } from "@/lib/agenda/booking";
+import { getClient } from "@/lib/clients/queries";
+import {
+  colleagues,
+  loadClinicalAccess,
+  loadClinicalRecord,
+  loadTemplates,
+  myAppointmentsWith,
+} from "@/lib/clinical/queries";
+import { rolesAndDisciplines } from "@/lib/settings/queries";
+
+export const metadata: Metadata = { title: "Ficha clínica" };
+export const instant = false;
+
+export default async function ClinicalPage({
+  params,
+  searchParams,
+}: PageProps<"/clientes/[id]/clinica">) {
+  const session = await getStaffSession();
+  if (session.state !== "ok") return null;
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const perms = await getMyPermissions();
+
+  const shell = (children: React.ReactNode, name?: string) => (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
+      <Link
+        href={`/clientes/${id}`}
+        className="text-sm font-semibold underline"
+      >
+        ← {name ?? "Ficha do cliente"}
+      </Link>
+      <h1 className="text-2xl font-semibold">
+        Ficha clínica{name ? ` — ${name}` : ""}
+      </h1>
+      {children}
+    </main>
+  );
+
+  if (!perms.has("clinical.access"))
+    return shell(<p>O teu acesso não inclui as fichas clínicas.</p>);
+
+  const client = await getClient(id);
+  if (!client) notFound();
+
+  const record = await loadClinicalRecord(id);
+  if (!record) return shell(<ReasonGate clientId={id} />, client.full_name);
+
+  const [access, templates, appts, people, { disciplines }] = await Promise.all(
+    [
+      loadClinicalAccess(id),
+      loadTemplates(),
+      myAppointmentsWith(id, session.staff.id),
+      colleagues(),
+      rolesAndDisciplines(),
+    ],
+  );
+  const names = Object.fromEntries(disciplines.map((d) => [d.id, d.name]));
+  const sp = await searchParams;
+  const start =
+    typeof sp.marcacao === "string" && appts.some((a) => a.id === sp.marcacao)
+      ? sp.marcacao
+      : undefined;
+
+  return shell(
+    <ClinicalRecordView
+      clientId={id}
+      record={record}
+      myDisciplines={access.my_disciplines
+        .filter((d) => names[d])
+        .map((d) => ({ id: d, name: names[d] }))}
+      disciplineNames={names}
+      templates={templates}
+      appointments={appts}
+      colleagues={people.filter((p) => p.id !== session.staff.id)}
+      startAppointmentId={start}
+      readOnlyUntil={access.grant_until}
+    />,
+    client.full_name,
+  );
+}

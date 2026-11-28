@@ -629,6 +629,7 @@ export function AgendaBoard({
           }
           canManage={canManage(opened)}
           canViewClient={data.permissions.includes("clients.view")}
+          canViewClinical={data.permissions.includes("clinical.access")}
           discounts={data.catalog.discounts.filter((d) =>
             discountUsable(
               d,

@@ -41,6 +41,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Modelos da ficha clínica",
+        description:
+          "Perguntas da anamnese e da avaliação de cada especialidade.",
+        href: "/definicoes/modelos-clinicos",
+        perm: "catalog.manage",
+      },
+      {
         label: "Encerramentos",
         description: "Feriados e dias em que a clínica fecha.",
         href: "/definicoes/encerramentos",
