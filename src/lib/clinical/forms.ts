@@ -1,4 +1,6 @@
 import type {
+  AnamnesisPart,
+  ClinicalSections,
   Answer,
   BodyPoint,
   EntryKind,
@@ -11,6 +13,10 @@ const MAX_BODY = 20000;
 
 export type EntryInput = {
   kind: string;
+  /** Avaliação inicial: anamnese ({template_name, fields, answers}). */
+  anamnesis?: unknown;
+  /** Avaliação inicial / reavaliação: diagnóstico, objetivos, plano, prognóstico. */
+  clinical?: unknown;
   body: string;
   painVas: number | null;
   bodyMap: unknown;
@@ -24,7 +30,12 @@ export type CleanEntry = {
   body: string;
   painVas: number | null;
   bodyMap: BodyPoint[];
-  data: { fields: TemplateField[]; answers: Record<string, Answer> };
+  data: {
+    fields: TemplateField[];
+    answers: Record<string, Answer>;
+    anamnesis?: AnamnesisPart;
+    clinical?: ClinicalSections;
+  };
   templateName: string | null;
 };
 
@@ -140,11 +151,21 @@ export function parseEntry(
   const fields = cleanFields(input.fields);
   const answers = cleanAnswers(fields, input.answers);
   const bodyMap = cleanBodyMap(input.bodyMap);
+  const anamnesis =
+    input.kind === "assessment"
+      ? cleanAnamnesisPart(input.anamnesis)
+      : undefined;
+  const clinical =
+    input.kind === "assessment" || input.kind === "reassessment"
+      ? cleanSections(input.clinical)
+      : undefined;
   if (
     !body &&
     !Object.keys(answers).length &&
     painVas === null &&
-    !bodyMap.length
+    !bodyMap.length &&
+    !anamnesis &&
+    !clinical
   )
     return { ok: false, message: "O registo está vazio." };
   return {
@@ -154,7 +175,12 @@ export function parseEntry(
       body,
       painVas,
       bodyMap,
-      data: { fields, answers },
+      data: {
+        fields,
+        answers,
+        ...(anamnesis ? { anamnesis } : {}),
+        ...(clinical ? { clinical } : {}),
+      },
       templateName: input.templateName?.trim().slice(0, 80) || null,
     },
   };
@@ -195,4 +221,56 @@ export function answerText(a: Answer | undefined, unit?: string): string {
   if (typeof a === "boolean") return a ? "Sim" : "Não";
   if (Array.isArray(a)) return a.join(", ");
   return a;
+}
+
+const PROGNOSES = ["favorable", "guarded", "unfavorable"] as const;
+
+/** Diagnóstico, objetivos, plano e prognóstico: só os campos preenchidos. */
+export function cleanSections(raw: unknown): ClinicalSections | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const t = (k: string, max: number) => {
+    const v = String(r[k] ?? "").trim();
+    return v ? v.slice(0, max) : undefined;
+  };
+  const out: ClinicalSections = {
+    diagnosis_primary: t("diagnosis_primary", 300),
+    diagnosis_secondary: t("diagnosis_secondary", 1000),
+    goals_short: t("goals_short", 2000),
+    goals_long: t("goals_long", 2000),
+    plan: t("plan", 4000),
+    plan_frequency: t("plan_frequency", 80),
+    prognosis_notes: t("prognosis_notes", 1000),
+  };
+  const sessions = parseNumber(r.plan_sessions);
+  if (
+    sessions !== null &&
+    Number.isInteger(sessions) &&
+    sessions > 0 &&
+    sessions <= 200
+  )
+    out.plan_sessions = sessions;
+  if (PROGNOSES.includes(r.prognosis as (typeof PROGNOSES)[number]))
+    out.prognosis = r.prognosis as ClinicalSections["prognosis"];
+  const clean = Object.fromEntries(
+    Object.entries(out).filter(([, v]) => v !== undefined),
+  ) as ClinicalSections;
+  return Object.keys(clean).length ? clean : undefined;
+}
+
+/** A parte de anamnese dentro da avaliação inicial. */
+export function cleanAnamnesisPart(raw: unknown): AnamnesisPart | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const fields = cleanFields(r.fields);
+  const answers = cleanAnswers(fields, r.answers);
+  if (!Object.keys(answers).length) return undefined;
+  return {
+    template_name:
+      String(r.template_name ?? "")
+        .trim()
+        .slice(0, 80) || null,
+    fields,
+    answers,
+  };
 }

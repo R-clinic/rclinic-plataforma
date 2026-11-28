@@ -1,4 +1,9 @@
-import type { ClinicalEntry, ClinicalEpisode } from "./types";
+import { currentSections } from "./sections";
+import {
+  PROGNOSIS_LABEL,
+  type ClinicalEntry,
+  type ClinicalEpisode,
+} from "./types";
 
 const d = (iso: string) =>
   `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -33,14 +38,24 @@ export function reportDraft(
     );
   else if (vas.length === 1)
     lines.push(`Dor (escala EVA): ${vas[0].pain_vas}/10.`);
-  lines.push(
-    "",
-    "Avaliação e intervenção:",
-    "[descrever]",
-    "",
-    "Evolução e recomendações:",
-    "[descrever]",
-  );
+  const discipline = episode?.discipline_id ?? mine[0]?.discipline_id ?? "";
+  const s = currentSections(mine, discipline, episode?.id ?? null);
+  if (s?.diagnosis_primary)
+    lines.push("", `Diagnóstico: ${s.diagnosis_primary}.`);
+  if (s?.diagnosis_secondary)
+    lines.push(`Diagnósticos secundários: ${s.diagnosis_secondary}`);
+  if (s?.goals_short || s?.goals_long) {
+    lines.push("", "Objetivos:");
+    if (s.goals_short) lines.push(`- curto prazo: ${s.goals_short}`);
+    if (s.goals_long) lines.push(`- longo prazo: ${s.goals_long}`);
+  }
+  if (s?.plan) lines.push("", `Plano de intervenção: ${s.plan}`);
+  if (s?.prognosis)
+    lines.push(
+      "",
+      `Prognóstico: ${PROGNOSIS_LABEL[s.prognosis].toLowerCase()}${s.prognosis_notes ? ` (${s.prognosis_notes})` : ""}.`,
+    );
+  lines.push("", "Evolução e recomendações:", "[descrever]");
   return lines.join("\n");
 }
 

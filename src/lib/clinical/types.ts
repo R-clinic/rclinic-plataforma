@@ -10,7 +10,7 @@ export type EntryKind =
 
 export const ENTRY_KIND_LABEL: Record<EntryKind, string> = {
   anamnesis: "Anamnese",
-  assessment: "Avaliação",
+  assessment: "Avaliação inicial",
   session: "Registo de sessão",
   reassessment: "Reavaliação",
   note: "Nota",
@@ -20,11 +20,51 @@ export const ENTRY_KIND_LABEL: Record<EntryKind, string> = {
 /** Tipos que se escolhem no formulário (a alta faz-se no acompanhamento). */
 export const WRITABLE_KINDS: EntryKind[] = [
   "session",
-  "anamnesis",
   "assessment",
   "reassessment",
+  "anamnesis",
   "note",
 ];
+
+/** Nome dos modelos por tipo (no editor de modelos). */
+export const TEMPLATE_KIND_LABEL: Record<
+  "anamnesis" | "assessment" | "reassessment",
+  string
+> = {
+  anamnesis: "Anamnese",
+  assessment: "Exame (avaliação inicial)",
+  reassessment: "Reavaliação",
+};
+
+/** Tipos com diagnóstico, objetivos, plano e prognóstico. */
+export const SECTION_KINDS: EntryKind[] = ["assessment", "reassessment"];
+
+export type Prognosis = "favorable" | "guarded" | "unfavorable";
+export const PROGNOSIS_LABEL: Record<Prognosis, string> = {
+  favorable: "Favorável",
+  guarded: "Reservado",
+  unfavorable: "Desfavorável",
+};
+
+/** Diagnóstico, objetivos, plano de intervenção e prognóstico (texto livre). */
+export type ClinicalSections = {
+  diagnosis_primary?: string;
+  diagnosis_secondary?: string;
+  goals_short?: string;
+  goals_long?: string;
+  plan?: string;
+  plan_frequency?: string;
+  plan_sessions?: number;
+  prognosis?: Prognosis;
+  prognosis_notes?: string;
+};
+
+/** Parte de anamnese dentro da avaliação inicial. */
+export type AnamnesisPart = {
+  template_name: string | null;
+  fields: TemplateField[];
+  answers: Record<string, Answer>;
+};
 
 /** Tipos que usam modelo de perguntas. */
 export const TEMPLATE_KINDS: EntryKind[] = [
@@ -156,7 +196,14 @@ export type ClinicalEntry = {
   appointment_id: string | null;
   appointment_at: string | null;
   template_name: string | null;
-  data: { fields?: TemplateField[]; answers?: Record<string, Answer> };
+  data: {
+    fields?: TemplateField[];
+    answers?: Record<string, Answer>;
+    /** Só na avaliação inicial: a anamnese (o exame fica em fields/answers). */
+    anamnesis?: AnamnesisPart;
+    /** Avaliação inicial e reavaliação: diagnóstico, objetivos, plano, prognóstico. */
+    clinical?: ClinicalSections;
+  };
   body: string | null;
   pain_vas: number | null;
   body_map: BodyPoint[];

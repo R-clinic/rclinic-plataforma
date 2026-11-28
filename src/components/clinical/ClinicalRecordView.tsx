@@ -14,7 +14,9 @@ import { answerText } from "@/lib/clinical/forms";
 import {
   ALERT_KIND_LABEL,
   ENTRY_KIND_LABEL,
+  PROGNOSIS_LABEL,
   type AlertKind,
+  type ClinicalSections,
   type ClinicalEntry,
   type ClinicalEpisode,
   type ClinicalRecord,
@@ -23,6 +25,11 @@ import {
 } from "@/lib/clinical/types";
 import { BodyMap } from "./BodyMap";
 import { EntryForm } from "./EntryForm";
+import {
+  currentSections,
+  defaultEntryKind,
+  diagnosisHistory,
+} from "@/lib/clinical/sections";
 import { EvolutionChart } from "./EvolutionChart";
 
 const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
@@ -199,11 +206,13 @@ function Alerts({
 
 function EpisodeCard({
   ep,
+  entries,
   clientId,
   canWrite,
   colleagues,
 }: {
   ep: ClinicalEpisode;
+  entries: ClinicalEntry[];
   clientId: string;
   canWrite: boolean;
   colleagues: { id: string; name: string }[];
@@ -236,6 +245,7 @@ function EpisodeCard({
         {ep.restricted ? " (reservada)" : ""} · desde {day(ep.opened_on)} ·
         equipa: {ep.team.map((t) => t.name).join(", ")}
       </span>
+      <CurrentPlan entries={entries} ep={ep} />
       {ep.close_note ? <p>Nota de alta: {ep.close_note}</p> : null}
       {ep.restricted && ep.authorized?.length ? (
         <p className="text-muted">
@@ -449,6 +459,122 @@ function NewEpisode({
   );
 }
 
+function Answers({
+  title,
+  fields,
+  answers,
+}: {
+  title: string;
+  fields: ClinicalEntry["data"]["fields"];
+  answers: Record<string, import("@/lib/clinical/types").Answer>;
+}) {
+  const shown = (fields ?? []).filter((f) => answers[f.id] !== undefined);
+  if (!shown.length) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="font-semibold">{title}</p>
+      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {shown.map((f) => (
+          <div key={f.id}>
+            <dt className="text-muted text-xs">{f.label}</dt>
+            <dd className="whitespace-pre-wrap">
+              {answerText(answers[f.id], f.unit)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** Diagnóstico, objetivos, plano e prognóstico de um registo. */
+function SectionsView({ s }: { s: ClinicalSections }) {
+  const rows: [string, string | undefined][] = [
+    ["Diagnóstico primário", s.diagnosis_primary],
+    ["Diagnósticos secundários", s.diagnosis_secondary],
+    ["Objetivos a curto prazo", s.goals_short],
+    ["Objetivos a longo prazo", s.goals_long],
+    ["Plano de intervenção", s.plan],
+    [
+      "Frequência e sessões previstas",
+      [s.plan_frequency, s.plan_sessions ? `${s.plan_sessions} sessões` : ""]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    ],
+    [
+      "Prognóstico",
+      [s.prognosis ? PROGNOSIS_LABEL[s.prognosis] : "", s.prognosis_notes]
+        .filter(Boolean)
+        .join(" — ") || undefined,
+    ],
+  ];
+  return (
+    <dl
+      aria-label="Diagnóstico e plano"
+      className="grid grid-cols-1 gap-2 rounded-xl bg-[#f6f7f9] p-3 sm:grid-cols-2"
+    >
+      {rows
+        .filter(([, v]) => v)
+        .map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-muted text-xs">{k}</dt>
+            <dd className="whitespace-pre-wrap">{v}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+/** No acompanhamento: diagnóstico e plano atuais, e as mudanças do diagnóstico. */
+function CurrentPlan({
+  entries,
+  ep,
+}: {
+  entries: ClinicalEntry[];
+  ep: ClinicalEpisode;
+}) {
+  const now = currentSections(entries, ep.discipline_id, ep.id);
+  const history = diagnosisHistory(entries, ep.discipline_id, ep.id);
+  if (!now) return null;
+  return (
+    <div data-testid="current-plan" className="flex flex-col gap-1">
+      {now.diagnosis_primary ? (
+        <p>
+          <strong>Diagnóstico:</strong> {now.diagnosis_primary}
+          {now.prognosis
+            ? ` · prognóstico ${PROGNOSIS_LABEL[now.prognosis].toLowerCase()}`
+            : ""}
+        </p>
+      ) : null}
+      {now.plan_sessions || now.plan_frequency ? (
+        <p className="text-muted">
+          Plano:{" "}
+          {[
+            now.plan_frequency,
+            now.plan_sessions ? `${now.plan_sessions} sessões previstas` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ) : null}
+      {history.length > 1 ? (
+        <details>
+          <summary className="cursor-pointer text-xs font-semibold">
+            Histórico do diagnóstico ({history.length})
+          </summary>
+          <ul className="mt-1 flex flex-col gap-0.5 text-xs">
+            {history.map((h) => (
+              <li key={h.at}>
+                {day(h.at.slice(0, 10))} · {h.text} ({h.author})
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 function EntryCard({
   entry,
   disciplineName,
@@ -491,6 +617,16 @@ function EntryCard({
           ? ` · marcação de ${dateTimeFmt.format(new Date(entry.appointment_at))}`
           : ""}
       </span>
+      {entry.data.anamnesis ? (
+        <Answers
+          title={`Anamnese${entry.data.anamnesis.template_name ? ` · ${entry.data.anamnesis.template_name}` : ""}`}
+          fields={entry.data.anamnesis.fields}
+          answers={entry.data.anamnesis.answers}
+        />
+      ) : null}
+      {fields.length && entry.kind === "assessment" ? (
+        <p className="font-semibold">Exame / avaliação</p>
+      ) : null}
       {fields.length ? (
         <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {fields.map((f) => (
@@ -503,6 +639,7 @@ function EntryCard({
           ))}
         </dl>
       ) : null}
+      {entry.data.clinical ? <SectionsView s={entry.data.clinical} /> : null}
       {entry.body ? <p className="whitespace-pre-wrap">{entry.body}</p> : null}
       {entry.pain_vas !== null ? (
         <p data-testid="entry-vas">
@@ -589,7 +726,14 @@ export function ClinicalRecordView(props: Props) {
     | { kind: "episode" }
   >(
     props.startAppointmentId && record.can_write
-      ? { kind: "entry", defaultKind: "session" }
+      ? {
+          kind: "entry",
+          defaultKind: defaultEntryKind(
+            record.entries,
+            props.myDisciplines[0]?.id ?? "",
+            null,
+          ),
+        }
       : { kind: "none" },
   );
   const [notice, setNotice] = useState<string | null>(null);
@@ -648,6 +792,7 @@ export function ClinicalRecordView(props: Props) {
               <EpisodeCard
                 key={ep.id}
                 ep={ep}
+                entries={record.entries}
                 clientId={clientId}
                 canWrite={canWrite && myIds.has(ep.discipline_id)}
                 colleagues={props.colleagues}
@@ -688,7 +833,19 @@ export function ClinicalRecordView(props: Props) {
                 className={btnPrimary}
                 onClick={() => {
                   setNotice(null);
-                  setMode({ kind: "entry" });
+                  setMode({
+                    kind: "entry",
+                    defaultKind: defaultEntryKind(
+                      record.entries,
+                      (filter
+                        ? record.episodes.find((e) => e.id === filter)
+                            ?.discipline_id
+                        : undefined) ??
+                        myDisciplines[0]?.id ??
+                        "",
+                      filter || null,
+                    ),
+                  });
                 }}
               >
                 Novo registo
@@ -711,6 +868,7 @@ export function ClinicalRecordView(props: Props) {
             clientId={clientId}
             disciplines={myDisciplines}
             episodes={record.episodes}
+            entries={record.entries}
             templates={props.templates}
             appointments={props.appointments}
             editing={mode.editing}

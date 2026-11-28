@@ -121,6 +121,9 @@ test("quem acompanha escreve: anamnese com modelo, sessão com EVA e mapa do cor
   // Registo de sessão vindo da agenda (marcação já escolhida)
   await page.goto(`/clientes/${clientId}/clinica?marcacao=${appointmentId}`);
   const s = page.getByRole("form", { name: "Novo registo" });
+  await s
+    .getByRole("combobox", { name: "Tipo de registo" })
+    .selectOption({ label: "Registo de sessão" });
   await expect(s.getByRole("combobox", { name: "Marcação" })).toHaveValue(
     appointmentId,
   );
@@ -231,4 +234,93 @@ test("modelos: criar um modelo de anamnese com perguntas", async ({ page }) => {
   } finally {
     await admin().from("clinical_templates").delete().eq("name", name);
   }
+});
+
+test("avaliação inicial estruturada; depois sessão; reavaliação começa com o diagnóstico atual", async ({
+  page,
+}) => {
+  await physioFollowing(page);
+  await page.goto(`/clientes/${clientId}/clinica`);
+  await page.getByRole("button", { name: "Novo acompanhamento" }).click();
+  await page
+    .getByRole("textbox", { name: "Motivo do acompanhamento" })
+    .fill("Dor no ombro");
+  await page.getByRole("button", { name: "Abrir acompanhamento" }).click();
+  await expect(page.getByTestId("clinical-result")).toHaveText(
+    "Acompanhamento aberto.",
+  );
+  await expect(
+    page.getByRole("list", { name: "Acompanhamentos" }),
+  ).toContainText("Dor no ombro");
+
+  // 1.º registo: abre sozinho em "Avaliação inicial", com anamnese, exame e diagnóstico.
+  await page.getByRole("button", { name: "Novo registo" }).click();
+  const f = page.getByRole("form", { name: "Novo registo" });
+  await expect(
+    f.getByRole("combobox", { name: "Tipo de registo" }),
+  ).toHaveValue("assessment");
+  await f
+    .getByRole("combobox", { name: "Modelo da anamnese" })
+    .selectOption({ label: "Anamnese — Fisioterapia" });
+  await f
+    .getByRole("textbox", { name: "Queixa principal" })
+    .fill("Dor no ombro direito");
+  await f
+    .getByRole("combobox", { name: "Modelo de perguntas" })
+    .selectOption({ label: "Avaliação — Fisioterapia" });
+  await f
+    .getByRole("textbox", { name: "Testes específicos" })
+    .fill("Neer positivo");
+  await f
+    .getByRole("textbox", { name: "Diagnóstico primário" })
+    .fill("Tendinopatia da coifa dos rotadores");
+  await f
+    .getByRole("textbox", { name: "Objetivos a curto prazo" })
+    .fill("Reduzir a dor");
+  await f.getByRole("textbox", { name: "N.º de sessões previsto" }).fill("10");
+  await f.getByRole("radio", { name: "Favorável", exact: true }).check();
+  await f.getByRole("button", { name: "Guardar registo" }).click();
+  await expect(page.getByTestId("clinical-result")).toHaveText(
+    "Registo guardado.",
+  );
+  const entries = page.getByRole("list", { name: "Registos" });
+  await expect(entries).toContainText("Dor no ombro direito");
+  await expect(entries).toContainText("Neer positivo");
+  await expect(entries).toContainText("Tendinopatia da coifa dos rotadores");
+  await expect(page.getByTestId("current-plan")).toContainText(
+    "Diagnóstico: Tendinopatia da coifa dos rotadores · prognóstico favorável",
+  );
+
+  // 2.º registo: abre em "Registo de sessão".
+  await page.getByRole("button", { name: "Novo registo" }).click();
+  await expect(
+    page
+      .getByRole("form", { name: "Novo registo" })
+      .getByRole("combobox", { name: "Tipo de registo" }),
+  ).toHaveValue("session");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+
+  // Reavaliação: começa com o diagnóstico atual; muda-se e fica o histórico.
+  await page.getByRole("button", { name: "Novo registo" }).click();
+  const r = page.getByRole("form", { name: "Novo registo" });
+  await r
+    .getByRole("combobox", { name: "Tipo de registo" })
+    .selectOption({ label: "Reavaliação" });
+  await expect(
+    r.getByRole("textbox", { name: "Diagnóstico primário" }),
+  ).toHaveValue("Tendinopatia da coifa dos rotadores");
+  await r
+    .getByRole("textbox", { name: "Diagnóstico primário" })
+    .fill("Tendinopatia calcificante da coifa");
+  await r.getByRole("button", { name: "Guardar registo" }).click();
+  await expect(page.getByTestId("clinical-result")).toHaveText(
+    "Registo guardado.",
+  );
+  await expect(page.getByTestId("current-plan")).toContainText(
+    "Diagnóstico: Tendinopatia calcificante da coifa",
+  );
+  await page.getByText("Histórico do diagnóstico (2)").click();
+  await expect(page.getByTestId("current-plan")).toContainText(
+    "Tendinopatia da coifa dos rotadores",
+  );
 });
