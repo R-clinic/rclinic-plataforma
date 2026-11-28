@@ -9,6 +9,13 @@ import {
   type ClientFormInput,
 } from "@/lib/clients/form";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { loadContacts } from "@/lib/clients/contacts";
+
+const MATCH_LABEL: Record<string, string> = {
+  phone: "telemóvel",
+  email: "email",
+  nif: "NIF",
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,41 +60,51 @@ export async function saveClient(input: {
       errors: parsed.errors,
     };
   }
-  const row = parsed.row;
   const supabase = await createClient();
+  const { data: perms } = await supabase.rpc("my_permissions");
+  const seesContacts = (perms ?? []).includes("clients.contacts");
+  // Quem não vê os contactos não os recebe no formulário: ao editar, não se
+  // mexe neles (ao criar uma ficha nova pode escrevê-los).
+  const row = { ...parsed.row };
+  if (input.id && !seesContacts) {
+    const r = row as Partial<typeof row>;
+    delete r.phone_e164;
+    delete r.phone_alt_e164;
+    delete r.email;
+  }
 
   // Possíveis duplicados (familiares podem partilhar contactos → só avisar).
   // Ao editar, só se avisa sobre o que mudou (o aviso já foi dado ao criar).
-  let before: {
-    phone_e164: string | null;
-    email: string | null;
-    nif: string | null;
-  } | null = null;
-  if (input.id && !input.ignoreDuplicates) {
-    const { data } = await supabase
-      .from("clients")
-      .select("phone_e164, email, nif")
-      .eq("id", input.id)
-      .maybeSingle();
-    before = data;
-  }
-  const changed = (k: "phone_e164" | "email" | "nif") =>
-    row[k] && (!before || before[k] !== row[k]);
   if (!input.ignoreDuplicates) {
-    const ors = [
-      changed("phone_e164") &&
-        `phone_e164.eq.${row.phone_e164},phone_alt_e164.eq.${row.phone_e164}`,
-      changed("email") && `email.eq.${row.email}`,
-      changed("nif") && `nif.eq.${row.nif}`,
-    ].filter(Boolean);
-    if (ors.length) {
-      let q = supabase
-        .from("clients")
-        .select("id, full_name, phone_e164, phone_alt_e164, email, nif")
-        .or(ors.join(","))
-        .limit(5);
-      if (input.id) q = q.neq("id", input.id);
-      const { data: dups } = await q;
+    let before: {
+      phone: string | null;
+      email: string | null;
+      nif: string | null;
+    } | null = null;
+    if (input.id) {
+      const [{ data: cur }, contacts] = await Promise.all([
+        supabase.from("clients").select("nif").eq("id", input.id).maybeSingle(),
+        loadContacts(supabase, [input.id]),
+      ]);
+      const c = contacts.get(input.id);
+      before = {
+        nif: cur?.nif ?? null,
+        phone: c?.phone ?? null,
+        email: c?.email ?? null,
+      };
+    }
+    const pick = (v: string | null | undefined, old: string | null) =>
+      v && (!before || old !== v) ? v : undefined;
+    const args = {
+      p_phone: pick(row.phone_e164, before?.phone ?? null),
+      p_email: pick(row.email, before?.email ?? null),
+      p_nif: pick(row.nif, before?.nif ?? null),
+    };
+    if (args.p_phone || args.p_email || args.p_nif) {
+      const { data: dups } = await supabase.rpc("client_duplicates", {
+        ...args,
+        p_exclude: input.id ?? undefined,
+      });
       if (dups?.length) {
         return {
           ok: false,
@@ -98,15 +115,7 @@ export async function saveClient(input: {
             phone: d.phone_e164,
             email: d.email,
             nif: d.nif,
-            match: [
-              row.phone_e164 &&
-              (d.phone_e164 === row.phone_e164 ||
-                d.phone_alt_e164 === row.phone_e164)
-                ? "telemóvel"
-                : null,
-              row.email && d.email === row.email ? "email" : null,
-              row.nif && d.nif === row.nif ? "NIF" : null,
-            ].filter((m): m is string => !!m),
+            match: d.matched.map((m) => MATCH_LABEL[m] ?? m),
           })),
         };
       }

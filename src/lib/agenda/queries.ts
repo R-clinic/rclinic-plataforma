@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { tint } from "@/lib/color";
+import { loadContacts } from "@/lib/clients/contacts";
 import { dateKeyOf, fromLocal, localMinutes } from "@/lib/time/lisbon";
 import { parseTstzRange } from "@/lib/time/pgrange";
 import { type AgendaView, viewRange } from "./range";
@@ -42,9 +43,10 @@ export async function loadAgenda(
     supabase
       .from("staff_members")
       .select(
-        "id, display_name, calendar_color, staff_disciplines(discipline:disciplines(short_label, sort))",
+        "id, display_name, calendar_color, has_agenda, staff_disciplines(discipline:disciplines(short_label, sort))",
       )
       .eq("is_active", true)
+      .order("agenda_sort")
       .order("display_name"),
     supabase
       .from("resources")
@@ -56,7 +58,7 @@ export async function loadAgenda(
       .select(
         `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap, series_id,
          price_cents, discount_cents, source, created_at, updated_at,
-         client:clients(id, full_name, phone_e164, agenda_note),
+         client:clients(id, full_name, agenda_note),
          service:services(id, name, discipline:disciplines(short_label))`,
       )
       .gte("starts_at", fromIso)
@@ -107,8 +109,9 @@ export async function loadAgenda(
   const permissions = perms.data ?? [];
   const viewAll = permissions.includes("agenda.view_all");
 
-  // Só aparecem como colunas os profissionais com especialidade (a receção não).
+  // Só aparecem como colunas os que têm agenda própria (a receção normalmente não).
   const staff: AgendaStaff[] = (staffRes.data ?? [])
+    .filter((s) => s.has_agenda)
     .map((s) => ({
       id: s.id,
       name: s.display_name,
@@ -120,9 +123,13 @@ export async function loadAgenda(
         .sort((a, b) => a.sort - b.sort)
         .map((d) => d.short_label),
     }))
-    .filter((s) => s.specs.length > 0)
     .filter((s) => viewAll || s.id === myStaffId);
 
+  // Telefones só para quem tem `clients.contacts` (a BD decide).
+  const contacts = await loadContacts(
+    supabase,
+    (apptRes.data ?? []).map((a) => a.client?.id ?? ""),
+  );
   const appointments: AgendaAppointment[] = (apptRes.data ?? []).map((a) => {
     const start = new Date(a.starts_at);
     const end = new Date(a.ends_at);
@@ -140,7 +147,7 @@ export async function loadAgenda(
       resourceId: a.resource_id,
       clientId: a.client?.id ?? "",
       clientName: a.client?.full_name ?? "—",
-      clientPhone: a.client?.phone_e164 ?? null,
+      clientPhone: contacts.get(a.client?.id ?? "")?.phone ?? null,
       agendaNote: a.client?.agenda_note ?? null,
       serviceId: a.service?.id ?? "",
       serviceName: a.service?.name ?? "—",

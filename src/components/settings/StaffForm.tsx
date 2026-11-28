@@ -120,7 +120,7 @@ export function StaffForm({
         )}
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor={`${uid}staff-role`} className="font-semibold">
-            Perfil
+            Nível de acesso
           </label>
           <select
             id={`${uid}staff-role`}
@@ -137,7 +137,50 @@ export function StaffForm({
           </select>
           {errors.roleId ? (
             <span className="text-[#8a1c1c]">{errors.roleId}</span>
-          ) : null}
+          ) : (
+            <span className="text-muted" data-testid="role-description">
+              {roles.find((r) => r.id === v.roleId)?.description ?? ""}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div
+        role="group"
+        aria-label="Agenda e marcações online"
+        className="flex flex-col gap-2 text-sm"
+      >
+        <p className="font-semibold">Agenda e marcações online</p>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={v.hasAgenda}
+            onChange={(e) => set("hasAgenda", e.target.checked)}
+          />
+          Tem agenda própria (aparece como coluna na agenda)
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={v.hasAgenda && v.onlineBooking}
+            disabled={!v.hasAgenda}
+            onChange={(e) => set("onlineBooking", e.target.checked)}
+          />
+          Aceita marcações online (os clientes podem escolhê-lo no portal)
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`${uid}staff-sort`}>Ordem na agenda</label>
+          <input
+            id={`${uid}staff-sort`}
+            className={`${input} w-24`}
+            inputMode="numeric"
+            value={v.agendaSort}
+            onChange={(e) => set("agendaSort", e.target.value)}
+            aria-invalid={errors.agendaSort ? true : undefined}
+          />
+          <span className={errors.agendaSort ? "text-[#8a1c1c]" : "text-muted"}>
+            {errors.agendaSort ?? "Os números mais baixos aparecem primeiro."}
+          </span>
         </div>
       </div>
 

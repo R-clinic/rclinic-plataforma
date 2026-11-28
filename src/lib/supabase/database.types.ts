@@ -1132,22 +1132,28 @@ export type Database = {
       roles: {
         Row: {
           created_at: string;
+          description: string | null;
           id: string;
           is_system: boolean;
           name: string;
+          sort: number;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          description?: string | null;
           id: string;
           is_system?: boolean;
           name: string;
+          sort?: number;
         };
         Update: {
           created_at?: string;
+          description?: string | null;
           id?: string;
           is_system?: boolean;
           name?: string;
+          sort?: number;
         };
         Relationships: [];
       };
@@ -1363,14 +1369,17 @@ export type Database = {
       };
       staff_members: {
         Row: {
+          agenda_sort: number;
           annual_leave_days: number | null;
           calendar_color: string;
           created_at: string;
           display_name: string;
           email: string;
           full_name: string;
+          has_agenda: boolean;
           id: string;
           is_active: boolean;
+          online_booking: boolean;
           role_id: string;
           show_on_site: boolean;
           site_title: string | null;
@@ -1379,14 +1388,17 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          agenda_sort?: number;
           annual_leave_days?: number | null;
           calendar_color?: string;
           created_at?: string;
           display_name: string;
           email: string;
           full_name: string;
+          has_agenda?: boolean;
           id?: string;
           is_active?: boolean;
+          online_booking?: boolean;
           role_id: string;
           show_on_site?: boolean;
           site_title?: string | null;
@@ -1394,14 +1406,17 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          agenda_sort?: number;
           annual_leave_days?: number | null;
           calendar_color?: string;
           created_at?: string;
           display_name?: string;
           email?: string;
           full_name?: string;
+          has_agenda?: boolean;
           id?: string;
           is_active?: boolean;
+          online_booking?: boolean;
           role_id?: string;
           show_on_site?: boolean;
           site_title?: string | null;
@@ -1765,6 +1780,35 @@ export type Database = {
     };
     Functions: {
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      client_contacts: {
+        Args: { p_ids: string[] };
+        Returns: {
+          email: string;
+          id: string;
+          phone_alt_e164: string;
+          phone_e164: string;
+        }[];
+      };
+      client_duplicates: {
+        Args: {
+          p_email?: string;
+          p_exclude?: string;
+          p_nif?: string;
+          p_phone?: string;
+        };
+        Returns: {
+          email: string;
+          full_name: string;
+          id: string;
+          matched: string[];
+          nif: string;
+          phone_e164: string;
+        }[];
+      };
+      client_ids_by_contact: {
+        Args: { p_email?: string; p_phone?: string };
+        Returns: string[];
+      };
       clock_add_manual: {
         Args: {
           p_at: string;

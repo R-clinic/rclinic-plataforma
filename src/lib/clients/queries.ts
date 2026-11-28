@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { AppointmentStatus } from "@/lib/agenda/types";
+import { idsByContact, loadContacts } from "./contacts";
 import { clientSearchFilter } from "./search";
 import type { ClientRow } from "./form";
 
@@ -24,11 +25,14 @@ export async function listClients(opts: {
   const supabase = await createClient();
   let query = supabase
     .from("clients")
-    .select("id, full_name, phone_e164, email, nif, legacy_ref, is_active", {
+    .select("id, full_name, nif, legacy_ref, is_active", {
       count: "exact",
     })
     .eq("is_active", !opts.inactive);
-  const filter = clientSearchFilter(opts.q);
+  const filter = clientSearchFilter(
+    opts.q,
+    await idsByContact(supabase, opts.q),
+  );
   if (filter) query = query.or(filter);
   const from = (opts.page - 1) * PAGE_SIZE;
   const { data, count, error } = await query
@@ -36,13 +40,17 @@ export async function listClients(opts: {
     .order("id")
     .range(from, from + PAGE_SIZE - 1);
   if (error) throw new Error(`Erro ao ler clientes: ${error.code ?? ""}`);
+  const contacts = await loadContacts(
+    supabase,
+    (data ?? []).map((c) => c.id),
+  );
   return {
     total: count ?? 0,
     rows: (data ?? []).map((c) => ({
       id: c.id,
       name: c.full_name,
-      phone: c.phone_e164,
-      email: c.email,
+      phone: contacts.get(c.id)?.phone ?? null,
+      email: contacts.get(c.id)?.email ?? null,
       nif: c.nif,
       legacyRef: c.legacy_ref,
       isActive: c.is_active,
@@ -56,6 +64,8 @@ export type ClientDetail = ClientRow & {
   created_at: string;
   updated_at: string;
   preferredStaffName: string | null;
+  /** Quem não tem `clients.contacts` não recebe telefone nem email. */
+  contactsHidden: boolean;
 };
 
 export async function getClient(id: string): Promise<ClientDetail | null> {
@@ -63,7 +73,7 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
   const { data, error } = await supabase
     .from("clients")
     .select(
-      `id, full_name, phone_e164, phone_alt_e164, email, nif, birth_date, legacy_ref,
+      `id, full_name, nif, birth_date, legacy_ref,
        preferred_staff_id, agenda_note, billing_name, billing_address, postal_code,
        city, source, is_active, created_at, updated_at,
        preferred:staff_members(display_name)`,
@@ -72,7 +82,15 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
     .maybeSingle();
   if (error || !data) return null;
   const { preferred, ...row } = data;
-  return { ...row, preferredStaffName: preferred?.display_name ?? null };
+  const c = (await loadContacts(supabase, [id])).get(id);
+  return {
+    ...row,
+    phone_e164: c?.phone ?? null,
+    phone_alt_e164: c?.phoneAlt ?? null,
+    email: c?.email ?? null,
+    contactsHidden: !c,
+    preferredStaffName: preferred?.display_name ?? null,
+  };
 }
 
 export type ClientAppointment = {

@@ -162,9 +162,15 @@ export default async function ClientPage({
         className="rounded-2xl border border-[#e3e7ec] bg-white p-5"
       >
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Item label="Telemóvel" value={client.phone_e164} />
-          <Item label="Outro telefone" value={client.phone_alt_e164} />
-          <Item label="Email" value={client.email} />
+          {client.contactsHidden ? (
+            <Item label="Contactos" value="Sem acesso" />
+          ) : (
+            <>
+              <Item label="Telemóvel" value={client.phone_e164} />
+              <Item label="Outro telefone" value={client.phone_alt_e164} />
+              <Item label="Email" value={client.email} />
+            </>
+          )}
           <Item
             label="Data de nascimento"
             value={

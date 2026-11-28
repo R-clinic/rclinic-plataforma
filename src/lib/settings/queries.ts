@@ -3,7 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseTstzRange } from "@/lib/time/pgrange";
 
-export type RoleOption = { id: string; name: string };
+export type RoleOption = {
+  id: string;
+  name: string;
+  description: string | null;
+};
 export type DisciplineOption = { id: string; name: string; label: string };
 
 export async function rolesAndDisciplines(): Promise<{
@@ -12,7 +16,11 @@ export async function rolesAndDisciplines(): Promise<{
 }> {
   const supabase = await createClient();
   const [r, d] = await Promise.all([
-    supabase.from("roles").select("id, name").order("name"),
+    supabase
+      .from("roles")
+      .select("id, name, description")
+      .order("sort")
+      .order("name"),
     supabase
       .from("disciplines")
       .select("id, name, short_label")
@@ -39,6 +47,9 @@ export type StaffListItem = {
   isActive: boolean;
   hasAccount: boolean;
   disciplines: string[];
+  hasAgenda: boolean;
+  onlineBooking: boolean;
+  agendaSort: number;
 };
 
 export async function listStaff(): Promise<StaffListItem[]> {
@@ -46,9 +57,10 @@ export async function listStaff(): Promise<StaffListItem[]> {
   const { data, error } = await supabase
     .from("staff_members")
     .select(
-      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, staff_disciplines(discipline:disciplines(short_label))",
+      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, has_agenda, online_booking, agenda_sort, staff_disciplines(discipline:disciplines(short_label))",
     )
     .order("is_active", { ascending: false })
+    .order("agenda_sort")
     .order("display_name");
   if (error) throw new Error(`Erro ao ler a equipa: ${error.code ?? ""}`);
   return (data ?? []).map((s) => ({
@@ -60,6 +72,9 @@ export async function listStaff(): Promise<StaffListItem[]> {
     color: s.calendar_color,
     isActive: s.is_active,
     hasAccount: s.user_id !== null,
+    hasAgenda: s.has_agenda,
+    onlineBooking: s.online_booking,
+    agendaSort: s.agenda_sort,
     disciplines: s.staff_disciplines
       .map((d) => d.discipline?.short_label)
       .filter((x): x is string => !!x),
@@ -76,6 +91,9 @@ export type StaffDetail = {
   isActive: boolean;
   userId: string | null;
   disciplines: string[];
+  hasAgenda: boolean;
+  onlineBooking: boolean;
+  agendaSort: number;
   /** Estado da conta de acesso (só com a chave secreta configurada). */
   account: "none" | "invited" | "active" | "unknown";
 };
@@ -85,7 +103,7 @@ export async function getStaffDetail(id: string): Promise<StaffDetail | null> {
   const { data } = await supabase
     .from("staff_members")
     .select(
-      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, staff_disciplines(discipline_id)",
+      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, has_agenda, online_booking, agenda_sort, staff_disciplines(discipline_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -107,6 +125,9 @@ export async function getStaffDetail(id: string): Promise<StaffDetail | null> {
     color: data.calendar_color,
     isActive: data.is_active,
     userId: data.user_id,
+    hasAgenda: data.has_agenda,
+    onlineBooking: data.online_booking,
+    agendaSort: data.agenda_sort,
     disciplines: data.staff_disciplines.map((d) => d.discipline_id),
     account,
   };

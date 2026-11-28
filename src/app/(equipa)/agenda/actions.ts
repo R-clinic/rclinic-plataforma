@@ -10,6 +10,7 @@ import {
   type BookingInput,
 } from "@/lib/agenda/booking";
 import { normalizePhone } from "@/lib/phone";
+import { idsByContact, loadContacts } from "@/lib/clients/contacts";
 import { clientSearchFilter } from "@/lib/clients/search";
 import { isFrequency, seriesDates, type Frequency } from "@/lib/agenda/series";
 import { isDateKey } from "@/lib/time/lisbon";
@@ -80,21 +81,25 @@ export type ClientHit = {
 export async function searchClients(query: string): Promise<ClientHit[]> {
   const q = query.trim().slice(0, 60);
   if (q.length < 2) return [];
-  const filter = clientSearchFilter(q);
-  if (!filter) return [];
   const supabase = await createClient();
+  const filter = clientSearchFilter(q, await idsByContact(supabase, q));
+  if (!filter) return [];
   const { data } = await supabase
     .from("clients")
-    .select("id, full_name, phone_e164, email")
+    .select("id, full_name")
     .eq("is_active", true)
     .or(filter)
     .order("full_name")
     .limit(8);
+  const contacts = await loadContacts(
+    supabase,
+    (data ?? []).map((c) => c.id),
+  );
   return (data ?? []).map((c) => ({
     id: c.id,
     name: c.full_name,
-    phone: c.phone_e164,
-    email: c.email,
+    phone: contacts.get(c.id)?.phone ?? null,
+    email: contacts.get(c.id)?.email ?? null,
   }));
 }
 
@@ -124,17 +129,10 @@ export async function createQuickClient(input: {
 
   // Evitar fichas duplicadas: o mesmo telemóvel ou email já existe?
   if (!input.ignoreDuplicates && (phone || email)) {
-    const ors = [
-      phone ? `phone_e164.eq.${phone}` : null,
-      email ? `email.eq.${email}` : null,
-    ]
-      .filter(Boolean)
-      .join(",");
-    const { data: dups } = await supabase
-      .from("clients")
-      .select("id, full_name, phone_e164, email")
-      .or(ors)
-      .limit(5);
+    const { data: dups } = await supabase.rpc("client_duplicates", {
+      p_phone: phone ?? undefined,
+      p_email: email ?? undefined,
+    });
     if (dups?.length) {
       return {
         ok: false,
@@ -152,7 +150,7 @@ export async function createQuickClient(input: {
   const { data, error } = await supabase
     .from("clients")
     .insert({ full_name: fullName, phone_e164: phone, email })
-    .select("id, full_name, phone_e164, email")
+    .select("id, full_name")
     .single();
   if (error || !data) {
     return {
@@ -168,8 +166,8 @@ export async function createQuickClient(input: {
     client: {
       id: data.id,
       name: data.full_name,
-      phone: data.phone_e164,
-      email: data.email,
+      phone,
+      email,
     },
   };
 }

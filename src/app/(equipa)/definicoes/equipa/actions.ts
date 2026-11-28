@@ -65,6 +65,9 @@ export async function saveStaff(input: {
         ? v.disciplines.map(String)
         : [],
       isActive: v?.isActive !== false,
+      hasAgenda: v?.hasAgenda !== false,
+      onlineBooking: v?.onlineBooking !== false,
+      agendaSort: String(v?.agendaSort ?? ""),
     },
     {
       roles: (roles.data ?? []).map((r) => r.id),
@@ -349,4 +352,42 @@ export async function saveOverrides(
     };
   refresh();
   return { ok: true, message: "Permissões guardadas." };
+}
+
+/** Alteração rápida na lista da equipa: nível de acesso, agenda, marcações online, ordem. */
+export async function saveStaffQuick(
+  id: string,
+  values: {
+    roleId: string;
+    hasAgenda: boolean;
+    onlineBooking: boolean;
+    agendaSort: number;
+  },
+): Promise<Simple> {
+  if (
+    !isUuid(id) ||
+    typeof values?.roleId !== "string" ||
+    typeof values.hasAgenda !== "boolean" ||
+    typeof values.onlineBooking !== "boolean" ||
+    !Number.isInteger(values.agendaSort) ||
+    values.agendaSort < 0 ||
+    values.agendaSort > 999
+  )
+    return { ok: false, message: "Pedido inválido." };
+  const { supabase, ok } = await canManageStaff();
+  if (!ok) return { ok: false, message: NO_PERMISSION };
+  const { data, error } = await supabase
+    .from("staff_members")
+    .update({
+      role_id: values.roleId,
+      has_agenda: values.hasAgenda,
+      online_booking: values.hasAgenda && values.onlineBooking,
+      agenda_sort: values.agendaSort,
+    })
+    .eq("id", id)
+    .select("id");
+  if (error) return { ok: false, message: dbMessage(error) };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return { ok: true, message: "Guardado." };
 }

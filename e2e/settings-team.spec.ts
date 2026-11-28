@@ -65,7 +65,7 @@ test("adicionar pessoa, enviar convite e a pessoa define a palavra-passe", async
   await box(page, "Nome completo").fill(`Joana Maria Silva ${suffix}`);
   await box(page, "Email").fill(invitedEmail);
   await page
-    .getByRole("combobox", { name: "Perfil" })
+    .getByRole("combobox", { name: "Nível de acesso" })
     .selectOption("clinician");
   await page.getByRole("checkbox", { name: "Fisioterapia" }).check();
   await page.getByRole("button", { name: "Adicionar" }).click();
@@ -84,8 +84,8 @@ test("adicionar pessoa, enviar convite e a pessoa define a palavra-passe", async
   // Nome curto preenchido sozinho; aparece na lista com "Com conta"
   await page.getByRole("link", { name: "← Equipa" }).click();
   const row = page
-    .getByRole("list", { name: "Membros da equipa" })
-    .getByRole("link", {
+    .getByRole("table", { name: "Membros da equipa" })
+    .getByRole("row", {
       name: new RegExp(`Joana ${suffix}`),
     });
   await expect(row).toContainText("Com conta");
@@ -221,11 +221,14 @@ test("horário, ausências, serviços e permissões de um profissional", async (
     "Serviços e salas guardados.",
   );
 
-  // Permissões: dar "ver a agenda de todos"
-  const perms = page.getByRole("region", { name: "Permissões" });
+  // Acessos: dar "ver a agenda de todos" e tirar "ver o telefone e o email"
+  const perms = page.getByRole("region", { name: "Acessos" });
+  await perms.getByRole("checkbox", { name: /Ver a agenda de todos/ }).check();
   await perms
-    .getByRole("combobox", { name: "Ver a agenda de todos os profissionais" })
-    .selectOption("grant");
+    .getByRole("checkbox", { name: /Ver o telefone e o email/ })
+    .uncheck();
+  await expect(perms.getByText("dado só a esta pessoa")).toBeVisible();
+  await expect(perms.getByText("tirado só a esta pessoa")).toBeVisible();
   await perms.getByRole("button", { name: "Guardar permissões" }).click();
   await expect(page.getByTestId("perms-result")).toHaveText(
     "Permissões guardadas.",
@@ -241,11 +244,13 @@ test("horário, ausências, serviços e permissões de um profissional", async (
       .getByRole("region", { name: "Serviços e salas" })
       .getByRole("list", { name: "Salas preferidas" }),
   ).toHaveText(/1\.Gabinete 1.*2\.Gabinete 3/);
+  const after = page.getByRole("region", { name: "Acessos" });
   await expect(
-    page.getByRole("region", { name: "Permissões" }).getByRole("combobox", {
-      name: "Ver a agenda de todos os profissionais",
-    }),
-  ).toHaveValue("grant");
+    after.getByRole("checkbox", { name: /Ver a agenda de todos/ }),
+  ).toBeChecked();
+  await expect(
+    after.getByRole("checkbox", { name: /Ver o telefone e o email/ }),
+  ).not.toBeChecked();
 });
 
 test("receção não vê as definições", async ({ page }) => {
@@ -253,4 +258,66 @@ test("receção não vê as definições", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Definições" })).toHaveCount(0);
   await page.goto("/definicoes/equipa");
   await expect(page.getByText("Não tens acesso às definições.")).toBeVisible();
+});
+
+test("lista da equipa: nível de acesso, agenda própria e marcações online gravam logo", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto("/definicoes/equipa");
+  const row = page
+    .getByRole("table", { name: "Membros da equipa" })
+    .getByRole("row", { name: new RegExp(fx.staffName) });
+  await row
+    .getByRole("combobox", { name: `Nível de acesso de ${fx.staffName}` })
+    .selectOption({ label: "Profissional — não vê contactos" });
+  await expect(row.getByTestId("team-row-result")).toHaveText("Guardado.");
+  await row
+    .getByRole("checkbox", { name: `Marcações online de ${fx.staffName}` })
+    .uncheck();
+  await expect(row.getByTestId("team-row-result")).toHaveText("Guardado.");
+  await row
+    .getByRole("textbox", { name: `Ordem na agenda de ${fx.staffName}` })
+    .fill("7");
+  await row
+    .getByRole("textbox", { name: `Ordem na agenda de ${fx.staffName}` })
+    .press("Enter");
+  await expect(row.getByTestId("team-row-result")).toHaveText("Guardado.");
+
+  const { data } = await sb()
+    .from("staff_members")
+    .select("role_id, has_agenda, online_booking, agenda_sort")
+    .eq("id", fx.staffId)
+    .single();
+  expect(data).toEqual({
+    role_id: "clinician_no_contacts",
+    has_agenda: true,
+    online_booking: false,
+    agenda_sort: 7,
+  });
+
+  // Sem agenda própria: deixa de ter coluna na agenda.
+  await row
+    .getByRole("checkbox", { name: `Agenda própria de ${fx.staffName}` })
+    .uncheck();
+  await expect(row.getByTestId("team-row-result")).toHaveText("Guardado.");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await expect(page.getByRole("region", { name: fx.staffName })).toHaveCount(0);
+});
+
+test("profissional que não vê contactos: a ficha esconde o telefone", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "clinician_no_contacts");
+  const { data: c } = await sb()
+    .from("clients")
+    .select("id")
+    .eq("full_name", fx.clientName)
+    .single();
+  await page.goto(`/clientes/${c!.id}`);
+  await expect(
+    page.getByRole("heading", { name: fx.clientName }),
+  ).toBeVisible();
+  await expect(page.getByText("Sem acesso")).toBeVisible();
+  await expect(page.getByText(fx.clientPhone.slice(-3))).toHaveCount(0);
 });
