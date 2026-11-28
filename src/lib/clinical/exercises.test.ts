@@ -48,7 +48,13 @@ describe("formulário do plano", () => {
         frequency: null,
         notes: null,
       },
-      { exercise_id: null, name: "Marcha", sets: "", reps: "", hold_seconds: "" },
+      {
+        exercise_id: null,
+        name: "Marcha",
+        sets: "",
+        reps: "",
+        hold_seconds: "",
+      },
     ]);
     expect(r.ok).toBe(true);
   });
