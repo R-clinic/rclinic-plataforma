@@ -33,3 +33,23 @@ describe("vídeo e dose", () => {
     ).toBe("3 × 10 · manter 20 s · 2x/dia");
   });
 });
+
+describe("formulário do plano", () => {
+  it("campos vazios vindos do formulário contam como 'sem valor'", () => {
+    const r = parsePlanItems([
+      {
+        exercise_id: "11111111-1111-4111-8111-111111111111",
+        name: "Ponte (glúteos)",
+        instructions: "x",
+        video_url: null,
+        sets: "3",
+        reps: "10",
+        hold_seconds: "",
+        frequency: null,
+        notes: null,
+      },
+      { exercise_id: null, name: "Marcha", sets: "", reps: "", hold_seconds: "" },
+    ]);
+    expect(r.ok).toBe(true);
+  });
+});

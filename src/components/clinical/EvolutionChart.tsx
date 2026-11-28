@@ -22,6 +22,13 @@ const fullFmt = new Intl.DateTimeFormat("pt-PT", {
   month: "2-digit",
   year: "numeric",
 });
+const dayTimeFmt = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "Europe/Lisbon",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 const num = (v: number) =>
   v.toLocaleString("pt-PT", { maximumFractionDigits: 2 });
 
@@ -57,6 +64,8 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
   const last = pts.at(-1)!;
   const unit = m.unit && m.unit !== "/10" ? ` ${m.unit}` : m.unit;
   const hovered = active !== null ? pts[active] : null;
+  // Registos no mesmo dia: mostrar também a hora.
+  const xFmt = t1 - t0 < 86_400_000 ? dayTimeFmt : dayFmt;
 
   return (
     <section aria-labelledby={`${uid}-t`} className="flex flex-col gap-2">
@@ -118,7 +127,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
             </g>
           ))}
           <text x={M.left} y={H - 8} fontSize="11" fill={TEXT}>
-            {dayFmt.format(new Date(t0))}
+            {xFmt.format(new Date(t0))}
           </text>
           {t1 !== t0 ? (
             <text
@@ -128,7 +137,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
               fontSize="11"
               fill={TEXT}
             >
-              {dayFmt.format(new Date(t1))}
+              {xFmt.format(new Date(t1))}
             </text>
           ) : null}
           {hovered ? (
@@ -192,7 +201,13 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
             style={{
               left: `${(hovered.cx / W) * 100}%`,
               top: `${(hovered.cy / H) * 100}%`,
-              transform: "translate(-50%, calc(-100% - 12px))",
+              transform: `translate(${
+                hovered.cx < W * 0.25
+                  ? "-8%"
+                  : hovered.cx > W * 0.75
+                    ? "-92%"
+                    : "-50%"
+              }, calc(-100% - 12px))`,
             }}
           >
             <span className="block font-semibold">

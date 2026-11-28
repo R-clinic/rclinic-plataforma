@@ -231,6 +231,11 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   da consulta: modelos com `for_portal`; `portal_questionnaire*` (só o próprio cliente, só respostas a perguntas
   do modelo, muda até ser revisto); `clinical_questionnaire_review` cria a anamnese. Declaração de presença
   (`/agenda/declaracao/[id]`): só com "Chegou"/"Concluída", **sem especialidade por omissão** (dúvida 27).
+- **Ficha clínica 6C**: perguntas em **número** nos modelos (`type: "number"`, `unit`); gráfico de evolução
+  (`EvolutionChart`, `evolutionMeasures`) da dor (EVA) e das medidas em número, uma de cada vez, com tabela.
+  Biblioteca `public.exercises` (equipa clínica cria; nomes únicos). Planos `clinical.exercise_plans` + itens
+  (cópia do exercício; atualizar marca os antigos como retirados; terminar tira do portal); funções
+  `clinical_exercise_plan*` e `portal_exercise_plans` (só planos ativos do próprio). Portal: `/cliente/exercicios`.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -300,6 +305,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-28 | **Descontos** (percentagem/valor, com datas = promoção, só numa especialidade se preciso; desconto habitual na ficha; aplicar/mudar na marcação) e **simulador da área de cliente** (horas verdadeiras, nada fica marcado). Portal continua ao preço normal.                                                                                                                                                                                                          |
 | 2026-11-29 | **Ficha clínica antes das Fases 3B–5** (pedido do Rodrigo). 6A: alertas, acompanhamentos com alta, anamnese/avaliação com **modelos propostos e editáveis**, registos de sessão ligados à marcação, **EVA** e **mapa do corpo**. Acompanha quem tem/teve marcação + quem está no acompanhamento; outros só com motivo registado; Psicologia reservada. Rascunho da AIPD em `docs/AIPD.md`. **Sem dados clínicos reais** antes do 2.º fator, DPAs e teste de restauro. |
 | 2026-11-29 | **Ficha clínica 6B**: anexos, consentimento informado assinado no tablet (textos com versão, a validar — dúvida 10), questionário antes da consulta no portal (revisto pelo profissional), relatórios e declarações de inaptidão (guardados tal como emitidos), declaração de presença sem especialidade por omissão (dúvida 27).                                                                                                                                     |
+| 2026-11-29 | **Ficha clínica 6C**: gráfico de evolução (EVA e medidas em número das reavaliações), planos de exercícios com biblioteca, visíveis no portal do utente enquanto ativos. Assistente de IA fica para depois da dúvida n.º 9.                                                                                                                                                                                                                                           |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                    |
 
 ## Pendentes (precisam do Rodrigo)
