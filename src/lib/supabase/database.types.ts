@@ -2132,6 +2132,10 @@ export type Database = {
           staff: Json;
         }[];
       };
+      report_activity: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
+      };
       reset_staff_pin: { Args: { p_staff: string }; Returns: undefined };
       set_my_pin: { Args: { p_pin: string }; Returns: undefined };
       set_service_links: {

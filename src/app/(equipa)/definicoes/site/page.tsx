@@ -80,7 +80,11 @@ export default async function SiteSettingsPage() {
         />
       </section>
 
-      <section aria-labelledby="promos-title" className="flex flex-col gap-4">
+      <section
+        id="promocoes"
+        aria-labelledby="promos-title"
+        className="flex scroll-mt-4 flex-col gap-4"
+      >
         <h2 id="promos-title" className="text-xl font-semibold">
           Promoções e novidades
         </h2>

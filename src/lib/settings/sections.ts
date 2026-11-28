@@ -1,15 +1,168 @@
-/** Secções das Definições e a permissão que cada uma pede. */
-export const SETTINGS_SECTIONS = [
-  { href: "/definicoes/equipa", label: "Equipa", perm: "staff.manage" },
-  { href: "/definicoes/servicos", label: "Serviços", perm: "catalog.manage" },
-  { href: "/definicoes/salas", label: "Salas", perm: "catalog.manage" },
-  { href: "/definicoes/portal", label: "Portal", perm: "catalog.manage" },
-  { href: "/definicoes/pilates", label: "Pilates", perm: "catalog.manage" },
-  { href: "/definicoes/ponto", label: "Ponto e férias", perm: "hr.manage" },
-  { href: "/definicoes/site", label: "Site", perm: "site.manage" },
+/**
+ * Definições organizadas por áreas (como a "Personalização à medida" do Zappy).
+ * Cada entrada pede uma permissão; as que ainda não existem mostram a fase em
+ * que chegam (`soon`) e não abrem.
+ */
+export type SettingsItem = {
+  label: string;
+  description: string;
+  /** Página (sem página = ainda não existe). */
+  href?: string;
+  perm?: string;
+  /** Ainda por fazer: em que fase chega. */
+  soon?: string;
+};
+
+export type SettingsArea = { title: string; items: SettingsItem[] };
+
+export const SETTINGS_AREAS: SettingsArea[] = [
   {
-    href: "/definicoes/encerramentos",
-    label: "Encerramentos",
-    perm: "catalog.manage",
+    title: "Clínica",
+    items: [
+      {
+        label: "Dados da clínica e site",
+        description:
+          "Contactos, morada, horário, dados legais e o que o site mostra.",
+        href: "/definicoes/site",
+        perm: "site.manage",
+      },
+      {
+        label: "Equipa e acessos",
+        description:
+          "Colaboradores, níveis de acesso, horários, ausências, agenda própria.",
+        href: "/definicoes/equipa",
+        perm: "staff.manage",
+      },
+      {
+        label: "Salas e gabinetes",
+        description:
+          "Gabinetes, ginásio e estúdio: lotação e atribuição automática.",
+        href: "/definicoes/salas",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Encerramentos",
+        description: "Feriados e dias em que a clínica fecha.",
+        href: "/definicoes/encerramentos",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Ponto e férias",
+        description:
+          "Como se pica o ponto (rede, localização) e regras de férias.",
+        href: "/definicoes/ponto",
+        perm: "hr.manage",
+      },
+    ],
   },
-] as const;
+  {
+    title: "Preçário",
+    items: [
+      {
+        label: "Serviços e especialidades",
+        description: "Serviços, durações, preços, salas e especialidades.",
+        href: "/definicoes/servicos",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Packs",
+        description: "Conjuntos de sessões (ex.: 10 sessões de fisioterapia).",
+        soon: "Fase 3B",
+      },
+      {
+        label: "Produtos",
+        description: "Artigos vendidos na receção.",
+        soon: "Fase 3B",
+      },
+      {
+        label: "Importar dados",
+        description: "Clientes, marcações e fichas vindos do Zappy.",
+        soon: "Fase 7",
+      },
+    ],
+  },
+  {
+    title: "Clientes online",
+    items: [
+      {
+        label: "Portal do cliente",
+        description:
+          "Abrir o portal, antecedência para marcar e cancelar, serviços online.",
+        href: "/definicoes/portal",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Regras do Pilates",
+        description:
+          "Lotação, reposições, lista de espera e aula experimental.",
+        href: "/definicoes/pilates",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Simulador da área de cliente",
+        description: "Ver o portal como um cliente o vê, sem marcar a sério.",
+        soon: "Em breve",
+      },
+    ],
+  },
+  {
+    title: "Marketing e fidelização",
+    items: [
+      {
+        label: "Promoções e novidades",
+        description: "O que aparece em destaque no site, com datas.",
+        href: "/definicoes/site#promocoes",
+        perm: "site.manage",
+      },
+      {
+        label: "Descontos",
+        description: "Descontos por cliente, serviço ou campanha.",
+        soon: "Em breve",
+      },
+      {
+        label: "Campanhas de mensagens",
+        description:
+          "Email e WhatsApp para grupos de clientes (com consentimento).",
+        soon: "Fase 4",
+      },
+    ],
+  },
+  {
+    title: "Faturação",
+    items: [
+      {
+        label: "Moloni e IVA por artigo",
+        description:
+          "Ligação ao programa de faturação e isenção (Art. 9.º CIVA).",
+        soon: "Fase 3B",
+      },
+    ],
+  },
+];
+
+/** As entradas com página, pela ordem do ecrã. */
+export const SETTINGS_SECTIONS = SETTINGS_AREAS.flatMap((a) =>
+  a.items
+    .filter((i): i is SettingsItem & { href: string; perm: string } =>
+      Boolean(i.href && i.perm && !i.href.includes("#")),
+    )
+    .map((i) => ({
+      href: i.href,
+      label: i.label,
+      perm: i.perm,
+      area: a.title,
+    })),
+);
+
+/** Permissões que abrem as definições. */
+export const SETTINGS_PERMS = [
+  ...new Set(SETTINGS_SECTIONS.map((s) => s.perm)),
+];
+
+/** Área da página atual (para mostrar só as abas dessa área). */
+export function areaOf(path: string) {
+  const hit = SETTINGS_SECTIONS.find(
+    (s) => path === s.href || path.startsWith(`${s.href}/`),
+  );
+  return hit ? hit.area : null;
+}

@@ -65,6 +65,7 @@ src/lib/settings/    definições: equipa, horários, ausências, serviços, sal
 src/lib/portal/      portal do cliente: sessão, regras do registo, leitura de serviços e marcações
 src/lib/hr/          RH: presença (localização/rede), horas do ponto, férias/ausências, resumo do mês
 src/lib/site/        site público: separação de endereços (hosts.ts), leitura (data.ts), formatos
+src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts), leitura (data.ts)
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
@@ -116,8 +117,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   email só por `client_contacts(ids)`, `client_ids_by_contact` (pesquisa) e `client_duplicates`;
   na app, `loadContacts`/`idsByContact` (`src/lib/clients/contacts.ts`). **Coluna nova em `clients` →
   `GRANT SELECT (coluna)` explícito.** Sem a permissão também não se mudam (trigger).
-- **Equipa**: `has_agenda` (coluna na agenda), `online_booking` (portal), `agenda_sort` (ordem). 2.º fator (`aal2`) **opcional por interruptor**:
+- **Equipa**: `has_agenda` (coluna na agenda), `online_booking` (portal), `agenda_sort` (ordem).
+- 2.º fator (`aal2`) **opcional por interruptor**:
   `private.auth_settings.require_mfa` (hoje `false`); `rls.require_mfa()` / `public.auth_requires_mfa()`.
+- **Definições por áreas** (`src/lib/settings/sections.ts`): `/definicoes` é o início com cartões por área
+  (Clínica, Preçário, Clientes online, Marketing, Faturação); o que ainda não existe mostra a fase (`soon`).
+  Secção nova → acrescentar lá (o menu e o acesso às definições vêm daí).
 - Entrada: bloqueio de 15 min após 8 palavras-passe erradas seguidas (`private.login_attempts`,
   email só em SHA-256; funções `login_*` só para o servidor com a chave secreta).
 - Anónimos não têm acesso a tabelas novas em `public` (default privileges). O portal público
@@ -196,6 +201,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   Permissões: `pilates.attendance` (instrutor), `pilates.manage` e `payments.manage` (receção);
   regras em `pilates_settings` só com `catalog.manage`. Dia fechado → aulas canceladas com reposição.
   Tarefa automática `pilates-manutencao` (pg_cron, de 15 em 15 min): cria aulas e avança a lista de espera.
+- **Relatórios** (`/relatorios`, permissão `reports.view`, só o administrador por omissão): uma função
+  `report_activity(de, até)` devolve números agregados (marcações por profissional × especialidade × estado ×
+  origem, Pilates, pagamentos, clientes novos, por dia). **Nunca** nomes de clientes nem dados clínicos.
+  Valor = preçário (preço − desconto) das realizadas (`arrived`/`completed`). CSV com `;` e vírgula decimal.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -261,6 +270,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-27 | Agenda como no Zappy: **Repetir** (frequência + "até") no formulário e, à parte, **copiar/cortar e colar** e **arrastar**. Lista de serviços do Zappy criada no staging.                                                                                                                                                                                                        |
 | 2026-11-28 | **Contabilista confirmou**: faturação no **Moloni Flex** a partir de janeiro; todos os serviços (incl. Pilates) **isentos pelo Artigo 9.º do CIVA**; packs/mensalidades e acerto anual com **fatura-recibo no dia do pagamento** (dúvidas 1, 20 e 26 respondidas).                                                                                                              |
 | 2026-11-28 | **Níveis de acesso como no Zappy** (Gerente, Receção completa / só agenda e clientes, Profissional / sem contactos / só consulta, Instrutor) e acessos por pessoa em caixas por área. Lista da equipa com **agenda própria, marcações online e ordem** editáveis na hora. "Não vê contactos" garantido na BD.                                                                   |
+| 2026-11-28 | **Definições arrumadas por áreas** (Clínica, Preçário, Clientes online, Marketing, Faturação; o que ainda vem mostra a fase) e **Relatórios só para o administrador**: dia/semana/mês/ano/intervalo, por especialidade, por profissional e total, Pilates, pagamentos registados e clientes novos; exportação para Excel.                                                       |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                              |
 
 ## Pendentes (precisam do Rodrigo)
