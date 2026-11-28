@@ -770,6 +770,58 @@ export type Database = {
           },
         ];
       };
+      exercises: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          discipline_id: string | null;
+          id: string;
+          instructions: string | null;
+          is_active: boolean;
+          name: string;
+          updated_at: string;
+          video_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          discipline_id?: string | null;
+          id?: string;
+          instructions?: string | null;
+          is_active?: boolean;
+          name: string;
+          updated_at?: string;
+          video_url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          discipline_id?: string | null;
+          id?: string;
+          instructions?: string | null;
+          is_active?: boolean;
+          name?: string;
+          updated_at?: string;
+          video_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exercises_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exercises_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       hr_settings: {
         Row: {
           allowed_ips: string[];
@@ -2036,6 +2088,23 @@ export type Database = {
         Returns: string;
       };
       clinical_document_get: { Args: { p_id: string }; Returns: Json };
+      clinical_exercise_plan_end: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
+      clinical_exercise_plan_save: {
+        Args: {
+          p_client: string;
+          p_discipline: string;
+          p_episode: string;
+          p_id: string;
+          p_items: Json;
+          p_notes: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      clinical_exercise_plans: { Args: { p_client: string }; Returns: Json };
       clinical_extras: { Args: { p_client: string }; Returns: Json };
       clinical_open_episode: {
         Args: {
@@ -2301,6 +2370,10 @@ export type Database = {
         Returns: string;
       };
       portal_cancel: { Args: { p_appointment: string }; Returns: undefined };
+      portal_exercise_plans: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       portal_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       portal_me: {
         Args: Record<PropertyKey, never>;
