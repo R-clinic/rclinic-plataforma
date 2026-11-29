@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { saveClinicalTemplate } from "@/app/(equipa)/definicoes/catalog-actions";
 import { fieldId } from "@/lib/clinical/forms";
 import {
-  ENTRY_KIND_LABEL,
+  TEMPLATE_KIND_LABEL,
   FIELD_TYPE_LABEL,
   type EntryKind,
   type FieldType,
@@ -81,6 +81,7 @@ function Editor({
               label: f.label,
               type: f.type,
               unit: f.unit,
+              carry: kind === "anamnesis" && f.carry ? true : undefined,
               options: (f.optionsText ?? "")
                 .split(";")
                 .map((o) => o.trim())
@@ -118,7 +119,7 @@ function Editor({
           >
             {KINDS.map((k) => (
               <option key={k} value={k}>
-                {ENTRY_KIND_LABEL[k]}
+                {TEMPLATE_KIND_LABEL[k as "anamnesis"]}
               </option>
             ))}
           </select>
@@ -216,6 +217,18 @@ function Editor({
                   placeholder="Ex.: graus, kg, pontos"
                   onChange={(e) => update(i, { unit: e.target.value })}
                 />
+              </label>
+            ) : null}
+            {kind === "anamnesis" ? (
+              <label className="flex items-center gap-2 pl-8 text-xs">
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={Boolean(f.carry)}
+                  onChange={(e) => update(i, { carry: e.target.checked })}
+                />
+                Trazer da anamnese anterior (ex.: antecedentes, medicação), para
+                confirmar
               </label>
             ) : null}
           </li>
@@ -354,7 +367,8 @@ export function ClinicalTemplatesEditor({
               <span className="min-w-0 flex-[1_1_200px]">
                 <span className="block font-semibold">{t.name}</span>
                 <span className="text-muted block text-sm">
-                  {name(t.disciplineId)} · {ENTRY_KIND_LABEL[t.kind]} ·{" "}
+                  {name(t.disciplineId)} ·{" "}
+                  {TEMPLATE_KIND_LABEL[t.kind as "anamnesis"] ?? t.kind} ·{" "}
                   {t.fields.length} perguntas
                   {t.forPortal ? " · no portal" : ""}
                   {t.isActive ? "" : " · desligado"}

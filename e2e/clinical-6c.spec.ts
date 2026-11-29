@@ -70,6 +70,9 @@ async function sessionWithVas(page: Page, vas: number) {
   await page.getByRole("button", { name: "Novo registo" }).click();
   const f = page.getByRole("form", { name: "Novo registo" });
   await f
+    .getByRole("combobox", { name: "Tipo de registo" })
+    .selectOption({ label: "Registo de sessão" });
+  await f
     .getByRole("textbox", { name: "O que se fez na sessão" })
     .fill(`Sessão EVA ${vas}`);
   await f.getByRole("radio", { name: `EVA ${vas}` }).check({ force: true });

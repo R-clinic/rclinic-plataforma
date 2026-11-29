@@ -2071,7 +2071,7 @@ export type Database = {
         Returns: undefined;
       };
       clinical_close_episode: {
-        Args: { p_episode: string; p_note: string };
+        Args: { p_episode: string; p_note: string; p_reason: string };
         Returns: undefined;
       };
       clinical_document_create: {
@@ -2124,6 +2124,10 @@ export type Database = {
         Returns: string;
       };
       clinical_record: { Args: { p_client: string }; Returns: Json };
+      clinical_reopen_episode: {
+        Args: { p_episode: string };
+        Returns: undefined;
+      };
       clinical_resolve_alert: { Args: { p_alert: string }; Returns: undefined };
       clinical_save_entry: {
         Args: {

@@ -10,6 +10,8 @@ const ep: ClinicalEpisode = {
   opened_on: "2026-10-01",
   closed_on: null,
   close_note: null,
+  close_reason: null,
+  events: [],
   author: "Ana",
   restricted: false,
   team: [],
@@ -33,6 +35,15 @@ describe("reportDraft", () => {
         entry("assessment", 7, "2026-10-01T10:00:00Z"),
         entry("session", 5, "2026-10-08T10:00:00Z"),
         entry("session", 2, "2026-10-15T10:00:00Z"),
+        {
+          ...entry("reassessment", null, "2026-10-20T10:00:00Z"),
+          data: {
+            clinical: {
+              diagnosis_primary: "Lombalgia mecânica",
+              prognosis: "favorable",
+            },
+          },
+        } as ClinicalEntry,
       ],
       "Fisioterapia",
     );
@@ -40,6 +51,8 @@ describe("reportDraft", () => {
     expect(t).toContain("desde 01/10/2026");
     expect(t).toContain("Sessões realizadas: 2.");
     expect(t).toContain("7/10 no início e 2/10 no último registo");
+    expect(t).toContain("Diagnóstico: Lombalgia mecânica.");
+    expect(t).toContain("Prognóstico: favorável.");
   });
 });
 

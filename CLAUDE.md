@@ -231,6 +231,21 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   da consulta: modelos com `for_portal`; `portal_questionnaire*` (só o próprio cliente, só respostas a perguntas
   do modelo, muda até ser revisto); `clinical_questionnaire_review` cria a anamnese. Declaração de presença
   (`/agenda/declaracao/[id]`): só com "Chegou"/"Concluída", **sem especialidade por omissão** (dúvida 27).
+- **Avaliação estruturada**: "Avaliação inicial" (`assessment`) = anamnese (`data.anamnesis`, modelo de anamnese) +
+  exame (`data.fields/answers`, modelo de exame) + `data.clinical` (diagnóstico primário/secundários em texto
+  livre, objetivos curto/longo prazo, plano + frequência + n.º de sessões, prognóstico favorável/reservado/
+  desfavorável + notas). A reavaliação traz `data.clinical` atual já preenchido (`currentSections`). O 1.º registo
+  numa especialidade/acompanhamento abre em "Avaliação inicial", os seguintes em "Registo de sessão"
+  (`defaultEntryKind`); com um só acompanhamento aberto, fica escolhido. O acompanhamento mostra o diagnóstico
+  atual e o histórico (`diagnosisHistory`). Sem mudança automática para reavaliação (decisão do Rodrigo).
+- **Utente que volta** (acompanhamentos = problemas): terminar exige motivo `close_reason` (`discharge` "Alta",
+  `self_discontinued`, `no_shows`; `clinical_close_episode(id, motivo, nota)`), reabrir com `clinical_reopen_episode`;
+  cada mudança fica em `clinical.episode_events`. **Nada de prazos** (decisão do Rodrigo). "Novo registo" sem nenhum
+  acompanhamento aberto mas com histórico pergunta "mesmo problema (reabrir → reavaliação) ou problema novo (novo
+  acompanhamento → avaliação inicial)"; o formulário tem sempre "Problema novo?". Diagnóstico e plano nunca passam
+  entre acompanhamentos. Perguntas de anamnese com `carry: true` (antecedentes, medicação, atividade) vêm preenchidas
+  da anamnese anterior com o mesmo modelo, para confirmar (`carriedAnswers`). **Linha do tempo** no topo da ficha
+  (`buildTimeline`, `Timeline.tsx`): 1.ª vez → hoje, um acompanhamento por linha, avaliações/reavaliações, lista.
 - **Ficha clínica 6C**: perguntas em **número** nos modelos (`type: "number"`, `unit`); gráfico de evolução
   (`EvolutionChart`, `evolutionMeasures`) da dor (EVA) e das medidas em número, uma de cada vez, com tabela.
   Biblioteca `public.exercises` (equipa clínica cria; nomes únicos). Planos `clinical.exercise_plans` + itens
@@ -306,6 +321,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-29 | **Ficha clínica antes das Fases 3B–5** (pedido do Rodrigo). 6A: alertas, acompanhamentos com alta, anamnese/avaliação com **modelos propostos e editáveis**, registos de sessão ligados à marcação, **EVA** e **mapa do corpo**. Acompanha quem tem/teve marcação + quem está no acompanhamento; outros só com motivo registado; Psicologia reservada. Rascunho da AIPD em `docs/AIPD.md`. **Sem dados clínicos reais** antes do 2.º fator, DPAs e teste de restauro. |
 | 2026-11-29 | **Ficha clínica 6B**: anexos, consentimento informado assinado no tablet (textos com versão, a validar — dúvida 10), questionário antes da consulta no portal (revisto pelo profissional), relatórios e declarações de inaptidão (guardados tal como emitidos), declaração de presença sem especialidade por omissão (dúvida 27).                                                                                                                                     |
 | 2026-11-29 | **Ficha clínica 6C**: gráfico de evolução (EVA e medidas em número das reavaliações), planos de exercícios com biblioteca, visíveis no portal do utente enquanto ativos. Assistente de IA fica para depois da dúvida n.º 9.                                                                                                                                                                                                                                           |
+| 2026-11-29 | **Utente que volta com outro problema**: novo acompanhamento (avaliação inicial) ou reabrir o mesmo (reavaliação), a plataforma pergunta; fim do acompanhamento com motivo (**alta**, **deixou de vir por vontade própria**, **por faltas**), sem prazos; antecedentes/medicação trazidos para confirmar; **linha do tempo** desde a 1.ª vez.                                                                                                                         |
+| 2026-11-29 | **Avaliação inicial estruturada** (pedido do Rodrigo): anamnese + exame + diagnóstico (só texto) + objetivos + plano de intervenção + prognóstico; reavaliação começa com o atual; 1.º registo abre em avaliação inicial, os seguintes em sessão; **sem** mudança automática para reavaliação.                                                                                                                                                                        |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                    |
 
 ## Pendentes (precisam do Rodrigo)
