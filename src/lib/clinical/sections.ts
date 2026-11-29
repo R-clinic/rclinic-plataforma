@@ -11,7 +11,8 @@ function scope(
   return entries.filter(
     (e) =>
       e.discipline_id === discipline &&
-      (episodeId ? e.episode_id === episodeId : true),
+      // Sem acompanhamento: só registos soltos (nunca os de outro problema).
+      (episodeId ? e.episode_id === episodeId : !e.episode_id),
   );
 }
 
@@ -59,4 +60,42 @@ export function diagnosisHistory(
       out.push({ text, at: e.created_at, author: e.author });
   }
   return out;
+}
+
+/**
+ * Respostas que passam da última anamnese (com o mesmo modelo) para a nova, só nas
+ * perguntas marcadas "carry" (antecedentes, medicação…). Para o profissional confirmar.
+ */
+export function carriedAnswers(
+  entries: ClinicalEntry[],
+  discipline: string,
+  templateName: string,
+  fields: import("./types").TemplateField[],
+): { answers: Record<string, import("./types").Answer>; from: string | null } {
+  const carry = fields.filter((f) => f.carry).map((f) => f.id);
+  if (!carry.length) return { answers: {}, from: null };
+  const last = [...entries]
+    .filter((e) => e.discipline_id === discipline)
+    .map((e) => ({
+      e,
+      part:
+        e.data?.anamnesis?.template_name === templateName
+          ? e.data.anamnesis
+          : e.kind === "anamnesis" && e.template_name === templateName
+            ? { answers: e.data?.answers ?? {} }
+            : null,
+    }))
+    .filter((x) => x.part)
+    .sort((a, b) => a.e.created_at.localeCompare(b.e.created_at))
+    .at(-1);
+  if (!last) return { answers: {}, from: null };
+  const answers = Object.fromEntries(
+    carry
+      .filter((id) => last.part!.answers[id] !== undefined)
+      .map((id) => [id, last.part!.answers[id]]),
+  );
+  return {
+    answers,
+    from: Object.keys(answers).length ? last.e.created_at : null,
+  };
 }

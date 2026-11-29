@@ -81,6 +81,7 @@ function Editor({
               label: f.label,
               type: f.type,
               unit: f.unit,
+              carry: kind === "anamnesis" && f.carry ? true : undefined,
               options: (f.optionsText ?? "")
                 .split(";")
                 .map((o) => o.trim())
@@ -216,6 +217,18 @@ function Editor({
                   placeholder="Ex.: graus, kg, pontos"
                   onChange={(e) => update(i, { unit: e.target.value })}
                 />
+              </label>
+            ) : null}
+            {kind === "anamnesis" ? (
+              <label className="flex items-center gap-2 pl-8 text-xs">
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={Boolean(f.carry)}
+                  onChange={(e) => update(i, { carry: e.target.checked })}
+                />
+                Trazer da anamnese anterior (ex.: antecedentes, medicação), para
+                confirmar
               </label>
             ) : null}
           </li>

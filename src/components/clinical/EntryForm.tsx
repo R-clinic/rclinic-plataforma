@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { saveEntry } from "@/app/(equipa)/clientes/[id]/clinica/actions";
-import { currentSections } from "@/lib/clinical/sections";
+import { carriedAnswers, currentSections } from "@/lib/clinical/sections";
 import {
   ENTRY_KIND_LABEL,
   SECTION_KINDS,
@@ -41,6 +41,8 @@ type Part = {
   templateName: string | null;
   fields: TemplateField[];
   answers: Record<string, Answer>;
+  /** Respostas trazidas da anamnese anterior (data), para confirmar. */
+  carriedFrom?: string | null;
 };
 const emptyPart: Part = { templateName: null, fields: [], answers: {} };
 
@@ -52,6 +54,7 @@ function TemplateBlock({
   part,
   onChange,
   locked,
+  carry,
 }: {
   title: string;
   label: string;
@@ -60,6 +63,11 @@ function TemplateBlock({
   onChange: (p: Part) => void;
   /** Ao corrigir, o modelo já não muda (só as respostas). */
   locked: boolean;
+  /** Antecedentes, medicação…: trazer as respostas da anamnese anterior. */
+  carry?: (t: Template) => {
+    answers: Record<string, Answer>;
+    from: string | null;
+  };
 }) {
   const uid = useId();
   return (
@@ -82,10 +90,12 @@ function TemplateBlock({
             }
             onChange={(e) => {
               const t = templates.find((x) => x.id === e.target.value);
+              const c = t && carry ? carry(t) : { answers: {}, from: null };
               onChange({
                 templateName: t?.name ?? null,
                 fields: t?.fields ?? [],
-                answers: {},
+                answers: c.answers,
+                carriedFrom: c.from,
               });
             }}
           >
@@ -98,6 +108,12 @@ function TemplateBlock({
           </select>
         </label>
       )}
+      {part.carriedFrom ? (
+        <p className="rounded-lg bg-[#fff7e6] p-2 text-xs text-[#5c4200]">
+          Algumas respostas (antecedentes, medicação…) vêm da anamnese de{" "}
+          {dayFmt.format(new Date(part.carriedFrom))}: confirma se estão atuais.
+        </p>
+      ) : null}
       {part.fields.map((f) => (
         <Question
           key={f.id}
@@ -126,6 +142,7 @@ export function EntryForm({
   appointments,
   editing,
   defaults,
+  onNewProblem,
   onDone,
 }: {
   clientId: string;
@@ -138,6 +155,8 @@ export function EntryForm({
   appointments: { id: string; startsAt: string; service: string }[];
   editing?: ClinicalEntry;
   defaults?: { kind?: EntryKind; appointmentId?: string; episodeId?: string };
+  /** "Problema novo? Abrir acompanhamento" (não aparece ao corrigir). */
+  onNewProblem?: () => void;
   onDone: (message: string) => void;
 }) {
   const uid = useId();
@@ -293,24 +312,35 @@ export function EntryForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          Acompanhamento
-          <select
-            className={input}
-            value={episodeId}
-            onChange={(e) => {
-              setEpisodeId(e.target.value);
-              refreshSections(discipline, e.target.value);
-            }}
-          >
-            <option value="">— nenhum —</option>
-            {openEpisodes.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            Acompanhamento
+            <select
+              className={input}
+              value={episodeId}
+              onChange={(e) => {
+                setEpisodeId(e.target.value);
+                refreshSections(discipline, e.target.value);
+              }}
+            >
+              <option value="">— nenhum —</option>
+              {openEpisodes.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {onNewProblem ? (
+            <button
+              type="button"
+              className="self-start text-xs font-semibold text-[#083050] underline"
+              onClick={onNewProblem}
+            >
+              Problema novo? Abrir acompanhamento
+            </button>
+          ) : null}
+        </div>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           Marcação
           <select
@@ -336,6 +366,7 @@ export function EntryForm({
           part={anamnesis}
           onChange={setAnamnesis}
           locked={Boolean(editing)}
+          carry={(t) => carriedAnswers(entries, discipline, t.name, t.fields)}
         />
       ) : null}
       {usesTemplate ? (
@@ -352,6 +383,11 @@ export function EntryForm({
           part={main}
           onChange={setMain}
           locked={Boolean(editing)}
+          carry={
+            kind === "anamnesis"
+              ? (t) => carriedAnswers(entries, discipline, t.name, t.fields)
+              : undefined
+          }
         />
       ) : null}
 

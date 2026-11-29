@@ -324,3 +324,118 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
     "Tendinopatia da coifa dos rotadores",
   );
 });
+
+test("utente que volta: fim com motivo, problema novo com antecedentes trazidos, reabrir o mesmo problema e linha do tempo", async ({
+  page,
+}) => {
+  await physioFollowing(page);
+  await page.goto(`/clientes/${clientId}/clinica`);
+  const result = page.getByTestId("clinical-result");
+  const episodes = page.getByRole("list", { name: "Acompanhamentos" });
+
+  async function openEpisode(title: string) {
+    await page
+      .getByRole("textbox", { name: "Motivo do acompanhamento" })
+      .fill(title);
+    await page.getByRole("button", { name: "Abrir acompanhamento" }).click();
+  }
+
+  // 1.º problema: avaliação inicial com antecedentes e medicação.
+  await page.getByRole("button", { name: "Novo acompanhamento" }).click();
+  await openEpisode("Dor lombar");
+  await expect(result).toHaveText("Acompanhamento aberto.");
+  await expect(episodes).toContainText("Dor lombar");
+  await page.getByRole("button", { name: "Novo registo" }).click();
+  const f = page.getByRole("form", { name: "Novo registo" });
+  await f
+    .getByRole("combobox", { name: "Modelo da anamnese" })
+    .selectOption({ label: "Anamnese — Fisioterapia" });
+  await f.getByRole("textbox", { name: "Queixa principal" }).fill("Lombalgia");
+  await f
+    .getByRole("textbox", { name: "Antecedentes clínicos e cirúrgicos" })
+    .fill("Hipertensão");
+  await f.getByRole("textbox", { name: "Medicação atual" }).fill("Ramipril");
+  await f.getByRole("button", { name: "Guardar registo" }).click();
+  await expect(result).toHaveText("Registo guardado.");
+
+  // Deixou de vir por faltas.
+  await page.getByRole("button", { name: "Terminar acompanhamento" }).click();
+  await page.getByRole("radio", { name: "Deixou de vir por faltas" }).check();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(episodes).toContainText("Acompanhamento terminado.");
+  await expect(episodes).toContainText("Terminado a");
+  await expect(episodes).toContainText("Deixou de vir por faltas");
+  const timeline = page.getByTestId("timeline");
+  await expect(timeline).toContainText("Dor lombar");
+  await expect(timeline).toContainText("Deixou de vir por faltas");
+
+  // Volta com outro problema: a plataforma pergunta.
+  await page.getByRole("button", { name: "Novo registo" }).click();
+  const choose = page.getByRole("region", {
+    name: "Mesmo problema ou problema novo",
+  });
+  await expect(choose).toContainText("É o mesmo problema ou um problema novo?");
+  await choose
+    .getByRole("button", { name: "Problema novo: abrir acompanhamento" })
+    .click();
+  await openEpisode("Dor no joelho");
+  const n = page.getByRole("form", { name: "Novo registo" });
+  await expect(
+    n.getByRole("combobox", { name: "Tipo de registo" }),
+  ).toHaveValue("assessment");
+  await expect(
+    n
+      .getByRole("combobox", { name: "Acompanhamento" })
+      .locator("option:checked"),
+  ).toHaveText("Dor no joelho");
+  // Antecedentes e medicação vêm da anamnese anterior (para confirmar); a queixa não.
+  await n
+    .getByRole("combobox", { name: "Modelo da anamnese" })
+    .selectOption({ label: "Anamnese — Fisioterapia" });
+  await expect(n).toContainText("vêm da anamnese de");
+  await expect(
+    n.getByRole("textbox", { name: "Antecedentes clínicos e cirúrgicos" }),
+  ).toHaveValue("Hipertensão");
+  await expect(n.getByRole("textbox", { name: "Medicação atual" })).toHaveValue(
+    "Ramipril",
+  );
+  await expect(
+    n.getByRole("textbox", { name: "Queixa principal" }),
+  ).toHaveValue("");
+  await n.getByRole("textbox", { name: "Queixa principal" }).fill("Gonalgia");
+  await n.getByRole("button", { name: "Guardar registo" }).click();
+  await expect(result).toHaveText("Registo guardado.");
+
+  // Alta do joelho; depois a lombar volta: reabrir o mesmo problema → reavaliação.
+  await episodes
+    .getByRole("listitem")
+    .filter({ hasText: "Dor no joelho" })
+    .getByRole("button", { name: "Terminar acompanhamento" })
+    .click();
+  await page.getByRole("radio", { name: "Alta", exact: true }).check();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(episodes).toContainText("Alta registada.");
+  await expect(episodes).toContainText("Alta a");
+  await page.getByRole("button", { name: "Novo registo" }).click();
+  await choose
+    .getByRole("button", { name: "Mesmo problema: reabrir «Dor lombar»" })
+    .click();
+  const r = page.getByRole("form", { name: "Novo registo" });
+  await expect(
+    r.getByRole("combobox", { name: "Tipo de registo" }),
+  ).toHaveValue("reassessment");
+  await expect(
+    r
+      .getByRole("combobox", { name: "Acompanhamento" })
+      .locator("option:checked"),
+  ).toHaveText("Dor lombar");
+  await r.getByRole("button", { name: "Cancelar" }).click();
+
+  // Linha do tempo: os dois problemas e a cronologia.
+  await expect(timeline).toContainText("Dor no joelho");
+  await expect(timeline).toContainText("Alta a");
+  await timeline.getByText("Ver em lista").click();
+  const list = timeline.getByRole("list", { name: "Cronologia" });
+  await expect(list).toContainText("Reaberto (o mesmo problema voltou)");
+  await expect(list.getByRole("listitem")).toHaveCount(7);
+});

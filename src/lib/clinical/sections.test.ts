@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanSections, parseEntry } from "./forms";
 import {
+  carriedAnswers,
   currentSections,
   defaultEntryKind,
   diagnosisHistory,
@@ -27,8 +28,10 @@ describe("tipo por omissão", () => {
   it("avaliação inicial na 1.ª vez; depois registo de sessão", () => {
     expect(defaultEntryKind([], "physio", null)).toBe("assessment");
     const list = [e("assessment", "2026-10-01")];
-    expect(defaultEntryKind(list, "physio", null)).toBe("session");
+    expect(defaultEntryKind(list, "physio", "ep1")).toBe("session");
     expect(defaultEntryKind(list, "physio", "ep2")).toBe("assessment");
+    // Sem acompanhamento: o de outro problema não conta.
+    expect(defaultEntryKind(list, "physio", null)).toBe("assessment");
     expect(defaultEntryKind(list, "speech", null)).toBe("assessment");
   });
 });
@@ -47,14 +50,15 @@ describe("diagnóstico e plano", () => {
     }),
   ];
   it("o mais recente para começar a reavaliação", () => {
-    expect(currentSections(list, "physio", null)).toMatchObject({
+    expect(currentSections(list, "physio", "ep2")).toBeNull();
+    expect(currentSections(list, "physio", "ep1")).toMatchObject({
       diagnosis_primary: "Lombalgia crónica",
       prognosis: "favorable",
       at: "2026-11-20",
     });
   });
   it("histórico só com mudanças", () => {
-    expect(diagnosisHistory(list, "physio", null).map((h) => h.text)).toEqual([
+    expect(diagnosisHistory(list, "physio", "ep1").map((h) => h.text)).toEqual([
       "Lombalgia",
       "Lombalgia crónica",
     ]);
@@ -92,5 +96,41 @@ describe("limpeza das secções", () => {
     expect(a.ok && a.value.data.anamnesis?.answers).toEqual({ queixa: "Dor" });
     expect(a.ok && a.value.data.clinical?.diagnosis_primary).toBe("Lombalgia");
     expect(parseEntry({ ...base, kind: "session" }).ok).toBe(false);
+  });
+});
+
+describe("antecedentes trazidos da anamnese anterior", () => {
+  it("só as perguntas marcadas e do mesmo modelo", () => {
+    const fields = [
+      { id: "queixa", label: "Queixa", type: "textarea" as const },
+      {
+        id: "medicacao",
+        label: "Medicação",
+        type: "textarea" as const,
+        carry: true,
+      },
+    ];
+    const old = {
+      id: "a",
+      kind: "assessment",
+      discipline_id: "physio",
+      episode_id: "ep1",
+      created_at: "2025-03-12T10:00:00Z",
+      author: "Ana",
+      data: {
+        anamnesis: {
+          template_name: "Anamnese — Fisioterapia",
+          fields,
+          answers: { queixa: "Lombar", medicacao: "Ibuprofeno" },
+        },
+      },
+    } as unknown as ClinicalEntry;
+    expect(
+      carriedAnswers([old], "physio", "Anamnese — Fisioterapia", fields),
+    ).toEqual({
+      answers: { medicacao: "Ibuprofeno" },
+      from: "2025-03-12T10:00:00Z",
+    });
+    expect(carriedAnswers([old], "physio", "Outro", fields).from).toBeNull();
   });
 });

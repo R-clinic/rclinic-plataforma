@@ -292,6 +292,13 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] Biblioteca de exercícios (Definições → Clínica) e planos de exercícios por utente.
 - [x] Portal: "Exercícios" com os planos ativos (séries, repetições, como fazer, vídeo).
 
+### Ficha clínica — avaliação estruturada e utente que volta (2026-11-29)
+
+- [x] Avaliação inicial = anamnese + exame + diagnóstico, objetivos, plano e prognóstico; reavaliação começa com o atual.
+- [x] Terminar um acompanhamento com motivo (alta / deixou de vir por vontade própria / por faltas) e reabrir.
+- [x] "Mesmo problema ou problema novo?" ao escrever; antecedentes e medicação trazidos da anamnese anterior.
+- [x] Linha do tempo do utente (desde a 1.ª vez), com lista cronológica.
+
 Por fazer na Fase 6: assistente de IA (só depois da dúvida n.º 9); histórico do Zappy (Fase 7).
 
 Antigas próximas partes: **6C** reavaliações com gráfico de evolução, exercícios no portal,

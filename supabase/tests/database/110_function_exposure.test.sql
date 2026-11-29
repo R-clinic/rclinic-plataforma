@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(39);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -58,6 +58,8 @@ select throws_ok($$ select public.consent_sign('c1100000-0000-0000-0000-00000000
 select is_empty($$ select * from public.consents_list('c1100000-0000-0000-0000-000000000001') $$, 'consents_list vazio');
 select throws_ok($$ select public.clinical_exercise_plans('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'clinical_exercise_plans');
 select throws_ok($$ select public.clinical_exercise_plan_save(null, 'c1100000-0000-0000-0000-000000000001', null, 'physio', 'x', null, '[]') $$, '42501', null, 'clinical_exercise_plan_save');
+select throws_ok($$ select public.clinical_close_episode(gen_random_uuid(), 'discharge', null) $$, '42501', null, 'clinical_close_episode');
+select throws_ok($$ select public.clinical_reopen_episode(gen_random_uuid()) $$, '42501', null, 'clinical_reopen_episode');
 select throws_ok($$ select public.clinical_open_with_reason('c1100000-0000-0000-0000-000000000001', 'motivo qualquer') $$, '42501', null, 'clinical_open_with_reason');
 select ok(not (public.clinical_access('c1100000-0000-0000-0000-000000000001') ->> 'allowed')::boolean, 'clinical_access: sem acesso');
 

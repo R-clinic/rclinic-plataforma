@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import { parseEntry, type EntryInput } from "@/lib/clinical/forms";
 import {
+  CLOSE_REASON_LABEL,
   DOCUMENT_KIND_LABEL,
+  type CloseReason,
   type AlertKind,
   type DocumentKind,
 } from "@/lib/clinical/types";
@@ -13,7 +15,7 @@ import { safeFilename, sniffMime } from "@/lib/files";
 import { parsePlanItems } from "@/lib/clinical/exercises";
 import { isDateKey } from "@/lib/time/lisbon";
 
-type Result = { ok: boolean; message: string };
+type Result = { ok: boolean; message: string; id?: string };
 
 const HINTS: Record<string, string> = {
   reason_required: "Indica o motivo (pelo menos 5 caracteres).",
@@ -23,7 +25,8 @@ const HINTS: Record<string, string> = {
   episode_mismatch: "O acompanhamento não é deste utente ou especialidade.",
   appointment_mismatch: "A marcação não é deste utente.",
   entry_empty: "O registo está vazio.",
-  already_closed: "Este acompanhamento já teve alta.",
+  already_closed: "Este acompanhamento já terminou.",
+  close_reason: "Escolhe o motivo (alta, vontade própria ou faltas).",
   already_reviewed: "Este questionário já foi passado para a ficha.",
   plan_ended: "Este plano já terminou. Cria um novo.",
   plan_items: "O plano precisa de 1 a 30 exercícios.",
@@ -131,7 +134,7 @@ export async function openEpisode(input: {
   )
     return { ok: false, message: "Escreve o motivo do acompanhamento." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("clinical_open_episode", {
+  const { data: newId, error } = await supabase.rpc("clinical_open_episode", {
     p_client: input.clientId,
     p_discipline: input.disciplineId,
     p_title: title,
@@ -139,23 +142,47 @@ export async function openEpisode(input: {
   });
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: "Acompanhamento aberto." };
+  return {
+    ok: true,
+    message: "Acompanhamento aberto.",
+    id: newId ?? undefined,
+  };
 }
 
 export async function closeEpisode(
   episodeId: string,
+  reason: CloseReason,
   note: string,
 ): Promise<Result> {
   if (!isUuid(episodeId) || String(note ?? "").length > 2000)
     return { ok: false, message: "Pedido inválido." };
+  if (!(reason in CLOSE_REASON_LABEL))
+    return { ok: false, message: "Escolhe o motivo." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("clinical_close_episode", {
     p_episode: episodeId,
+    p_reason: reason,
     p_note: note,
   });
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: "Alta registada." };
+  return {
+    ok: true,
+    message:
+      reason === "discharge" ? "Alta registada." : "Acompanhamento terminado.",
+  };
+}
+
+/** O mesmo problema voltou: reabre o acompanhamento (fica no histórico). */
+export async function reopenEpisode(episodeId: string): Promise<Result> {
+  if (!isUuid(episodeId)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("clinical_reopen_episode", {
+    p_episode: episodeId,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, message: "Acompanhamento reaberto." };
 }
 
 export async function addToTeam(

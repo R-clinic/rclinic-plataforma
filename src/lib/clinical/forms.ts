@@ -98,6 +98,7 @@ export function cleanFields(raw: unknown): TemplateField[] {
         .slice(0, 12);
       if (unit) field.unit = unit;
     }
+    if (f.carry === true) field.carry = true;
     out.push(field);
   }
   return out;

@@ -10,6 +10,8 @@ const ep: ClinicalEpisode = {
   opened_on: "2026-10-01",
   closed_on: null,
   close_note: null,
+  close_reason: null,
+  events: [],
   author: "Ana",
   restricted: false,
   team: [],

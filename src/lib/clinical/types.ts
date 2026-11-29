@@ -98,6 +98,9 @@ export type TemplateField = {
   options?: string[];
   /** Unidade dos campos em número (ex.: graus, kg, pontos). */
   unit?: string;
+  /** Anamnese: a resposta passa para a anamnese seguinte, para confirmar
+   *  (ex.: antecedentes, medicação, profissão). */
+  carry?: boolean;
 };
 
 export type Template = {
@@ -223,10 +226,25 @@ export type ClinicalEpisode = {
   opened_on: string;
   closed_on: string | null;
   close_note: string | null;
+  close_reason: CloseReason | null;
+  events: {
+    kind: "closed" | "reopened";
+    reason: CloseReason | null;
+    note: string | null;
+    at: string;
+    by: string;
+  }[];
   author: string;
   restricted: boolean;
   team: { id: string; name: string }[];
   authorized: { id: string; name: string }[] | null;
+};
+
+export type CloseReason = "discharge" | "self_discontinued" | "no_shows";
+export const CLOSE_REASON_LABEL: Record<CloseReason, string> = {
+  discharge: "Alta",
+  self_discontinued: "Deixou de vir por vontade própria",
+  no_shows: "Deixou de vir por faltas",
 };
 
 export type ClinicalAlert = {
