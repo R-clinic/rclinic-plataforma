@@ -7,6 +7,7 @@ export const STAFF_HOME = "/agenda";
 const PROTECTED_PREFIXES = [
   "/agenda",
   "/aulas",
+  "/caixa",
   "/clientes",
   "/definicoes",
   "/equipa",

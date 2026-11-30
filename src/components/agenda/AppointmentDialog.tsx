@@ -15,6 +15,7 @@ import {
   type AppointmentStatus,
   STATUS_LABELS,
 } from "@/lib/agenda/types";
+import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
 import { formatEuros } from "@/lib/money";
 import { discountValueLabel, type Discount } from "@/lib/settings/discounts";
 import { formatLongDate, minutesToTime } from "@/lib/time/lisbon";
@@ -42,6 +43,7 @@ export function AppointmentDialog({
   canManage,
   canViewClient,
   canViewClinical = false,
+  canPay = false,
   discounts,
   onClose,
   onChanged,
@@ -56,6 +58,8 @@ export function AppointmentDialog({
   canViewClient: boolean;
   /** Tem acesso às fichas clínicas (a BD decide quem acompanha o utente). */
   canViewClinical?: boolean;
+  /** Regista pagamentos (permissão payments.manage). */
+  canPay?: boolean;
   /** Descontos que se podem usar nesta marcação (dia e especialidade). */
   discounts: Discount[];
   onClose: () => void;
@@ -291,6 +295,15 @@ export function AppointmentDialog({
                 </dd>
               </div>
             </dl>
+            {canPay ? (
+              <AppointmentPayment
+                key={`${appt.id}-${appt.status}-${appt.discountCents}`}
+                appointmentId={appt.id}
+                clientId={appt.clientId}
+                cancelled={cancelled}
+                onChanged={onChanged}
+              />
+            ) : null}
             {appt.agendaNote ? (
               <p className="rounded-xl bg-[#fbf6ec] p-3 text-sm">
                 <span className="block text-xs text-[#5c4415]">

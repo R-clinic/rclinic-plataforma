@@ -87,7 +87,8 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Packs",
         description: "Conjuntos de sessões (ex.: 10 sessões de fisioterapia).",
-        soon: "Fase 3B",
+        href: "/definicoes/packs",
+        perm: "catalog.manage",
       },
       {
         label: "Produtos",

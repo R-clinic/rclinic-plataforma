@@ -68,6 +68,7 @@ src/lib/site/        site público: separação de endereços (hosts.ts), leitur
 src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts), leitura (data.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts)
+src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
@@ -80,6 +81,7 @@ src/app/(equipa)/aulas/   Pilates da equipa (menu "Pilates"; `/pilates` é a pá
                          turmas, mensalidades, acerto anual
 src/app/(equipa)/clientes/[id]/clinica/  ficha clínica do utente (componentes em src/components/clinical/)
 src/app/cliente/(area)/pilates/  Pilates do cliente (funções `portal_pilates_*`)
+src/app/(equipa)/caixa/  caixa (recebimentos, por faturar, dívidas) e ações de pagamentos/packs/faturas
 e2e/                 testes Playwright
 supabase/migrations/ migrações SQL versionadas (nunca editar uma já aplicada no staging ou em prod)
 supabase/tests/      testes pgTAP da base de dados
@@ -251,6 +253,17 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   Biblioteca `public.exercises` (equipa clínica cria; nomes únicos). Planos `clinical.exercise_plans` + itens
   (cópia do exercício; atualizar marca os antigos como retirados; terminar tira do portal); funções
   `clinical_exercise_plan*` e `portal_exercise_plans` (só planos ativos do próprio). Portal: `/cliente/exercicios`.
+- **Recebimentos e packs (Fase 3B)**: pagamentos em `manual_payments` (também `kind` `appointment`/`pack`, com
+  `appointment_id`/`client_pack_id` do mesmo cliente); só se anulam. **Estado da fatura** por pagamento em
+  `payment_invoices` (sem linha ativa = **Por faturar**; com `nif` = com NIF; sem = consumidor final; corrigir = anular
+  e registar outra). **Não existe "sem fatura"** (dúvida 28). Aviso a partir de 5 dias úteis por faturar. Packs:
+  `pack_types` (+ `pack_type_services`, prazo `validity_days` ou sem prazo) → vendidos `client_packs` (cópia de nome,
+  sessões, preço; `pack_sell`, `pack_extend` com motivo em `client_pack_changes`, `pack_cancel`). Sessão gasta =
+  marcação não cancelada com `appointments.client_pack_id` (trigger `appointments_check_pack`: cliente, serviço,
+  prazo, sessões, com bloqueio). **Dívida** = marcações "Chegou"/"Concluída" sem pack − pagamentos + packs por pagar.
+  Leituras: `client_account`, `appointment_billing`, `cash_summary` (só `payments.manage`/`reports.billing`),
+  `portal_packs` (cliente). Ecrãs: Definições → Packs, janela da marcação ("Pagamento"), ficha do cliente ("Conta do
+  cliente"), menu **Caixa** (`/caixa`). Pagamentos online e Moloni ficam para depois (contas por criar).
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -321,6 +334,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-29 | **Ficha clínica antes das Fases 3B–5** (pedido do Rodrigo). 6A: alertas, acompanhamentos com alta, anamnese/avaliação com **modelos propostos e editáveis**, registos de sessão ligados à marcação, **EVA** e **mapa do corpo**. Acompanha quem tem/teve marcação + quem está no acompanhamento; outros só com motivo registado; Psicologia reservada. Rascunho da AIPD em `docs/AIPD.md`. **Sem dados clínicos reais** antes do 2.º fator, DPAs e teste de restauro. |
 | 2026-11-29 | **Ficha clínica 6B**: anexos, consentimento informado assinado no tablet (textos com versão, a validar — dúvida 10), questionário antes da consulta no portal (revisto pelo profissional), relatórios e declarações de inaptidão (guardados tal como emitidos), declaração de presença sem especialidade por omissão (dúvida 27).                                                                                                                                     |
 | 2026-11-29 | **Ficha clínica 6C**: gráfico de evolução (EVA e medidas em número das reavaliações), planos de exercícios com biblioteca, visíveis no portal do utente enquanto ativos. Assistente de IA fica para depois da dúvida n.º 9.                                                                                                                                                                                                                                           |
+| 2026-11-30 | **Fase 3B (parte 1) — recebimentos na receção**: packs com **prazo por pack** (prolongar com motivo), consulta feita sem pagamento **fica em dívida**, pagamentos **só na clínica** por agora. Cada recebimento fica **Por faturar** até se registar a fatura-recibo (com NIF ou consumidor final), com totais na Caixa; **sem** opção "sem fatura" (dúvida 28).                                                                                                      |
 | 2026-11-29 | **Utente que volta com outro problema**: novo acompanhamento (avaliação inicial) ou reabrir o mesmo (reavaliação), a plataforma pergunta; fim do acompanhamento com motivo (**alta**, **deixou de vir por vontade própria**, **por faltas**), sem prazos; antecedentes/medicação trazidos para confirmar; **linha do tempo** desde a 1.ª vez.                                                                                                                         |
 | 2026-11-29 | **Avaliação inicial estruturada** (pedido do Rodrigo): anamnese + exame + diagnóstico (só texto) + objetivos + plano de intervenção + prognóstico; reavaliação começa com o atual; 1.º registo abre em avaliação inicial, os seguintes em sessão; **sem** mudança automática para reavaliação.                                                                                                                                                                        |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                    |

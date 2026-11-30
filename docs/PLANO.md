@@ -172,9 +172,21 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Ficha do cliente: sexo, n.º do Cartão de Cidadão, origem, profissão, separadores (marcações, pagamentos).
 - [ ] Formulário: vários serviços seguidos, "Guardar e criar nova", desconto.
 - [ ] Fase 4: consentimentos RGPD por finalidade (lembretes, marketing, inquéritos, fotografias) + relatório.
-- [ ] Fase 3B: packs de fisioterapia (ex.: 20 sessões, pressoterapia), dívida, recebimentos.
+- [x] Fase 3B: packs de fisioterapia (ex.: 20 sessões, pressoterapia), dívida, recebimentos (2026-11-30).
 - [ ] Fase 5: comissões por profissional (%), relatórios (marcações, recebimentos, dívida, caixa).
 - Notas internas do Zappy têm informação clínica: na migração vão para a ficha clínica, não para a agenda.
+
+### Fase 3B — progresso (2026-11-30)
+
+- [x] Packs (Definições → Packs): sessões, preço, prazo, serviços; venda e pagamento na ficha do cliente.
+- [x] Janela da marcação: pagar, usar uma sessão de um pack (e devolver), aviso de dívida.
+- [x] Conta do cliente: packs, marcações por pagar, pagamentos com estado da fatura (por faturar / com NIF /
+      consumidor final), registar e anular faturas.
+- [x] Caixa (`/caixa`): totais por forma de pagamento e por estado da fatura, por faturar (aviso a 5 dias úteis),
+      pagamentos do período, clientes com dívida. Portal: "Os meus packs".
+- [ ] Ligação ao Moloni (faturas automáticas, IVA por artigo): falta a conta Moloni e a dúvida n.º 19.
+- [ ] Pagamentos online (MB WAY/Multibanco/cartão): escolher fornecedor e abrir conta.
+- [ ] Produtos vendidos na receção.
 
 ### Fase 1 — Base: "feito" quando
 

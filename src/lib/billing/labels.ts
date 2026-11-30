@@ -1,0 +1,63 @@
+import { formatEuros } from "@/lib/money";
+
+/** Estado da fatura de um recebimento. Não existe "sem fatura" (dúvida n.º 28). */
+export type InvoiceState = "pending" | "nif" | "final" | "voided";
+
+export const INVOICE_STATE_LABEL: Record<InvoiceState, string> = {
+  pending: "Por faturar",
+  nif: "Faturado com NIF",
+  final: "Faturado a consumidor final",
+  voided: "Anulado",
+};
+
+export const PAYMENT_KIND_LABEL: Record<string, string> = {
+  appointment: "Marcação",
+  pack: "Pack",
+  pilates_monthly: "Mensalidade de Pilates",
+  pilates_single: "Aula de Pilates",
+  pilates_adjustment: "Acerto anual de Pilates",
+  other: "Outro",
+};
+
+/** Erros da base de dados (hint) → mensagem para a receção. */
+export const BILLING_HINTS: Record<string, string> = {
+  pack_client: "Este pack não é deste cliente.",
+  pack_cancelled: "Este pack foi cancelado.",
+  pack_service: "Este pack não inclui este serviço.",
+  pack_expired: "O pack já terminou nessa data.",
+  pack_empty: "Este pack já não tem sessões.",
+  pack_inactive: "Este pack não está disponível.",
+  pack_services: "Escolhe pelo menos um serviço.",
+  pack_dates: "A data de fim não pode ser antes do início.",
+  payment_client: "Isto não é deste cliente.",
+  invoice_number: "Escreve o número da fatura.",
+  invoice_nif: "O NIF tem 9 algarismos.",
+  invoice_exists:
+    "Este pagamento já tem fatura. Anula-a primeiro para corrigir.",
+  note_required: "Escreve o motivo.",
+  not_found: "Já não existe ou já foi anulado.",
+  range: "Período inválido.",
+};
+
+export function billingError(
+  error: { code?: string; hint?: string | null; message?: string },
+  fallback = "Não foi possível guardar.",
+) {
+  if (error.code === "42501") return "Não tens permissão para isto.";
+  if (error.hint && BILLING_HINTS[error.hint]) return BILLING_HINTS[error.hint];
+  return fallback;
+}
+
+/** "3 de 10 sessões" + prazo. */
+export function packSummary(p: {
+  sessions_total: number;
+  used: number;
+  expires_on: string | null;
+}) {
+  const left = p.sessions_total - p.used;
+  return `${left} de ${p.sessions_total} ${p.sessions_total === 1 ? "sessão" : "sessões"} por usar`;
+}
+
+export function euros(cents: number) {
+  return formatEuros(cents);
+}

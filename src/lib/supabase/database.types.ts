@@ -7,6 +7,31 @@ export type Json =
   | Json[];
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       appointments: {
@@ -16,6 +41,7 @@ export type Database = {
           cancel_reason: string | null;
           cancelled_at: string | null;
           client_id: string;
+          client_pack_id: string | null;
           created_at: string;
           created_by: string | null;
           discount_cents: number;
@@ -41,6 +67,7 @@ export type Database = {
           cancel_reason?: string | null;
           cancelled_at?: string | null;
           client_id: string;
+          client_pack_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           discount_cents?: number;
@@ -65,6 +92,7 @@ export type Database = {
           cancel_reason?: string | null;
           cancelled_at?: string | null;
           client_id?: string;
+          client_pack_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           discount_cents?: number;
@@ -89,6 +117,13 @@ export type Database = {
             columns: ["client_id"];
             isOneToOne: false;
             referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_client_pack_id_fkey";
+            columns: ["client_pack_id"];
+            isOneToOne: false;
+            referencedRelation: "client_packs";
             referencedColumns: ["id"];
           },
           {
@@ -427,6 +462,130 @@ export type Database = {
             columns: ["staff_id"];
             isOneToOne: false;
             referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_pack_changes: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          new_expires: string | null;
+          old_expires: string | null;
+          pack_id: string;
+          reason: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          new_expires?: string | null;
+          old_expires?: string | null;
+          pack_id: string;
+          reason: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          new_expires?: string | null;
+          old_expires?: string | null;
+          pack_id?: string;
+          reason?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_pack_changes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_pack_changes_pack_id_fkey";
+            columns: ["pack_id"];
+            isOneToOne: false;
+            referencedRelation: "client_packs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_packs: {
+        Row: {
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          expires_on: string | null;
+          id: string;
+          name: string;
+          pack_type_id: string;
+          price_cents: number;
+          sessions_total: number;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_on?: string | null;
+          id?: string;
+          name: string;
+          pack_type_id: string;
+          price_cents: number;
+          sessions_total: number;
+          starts_on?: string;
+        };
+        Update: {
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_on?: string | null;
+          id?: string;
+          name?: string;
+          pack_type_id?: string;
+          price_cents?: number;
+          sessions_total?: number;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_packs_cancelled_by_fkey";
+            columns: ["cancelled_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_packs_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_packs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_packs_pack_type_id_fkey";
+            columns: ["pack_type_id"];
+            isOneToOne: false;
+            referencedRelation: "pack_types";
             referencedColumns: ["id"];
           },
         ];
@@ -992,7 +1151,9 @@ export type Database = {
       manual_payments: {
         Row: {
           amount_cents: number;
+          appointment_id: string | null;
           client_id: string;
+          client_pack_id: string | null;
           created_at: string;
           created_by: string | null;
           enrollment_id: string | null;
@@ -1010,7 +1171,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_cents: number;
+          appointment_id?: string | null;
           client_id: string;
+          client_pack_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           enrollment_id?: string | null;
@@ -1027,7 +1190,9 @@ export type Database = {
         };
         Update: {
           amount_cents?: number;
+          appointment_id?: string | null;
           client_id?: string;
+          client_pack_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           enrollment_id?: string | null;
@@ -1044,10 +1209,24 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "manual_payments_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "manual_payments_client_id_fkey";
             columns: ["client_id"];
             isOneToOne: false;
             referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_client_pack_id_fkey";
+            columns: ["client_pack_id"];
+            isOneToOne: false;
+            referencedRelation: "client_packs";
             referencedColumns: ["id"];
           },
           {
@@ -1132,6 +1311,133 @@ export type Database = {
           {
             foreignKeyName: "occupancy_staff_id_fkey";
             columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pack_type_services: {
+        Row: {
+          pack_type_id: string;
+          service_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          pack_type_id: string;
+          service_id: string;
+        };
+        Update: {
+          pack_type_id?: string;
+          service_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pack_type_services_pack_type_id_fkey";
+            columns: ["pack_type_id"];
+            isOneToOne: false;
+            referencedRelation: "pack_types";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pack_type_services_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pack_types: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          price_cents: number;
+          sessions: number;
+          updated_at: string;
+          validity_days: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          price_cents: number;
+          sessions: number;
+          updated_at?: string;
+          validity_days?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          price_cents?: number;
+          sessions?: number;
+          updated_at?: string;
+          validity_days?: number | null;
+        };
+        Relationships: [];
+      };
+      payment_invoices: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          issued_on: string;
+          nif: string | null;
+          number: string;
+          payment_id: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          issued_on: string;
+          nif?: string | null;
+          number: string;
+          payment_id: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          issued_on?: string;
+          nif?: string | null;
+          number?: string;
+          payment_id?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_invoices_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_invoices_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "manual_payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_invoices_voided_by_fkey";
+            columns: ["voided_by"];
             isOneToOne: false;
             referencedRelation: "staff_members";
             referencedColumns: ["id"];
@@ -1998,7 +2304,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      appointment_billing: { Args: { p_appt: string }; Returns: Json };
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cash_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
+      client_account: { Args: { p_client: string }; Returns: Json };
       client_contacts: {
         Args: { p_ids: string[] };
         Returns: {
@@ -2263,6 +2572,43 @@ export type Database = {
         Returns: string;
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      pack_cancel: {
+        Args: { p_pack: string; p_reason: string };
+        Returns: undefined;
+      };
+      pack_extend: {
+        Args: { p_expires_on: string; p_pack: string; p_reason: string };
+        Returns: undefined;
+      };
+      pack_sell: {
+        Args: { p_client: string; p_pack_type: string; p_starts_on: string };
+        Returns: string;
+      };
+      pack_type_save: {
+        Args: {
+          p_active: boolean;
+          p_id: string;
+          p_name: string;
+          p_price_cents: number;
+          p_services: string[];
+          p_sessions: number;
+          p_validity_days: number;
+        };
+        Returns: string;
+      };
+      payment_invoice_void: {
+        Args: { p_invoice: string; p_reason: string };
+        Returns: undefined;
+      };
+      payment_set_invoice: {
+        Args: {
+          p_issued_on: string;
+          p_nif: string;
+          p_number: string;
+          p_payment: string;
+        };
+        Returns: string;
+      };
       payment_void: {
         Args: { p_payment: string; p_reason: string };
         Returns: undefined;
@@ -2403,6 +2749,7 @@ export type Database = {
           status: Database["public"]["Enums"]["appointment_status"];
         }[];
       };
+      portal_packs: { Args: Record<PropertyKey, never>; Returns: Json };
       portal_pilates_book: {
         Args: {
           p_kind: Database["public"]["Enums"]["enrollment_kind"];
@@ -2644,7 +2991,12 @@ export type Database = {
       leave_status: "pending" | "approved" | "rejected" | "cancelled";
       online_booking: "staff_only" | "existing_clients" | "everyone";
       payment_kind:
-        "pilates_monthly" | "pilates_single" | "pilates_adjustment" | "other";
+        | "pilates_monthly"
+        | "pilates_single"
+        | "pilates_adjustment"
+        | "other"
+        | "appointment"
+        | "pack";
       payment_method: "cash" | "mbway" | "card" | "transfer" | "other";
       resource_type: "treatment_room" | "studio" | "gym" | "sauna" | "other";
       waitlist_status:
@@ -2779,6 +3131,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       appointment_source: ["staff", "portal", "link"],
@@ -2827,6 +3182,8 @@ export const Constants = {
         "pilates_single",
         "pilates_adjustment",
         "other",
+        "appointment",
+        "pack",
       ],
       payment_method: ["cash", "mbway", "card", "transfer", "other"],
       resource_type: ["treatment_room", "studio", "gym", "sauna", "other"],

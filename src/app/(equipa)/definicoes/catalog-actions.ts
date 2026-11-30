@@ -9,6 +9,7 @@ import {
 } from "@/lib/settings/disciplines";
 import { createClient } from "@/lib/supabase/server";
 import { parseDiscount, type DiscountInput } from "@/lib/settings/discounts";
+import { parsePackType, type PackTypeInput } from "@/lib/billing/packs";
 import { cleanFields } from "@/lib/clinical/forms";
 import { cleanVideoUrl } from "@/lib/clinical/exercises";
 import { isUuid } from "@/lib/agenda/booking";
@@ -511,4 +512,42 @@ export async function saveLibraryExercise(input: {
     ok: true,
     message: input.id ? "Exercício guardado." : "Exercício criado.",
   };
+}
+
+/** Criar ou alterar um tipo de pack (Definições → Preçário → Packs). */
+export async function savePackType(input: {
+  id?: string;
+  values: PackTypeInput;
+  isActive?: boolean;
+}): Promise<{ ok: boolean; message: string }> {
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const v = input?.values;
+  const supabase = await createClient();
+  const { data: services } = await supabase.from("services").select("id");
+  const parsed = parsePackType(
+    {
+      name: String(v?.name ?? ""),
+      sessions: String(v?.sessions ?? ""),
+      price: String(v?.price ?? ""),
+      validityDays: String(v?.validityDays ?? ""),
+      serviceIds: Array.isArray(v?.serviceIds) ? v.serviceIds.map(String) : [],
+    },
+    (services ?? []).map((s) => s.id),
+  );
+  if (!parsed.ok) return parsed;
+  const r = parsed.row;
+  const { error } = await supabase.rpc("pack_type_save", {
+    p_id: input.id ?? (null as unknown as string),
+    p_name: r.name,
+    p_sessions: r.sessions,
+    p_price_cents: r.priceCents,
+    p_validity_days: r.validityDays ?? (null as unknown as number),
+    p_active: input.isActive !== false,
+    p_services: r.serviceIds,
+  });
+  if (error)
+    return { ok: false, message: message(error, "Não foi possível guardar.") };
+  refresh();
+  return { ok: true, message: input.id ? "Pack guardado." : "Pack criado." };
 }
