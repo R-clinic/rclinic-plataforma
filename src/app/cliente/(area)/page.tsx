@@ -6,6 +6,20 @@ import { MyAppointments } from "@/components/portal/MyAppointments";
 import { getPortalSession, portalIsOpen } from "@/lib/portal/session";
 import { myAppointments } from "@/lib/portal/queries";
 import { myQuestionnaires } from "@/lib/portal/questionnaires";
+import { createClient } from "@/lib/supabase/server";
+
+type MyPack = {
+  name: string;
+  sessions_total: number;
+  remaining: number;
+  expires_on: string | null;
+};
+const packDay = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "UTC",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
 
 const qWhen = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
@@ -68,10 +82,13 @@ export default async function ClientHomePage() {
     );
   }
 
-  const [items, questionnaires] = await Promise.all([
+  const supabase = await createClient();
+  const [items, questionnaires, packsRes] = await Promise.all([
     myAppointments(),
     myQuestionnaires(),
+    supabase.rpc("portal_packs"),
   ]);
+  const packs = (packsRes.data ?? []) as unknown as MyPack[];
   const pendingQ = questionnaires.filter((q) => !q.reviewed);
   const open = session.isOpen;
   const firstName = session.me.fullName.split(" ")[0];
@@ -114,6 +131,29 @@ export default async function ClientHomePage() {
                     : "Preencher o questionário"}
                 </Link>{" "}
                 · {q.serviceName}, {qWhen.format(new Date(q.startsAt))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {packs.length ? (
+        <section aria-labelledby="packs-title" className="flex flex-col gap-2">
+          <h2 id="packs-title" className="text-lg font-semibold">
+            Os meus packs
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {packs.map((p, i) => (
+              <li
+                key={i}
+                className="rounded-2xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+              >
+                <span className="block font-semibold">{p.name}</span>
+                <span className="text-muted">
+                  {p.remaining} de {p.sessions_total} sessões por usar
+                  {p.expires_on
+                    ? ` · até ${packDay.format(new Date(`${p.expires_on}T00:00:00Z`))}`
+                    : ""}
+                </span>
               </li>
             ))}
           </ul>

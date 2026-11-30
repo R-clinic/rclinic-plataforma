@@ -5,6 +5,8 @@ import { ActiveToggle } from "@/components/clients/ActiveToggle";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { ClientPilatesPanel } from "@/components/pilates/ClientPilatesPanel";
+import { ClientAccountPanel } from "@/components/billing/ClientAccountPanel";
+import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { STATUS_LABELS } from "@/lib/agenda/types";
@@ -109,6 +111,9 @@ export default async function ClientPage({
     perms.has("pilates.attendance") || perms.has("pilates.manage")
       ? await loadClientPilates(id, today)
       : null;
+  const [account, packTypes] = perms.has("payments.manage")
+    ? await Promise.all([loadClientAccountServer(id), listPackTypes()])
+    : [null, []];
 
   const address = [
     client.billing_address,
@@ -215,6 +220,15 @@ export default async function ClientPage({
           </p>
         ) : null}
       </section>
+
+      {account ? (
+        <ClientAccountPanel
+          clientId={id}
+          clientNif={client.nif}
+          account={account}
+          packTypes={packTypes.filter((t) => t.isActive)}
+        />
+      ) : null}
 
       {pilates ? (
         <ClientPilatesPanel

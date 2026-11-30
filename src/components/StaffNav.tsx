@@ -14,6 +14,11 @@ const LINKS: { href: string; label: string; perms: string[] }[] = [
   },
   { href: "/ponto", label: "Ponto", perms: [] },
   { href: "/rh", label: "RH", perms: ["hr.manage"] },
+  {
+    href: "/caixa",
+    label: "Caixa",
+    perms: ["payments.manage", "reports.billing"],
+  },
   { href: "/relatorios", label: "Relatórios", perms: ["reports.view"] },
   {
     href: "/definicoes",
