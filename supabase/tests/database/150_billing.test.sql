@@ -98,8 +98,9 @@ select is((public.appointment_billing((select v from pg_temp.ids where k = 'a2')
 -- Pagar a marcação.
 insert into pg_temp.ids values ('p1', null);
 with p as (
-  insert into public.manual_payments (client_id, kind, appointment_id, amount_cents, method)
-  values ('c1500000-0000-0000-0000-000000000001', 'appointment', (select v from pg_temp.ids where k = 'a2'), 4000, 'mbway')
+  insert into public.manual_payments (client_id, kind, appointment_id, amount_cents, method, paid_on)
+  values ('c1500000-0000-0000-0000-000000000001', 'appointment', (select v from pg_temp.ids where k = 'a2'), 4000, 'mbway',
+          '2031-04-14')
   returning id)
 update pg_temp.ids set v = (select id from p) where k = 'p1';
 select is(jsonb_array_length(public.client_account('c1500000-0000-0000-0000-000000000001') -> 'unpaid'), 0,
@@ -125,7 +126,7 @@ select lives_ok($$ select public.payment_invoice_void((select id from public.pay
 select lives_ok($$ select public.payment_set_invoice((select v from pg_temp.ids where k = 'p1'), 'FR 2031/3',
   null, null) $$, 'nova fatura a consumidor final');
 select is((select jsonb_agg(t) from jsonb_array_elements(
-            public.cash_summary(current_date - 1, current_date + 1) -> 'totals') t
+            public.cash_summary('2031-04-01', '2031-04-30') -> 'totals') t
            where t ->> 'state' = 'final' and t ->> 'method' = 'mbway') -> 0 ->> 'amount_cents',
   '4000', 'caixa: total a consumidor final');
 select is(jsonb_array_length(public.cash_summary('2031-01-01', '2031-12-31') -> 'debtors'), 1,
