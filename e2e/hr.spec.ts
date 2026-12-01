@@ -209,6 +209,16 @@ test("férias pedidas e aprovadas; baixa registada com comprovativo; resumo do m
       pro.page.getByRole("list", { name: "Os meus pedidos" }),
     ).toContainText("Aprovado");
 
+    // Calendário do ano: as férias aparecem em julho de 2030.
+    await adm.page.goto(`/rh/ausencias?ano=2030&pessoa=${pro.user.staffId}`);
+    const july = adm.page.getByRole("region", { name: "Julho" });
+    await expect(
+      july.getByLabel(new RegExp(`^1: ${pro.user.name} — Férias`)),
+    ).toBeVisible();
+    await expect(
+      july.getByLabel(new RegExp(`^5: ${pro.user.name} — Férias`)),
+    ).toBeVisible();
+
     // 3. Baixa do profissional do fixture, hoje: as 2 marcações aparecem para mudar
     const form = adm.page
       .locator("form")

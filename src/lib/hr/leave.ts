@@ -20,6 +20,26 @@ export const LEAVE_LABELS: Record<LeaveKind, string> = {
   other: "Outra ausência",
 };
 
+/** Letra e cor de cada tipo nos mapas (a letra garante que não se depende só da cor). */
+export const LEAVE_SHORT: Record<LeaveKind, string> = {
+  vacation: "F",
+  sick: "B",
+  justified: "J",
+  unjustified: "I",
+  family: "A",
+  training: "T",
+  other: "O",
+};
+export const LEAVE_COLORS: Record<LeaveKind, string> = {
+  vacation: "#2f7d5b",
+  sick: "#b5462f",
+  justified: "#4b4fb8",
+  unjustified: "#8a2a5c",
+  family: "#a8551f",
+  training: "#0f7b8a",
+  other: "#5b6b1f",
+};
+
 export const LEAVE_STATUS_LABELS: Record<LeaveStatus, string> = {
   pending: "À espera de aprovação",
   approved: "Aprovado",

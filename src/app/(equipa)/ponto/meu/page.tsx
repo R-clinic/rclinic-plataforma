@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ClockKiosk } from "@/components/hr/ClockKiosk";
 import { LeaveRequestForm, MyLeaveList, PinForm } from "@/components/hr/MyHr";
 import { fmtDay } from "@/lib/hr/format";
+import { yearMonths } from "@/lib/hr/year";
+import { YearCalendar } from "@/components/hr/YearCalendar";
 import { getStaffSession } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { clockEvents, leaveAllowance, leaveRequests } from "@/lib/hr/queries";
@@ -148,6 +150,25 @@ export default async function MyClockPage() {
         </p>
         <LeaveRequestForm today={today} />
         <MyLeaveList items={leaves} />
+        <details
+          open={leaves.some(
+            (l) =>
+              (l.status === "approved" || l.status === "pending") &&
+              l.to >= `${year}-01-01` &&
+              l.from <= `${year}-12-31`,
+          )}
+          className="mt-2"
+        >
+          <summary className="cursor-pointer text-sm font-bold text-[#083050]">
+            Calendário de {year}
+          </summary>
+          <div className="mt-3">
+            <YearCalendar
+              months={yearMonths(Number(year), leaves)}
+              today={today}
+            />
+          </div>
+        </details>
       </section>
 
       <section
