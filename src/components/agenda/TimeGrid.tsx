@@ -6,8 +6,8 @@ import { snapMinutes } from "@/lib/agenda/booking";
 import {
   type AgendaAppointment,
   type AgendaBlock,
-  DAY_END_MIN,
-  DAY_START_MIN,
+  DAY_END_MIN as DEFAULT_END_MIN,
+  DAY_START_MIN as DEFAULT_START_MIN,
 } from "@/lib/agenda/types";
 import type { AgendaStep } from "@/lib/agenda/range";
 import { dateKeyOf, localMinutes, minutesToTime } from "@/lib/time/lisbon";
@@ -54,6 +54,7 @@ export function TimeGrid({
   onSlotClick,
   onMove,
   canMove,
+  hours,
 }: {
   columns: GridColumn[];
   step: AgendaStep;
@@ -65,7 +66,11 @@ export function TimeGrid({
   /** Arrastar uma marcação para outra hora (no computador). */
   onMove?: (appointmentId: string, col: GridColumn, minute: number) => void;
   canMove?: (a: AgendaAppointment) => boolean;
+  /** Horas visíveis (minutos desde a meia-noite); por omissão 7:00–21:00. */
+  hours?: { startMin: number; endMin: number };
 }) {
+  const DAY_START_MIN = hours?.startMin ?? DEFAULT_START_MIN;
+  const DAY_END_MIN = hours?.endMin ?? DEFAULT_END_MIN;
   // De 30 em 30 min (e de hora a hora) o dia inteiro cabe no ecrã, sem deslizar
   // (como no Zappy). De 15 em 15 min, ou em ecrãs pequenos, desliza-se.
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -91,7 +96,7 @@ export function TimeGrid({
       cancelAnimationFrame(id);
       window.removeEventListener("resize", calc);
     };
-  }, [step]);
+  }, [step, DAY_START_MIN, DAY_END_MIN]);
   const slotPx = fitPx ?? SLOT_PX[step];
   const pxPerMin = slotPx / step;
   const height = (DAY_END_MIN - DAY_START_MIN) * pxPerMin;
@@ -118,6 +123,7 @@ export function TimeGrid({
       className={fitPx ? "overflow-x-auto" : "max-h-[72vh] overflow-auto"}
       data-fit={fitPx ? "true" : undefined}
       data-ready={measured ? "true" : undefined}
+      data-hours={`${minutesToTime(DAY_START_MIN)}-${minutesToTime(DAY_END_MIN)}`}
     >
       <div
         className="flex"

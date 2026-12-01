@@ -185,6 +185,22 @@ test("criar um cliente novo durante a marcação, com aviso de duplicado", async
   ).toBeVisible();
 });
 
+test("a grelha vai até ao fim do horário mais tardio (22:00)", async ({
+  page,
+}) => {
+  await fx.setHours("09:00", "22:00");
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=semana&data=${fx.day}`);
+  const grid = page.locator("[data-ready=true]").first();
+  await expect(grid).toHaveAttribute("data-hours", "07:00-22:00");
+  // E também na vista do dia.
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await expect(page.locator("[data-ready=true]").first()).toHaveAttribute(
+    "data-hours",
+    "07:00-22:00",
+  );
+});
+
 test("fora do horário: só com permissão e depois de confirmar", async ({
   page,
 }) => {

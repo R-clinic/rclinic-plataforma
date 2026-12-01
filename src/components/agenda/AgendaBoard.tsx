@@ -555,6 +555,7 @@ export function AgendaBoard({
         ) : (
           <TimeGrid
             columns={columns}
+            hours={data.hours}
             step={step}
             minColWidth={minColWidth}
             styleFor={styleFor(cardMeta)}
