@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "Clínica de fisioterapia em Vagos, com Pilates, terapia da fala, psicologia e nutrição. Marcações online.",
 };
 
-const card = "flex flex-col gap-2.5 rounded-[18px] border border-[#ece9e2] p-6";
+const card = "flex flex-col gap-2.5 rounded-[22px] bg-white p-6 shadow-card";
 
 export default async function HomePage() {
   const { site, promotions, team, disciplines } = await loadSite();
@@ -24,11 +24,22 @@ export default async function HomePage() {
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <SiteHeader current="inicio" />
       <main className="flex flex-1 flex-col">
-        <section className="w-full bg-[#f4f6f9]">
-          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 py-16 sm:px-6 sm:py-[72px]">
+        <section className="relative w-full overflow-hidden bg-[#f4f3ef]">
+          <span
+            aria-hidden="true"
+            className="absolute -top-40 -right-40 size-[620px] rounded-full shadow-[inset_0_0_0_1px_rgba(200,157,86,0.45)]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -top-16 -right-16 size-[380px] rounded-full shadow-[inset_0_0_0_1px_rgba(200,157,86,0.3)]"
+          />
+          <div className="relative mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 py-16 sm:px-6 sm:py-[88px]">
             <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
-              <div aria-hidden="true" className="bg-accent h-1 w-14 rounded" />
-              <h1 className="text-brand m-0 text-4xl leading-tight font-bold sm:text-[52px]">
+              <p className="m-0 flex items-center gap-3 text-xs font-bold tracking-[0.18em] text-[#7a5a22] uppercase">
+                <span aria-hidden="true" className="h-px w-7 bg-[#c89d56]" />
+                Rclinic · Vagos
+              </p>
+              <h1 className="text-brand m-0 text-4xl leading-[1.08] font-bold tracking-tight sm:text-[54px]">
                 Fisioterapia e Pilates em Vagos
               </h1>
               <p className="m-0 max-w-[560px] text-xl leading-normal text-[#33475a]">
@@ -42,14 +53,14 @@ export default async function HomePage() {
               <div className="mt-2 flex flex-wrap gap-3">
                 <a
                   href={appLink("/cliente")}
-                  className="bg-brand inline-flex min-h-13 items-center rounded-xl px-6 text-[17px] font-bold text-white"
+                  className="bg-brand inline-flex min-h-13 items-center rounded-[14px] px-6 text-[17px] font-bold text-white shadow-[0_10px_24px_rgba(8,48,80,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
                 >
                   Marcar online
                 </a>
                 {phone ? (
                   <a
                     href={`tel:${site.phone}`}
-                    className="border-brand text-brand inline-flex min-h-13 items-center rounded-xl border-[1.5px] px-6 text-[17px] font-bold"
+                    className="text-brand inline-flex min-h-13 items-center rounded-[14px] bg-white px-6 text-[17px] font-bold shadow-[inset_0_0_0_1px_#e6e2d9]"
                   >
                     Ligar {phone}
                   </a>
@@ -61,14 +72,16 @@ export default async function HomePage() {
                 </p>
               ) : null}
             </div>
-            <div className="bg-brand flex aspect-[4/3] min-w-0 flex-[1_1_380px] items-center justify-center rounded-3xl">
-              {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
-              <img
-                src="/brand/symbol.svg"
-                alt=""
-                aria-hidden="true"
-                className="h-auto w-24 rounded-2xl bg-white p-4"
-              />
+            <div className="flex min-w-0 flex-[1_1_340px] items-center justify-center">
+              <div className="shadow-card flex aspect-square w-full max-w-[340px] items-center justify-center rounded-full bg-white p-12">
+                {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
+                <img
+                  src="/brand/logo-vertical.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-auto w-full max-w-[200px]"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -82,7 +95,7 @@ export default async function HomePage() {
               {promotions.map((p) => (
                 <li
                   key={p.id}
-                  className="border-accent flex flex-col gap-2 rounded-[18px] border-2 bg-[#fbf6ec] p-6"
+                  className="flex flex-col gap-2 rounded-[22px] bg-[#fbf7ef] p-6 shadow-[inset_0_0_0_1px_#f1e3c4]"
                 >
                   <h3 className="text-brand m-0 text-xl font-bold">
                     {p.title}
@@ -141,8 +154,8 @@ export default async function HomePage() {
           </ul>
         </Section>
 
-        <Section tone="brand" label="O nosso espaço">
-          <h2 className="m-0 text-3xl font-bold text-white">O nosso espaço</h2>
+        <Section tone="grey" label="O nosso espaço">
+          <h2 className="text-brand m-0 text-4xl font-bold">O nosso espaço</h2>
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-5 p-0">
             {[
               ["6", "gabinetes individuais"],
@@ -152,12 +165,12 @@ export default async function HomePage() {
             ].map(([n, label]) => (
               <li
                 key={label}
-                className="border-accent flex flex-col gap-1.5 border-t-2 py-5"
+                className="flex flex-col gap-1 rounded-[22px] bg-white p-6 shadow-[inset_0_3px_0_#c89d56,0_1px_2px_rgba(8,48,80,0.05),0_14px_34px_rgba(8,48,80,0.06)]"
               >
-                <span className="text-[44px] font-extrabold text-white">
+                <span className="text-brand text-[46px] leading-none font-extrabold tracking-tight">
                   {n}
                 </span>
-                <span className="text-base text-[#dfe7ef]">{label}</span>
+                <span className="text-base text-[#4a5b6b]">{label}</span>
               </li>
             ))}
           </ul>
@@ -184,11 +197,11 @@ export default async function HomePage() {
             ].map(([t, d], i) => (
               <li
                 key={t}
-                className="flex flex-col gap-2 rounded-[18px] bg-[#f4f6f9] p-6"
+                className="shadow-card flex flex-col gap-2 rounded-[22px] bg-white p-6"
               >
                 <span
                   aria-hidden="true"
-                  className="bg-brand flex size-10 items-center justify-center rounded-full font-extrabold text-white"
+                  className="bg-brand flex size-10 items-center justify-center rounded-full font-extrabold text-white shadow-[0_0_0_3px_#ffffff,0_0_0_4.5px_#c89d56]"
                 >
                   {i + 1}
                 </span>
@@ -202,7 +215,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <a
               href={appLink("/cliente")}
-              className="bg-brand inline-flex min-h-13 items-center rounded-xl px-6 text-[17px] font-bold text-white"
+              className="bg-brand inline-flex min-h-13 items-center rounded-[14px] px-6 text-[17px] font-bold text-white shadow-[0_10px_24px_rgba(8,48,80,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
             >
               Entrar na área de cliente
             </a>
@@ -224,7 +237,7 @@ export default async function HomePage() {
               {team.map((t) => (
                 <li
                   key={t.name}
-                  className="flex flex-col gap-1.5 rounded-[18px] bg-white p-5"
+                  className="shadow-card flex flex-col gap-1.5 rounded-[22px] bg-white p-5"
                 >
                   <span className="text-brand text-lg font-bold">{t.name}</span>
                   <span className="text-sm text-[#4a5b6b]">
