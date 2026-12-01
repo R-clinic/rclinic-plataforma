@@ -52,7 +52,7 @@ function Segmented<T extends string | number>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className="h-8 rounded-lg px-2.5 text-[13px] font-semibold"
+            className="h-7 rounded-lg px-2.5 text-[13px] font-semibold"
             style={
               on
                 ? {
@@ -277,7 +277,7 @@ export function AgendaBoard({
         aria-label="Agenda"
         className="shadow-card overflow-hidden rounded-[22px] bg-white"
       >
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-[#f0ede6] px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-[#f0ede6] px-2 py-1 sm:px-3">
           <div className="flex items-center gap-0.5 rounded-[10px] p-0.5 ring-1 ring-[#ece9e2]">
             <button
               type="button"
@@ -285,7 +285,7 @@ export function AgendaBoard({
               onClick={() =>
                 go({ data: shiftDate(data.view, data.dateKey, -1) })
               }
-              className="flex size-9 items-center justify-center rounded-lg hover:bg-[#f6f5f1]"
+              className="flex size-8 items-center justify-center rounded-lg hover:bg-[#f6f5f1]"
             >
               <svg
                 width="16"
@@ -304,7 +304,7 @@ export function AgendaBoard({
             <button
               type="button"
               onClick={() => go({ data: data.todayKey })}
-              className="h-9 rounded-lg px-2.5 text-sm font-bold text-[#083050] hover:bg-[#f6f5f1]"
+              className="h-8 rounded-lg px-2.5 text-sm font-bold text-[#083050] hover:bg-[#f6f5f1]"
             >
               Hoje
             </button>
@@ -314,7 +314,7 @@ export function AgendaBoard({
               onClick={() =>
                 go({ data: shiftDate(data.view, data.dateKey, 1) })
               }
-              className="flex size-9 items-center justify-center rounded-lg hover:bg-[#f6f5f1]"
+              className="flex size-8 items-center justify-center rounded-lg hover:bg-[#f6f5f1]"
             >
               <svg
                 width="16"
@@ -332,7 +332,7 @@ export function AgendaBoard({
             </button>
           </div>
           <h1
-            className="mr-2 ml-1 text-base font-bold tracking-tight first-letter:uppercase"
+            className="mr-2 ml-1 text-[15px] font-bold tracking-tight first-letter:uppercase"
             data-testid="agenda-title"
           >
             {title}
@@ -351,7 +351,7 @@ export function AgendaBoard({
                 );
                 setMenuOpen((o) => !o);
               }}
-              className="flex h-9 items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold text-[#33475a] hover:bg-[#f6f5f1]"
+              className="flex h-8 items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold text-[#33475a] hover:bg-[#f6f5f1]"
             >
               Colaboradores
               <span className="text-muted font-normal">
@@ -493,7 +493,7 @@ export function AgendaBoard({
                     : undefined,
                 });
               }}
-              className="flex h-9 items-center gap-2 rounded-[10px] bg-[#083050] pr-3.5 pl-2.5 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
+              className="flex h-8 items-center gap-2 rounded-[10px] bg-[#083050] pr-3 pl-2 text-[13px] font-semibold text-white shadow-[0_4px_10px_rgba(8,48,80,0.2)]"
             >
               <span
                 aria-hidden="true"
@@ -621,7 +621,7 @@ export function AgendaBoard({
             canMove={(a) => canManage(a)}
           />
         )}
-        <div className="text-muted flex flex-wrap gap-x-5 gap-y-2 border-t border-[#ece9e2] px-4 py-2.5 text-xs">
+        <div className="text-muted flex flex-wrap gap-x-5 gap-y-1 border-t border-[#ece9e2] px-4 py-1 text-[11px]">
           <span>Cor = profissional · etiqueta = especialidade</span>
           <span className="flex items-center gap-1.5">
             <span

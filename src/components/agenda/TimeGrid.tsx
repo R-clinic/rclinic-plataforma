@@ -35,8 +35,8 @@ const GRAB_TYPE = "application/x-rclinic-grab";
 
 const SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 28, 60: 44 };
 /** Altura do cabeçalho dos dias e espaço para a legenda por baixo da grelha. */
-const HEAD_PX = 48;
-const BELOW_PX = 44;
+const HEAD_PX = 40;
+const BELOW_PX = 30;
 /** Mais pequeno do que isto, as marcações deixam de se ler: aí desliza-se. */
 const MIN_SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 15, 60: 28 };
 const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
@@ -124,7 +124,7 @@ export function TimeGrid({
         style={{ minWidth: 60 + columns.length * minColWidth }}
       >
         <div className="sticky left-0 z-30 w-[60px] flex-none border-r border-[#f0ede6] bg-white">
-          <div className="sticky top-0 z-40 h-12 border-b border-[#ece9e2] bg-white" />
+          <div className="sticky top-0 z-40 h-10 border-b border-[#ece9e2] bg-white" />
           <div className="relative" style={{ height }}>
             {now &&
             columns.some((c) => c.dateKey === now.day) &&
@@ -178,7 +178,7 @@ export function TimeGrid({
               style={{ minWidth: minColWidth }}
             >
               <div
-                className="sticky top-0 z-20 flex h-12 items-center justify-center gap-2 border-b border-[#ece9e2] px-2.5"
+                className="sticky top-0 z-20 flex h-10 items-center justify-center gap-2 border-b border-[#ece9e2] px-2.5"
                 style={{
                   background:
                     col.headBg ?? (col.weekend ? "#faf9f6" : "#ffffff"),

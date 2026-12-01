@@ -35,7 +35,7 @@ export default async function AgendaPage({
     .gte("starts_at", new Date().toISOString());
 
   return (
-    <main className="flex-1 px-4 py-4 sm:px-6">
+    <main className="flex-1 px-3 py-2 sm:px-4">
       {pendingOnline ? (
         <p
           role="status"

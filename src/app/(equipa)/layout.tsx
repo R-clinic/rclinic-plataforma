@@ -24,20 +24,20 @@ export default async function StaffLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 bg-white px-4 shadow-[0_1px_0_#ebe7de] sm:px-8 print:hidden">
+      <header className="flex min-h-12 flex-wrap items-center gap-x-6 gap-y-1 bg-white px-4 shadow-[0_1px_0_#ebe7de] sm:px-6 print:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
         <img
           src="/brand/logo-horizontal.svg"
           alt="Rclinic"
           width={378}
           height={142}
-          className="h-8 w-auto"
+          className="h-7 w-auto"
         />
         <StaffNav permissions={[...(await getMyPermissions())]} />
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-full text-[13px] font-bold tracking-wide text-white"
+            className="flex size-8 items-center justify-center rounded-full text-xs font-bold tracking-wide text-white"
             style={{
               background: staff.calendarColor,
               boxShadow: "0 0 0 2px #ffffff, 0 0 0 3.5px #c89d56",
@@ -45,7 +45,7 @@ export default async function StaffLayout({
           >
             {initials}
           </span>
-          <span className="text-sm leading-tight">
+          <span className="text-[13px] leading-tight">
             <strong className="block">{staff.displayName}</strong>
             <span className="text-muted">
               {ROLE_LABELS[staff.roleId] ?? staff.roleId}
@@ -54,7 +54,7 @@ export default async function StaffLayout({
           <form action={signOutAction}>
             <button
               type="submit"
-              className="h-10 rounded-[10px] px-3 text-sm font-semibold text-[#4a5b6b] hover:bg-[#f6f5f1]"
+              className="h-9 rounded-[10px] px-3 text-sm font-semibold text-[#4a5b6b] hover:bg-[#f6f5f1]"
             >
               Sair
             </button>
