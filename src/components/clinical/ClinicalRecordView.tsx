@@ -47,10 +47,12 @@ const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
 const day = (d: string) =>
   `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const btn =
-  "h-10 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold disabled:opacity-60";
+  "h-9 rounded-[10px] bg-[#f1f4f8] px-3 text-[13px] font-bold text-[#083050] disabled:opacity-60";
 const btnPrimary =
-  "h-10 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white disabled:opacity-60";
-const field = "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm";
+  "h-10 rounded-[10px] bg-[#083050] px-4 text-sm font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-60";
+const field =
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2.5 text-sm shadow-[inset_0_0_0_1px_#e6e2d9]";
+const card = "rounded-[22px] bg-white shadow-card";
 
 type Props = {
   clientId: string;
@@ -115,44 +117,60 @@ function Alerts({
   const { msg, pending, run } = useAct();
   return (
     <section aria-labelledby="alerts-title" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="alerts-title" className="text-lg font-semibold">
-          Alertas
-        </h2>
+      <h2 id="alerts-title" className="sr-only">
+        Alertas
+      </h2>
+      <div className="flex flex-wrap items-center gap-2">
+        {record.alerts.length ? (
+          <ul aria-label="Alertas" className="flex flex-wrap gap-2">
+            {record.alerts.map((a) => (
+              <li
+                key={a.id}
+                title={`${a.author} · ${day(a.created_at.slice(0, 10))}`}
+                className="flex items-center gap-2 rounded-full bg-[#fbe9e7] py-1 pr-1.5 pl-3 text-[13px] text-[#7a1712]"
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3l9 16H3z" />
+                  <path d="M12 10v4M12 17v.5" />
+                </svg>
+                <span>
+                  <strong>{ALERT_KIND_LABEL[a.kind]}:</strong> {a.text}
+                </span>
+                {record.can_write ? (
+                  <button
+                    type="button"
+                    className="rounded-full px-2 py-0.5 text-xs font-semibold underline hover:bg-white/60"
+                    disabled={pending}
+                    onClick={() => run(() => resolveAlert(a.id))}
+                  >
+                    Já não se aplica
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted text-sm">Sem alertas.</p>
+        )}
         {record.can_write && !adding ? (
-          <button type="button" className={btn} onClick={() => setAdding(true)}>
-            Novo alerta
+          <button
+            type="button"
+            className="h-7 rounded-full px-2.5 text-xs font-bold text-[#7a5a22] hover:bg-white"
+            onClick={() => setAdding(true)}
+          >
+            + Novo alerta
           </button>
         ) : null}
       </div>
-      {record.alerts.length ? (
-        <ul aria-label="Alertas" className="flex flex-col gap-2">
-          {record.alerts.map((a) => (
-            <li
-              key={a.id}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#f1b5b0] bg-[#fdecec] px-4 py-2 text-sm text-[#7a1712]"
-            >
-              <strong>{ALERT_KIND_LABEL[a.kind]}:</strong>
-              <span className="flex-1">{a.text}</span>
-              <span className="text-xs">
-                {a.author} · {day(a.created_at.slice(0, 10))}
-              </span>
-              {record.can_write ? (
-                <button
-                  type="button"
-                  className="text-xs underline"
-                  disabled={pending}
-                  onClick={() => run(() => resolveAlert(a.id))}
-                >
-                  Já não se aplica
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted text-sm">Sem alertas.</p>
-      )}
       {adding ? (
         <form
           className="flex flex-wrap items-end gap-2"
@@ -236,9 +254,15 @@ function EpisodeCard({
       !ep.team.some((t) => t.id === c.id),
   );
   return (
-    <li className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm">
+    <section
+      aria-label={`Acompanhamento: ${ep.title}`}
+      className={`${card} flex flex-col gap-3 p-5 text-sm sm:p-6`}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-base font-semibold">{ep.title}</span>
+        <span className="text-[11px] font-bold tracking-[0.1em] text-[#5b6b7a] uppercase">
+          {ep.discipline}
+          {ep.restricted ? " (reservada)" : ""} · desde {day(ep.opened_on)}
+        </span>
         <span
           className={`rounded px-2 py-0.5 text-xs font-semibold ${open ? "bg-[#e8f4ee] text-[#1f5139]" : "bg-[#f1f3f6] text-[#33475a]"}`}
         >
@@ -247,12 +271,10 @@ function EpisodeCard({
             : `${ep.close_reason === "discharge" || !ep.close_reason ? "Alta" : "Terminado"} a ${day(ep.closed_on!)}`}
         </span>
       </div>
-      <span className="text-muted">
-        {ep.discipline}
-        {ep.restricted ? " (reservada)" : ""} · desde {day(ep.opened_on)} ·
-        equipa: {ep.team.map((t) => t.name).join(", ")}
-      </span>
       <CurrentPlan entries={entries} ep={ep} />
+      <span className="text-muted text-[13px]">
+        Equipa: {ep.team.map((t) => t.name).join(", ")}
+      </span>
       {!open && ep.close_reason && ep.close_reason !== "discharge" ? (
         <p>{CLOSE_REASON_LABEL[ep.close_reason]}</p>
       ) : null}
@@ -377,7 +399,7 @@ function EpisodeCard({
             <textarea
               rows={2}
               maxLength={2000}
-              className="rounded-xl border border-[#c3ccd5] bg-white p-3 font-normal"
+              className="rounded-xl border-0 bg-[#f6f5f1] p-3 font-normal shadow-[inset_0_0_0_1px_#e6e2d9]"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -397,7 +419,7 @@ function EpisodeCard({
         </form>
       ) : null}
       <Msg msg={msg} />
-    </li>
+    </section>
   );
 }
 
@@ -578,17 +600,123 @@ function CurrentPlan({
 }) {
   const now = currentSections(entries, ep.discipline_id, ep.id);
   const history = diagnosisHistory(entries, ep.discipline_id, ep.id);
-  if (!now) return null;
+  const mine = entries
+    .filter((e) => e.episode_id === ep.id)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const sessions = mine.filter((e) => e.kind === "session").length;
+  const pain = mine.filter((e) => e.pain_vas !== null);
+  if (!now && !pain.length)
+    return (
+      <p className="text-muted text-[13px]">
+        Ainda sem diagnóstico nem plano (escreve a avaliação inicial).
+      </p>
+    );
   return (
-    <div data-testid="current-plan" className="flex flex-col gap-1">
-      {now.diagnosis_primary ? (
-        <p>
-          <strong>Diagnóstico:</strong> {now.diagnosis_primary}
-          {now.prognosis
-            ? ` · prognóstico ${PROGNOSIS_LABEL[now.prognosis].toLowerCase()}`
-            : ""}
-        </p>
-      ) : null}
+    <div className="flex flex-wrap gap-x-8 gap-y-4">
+      <div
+        data-testid="current-plan"
+        className="flex min-w-0 flex-[1_1_300px] flex-col gap-1.5"
+      >
+        {now?.diagnosis_primary ? (
+          <p className="text-[19px] leading-snug font-bold tracking-tight text-[#083050]">
+            <span className="sr-only">Diagnóstico: </span>
+            {now.diagnosis_primary}
+          </p>
+        ) : null}
+        {now?.diagnosis_primary ? (
+          <p className="sr-only">
+            Diagnóstico: {now.diagnosis_primary}
+            {now.prognosis
+              ? ` · prognóstico ${PROGNOSIS_LABEL[now.prognosis].toLowerCase()}`
+              : ""}
+          </p>
+        ) : null}
+        {now?.goals_short || now?.goals_long ? (
+          <p className="leading-relaxed text-[#33475a]">
+            Objetivos:{" "}
+            {[now.goals_short, now.goals_long].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
+        {now?.prognosis ? (
+          <p className="text-[#33475a]">
+            Prognóstico{" "}
+            <strong>{PROGNOSIS_LABEL[now.prognosis].toLowerCase()}</strong>
+          </p>
+        ) : null}
+        {now ? <PlanLines now={now} history={history} /> : null}
+        {now?.plan_sessions ? (
+          <div className="flex items-center gap-3 text-xs font-semibold text-[#4a5b6b]">
+            <span className="h-1.5 max-w-60 flex-1 rounded-full bg-[#f0ede6]">
+              <span
+                className="block h-1.5 rounded-full bg-[#083050]"
+                style={{
+                  width: `${Math.min(100, (sessions / now.plan_sessions) * 100)}%`,
+                }}
+              />
+            </span>
+            {sessions} de {now.plan_sessions} sessões
+          </div>
+        ) : null}
+      </div>
+      {pain.length >= 2 ? <PainSpark points={pain} /> : null}
+    </div>
+  );
+}
+
+/** Linha pequena da dor (EVA) no acompanhamento; o gráfico completo e a tabela ficam em "Evolução". */
+function PainSpark({ points }: { points: ClinicalEntry[] }) {
+  const W = 240;
+  const H = 80;
+  const xs = (i: number) =>
+    8 + (points.length === 1 ? 0 : (i / (points.length - 1)) * (W - 16));
+  const ys = (v: number) => 8 + ((10 - v) / 10) * (H - 22);
+  const first = points[0].pain_vas!;
+  const last = points.at(-1)!.pain_vas!;
+  return (
+    <figure className="m-0 flex min-w-0 flex-[1_1_220px] flex-col gap-1.5 sm:pl-8 sm:shadow-[inset_1px_0_0_#f0ede6]">
+      <figcaption className="text-[11px] font-bold tracking-[0.1em] text-[#5b6b7a] uppercase">
+        Dor (EVA) · {first} → {last}
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Dor de ${first} para ${last} em ${points.length} registos`}
+        className="h-20 w-full max-w-[280px]"
+      >
+        <line x1="0" y1={H - 14} x2={W} y2={H - 14} stroke="#f0ede6" />
+        <polyline
+          points={points.map((p, i) => `${xs(i)},${ys(p.pain_vas!)}`).join(" ")}
+          fill="none"
+          stroke="#083050"
+          strokeWidth="2"
+        />
+        {points.map((p, i) => (
+          <circle
+            key={p.id}
+            cx={xs(i)}
+            cy={ys(p.pain_vas!)}
+            r={i === points.length - 1 ? 5 : 4}
+            fill={i === points.length - 1 ? "#c89d56" : "#083050"}
+            stroke="#ffffff"
+            strokeWidth="2"
+          >
+            <title>{`${day(p.created_at.slice(0, 10))}: ${p.pain_vas}/10`}</title>
+          </circle>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+function PlanLines({
+  now,
+  history,
+}: {
+  now: NonNullable<ReturnType<typeof currentSections>>;
+  history: ReturnType<typeof diagnosisHistory>;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
       {now.plan_sessions || now.plan_frequency ? (
         <p className="text-muted">
           Plano:{" "}
@@ -624,12 +752,15 @@ function EntryCard({
   episodeTitle,
   canAddendum,
   onEdit,
+  defaultOpen = false,
 }: {
   entry: ClinicalEntry;
   disciplineName: string;
   episodeTitle?: string;
   canAddendum: boolean;
   onEdit: () => void;
+  /** O registo mais recente abre já; os outros mostram só uma linha. */
+  defaultOpen?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
@@ -640,125 +771,194 @@ function EntryCard({
   );
   return (
     <li
-      className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm"
+      className="text-sm shadow-[inset_0_1px_0_#f3f0ea] first:shadow-none"
       aria-label={`${ENTRY_KIND_LABEL[entry.kind]} de ${dateTimeFmt.format(new Date(entry.created_at))}`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-semibold">
-          {ENTRY_KIND_LABEL[entry.kind]}
-          {entry.template_name ? ` · ${entry.template_name}` : ""}
-        </span>
-        <span className="text-muted text-xs">
-          {dateTimeFmt.format(new Date(entry.created_at))} · {entry.author}
-          {entry.updated_at !== entry.created_at ? " · corrigido" : ""}
-        </span>
-      </div>
-      <span className="text-muted text-xs">
-        {disciplineName}
-        {episodeTitle ? ` · ${episodeTitle}` : ""}
-        {entry.appointment_at
-          ? ` · marcação de ${dateTimeFmt.format(new Date(entry.appointment_at))}`
-          : ""}
-      </span>
-      {entry.data.anamnesis ? (
-        <Answers
-          title={`Anamnese${entry.data.anamnesis.template_name ? ` · ${entry.data.anamnesis.template_name}` : ""}`}
-          fields={entry.data.anamnesis.fields}
-          answers={entry.data.anamnesis.answers}
-        />
-      ) : null}
-      {fields.length && entry.kind === "assessment" ? (
-        <p className="font-semibold">Exame / avaliação</p>
-      ) : null}
-      {fields.length ? (
-        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {fields.map((f) => (
-            <div key={f.id}>
-              <dt className="text-muted text-xs">{f.label}</dt>
-              <dd className="whitespace-pre-wrap">
-                {answerText(answers[f.id], f.unit)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {entry.data.clinical ? <SectionsView s={entry.data.clinical} /> : null}
-      {entry.body ? <p className="whitespace-pre-wrap">{entry.body}</p> : null}
-      {entry.pain_vas !== null ? (
-        <p data-testid="entry-vas">
-          <strong>Dor (EVA):</strong> {entry.pain_vas}/10
-        </p>
-      ) : null}
-      <BodyMap value={entry.body_map} readOnly />
-      {entry.addenda.length ? (
-        <ul
-          aria-label="Correções"
-          className="flex flex-col gap-1 border-l-4 border-[#c89d56] pl-3"
-        >
-          {entry.addenda.map((a) => (
-            <li key={a.id}>
-              <span className="text-muted text-xs">
-                Correção de {a.author},{" "}
-                {dateTimeFmt.format(new Date(a.created_at))}:
-              </span>{" "}
-              <span className="whitespace-pre-wrap">{a.body}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {entry.editable ? (
-          <button type="button" className={btn} onClick={onEdit}>
-            Corrigir
-          </button>
-        ) : canAddendum && !adding ? (
-          <button type="button" className={btn} onClick={() => setAdding(true)}>
-            Acrescentar correção
-          </button>
-        ) : null}
-      </div>
-      {adding ? (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(
-              () => addAddendum(entry.id, text),
-              () => {
-                setAdding(false);
-                setText("");
-              },
-            );
-          }}
-        >
-          <label className="flex flex-col gap-1 font-semibold">
-            Correção (o registo original fica como está)
-            <textarea
-              rows={2}
-              maxLength={5000}
-              className="rounded-xl border border-[#c3ccd5] bg-white p-3 font-normal"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-          </label>
-          <div className="flex gap-2">
-            <button type="submit" className={btnPrimary} disabled={pending}>
-              Guardar correção
-            </button>
-            <button
-              type="button"
-              className={btn}
-              onClick={() => setAdding(false)}
+      <details open={defaultOpen} className="group">
+        <summary className="grid cursor-pointer list-none grid-cols-[64px_minmax(0,1fr)_auto] items-baseline gap-3 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="text-right text-xs font-bold text-[#4a5b6b] uppercase">
+            {shortDay(entry.created_at)}
+          </span>
+          <span className="min-w-0 truncate">
+            <strong
+              className={entry.kind === "assessment" ? "text-[#083050]" : ""}
             >
-              Cancelar
-            </button>
+              {ENTRY_KIND_LABEL[entry.kind]}
+            </strong>
+            <span className="text-[#5b6b7a]">
+              {entryLine(entry) ? ` · ${entryLine(entry)}` : ""}
+            </span>
+          </span>
+          <span className="text-xs whitespace-nowrap text-[#5b6b7a]">
+            {entry.author}{" "}
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
+          </span>
+        </summary>
+        <div className="mb-3 ml-0 flex flex-col gap-2 rounded-2xl bg-[#fbfaf7] p-4 shadow-[inset_0_0_0_1px_#f0ede6] sm:ml-[76px]">
+          <span className="text-muted text-xs">
+            {dateTimeFmt.format(new Date(entry.created_at))}
+            {entry.template_name ? ` · ${entry.template_name}` : ""} ·{" "}
+            {disciplineName}
+            {episodeTitle ? ` · ${episodeTitle}` : ""}
+            {entry.appointment_at
+              ? ` · marcação de ${dateTimeFmt.format(new Date(entry.appointment_at))}`
+              : ""}
+            {entry.updated_at !== entry.created_at ? " · corrigido" : ""}
+          </span>
+          {entry.data.anamnesis ? (
+            <Answers
+              title={`Anamnese${entry.data.anamnesis.template_name ? ` · ${entry.data.anamnesis.template_name}` : ""}`}
+              fields={entry.data.anamnesis.fields}
+              answers={entry.data.anamnesis.answers}
+            />
+          ) : null}
+          {fields.length && entry.kind === "assessment" ? (
+            <p className="font-semibold">Exame / avaliação</p>
+          ) : null}
+          {fields.length ? (
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {fields.map((f) => (
+                <div key={f.id}>
+                  <dt className="text-muted text-xs">{f.label}</dt>
+                  <dd className="whitespace-pre-wrap">
+                    {answerText(answers[f.id], f.unit)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {entry.data.clinical ? (
+            <SectionsView s={entry.data.clinical} />
+          ) : null}
+          {entry.body ? (
+            <p className="whitespace-pre-wrap">{entry.body}</p>
+          ) : null}
+          {entry.pain_vas !== null ? (
+            <p data-testid="entry-vas">
+              <strong>Dor (EVA):</strong> {entry.pain_vas}/10
+            </p>
+          ) : null}
+          <BodyMap value={entry.body_map} readOnly />
+          {entry.addenda.length ? (
+            <ul
+              aria-label="Correções"
+              className="flex flex-col gap-1 border-l-4 border-[#c89d56] pl-3"
+            >
+              {entry.addenda.map((a) => (
+                <li key={a.id}>
+                  <span className="text-muted text-xs">
+                    Correção de {a.author},{" "}
+                    {dateTimeFmt.format(new Date(a.created_at))}:
+                  </span>{" "}
+                  <span className="whitespace-pre-wrap">{a.body}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {entry.editable ? (
+              <button type="button" className={btn} onClick={onEdit}>
+                Corrigir
+              </button>
+            ) : canAddendum && !adding ? (
+              <button
+                type="button"
+                className={btn}
+                onClick={() => setAdding(true)}
+              >
+                Acrescentar correção
+              </button>
+            ) : null}
           </div>
-        </form>
-      ) : null}
-      <Msg msg={msg} />
+          {adding ? (
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(
+                  () => addAddendum(entry.id, text),
+                  () => {
+                    setAdding(false);
+                    setText("");
+                  },
+                );
+              }}
+            >
+              <label className="flex flex-col gap-1 font-semibold">
+                Correção (o registo original fica como está)
+                <textarea
+                  rows={2}
+                  maxLength={5000}
+                  className="rounded-xl border-0 bg-[#f6f5f1] p-3 font-normal shadow-[inset_0_0_0_1px_#e6e2d9]"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+              </label>
+              <div className="flex gap-2">
+                <button type="submit" className={btnPrimary} disabled={pending}>
+                  Guardar correção
+                </button>
+                <button
+                  type="button"
+                  className={btn}
+                  onClick={() => setAdding(false)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : null}
+          <Msg msg={msg} />
+        </div>
+      </details>
     </li>
   );
 }
+
+/** Uma linha do registo: dor, diagnóstico ou o início do texto. */
+function entryLine(e: ClinicalEntry): string {
+  const parts: string[] = [];
+  if (e.pain_vas !== null) parts.push(`EVA ${e.pain_vas}`);
+  const firstAnswer = Object.values(e.data.anamnesis?.answers ?? {}).find(
+    (v) => typeof v === "string" && v.trim(),
+  ) as string | undefined;
+  const text =
+    e.data.clinical?.diagnosis_primary ||
+    e.body ||
+    firstAnswer ||
+    e.template_name ||
+    "";
+  if (text) parts.push(text.replace(/\s+/g, " ").slice(0, 120));
+  return parts.join(" · ");
+}
+
+const MONTHS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
+const lisbonDayFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Lisbon",
+});
+/** "1 dez" (dia de Lisboa). */
+const shortDay = (iso: string) => {
+  const [, m, d] = lisbonDayFmt.format(new Date(iso)).split("-");
+  return `${Number(d)} ${MONTHS[Number(m) - 1]}`;
+};
 
 /** Ficha clínica de um utente: alertas, acompanhamentos e registos. */
 export function ClinicalRecordView(props: Props) {
@@ -787,9 +987,14 @@ export function ClinicalRecordView(props: Props) {
   );
   const [notice, setNotice] = useState<string | null>(null);
   const [reopening, startReopen] = useTransition();
-  const [filter, setFilter] = useState("");
+  // Com um só problema em curso, abre já nele; senão mostra "Todos".
+  const [filter, setFilter] = useState(() => {
+    const open = record.episodes.filter((e) => !e.closed_on);
+    return open.length === 1 ? open[0].id : "";
+  });
   const canWrite = record.can_write && myDisciplines.length > 0;
   const episodeTitle = new Map(record.episodes.map((e) => [e.id, e.title]));
+  const selected = record.episodes.find((e) => e.id === filter);
   const entries = filter
     ? record.entries.filter((e) => e.episode_id === filter)
     : record.entries;
@@ -804,12 +1009,19 @@ export function ClinicalRecordView(props: Props) {
       myDisciplines[0]?.id ??
       "";
     const inD = record.episodes.filter((e) => e.discipline_id === d);
-    if (!filter && inD.length && inD.every((e) => e.closed_on)) {
+    const sel = record.episodes.find((e) => e.id === filter);
+    if (
+      (!filter || sel?.closed_on) &&
+      inD.length &&
+      inD.every((e) => e.closed_on)
+    ) {
       setMode({ kind: "choose", discipline: d });
       return;
     }
     const open = inD.filter((e) => !e.closed_on);
-    const ep = filter || (open.length === 1 ? open[0].id : "");
+    const ep =
+      (sel && !sel.closed_on ? filter : "") ||
+      (open.length === 1 ? open[0].id : "");
     setMode({
       kind: "entry",
       episodeId: ep || undefined,
@@ -823,7 +1035,7 @@ export function ClinicalRecordView(props: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {!record.can_write ? (
         <p className="rounded-xl bg-[#fff4dd] p-3 text-sm text-[#5c3a00]">
           Estás a ver esta ficha com um motivo registado
@@ -836,98 +1048,123 @@ export function ClinicalRecordView(props: Props) {
 
       <Alerts clientId={clientId} record={record} />
 
-      <Timeline
-        episodes={record.episodes}
-        entries={record.entries}
-        disciplineName={(id) => disciplineNames[id] ?? id}
-      />
-
-      <section aria-labelledby="ep-title" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="ep-title" className="text-lg font-semibold">
-            Acompanhamentos
-          </h2>
+      <div className="flex flex-wrap items-stretch gap-x-6 gap-y-2 shadow-[inset_0_-1px_0_#e6e2d9]">
+        <div
+          role="tablist"
+          aria-label="Problemas"
+          className="flex flex-wrap gap-x-6"
+        >
+          {record.episodes.map((ep) => {
+            const on = filter === ep.id;
+            return (
+              <button
+                key={ep.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setFilter(ep.id)}
+                className={`flex flex-col items-start gap-0.5 pt-1 pb-3 text-left ${on ? "text-[#083050] shadow-[inset_0_-2px_0_#c89d56]" : "text-[#33475a]"}`}
+              >
+                <strong className="text-[15px]">{ep.title}</strong>
+                <span
+                  className={`text-xs ${ep.closed_on ? "text-[#5b6b7a]" : "font-semibold text-[#2a6a4c]"}`}
+                >
+                  {ep.closed_on
+                    ? `${ep.close_reason && ep.close_reason !== "discharge" ? "Terminado" : "Alta"} a ${day(ep.closed_on)}`
+                    : "Em curso"}
+                </span>
+              </button>
+            );
+          })}
+          {record.episodes.length ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!filter}
+              onClick={() => setFilter("")}
+              className={`flex flex-col items-start gap-0.5 pt-1 pb-3 text-left ${!filter ? "text-[#083050] shadow-[inset_0_-2px_0_#c89d56]" : "text-[#33475a]"}`}
+            >
+              <strong className="text-[15px]">Todos</strong>
+              <span className="text-xs text-[#5b6b7a]">linha do tempo</span>
+            </button>
+          ) : (
+            <p className="text-muted pb-3 text-sm">
+              Ainda não há problemas (acompanhamentos).
+            </p>
+          )}
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2 pb-2">
           {canWrite && mode.kind !== "episode" ? (
             <button
               type="button"
               className={btn}
               onClick={() => setMode({ kind: "episode" })}
             >
-              Novo acompanhamento
+              Problema novo
+            </button>
+          ) : null}
+          {canWrite && mode.kind !== "entry" ? (
+            <button
+              type="button"
+              className={btnPrimary}
+              onClick={() => {
+                setNotice(null);
+                newEntry();
+              }}
+            >
+              Novo registo
             </button>
           ) : null}
         </div>
-        {mode.kind === "episode" ? (
-          <NewEpisode
-            clientId={clientId}
-            disciplines={myDisciplines}
-            colleagues={props.colleagues}
-            onDone={(m, created) => {
-              if (mode.thenEntry && created)
-                setMode({
-                  kind: "entry",
-                  episodeId: created.id,
-                  defaultKind: "assessment",
-                });
-              else done(m);
-            }}
-          />
-        ) : null}
-        {record.episodes.length ? (
-          <ul aria-label="Acompanhamentos" className="flex flex-col gap-2">
-            {record.episodes.map((ep) => (
-              <EpisodeCard
-                key={ep.id}
-                ep={ep}
-                entries={record.entries}
-                clientId={clientId}
-                canWrite={canWrite && myIds.has(ep.discipline_id)}
-                colleagues={props.colleagues}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted text-sm">Ainda não há acompanhamentos.</p>
-        )}
-      </section>
+      </div>
 
-      <EvolutionChart key={filter || "all"} entries={entries} />
+      {mode.kind === "episode" ? (
+        <NewEpisode
+          clientId={clientId}
+          disciplines={myDisciplines}
+          colleagues={props.colleagues}
+          onDone={(m, created) => {
+            if (created) setFilter(created.id);
+            if (mode.thenEntry && created)
+              setMode({
+                kind: "entry",
+                episodeId: created.id,
+                defaultKind: "assessment",
+              });
+            else done(m);
+          }}
+        />
+      ) : null}
 
-      <section aria-labelledby="entries-title" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="entries-title" className="text-lg font-semibold">
-            Registos
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {record.episodes.length ? (
-              <select
-                aria-label="Mostrar registos do acompanhamento"
-                className={field}
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option value="">Todos os acompanhamentos</option>
-                {record.episodes.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.title}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            {canWrite && mode.kind !== "entry" ? (
-              <button
-                type="button"
-                className={btnPrimary}
-                onClick={() => {
-                  setNotice(null);
-                  newEntry();
-                }}
-              >
-                Novo registo
-              </button>
-            ) : null}
-          </div>
-        </div>
+      {selected ? (
+        <EpisodeCard
+          key={`ep-${selected.id}`}
+          ep={selected}
+          entries={record.entries}
+          clientId={clientId}
+          canWrite={canWrite && myIds.has(selected.discipline_id)}
+          colleagues={props.colleagues}
+        />
+      ) : record.episodes.length ? (
+        <Timeline
+          episodes={record.episodes}
+          entries={record.entries}
+          disciplineName={(id) => disciplineNames[id] ?? id}
+        />
+      ) : null}
+
+      <EvolutionChart key={`chart-${filter || "all"}`} entries={entries} />
+
+      <section
+        aria-labelledby="entries-title"
+        className={`${card} flex flex-col gap-1 px-5 pt-4 pb-3 sm:px-6`}
+      >
+        <h2
+          id="entries-title"
+          className="text-[11px] font-bold tracking-[0.1em] text-[#5b6b7a] uppercase"
+        >
+          Registos{selected ? ` · ${selected.title}` : ""}
+        </h2>
         {notice ? (
           <p
             role="status"
@@ -1024,10 +1261,11 @@ export function ClinicalRecordView(props: Props) {
           />
         ) : null}
         {entries.length ? (
-          <ul aria-label="Registos" className="flex flex-col gap-2">
-            {entries.map((e) => (
+          <ul aria-label="Registos" className="flex flex-col">
+            {entries.map((e, i) => (
               <EntryCard
                 key={e.id}
+                defaultOpen={i === 0}
                 entry={e}
                 disciplineName={
                   disciplineNames[e.discipline_id] ?? e.discipline_id

@@ -68,7 +68,7 @@ export default async function ClientsPage({
           defaultValue={q}
           aria-label="Procurar clientes"
           placeholder="Nome, telemóvel, email, NIF ou n.º do Zappy"
-          className="h-11 min-w-0 flex-[1_1_260px] rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20"
+          className="h-11 min-w-0 flex-[1_1_260px] rounded-xl border-0 bg-[#f6f5f1] px-3 shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20"
         />
         {inactive ? (
           <input type="hidden" name="estado" value="inativos" />

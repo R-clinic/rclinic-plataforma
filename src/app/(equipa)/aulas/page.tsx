@@ -50,19 +50,19 @@ export default async function PilatesWeekPage({
         <div className="flex gap-2">
           <Link
             href={`/aulas?semana=${addDays(monday, -7)}`}
-            className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             ← Anterior
           </Link>
           <Link
             href="/aulas"
-            className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             Esta semana
           </Link>
           <Link
             href={`/aulas?semana=${addDays(monday, 7)}`}
-            className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             Seguinte →
           </Link>

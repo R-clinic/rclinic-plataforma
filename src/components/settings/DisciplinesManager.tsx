@@ -89,7 +89,7 @@ function Form({
           id={`${uid}-t`}
           rows={2}
           maxLength={300}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

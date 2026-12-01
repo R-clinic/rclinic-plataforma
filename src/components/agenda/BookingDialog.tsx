@@ -54,7 +54,7 @@ export type BookingMode =
     };
 
 const field =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
 const label = "flex flex-col gap-1 text-sm";
 
 function toMin(t: string) {
@@ -619,7 +619,7 @@ export function BookingDialog({
                         <button
                           type="button"
                           onClick={() => setResult(null)}
-                          className="h-10 rounded-lg border border-[#d5dbe2] bg-white px-4 font-semibold text-[#0b1f33]"
+                          className="h-10 rounded-lg bg-[#f1f4f8] px-4 font-semibold text-[#0b1f33] text-[#083050]"
                         >
                           Não, escolher outra hora
                         </button>
@@ -634,7 +634,7 @@ export function BookingDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+                className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
               >
                 Cancelar
               </button>

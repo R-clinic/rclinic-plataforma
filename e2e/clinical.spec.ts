@@ -88,14 +88,16 @@ test("quem acompanha escreve: anamnese com modelo, sessão com EVA e mapa do cor
   );
 
   // Acompanhamento
-  await page.getByRole("button", { name: "Novo acompanhamento" }).click();
+  await page
+    .getByRole("button", { name: "Problema novo", exact: true })
+    .click();
   await page
     .getByRole("textbox", { name: "Motivo do acompanhamento" })
     .fill("Lombalgia mecânica");
   await page.getByRole("button", { name: "Abrir acompanhamento" }).click();
-  await expect(
-    page.getByRole("list", { name: "Acompanhamentos" }),
-  ).toContainText("Lombalgia mecânica");
+  await expect(page.getByRole("tablist", { name: "Problemas" })).toContainText(
+    "Lombalgia mecânica",
+  );
 
   // Anamnese com o modelo proposto
   await page.getByRole("button", { name: "Novo registo" }).click();
@@ -148,6 +150,7 @@ test("quem acompanha escreve: anamnese com modelo, sessão com EVA e mapa do cor
   await expect(
     page.getByRole("list", { name: "Registos" }).getByRole("button", {
       name: "Corrigir",
+      includeHidden: true,
     }),
   ).toHaveCount(2);
 });
@@ -241,7 +244,9 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
 }) => {
   await physioFollowing(page);
   await page.goto(`/clientes/${clientId}/clinica`);
-  await page.getByRole("button", { name: "Novo acompanhamento" }).click();
+  await page
+    .getByRole("button", { name: "Problema novo", exact: true })
+    .click();
   await page
     .getByRole("textbox", { name: "Motivo do acompanhamento" })
     .fill("Dor no ombro");
@@ -249,9 +254,9 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
   await expect(page.getByTestId("clinical-result")).toHaveText(
     "Acompanhamento aberto.",
   );
-  await expect(
-    page.getByRole("list", { name: "Acompanhamentos" }),
-  ).toContainText("Dor no ombro");
+  await expect(page.getByRole("tablist", { name: "Problemas" })).toContainText(
+    "Dor no ombro",
+  );
 
   // 1.º registo: abre sozinho em "Avaliação inicial", com anamnese, exame e diagnóstico.
   await page.getByRole("button", { name: "Novo registo" }).click();
@@ -331,7 +336,8 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
   await physioFollowing(page);
   await page.goto(`/clientes/${clientId}/clinica`);
   const result = page.getByTestId("clinical-result");
-  const episodes = page.getByRole("list", { name: "Acompanhamentos" });
+  const episodes = page.getByRole("tablist", { name: "Problemas" });
+  const panel = page.getByRole("region", { name: /^Acompanhamento:/ });
 
   async function openEpisode(title: string) {
     await page
@@ -341,7 +347,9 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
   }
 
   // 1.º problema: avaliação inicial com antecedentes e medicação.
-  await page.getByRole("button", { name: "Novo acompanhamento" }).click();
+  await page
+    .getByRole("button", { name: "Problema novo", exact: true })
+    .click();
   await openEpisode("Dor lombar");
   await expect(result).toHaveText("Acompanhamento aberto.");
   await expect(episodes).toContainText("Dor lombar");
@@ -362,9 +370,10 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
   await page.getByRole("button", { name: "Terminar acompanhamento" }).click();
   await page.getByRole("radio", { name: "Deixou de vir por faltas" }).check();
   await page.getByRole("button", { name: "Confirmar" }).click();
-  await expect(episodes).toContainText("Acompanhamento terminado.");
+  await expect(panel).toContainText("Acompanhamento terminado.");
   await expect(episodes).toContainText("Terminado a");
-  await expect(episodes).toContainText("Deixou de vir por faltas");
+  await expect(panel).toContainText("Deixou de vir por faltas");
+  await episodes.getByRole("tab", { name: /Todos/ }).click();
   const timeline = page.getByTestId("timeline");
   await expect(timeline).toContainText("Dor lombar");
   await expect(timeline).toContainText("Deixou de vir por faltas");
@@ -407,14 +416,11 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
   await expect(result).toHaveText("Registo guardado.");
 
   // Alta do joelho; depois a lombar volta: reabrir o mesmo problema → reavaliação.
-  await episodes
-    .getByRole("listitem")
-    .filter({ hasText: "Dor no joelho" })
-    .getByRole("button", { name: "Terminar acompanhamento" })
-    .click();
+  await expect(panel).toHaveAccessibleName("Acompanhamento: Dor no joelho");
+  await panel.getByRole("button", { name: "Terminar acompanhamento" }).click();
   await page.getByRole("radio", { name: "Alta", exact: true }).check();
   await page.getByRole("button", { name: "Confirmar" }).click();
-  await expect(episodes).toContainText("Alta registada.");
+  await expect(panel).toContainText("Alta registada.");
   await expect(episodes).toContainText("Alta a");
   await page.getByRole("button", { name: "Novo registo" }).click();
   await choose
@@ -432,6 +438,7 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
   await r.getByRole("button", { name: "Cancelar" }).click();
 
   // Linha do tempo: os dois problemas e a cronologia.
+  await episodes.getByRole("tab", { name: /Todos/ }).click();
   await expect(timeline).toContainText("Dor no joelho");
   await expect(timeline).toContainText("Alta a");
   await timeline.getByText("Ver em lista").click();

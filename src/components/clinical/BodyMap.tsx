@@ -108,7 +108,7 @@ export function BodyMap({
             Nome do próximo ponto (opcional) e depois carrega na figura
           </span>
           <input
-            className="h-10 max-w-xs rounded-lg border border-[#c3ccd5] bg-white px-2"
+            className="h-10 max-w-xs rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
             maxLength={60}
             placeholder="Ex.: dor irradiada"
             value={label}

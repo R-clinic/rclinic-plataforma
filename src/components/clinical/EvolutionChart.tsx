@@ -82,7 +82,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
         {measures.length > 1 ? (
           <select
             aria-label="Medida no gráfico"
-            className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm"
+            className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 text-sm shadow-[inset_0_0_0_1px_#e6e2d9]"
             value={m.key}
             onChange={(e) => {
               setKey(e.target.value);

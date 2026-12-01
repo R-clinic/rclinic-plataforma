@@ -7,9 +7,10 @@ import {
   type Prognosis,
 } from "@/lib/clinical/types";
 
-const area = "rounded-xl border border-[#c3ccd5] bg-white p-3 font-normal";
+const area =
+  "rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] p-3 font-normal";
 const input =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 font-normal";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 font-normal";
 
 type Values = Omit<ClinicalSections, "plan_sessions"> & {
   plan_sessions?: string;

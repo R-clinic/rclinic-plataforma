@@ -3,7 +3,7 @@
 import type { Answer, TemplateField } from "@/lib/clinical/types";
 
 const input =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
 
 /** Uma pergunta de um modelo (texto, sim/não, escolha…), usada na equipa e no portal. */
 export function Question({
@@ -94,7 +94,7 @@ export function Question({
         <textarea
           id={id}
           rows={2}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
         />

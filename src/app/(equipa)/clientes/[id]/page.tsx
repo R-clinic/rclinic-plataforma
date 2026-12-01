@@ -259,7 +259,7 @@ export default async function ClientPage({
           {canCollect ? (
             <Link
               href={`/clientes/${id}/consentimento`}
-              className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+              className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
             >
               Recolher assinatura (tablet)
             </Link>

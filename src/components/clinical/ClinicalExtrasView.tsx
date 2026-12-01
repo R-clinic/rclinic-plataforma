@@ -27,10 +27,11 @@ const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
 const day = (d: string) =>
   `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const btn =
-  "h-10 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold disabled:opacity-60";
+  "h-10 rounded-[10px] bg-[#f1f4f8] text-[#083050] px-3 text-sm font-semibold disabled:opacity-60";
 const btnPrimary =
   "h-10 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white disabled:opacity-60";
-const field = "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm";
+const field =
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm";
 
 type Msg = { ok: boolean; text: string } | null;
 function Note({ msg, testId }: { msg: Msg; testId?: string }) {
@@ -120,9 +121,12 @@ function Attachments(p: Common & { canWrite: boolean }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   return (
-    <section aria-labelledby="att-title" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="att-title"
+      className="shadow-card flex flex-col gap-2 rounded-[22px] bg-white p-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="att-title" className="text-lg font-semibold">
+        <h2 id="att-title" className="text-[15px] font-bold">
           Anexos
         </h2>
         {p.canWrite && !open ? (
@@ -227,8 +231,11 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
   const mine = new Set(p.myDisciplines.map((d) => d.id));
   if (!p.extras.questionnaires.length) return null;
   return (
-    <section aria-labelledby="q-title" className="flex flex-col gap-2">
-      <h2 id="q-title" className="text-lg font-semibold">
+    <section
+      aria-labelledby="q-title"
+      className="shadow-card flex flex-col gap-2 rounded-[22px] bg-white p-5"
+    >
+      <h2 id="q-title" className="text-[15px] font-bold">
         Questionários preenchidos pelo utente
       </h2>
       <Note msg={msg} testId="questionnaire-result" />
@@ -346,9 +353,12 @@ function Documents(p: Common & { canWrite: boolean }) {
   }
 
   return (
-    <section aria-labelledby="doc-title" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="doc-title"
+      className="shadow-card flex flex-col gap-2 rounded-[22px] bg-white p-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="doc-title" className="text-lg font-semibold">
+        <h2 id="doc-title" className="text-[15px] font-bold">
           Documentos
         </h2>
         {p.canWrite && !open ? (
@@ -466,7 +476,7 @@ function Documents(p: Common & { canWrite: boolean }) {
               id="doc-body"
               rows={10}
               maxLength={20000}
-              className="rounded-xl border border-[#c3ccd5] bg-white p-3"
+              className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
               value={body}
               onChange={(e) => setBody(e.target.value)}
             />
@@ -533,7 +543,7 @@ function Documents(p: Common & { canWrite: boolean }) {
 export function ClinicalExtrasView(p: Common) {
   const canWrite = p.record.can_write && p.myDisciplines.length > 0;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <Questionnaires {...p} canWrite={canWrite} />
       <Attachments {...p} canWrite={canWrite} />
       <Documents {...p} canWrite={canWrite} />

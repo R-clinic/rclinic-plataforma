@@ -18,9 +18,9 @@ import { InvoiceBadge } from "./InvoiceBadge";
 import { PaymentForm } from "./PaymentForm";
 
 const input =
-  "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm outline-none focus:border-[#083050]";
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm outline-none focus:border-[#083050]";
 const btn =
-  "h-9 rounded-lg border border-[#d5dbe2] bg-white px-3 text-xs font-semibold disabled:opacity-60";
+  "h-9 rounded-lg bg-[#f1f4f8] text-[#083050] px-3 text-xs font-semibold disabled:opacity-60";
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   day: "2-digit",
   month: "2-digit",

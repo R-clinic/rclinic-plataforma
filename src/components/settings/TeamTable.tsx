@@ -112,7 +112,7 @@ function TeamRow({ s, roles }: { s: StaffListItem; roles: RoleOption[] }) {
       <td className="px-2 py-2">
         <select
           aria-label={`Nível de acesso de ${name}`}
-          className="h-10 max-w-[16rem] rounded-lg border border-[#c3ccd5] bg-white px-2"
+          className="h-10 max-w-[16rem] rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={row.roleId}
           disabled={pending}
           onChange={(e) => save({ ...row, roleId: e.target.value })}
@@ -154,7 +154,7 @@ function TeamRow({ s, roles }: { s: StaffListItem; roles: RoleOption[] }) {
         <input
           aria-label={`Ordem na agenda de ${name}`}
           inputMode="numeric"
-          className="h-10 w-16 rounded-lg border border-[#c3ccd5] bg-white px-2 text-center"
+          className="h-10 w-16 rounded-[10px] border-0 bg-[#f6f5f1] px-2 text-center shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={sortText}
           disabled={pending}
           onChange={(e) =>

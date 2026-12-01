@@ -5,7 +5,7 @@ import { registerBillingPayment } from "@/app/(equipa)/caixa/actions";
 import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
 
 const input =
-  "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm outline-none focus:border-[#083050]";
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm outline-none focus:border-[#083050]";
 
 /** Registar um pagamento (marcação, pack ou outro). Fica "Por faturar". */
 export function PaymentForm({

@@ -8,7 +8,7 @@ import {
 } from "@/app/(equipa)/agenda/actions";
 
 const input =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
 
 /** Procurar um cliente pelo nome, telemóvel ou email — ou criar um novo. */
 export function ClientPicker({

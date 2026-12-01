@@ -84,7 +84,7 @@ export default async function ReportsPage({
         <h1 className="text-2xl font-semibold">Relatórios</h1>
         <a
           href={`/relatorios/csv${query(range)}`}
-          className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-4 text-sm font-semibold"
+          className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-4 text-sm font-semibold text-[#083050]"
         >
           Descarregar (Excel)
         </a>
@@ -112,7 +112,7 @@ export default async function ReportsPage({
           <Link
             href={`/relatorios${query(range, { data: range.prev })}`}
             aria-label="Período anterior"
-            className="flex size-10 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
+            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
           >
             ‹
           </Link>
@@ -124,7 +124,7 @@ export default async function ReportsPage({
           <Link
             href={`/relatorios${query(range, { data: range.next })}`}
             aria-label="Período seguinte"
-            className="flex size-10 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
+            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
           >
             ›
           </Link>
@@ -138,7 +138,7 @@ export default async function ReportsPage({
                 type="date"
                 name="de"
                 defaultValue={range.from}
-                className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
+                className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -147,7 +147,7 @@ export default async function ReportsPage({
                 type="date"
                 name="ate"
                 defaultValue={range.to}
-                className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
+                className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
               />
             </label>
             <button

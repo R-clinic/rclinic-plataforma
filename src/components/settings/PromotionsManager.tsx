@@ -72,7 +72,7 @@ function PromoForm({
           id={`${uid}-b`}
           rows={3}
           maxLength={1000}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20"
           value={v.body}
           onChange={(e) => set("body", e.target.value)}
         />

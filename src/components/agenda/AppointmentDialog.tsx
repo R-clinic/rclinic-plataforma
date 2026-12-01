@@ -264,7 +264,7 @@ export function AppointmentDialog({
                 {canManage && (discounts.length || appt.discountId) ? (
                   <select
                     aria-label="Desconto"
-                    className="mt-1 h-9 max-w-full rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm"
+                    className="mt-1 h-9 max-w-full rounded-[10px] border-0 bg-[#f6f5f1] px-2 text-sm shadow-[inset_0_0_0_1px_#e6e2d9]"
                     value={appt.discountId ?? ""}
                     disabled={pending}
                     onChange={(e) => changeDiscount(e.target.value)}
@@ -330,7 +330,7 @@ export function AppointmentDialog({
                 type="button"
                 onClick={saveNote}
                 disabled={pending || note === (appt.internalNote ?? "")}
-                className="self-start rounded-xl border border-[#d5dbe2] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+                className="self-start rounded-[10px] bg-[#f1f4f8] px-4 py-2.5 text-sm font-semibold text-[#083050] disabled:opacity-50"
               >
                 Guardar nota
               </button>
@@ -378,14 +378,14 @@ export function AppointmentDialog({
                 <button
                   type="button"
                   onClick={onCopy}
-                  className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+                  className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
                 >
                   Copiar
                 </button>
                 <button
                   type="button"
                   onClick={onCut}
-                  className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+                  className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
                 >
                   Cortar
                 </button>
@@ -417,7 +417,7 @@ export function AppointmentDialog({
                     <button
                       type="button"
                       onClick={() => setConfirmCancel(false)}
-                      className="h-10 flex-1 rounded-lg border border-[#d5dbe2] bg-white font-semibold"
+                      className="h-10 flex-1 rounded-lg bg-[#f1f4f8] font-semibold text-[#083050]"
                     >
                       Não
                     </button>
@@ -427,7 +427,7 @@ export function AppointmentDialog({
                 <button
                   type="button"
                   onClick={() => setConfirmCancel(true)}
-                  className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 text-left font-semibold text-[#9b1c1c]"
+                  className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 text-left font-semibold text-[#9b1c1c] text-[#083050]"
                 >
                   Cancelar marcação
                 </button>

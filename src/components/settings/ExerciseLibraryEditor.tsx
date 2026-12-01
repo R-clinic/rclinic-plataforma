@@ -56,7 +56,7 @@ function Editor({
         <textarea
           rows={3}
           maxLength={3000}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3 font-normal"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 font-normal shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
         />

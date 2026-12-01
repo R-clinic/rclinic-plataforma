@@ -42,7 +42,7 @@ export default async function ClientAreaLayout({
         <form action={clientSignOutAction}>
           <button
             type="submit"
-            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="h-11 rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             Sair
           </button>

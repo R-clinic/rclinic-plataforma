@@ -40,3 +40,9 @@ body {
   color: var(--foreground);
   font-feature-settings: "tnum" 1;
 }
+
+/* Foco sempre visível (os campos não têm contorno). */
+:where(input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}

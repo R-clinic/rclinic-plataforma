@@ -62,7 +62,7 @@ export default async function RhClockPage({ searchParams }: PageProps<"/rh">) {
           <select
             name="pessoa"
             defaultValue={person}
-            className="h-11 rounded-xl border border-[#c3ccd5] bg-white px-3"
+            className="h-11 rounded-xl border-0 bg-[#f6f5f1] px-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           >
             <option value="">Todos</option>
             {staff.map((s) => (
