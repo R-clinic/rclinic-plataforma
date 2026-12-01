@@ -100,6 +100,9 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   cartões brancos com sombra suave (`shadow-card`, sem contorno, `rounded-[22px]` nos grandes), separadores e menu
   sublinhados a dourado (2 px), botões secundários `bg-[#f1f4f8] text-[#083050]`, campos `bg-[#f6f5f1]` com contorno
   interior `#e6e2d9`, textos cinzentos pequenos nunca mais claros que `#5b6b7a`. Sem cabeçalhos azuis cheios.
+- **Agenda cabe no ecrã** (de 30 em 30 min e de hora a hora, ecrãs ≥ 768 px): o `TimeGrid` mede o espaço e ajusta a
+  altura de cada linha (mín. 15 px por meia hora); mais apertado só mostra as horas certas e marcações curtas numa
+  linha. De 15 em 15 min, ou em ecrãs pequenos, desliza-se. Os testes leem `data-slot-px` (após `data-ready`).
 - Só tema claro por agora: o logótipo azul não se lê em fundo escuro.
 
 ## Convenções
