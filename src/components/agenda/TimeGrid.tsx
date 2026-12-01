@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { assignLanes } from "@/lib/agenda/layout";
 import { snapMinutes } from "@/lib/agenda/booking";
 import {
@@ -34,6 +34,11 @@ const DRAG_TYPE = "application/x-rclinic-appointment";
 const GRAB_TYPE = "application/x-rclinic-grab";
 
 const SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 28, 60: 44 };
+/** Altura do cabeçalho dos dias e espaço para a legenda por baixo da grelha. */
+const HEAD_PX = 48;
+const BELOW_PX = 44;
+/** Mais pequeno do que isto, as marcações deixam de se ler: aí desliza-se. */
+const MIN_SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 15, 60: 28 };
 const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
   arrived: " ✓",
   completed: " ✓✓",
@@ -61,7 +66,33 @@ export function TimeGrid({
   onMove?: (appointmentId: string, col: GridColumn, minute: number) => void;
   canMove?: (a: AgendaAppointment) => boolean;
 }) {
-  const slotPx = SLOT_PX[step];
+  // De 30 em 30 min (e de hora a hora) o dia inteiro cabe no ecrã, sem deslizar
+  // (como no Zappy). De 15 em 15 min, ou em ecrãs pequenos, desliza-se.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [fitPx, setFitPx] = useState<number | null>(null);
+  const [measured, setMeasured] = useState(false);
+  useEffect(() => {
+    const slots = (DAY_END_MIN - DAY_START_MIN) / step;
+    const calc = () => {
+      setMeasured(true);
+      const el = wrapRef.current;
+      if (!el || step === 15 || window.innerWidth < 768) {
+        setFitPx(null);
+        return;
+      }
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const avail = window.innerHeight - top - HEAD_PX - BELOW_PX;
+      const px = Math.floor(avail / slots);
+      setFitPx(px >= MIN_SLOT_PX[step] ? Math.min(px, 60) : null);
+    };
+    const id = requestAnimationFrame(calc);
+    window.addEventListener("resize", calc);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener("resize", calc);
+    };
+  }, [step]);
+  const slotPx = fitPx ?? SLOT_PX[step];
   const pxPerMin = slotPx / step;
   const height = (DAY_END_MIN - DAY_START_MIN) * pxPerMin;
   const y = (min: number) => (min - DAY_START_MIN) * pxPerMin;
@@ -82,7 +113,12 @@ export function TimeGrid({
   }, []);
 
   return (
-    <div className="max-h-[72vh] overflow-auto">
+    <div
+      ref={wrapRef}
+      className={fitPx ? "overflow-x-auto" : "max-h-[72vh] overflow-auto"}
+      data-fit={fitPx ? "true" : undefined}
+      data-ready={measured ? "true" : undefined}
+    >
       <div
         className="flex"
         style={{ minWidth: 60 + columns.length * minColWidth }}
@@ -101,20 +137,23 @@ export function TimeGrid({
                 {minutesToTime(now.min)}
               </span>
             ) : null}
-            {ticks.map((m) => (
-              <div
-                key={m}
-                className={`absolute right-2 left-0 text-right text-xs ${m === DAY_START_MIN ? "translate-y-0.5" : "-translate-y-[7px]"}`}
-                style={{
-                  top: y(m),
-                  color: m % 60 === 0 ? "#4a5b6b" : "#66737f",
-                  fontWeight: m % 60 === 0 ? 600 : 400,
-                  fontSize: m % 60 === 0 ? 11 : 10,
-                }}
-              >
-                {minutesToTime(m)}
-              </div>
-            ))}
+            {ticks
+              // Com a grelha apertada (agenda a caber no ecrã) só as horas certas.
+              .filter((m) => slotPx >= 22 || m % 60 === 0)
+              .map((m) => (
+                <div
+                  key={m}
+                  className={`absolute right-2 left-0 text-right text-xs ${m === DAY_START_MIN ? "translate-y-0.5" : "-translate-y-[7px]"}`}
+                  style={{
+                    top: y(m),
+                    color: m % 60 === 0 ? "#4a5b6b" : "#66737f",
+                    fontWeight: m % 60 === 0 ? 600 : 400,
+                    fontSize: m % 60 === 0 ? 11 : 10,
+                  }}
+                >
+                  {minutesToTime(m)}
+                </div>
+              ))}
           </div>
         </div>
 
@@ -167,6 +206,7 @@ export function TimeGrid({
               <div
                 className="relative"
                 data-testid="grid-column"
+                data-slot-px={slotPx}
                 onClick={(e) => {
                   if (!onSlotClick || e.target !== e.currentTarget) return;
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -277,25 +317,44 @@ export function TimeGrid({
                             : 1,
                       }}
                     >
-                      <span className="flex items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap text-[#33475a]">
-                        <span
-                          aria-hidden="true"
-                          className="size-[7px] flex-none rounded-full"
-                          style={{ background: s.dot }}
-                        />
-                        {minutesToTime(a.startMin)}
-                        {/* A cor do profissional fica no ponto; o texto fica escuro para se ler bem. */}
-                        <span className="font-bold tracking-wide text-[#0b1f33]">
-                          {a.specLabel}
+                      {h < 30 ? (
+                        // Marcação curta numa grelha apertada: uma só linha.
+                        <span className="flex h-full items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap">
+                          <span className="text-[#33475a]">
+                            {minutesToTime(a.startMin)}
+                          </span>
+                          <span className="truncate font-semibold">
+                            {a.clientName}
+                          </span>
+                          <span className="text-[#33475a]">
+                            {STATUS_ICON[a.status] ?? ""}
+                          </span>
                         </span>
-                        {STATUS_ICON[a.status] ?? ""}
-                      </span>
-                      <span className="block truncate text-xs font-semibold">
-                        {a.clientName}
-                      </span>
-                      <span className="text-muted block truncate text-[11px]">
-                        {s.meta}
-                      </span>
+                      ) : (
+                        <>
+                          <span className="flex items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap text-[#33475a]">
+                            <span
+                              aria-hidden="true"
+                              className="size-[7px] flex-none rounded-full"
+                              style={{ background: s.dot }}
+                            />
+                            {minutesToTime(a.startMin)}
+                            {/* A cor do profissional fica no ponto; o texto fica escuro para se ler bem. */}
+                            <span className="font-bold tracking-wide text-[#0b1f33]">
+                              {a.specLabel}
+                            </span>
+                            {STATUS_ICON[a.status] ?? ""}
+                          </span>
+                          <span className="block truncate text-xs font-semibold">
+                            {a.clientName}
+                          </span>
+                          {h >= 44 ? (
+                            <span className="text-muted block truncate text-[11px]">
+                              {s.meta}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
                     </button>
                   );
                 })}

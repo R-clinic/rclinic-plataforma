@@ -51,6 +51,13 @@ async function fillBooking(
   return dialog;
 }
 
+/** Altura (px) de cada linha de 30 min: muda com o tamanho do ecrã. */
+async function slotPx(grid: import("@playwright/test").Locator) {
+  // Espera que a agenda meça o ecrã (a altura só fica certa depois disso).
+  await grid.page().locator("[data-ready=true]").first().waitFor();
+  return Number(await grid.first().getAttribute("data-slot-px"));
+}
+
 test('marcar pelo botão "Nova marcação"', async ({ page }) => {
   user = await signInAsNewStaff(page, "reception");
   await page.goto(`/agenda?vista=dia&data=${fx.day}`);
@@ -76,7 +83,7 @@ test("carregar num espaço vazio da agenda preenche o dia, a hora e o profission
   await page.goto(`/agenda?vista=dia&data=${fx.day}&intervalo=30`);
   const grid = column(page).getByTestId("grid-column");
   // 08:00 = 1 hora abaixo do início da grelha (07:00); 30 min = 28 px.
-  await grid.click({ position: { x: 20, y: 56 + 5 } });
+  await grid.click({ position: { x: 20, y: 2 * (await slotPx(grid)) + 5 } });
   const dialog = page.getByRole("dialog", { name: "Nova marcação" });
   await expect(dialog.getByLabel("Hora de início")).toHaveValue("08:00");
   await expect(dialog.getByLabel("Dia")).toHaveValue(fx.day);

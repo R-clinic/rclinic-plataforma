@@ -53,6 +53,13 @@ async function series() {
   return data ?? [];
 }
 
+/** Altura (px) de cada linha de 30 min: muda com o tamanho do ecrã. */
+async function slotPx(grid: import("@playwright/test").Locator) {
+  // Espera que a agenda meça o ecrã (a altura só fica certa depois disso).
+  await grid.page().locator("[data-ready=true]").first().waitFor();
+  return Number(await grid.first().getAttribute("data-slot-px"));
+}
+
 test("repetir todas as semanas e cancelar esta e as seguintes", async ({
   page,
 }) => {
@@ -135,7 +142,7 @@ test("copiar e colar (várias vezes) e cortar e colar", async ({ page }) => {
     .getByRole("button", { name: "Copiar" })
     .click();
   await expect(page.getByTestId("clipboard")).toContainText("Copiada");
-  await grid.click({ position: { x: 20, y: 56 + 5 } });
+  await grid.click({ position: { x: 20, y: 2 * (await slotPx(grid)) + 5 } });
   const paste = page.getByRole("dialog", { name: "Colar marcação" });
   await expect(paste.getByTestId("picked-client")).toHaveText(fx.clientName);
   await expect(paste.getByLabel("Hora de início")).toHaveValue("08:00");
@@ -194,7 +201,7 @@ test("arrastar uma marcação abre a mudança de hora", async ({
   // Larga o topo do cartão nas 08:00.
   await card.dragTo(grid, {
     sourcePosition: { x: 10, y: 2 },
-    targetPosition: { x: 30, y: 56 + 2 },
+    targetPosition: { x: 30, y: 2 * (await slotPx(grid)) + 2 },
   });
   const move = page.getByRole("dialog", { name: "Mudar marcação" });
   await expect(move.getByLabel("Hora de início")).toHaveValue("08:00");
