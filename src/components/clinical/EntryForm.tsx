@@ -73,7 +73,7 @@ function TemplateBlock({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3"
     >
       <h3 className="font-semibold">{title}</h3>
       {locked ? (
@@ -422,7 +422,7 @@ export function EntryForm({
       {kind !== "note" ? (
         <details
           open={bodyMap.length > 0}
-          className="rounded-xl border border-[#e3e7ec] p-3"
+          className="rounded-xl border border-[#ece9e2] p-3"
         >
           <summary className="cursor-pointer text-sm font-semibold">
             Mapa do corpo{bodyMap.length ? ` (${bodyMap.length})` : ""}

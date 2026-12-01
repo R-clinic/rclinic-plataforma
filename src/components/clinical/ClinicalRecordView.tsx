@@ -236,7 +236,7 @@ function EpisodeCard({
       !ep.team.some((t) => t.id === c.id),
   );
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-4 text-sm">
+    <li className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-base font-semibold">{ep.title}</span>
         <span
@@ -554,7 +554,7 @@ function SectionsView({ s }: { s: ClinicalSections }) {
   return (
     <dl
       aria-label="Diagnóstico e plano"
-      className="grid grid-cols-1 gap-2 rounded-xl bg-[#f6f7f9] p-3 sm:grid-cols-2"
+      className="grid grid-cols-1 gap-2 rounded-xl bg-[#f6f5f1] p-3 sm:grid-cols-2"
     >
       {rows
         .filter(([, v]) => v)
@@ -640,7 +640,7 @@ function EntryCard({
   );
   return (
     <li
-      className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-4 text-sm"
+      className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm"
       aria-label={`${ENTRY_KIND_LABEL[entry.kind]} de ${dateTimeFmt.format(new Date(entry.created_at))}`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">

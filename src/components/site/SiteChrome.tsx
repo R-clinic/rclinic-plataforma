@@ -25,7 +25,7 @@ const NAV = [
 
 export function SiteHeader({ current }: { current: string }) {
   return (
-    <header className="w-full border-b border-[#e3e7ec] bg-white">
+    <header className="w-full border-b border-[#ece9e2] bg-white">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
         <Link
           href="/"

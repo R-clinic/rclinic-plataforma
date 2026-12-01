@@ -74,7 +74,7 @@ export default async function StaffMemberPage({
 
       <section
         aria-labelledby="acc-title"
-        className="flex flex-col gap-2 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-5"
       >
         <h3 id="acc-title" className="font-semibold">
           Acesso à plataforma
@@ -92,7 +92,7 @@ export default async function StaffMemberPage({
 
       <section
         aria-labelledby="data-title"
-        className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-5"
       >
         <h3 id="data-title" className="font-semibold">
           Dados
@@ -120,7 +120,7 @@ export default async function StaffMemberPage({
 
       <section
         aria-labelledby="hours-title"
-        className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-5"
       >
         <h3 id="hours-title" className="font-semibold">
           Horário semanal
@@ -130,7 +130,7 @@ export default async function StaffMemberPage({
 
       <section
         aria-labelledby="off-title"
-        className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-5"
       >
         <h3 id="off-title" className="font-semibold">
           Ausências
@@ -144,7 +144,7 @@ export default async function StaffMemberPage({
 
       <section
         aria-labelledby="svc-title"
-        className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-5"
       >
         <h3 id="svc-title" className="font-semibold">
           Serviços e salas
@@ -160,7 +160,7 @@ export default async function StaffMemberPage({
 
       <section
         aria-labelledby="perm-title"
-        className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-5"
       >
         <h3 id="perm-title" className="font-semibold">
           Acessos

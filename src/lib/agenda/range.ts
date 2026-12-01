@@ -11,7 +11,8 @@ export type AgendaStep = 15 | 30 | 60;
 export type AgendaColumns = "profissional" | "sala";
 
 export function parseView(v: unknown): AgendaView {
-  return v === "semana" || v === "mes" ? v : "dia";
+  // Por omissão abre a semana (pedido do Rodrigo, 2026-12-01).
+  return v === "dia" || v === "mes" ? v : "semana";
 }
 
 export function parseDateKey(v: unknown, today: string): string {

@@ -39,7 +39,7 @@ function Item({
   return (
     <li
       aria-label={`${whenFmt.format(new Date(a.startsAt))}, ${a.serviceName}`}
-      className="flex flex-col gap-2 rounded-2xl border border-[#e3e7ec] bg-white p-4"
+      className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-4"
     >
       <span className="text-lg font-semibold first-letter:uppercase">
         {whenFmt.format(new Date(a.startsAt))}

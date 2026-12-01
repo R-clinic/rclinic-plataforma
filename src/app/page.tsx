@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "Clínica de fisioterapia em Vagos, com Pilates, terapia da fala, psicologia e nutrição. Marcações online.",
 };
 
-const card = "flex flex-col gap-2.5 rounded-[18px] border border-[#e3e7ec] p-6";
+const card = "flex flex-col gap-2.5 rounded-[18px] border border-[#ece9e2] p-6";
 
 export default async function HomePage() {
   const { site, promotions, team, disciplines } = await loadSite();

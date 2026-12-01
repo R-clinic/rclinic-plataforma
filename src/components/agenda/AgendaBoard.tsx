@@ -42,7 +42,7 @@ function Segmented<T extends string | number>({
     <div
       role="group"
       aria-label={label}
-      className="flex rounded-xl bg-[#e9edf1] p-1"
+      className="flex rounded-[10px] bg-[#f1efe9] p-0.5"
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -52,10 +52,15 @@ function Segmented<T extends string | number>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className="h-9 rounded-lg px-3 text-sm font-semibold"
+            className="h-8 rounded-lg px-2.5 text-[13px] font-semibold"
             style={
               on
-                ? { background: "#ffffff", color: "#083050" }
+                ? {
+                    background: "#ffffff",
+                    color: "#083050",
+                    fontWeight: 700,
+                    boxShadow: "0 1px 3px rgba(8,48,80,0.12)",
+                  }
                 : { color: "#4a5b6b" }
             }
           >
@@ -188,7 +193,7 @@ export function AgendaBoard({
     (a: AgendaAppointment): CardStyle => {
       const s = staffById.get(a.staffId);
       return {
-        bg: s?.tint ?? "#eef1f4",
+        bg: s?.tint ?? "#f3f0ea",
         dot: s?.color ?? "#4a5b6b",
         meta: meta(a),
       };
@@ -244,8 +249,9 @@ export function AgendaBoard({
       key: day,
       title: `${formatShortWeekday(day)} ${dayOfMonth(day)}`,
       subtitle: day === data.todayKey ? "Hoje" : undefined,
-      dot: day === data.todayKey ? "#c89d56" : undefined,
       headBg: day === data.todayKey ? "#fbf6ec" : undefined,
+      today: day === data.todayKey,
+      weekend: new Date(`${day}T12:00:00Z`).getUTCDay() % 6 === 0,
       dateKey: day,
       closedReason: closures.get(day),
       items: shown.filter((a) => a.dateKey === day),
@@ -267,245 +273,253 @@ export function AgendaBoard({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Anterior"
-            onClick={() => go({ data: shiftDate(data.view, data.dateKey, -1) })}
-            className="flex size-11 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#0b1f33"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => go({ data: data.todayKey })}
-            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
-          >
-            Hoje
-          </button>
-          <button
-            type="button"
-            aria-label="Seguinte"
-            onClick={() => go({ data: shiftDate(data.view, data.dateKey, 1) })}
-            className="flex size-11 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#0b1f33"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </button>
-        </div>
-        <h1
-          className="min-w-[220px] text-xl font-semibold first-letter:uppercase"
-          data-testid="agenda-title"
-        >
-          {title}
-        </h1>
-        <div className="flex-1" />
-        <Segmented<AgendaView>
-          label="Período"
-          value={data.view}
-          onChange={(v) => go({ vista: v })}
-          options={[
-            { value: "dia", label: "Dia" },
-            { value: "semana", label: "Semana" },
-            { value: "mes", label: "Mês" },
-          ]}
-        />
-        {data.view !== "mes" ? (
-          <Segmented<AgendaStep>
-            label="Intervalo"
-            value={step}
-            onChange={(v) => go({ intervalo: v })}
-            options={[
-              { value: 15, label: "15 min" },
-              { value: 30, label: "30 min" },
-              { value: 60, label: "1 h" },
-            ]}
-          />
-        ) : null}
-        {data.view === "dia" ? (
-          <Segmented<AgendaColumns>
-            label="Colunas"
-            value={columnsMode}
-            onChange={(v) => go({ colunas: v })}
-            options={[
-              { value: "profissional", label: "Profissional" },
-              { value: "sala", label: "Sala" },
-            ]}
-          />
-        ) : null}
-
-        {canBook ? (
-          <button
-            type="button"
-            onClick={() => {
-              const now = new Date();
-              const today = dateKeyOf(now);
-              const day = data.view === "dia" ? data.dateKey : today;
-              const next = Math.ceil((localMinutes(now) + 1) / 15) * 15;
-              setBooking({
-                kind: "new",
-                dateKey: day,
-                time:
-                  day === today && next < 20 * 60
-                    ? minutesToTime(next)
-                    : "09:00",
-                staffId: staffById.has(data.myStaffId)
-                  ? data.myStaffId
-                  : undefined,
-              });
-            }}
-            className="flex h-11 items-center gap-2 rounded-xl bg-[#083050] px-4 font-semibold text-white"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Nova marcação
-          </button>
-        ) : null}
-        <div ref={menuRef} className="relative">
-          <button
-            type="button"
-            aria-haspopup="true"
-            aria-expanded={menuOpen}
-            onClick={(e) => {
-              // Abre para o lado onde há espaço (o botão pode estar à esquerda quando a barra parte em duas linhas).
-              const r = e.currentTarget.getBoundingClientRect();
-              setMenuAlign(r.left + 288 > window.innerWidth ? "right" : "left");
-              setMenuOpen((o) => !o);
-            }}
-            className="flex h-11 items-center gap-2 rounded-xl border border-[#d5dbe2] bg-white pr-3 pl-4 font-semibold"
-          >
-            Colaboradores
-            <span className="text-muted font-normal">
-              {hiddenCount
-                ? `${visibleStaff.length} de ${data.staff.length}`
-                : "todos"}
-            </span>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#0b1f33"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              style={{ transform: menuOpen ? "rotate(180deg)" : undefined }}
-            >
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
-          {menuOpen ? (
-            <div
-              className={`absolute top-13 z-[60] max-h-[min(60vh,440px)] w-72 overflow-y-auto rounded-2xl border border-[#e3e7ec] bg-white p-2 shadow-xl ${menuAlign === "right" ? "right-0" : "left-0"}`}
-            >
-              <div className="mb-1 flex gap-2 border-b border-[#e3e7ec] px-1 pt-1 pb-2">
-                <button
-                  type="button"
-                  onClick={() => saveHidden(new Set())}
-                  className="h-9 rounded-lg border border-[#d5dbe2] px-3 text-sm font-semibold"
-                >
-                  Mostrar todos
-                </button>
-                {staffById.has(data.myStaffId) ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      saveHidden(
-                        new Set(
-                          data.staff
-                            .filter((s) => s.id !== data.myStaffId)
-                            .map((s) => s.id),
-                        ),
-                      )
-                    }
-                    className="h-9 rounded-lg border border-[#d5dbe2] px-3 text-sm font-semibold"
-                  >
-                    Só a minha
-                  </button>
-                ) : null}
-              </div>
-              {data.staff.map((s) => {
-                const on = !hidden.has(s.id);
-                return (
-                  <label
-                    key={s.id}
-                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-[#f6f7f9]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={() => {
-                        const next = new Set(hidden);
-                        if (on) next.add(s.id);
-                        else next.delete(s.id);
-                        saveHidden(next);
-                      }}
-                      className="size-5"
-                      style={{ accentColor: s.color }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{s.name}</span>
-                      <span className="text-muted block text-xs">
-                        {s.specs.join(" · ")}
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="size-3 rounded-full"
-                      style={{ background: s.color }}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
       <section
         aria-label="Agenda"
-        className="overflow-hidden rounded-2xl border border-[#e3e7ec] bg-white"
+        className="shadow-card overflow-hidden rounded-[22px] bg-white"
       >
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-[#f0ede6] px-3 py-2.5 sm:px-4">
+          <div className="flex items-center gap-0.5 rounded-[10px] p-0.5 ring-1 ring-[#ece9e2]">
+            <button
+              type="button"
+              aria-label="Anterior"
+              onClick={() =>
+                go({ data: shiftDate(data.view, data.dateKey, -1) })
+              }
+              className="flex size-9 items-center justify-center rounded-lg hover:bg-[#f6f5f1]"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#33475a"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => go({ data: data.todayKey })}
+              className="h-9 rounded-lg px-2.5 text-sm font-bold text-[#083050] hover:bg-[#f6f5f1]"
+            >
+              Hoje
+            </button>
+            <button
+              type="button"
+              aria-label="Seguinte"
+              onClick={() =>
+                go({ data: shiftDate(data.view, data.dateKey, 1) })
+              }
+              className="flex size-9 items-center justify-center rounded-lg hover:bg-[#f6f5f1]"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#33475a"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+          <h1
+            className="mr-2 ml-1 text-base font-bold tracking-tight first-letter:uppercase"
+            data-testid="agenda-title"
+          >
+            {title}
+          </h1>
+          <div className="flex-1" />
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              onClick={(e) => {
+                // Abre para o lado onde há espaço (o botão pode estar à esquerda quando a barra parte em duas linhas).
+                const r = e.currentTarget.getBoundingClientRect();
+                setMenuAlign(
+                  r.left + 288 > window.innerWidth ? "right" : "left",
+                );
+                setMenuOpen((o) => !o);
+              }}
+              className="flex h-9 items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold text-[#33475a] hover:bg-[#f6f5f1]"
+            >
+              Colaboradores
+              <span className="text-muted font-normal">
+                {hiddenCount
+                  ? `${visibleStaff.length} de ${data.staff.length}`
+                  : "todos"}
+              </span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0b1f33"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ transform: menuOpen ? "rotate(180deg)" : undefined }}
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            {menuOpen ? (
+              <div
+                className={`shadow-card absolute top-11 z-[60] max-h-[min(60vh,440px)] w-72 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl ${menuAlign === "right" ? "right-0" : "left-0"}`}
+              >
+                <div className="mb-1 flex gap-2 border-b border-[#ece9e2] px-1 pt-1 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => saveHidden(new Set())}
+                    className="h-9 rounded-lg border border-[#d5dbe2] px-3 text-sm font-semibold"
+                  >
+                    Mostrar todos
+                  </button>
+                  {staffById.has(data.myStaffId) ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        saveHidden(
+                          new Set(
+                            data.staff
+                              .filter((s) => s.id !== data.myStaffId)
+                              .map((s) => s.id),
+                          ),
+                        )
+                      }
+                      className="h-9 rounded-lg border border-[#d5dbe2] px-3 text-sm font-semibold"
+                    >
+                      Só a minha
+                    </button>
+                  ) : null}
+                </div>
+                {data.staff.map((s) => {
+                  const on = !hidden.has(s.id);
+                  return (
+                    <label
+                      key={s.id}
+                      className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-[#f6f5f1]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => {
+                          const next = new Set(hidden);
+                          if (on) next.add(s.id);
+                          else next.delete(s.id);
+                          saveHidden(next);
+                        }}
+                        className="size-5"
+                        style={{ accentColor: s.color }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{s.name}</span>
+                        <span className="text-muted block text-xs">
+                          {s.specs.join(" · ")}
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="size-3 rounded-full"
+                        style={{ background: s.color }}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+          <Segmented<AgendaView>
+            label="Período"
+            value={data.view}
+            onChange={(v) => go({ vista: v })}
+            options={[
+              { value: "dia", label: "Dia" },
+              { value: "semana", label: "Semana" },
+              { value: "mes", label: "Mês" },
+            ]}
+          />
+          {data.view !== "mes" ? (
+            <Segmented<AgendaStep>
+              label="Intervalo"
+              value={step}
+              onChange={(v) => go({ intervalo: v })}
+              options={[
+                { value: 15, label: "15 min" },
+                { value: 30, label: "30 min" },
+                { value: 60, label: "1 h" },
+              ]}
+            />
+          ) : null}
+          {data.view === "dia" ? (
+            <Segmented<AgendaColumns>
+              label="Colunas"
+              value={columnsMode}
+              onChange={(v) => go({ colunas: v })}
+              options={[
+                { value: "profissional", label: "Profissional" },
+                { value: "sala", label: "Sala" },
+              ]}
+            />
+          ) : null}
+          {canBook ? (
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                const today = dateKeyOf(now);
+                const day = data.view === "dia" ? data.dateKey : today;
+                const next = Math.ceil((localMinutes(now) + 1) / 15) * 15;
+                setBooking({
+                  kind: "new",
+                  dateKey: day,
+                  time:
+                    day === today && next < 20 * 60
+                      ? minutesToTime(next)
+                      : "09:00",
+                  staffId: staffById.has(data.myStaffId)
+                    ? data.myStaffId
+                    : undefined,
+                });
+              }}
+              className="flex h-9 items-center gap-2 rounded-[10px] bg-[#083050] pr-3.5 pl-2.5 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-[18px] items-center justify-center rounded-full bg-[#c89d56] text-[#083050]"
+              >
+                <svg
+                  width="11"
+                  height="11"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              Nova marcação
+            </button>
+          ) : null}
+        </div>
         {clip ? (
           <div
             role="status"
             data-testid="clipboard"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e7ec] bg-[#fff4dd] px-4 py-2.5 text-sm text-[#5c3a00]"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece9e2] bg-[#fff4dd] px-4 py-2.5 text-sm text-[#5c3a00]"
           >
             <span>
               <strong>{clip.mode === "copy" ? "Copiada" : "Cortada"}:</strong>{" "}
@@ -607,7 +621,7 @@ export function AgendaBoard({
             canMove={(a) => canManage(a)}
           />
         )}
-        <div className="text-muted flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e3e7ec] px-4 py-2.5 text-xs">
+        <div className="text-muted flex flex-wrap gap-x-5 gap-y-2 border-t border-[#ece9e2] px-4 py-2.5 text-xs">
           <span>Cor = profissional · etiqueta = especialidade</span>
           <span className="flex items-center gap-1.5">
             <span

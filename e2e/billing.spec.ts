@@ -152,26 +152,45 @@ test("pack vendido e pago, sessão descontada na marcação, consulta paga e fat
 
   // Caixa: o pagamento está por faturar; regista-se a fatura com NIF.
   await page.goto("/caixa");
-  const pending = page.getByRole("list", { name: "Pagamentos por faturar" });
-  const row = pending.getByRole("listitem").filter({ hasText: fx.clientName });
-  await expect(row).toContainText("40,00 €");
-  await row.getByRole("button", { name: "Registar fatura" }).click();
-  const inv2 = row.getByRole("form", { name: "Registar fatura" });
-  await inv2
-    .getByRole("textbox", { name: "N.º da fatura-recibo" })
-    .fill(`FR T${fx.suffix}/2`);
-  await inv2.getByRole("radio", { name: "Com NIF" }).check();
-  await inv2.getByRole("textbox", { name: "NIF" }).fill("123456789");
-  await inv2.getByRole("button", { name: "Guardar fatura" }).click();
-  await expect(page.getByTestId("cash-result")).toHaveText(
-    "Fatura registada (com NIF).",
-  );
-  await expect(
-    page
-      .getByRole("list", { name: "Pagamentos do período" })
-      .getByRole("listitem")
-      .filter({ hasText: `FR T${fx.suffix}/2` }),
-  ).toContainText("Faturado com NIF");
+  const rowOf = () =>
+    page.getByTestId("cash-row").filter({ hasText: fx.clientName });
+  await expect(rowOf()).toContainText("40,00 €");
+  await rowOf().getByRole("button", { name: "Registar fatura" }).click();
+  const fillInvoice = async (n: string) => {
+    const inv2 = page.getByRole("form", { name: "Registar fatura" });
+    await inv2.getByRole("textbox", { name: "N.º da fatura-recibo" }).fill(n);
+    await inv2.getByRole("radio", { name: "Com NIF" }).check();
+    await inv2.getByRole("textbox", { name: "NIF" }).fill("123456789");
+    await inv2.getByRole("button", { name: "Guardar fatura" }).click();
+  };
+  await fillInvoice(`FR T${fx.suffix}/2`);
+  const result = page.getByTestId("cash-result");
+  await expect(result).toContainText("registada (com NIF)");
+  await expect(rowOf()).toHaveCount(0);
+
+  // Enganei-me: "Desfazer" logo a seguir devolve-o a «Por faturar».
+  await result.getByRole("button", { name: "Desfazer" }).click();
+  await expect(result).toContainText("Fatura desfeita");
+  await expect(rowOf()).toContainText("40,00 €");
+
+  // Regista-se outra vez e, mais tarde, corrige-se para consumidor final.
+  await rowOf().getByRole("button", { name: "Registar fatura" }).click();
+  await fillInvoice(`FR T${fx.suffix}/3`);
+  await expect(result).toContainText("registada (com NIF)");
+  await page.getByRole("tab", { name: /Todos os pagamentos/ }).click();
+  const invoiced = page
+    .getByTestId("cash-row")
+    .filter({ hasText: `FR T${fx.suffix}/3` });
+  await expect(invoiced).toContainText("Faturado com NIF");
+  await invoiced.getByRole("button", { name: "Corrigir ▾" }).click();
+  await page
+    .getByRole("menuitem", { name: /Trocar NIF \/ consumidor final/ })
+    .click();
+  const fix = page.getByRole("form", { name: "Registar fatura" });
+  await fix.getByRole("radio", { name: "Consumidor final (sem NIF)" }).check();
+  await fix.getByRole("button", { name: "Guardar correção" }).click();
+  await expect(result).toHaveText("Fatura corrigida: consumidor final.");
+  await expect(invoiced).toContainText("Faturado a consumidor final");
 });
 
 test("a caixa e a conta do cliente não aparecem a quem não regista pagamentos", async ({

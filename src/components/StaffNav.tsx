@@ -31,7 +31,7 @@ const LINKS: { href: string; label: string; perms: string[] }[] = [
 export function StaffNav({ permissions }: { permissions: string[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-1">
+    <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-x-3">
       {LINKS.filter(
         (l) => !l.perms.length || l.perms.some((p) => permissions.includes(p)),
       ).map((l) => {
@@ -41,10 +41,10 @@ export function StaffNav({ permissions }: { permissions: string[] }) {
             key={l.href}
             href={l.href}
             aria-current={on ? "page" : undefined}
-            className={`px-3 pt-5 pb-4 font-semibold ${
+            className={`px-2 pt-5 pb-[18px] text-sm font-semibold tracking-[0.01em] ${
               on
-                ? "text-brand border-accent border-b-[3px]"
-                : "border-b-[3px] border-transparent text-[#4a5b6b] hover:text-[#083050]"
+                ? "text-brand border-accent border-b-2"
+                : "border-b-2 border-transparent text-[#5b6b7a] hover:text-[#083050]"
             }`}
           >
             {l.label}

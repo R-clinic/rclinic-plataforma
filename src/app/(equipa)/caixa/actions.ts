@@ -238,3 +238,100 @@ export async function setAppointmentPack(
       : "Sessão devolvida ao pack.",
   };
 }
+
+/** Registar a mesma fatura em vários pagamentos (ex.: uma fatura-recibo para dois). */
+export async function setPaymentsInvoice(input: {
+  paymentIds: string[];
+  number: string;
+  issuedOn?: string;
+  nif?: string;
+}): Promise<R & { invoiceIds?: string[] }> {
+  const ids = Array.isArray(input?.paymentIds) ? input.paymentIds : [];
+  if (!ids.length || ids.length > 50 || !ids.every(isUuid)) return BAD;
+  const issuedOn = String(input.issuedOn ?? "").trim();
+  if (issuedOn && !isDateKey(issuedOn))
+    return { ok: false, message: "Data inválida." };
+  const supabase = await createClient();
+  const done: string[] = [];
+  for (const id of ids) {
+    const { data, error } = await supabase.rpc("payment_set_invoice", {
+      p_payment: id,
+      p_number: String(input.number ?? ""),
+      p_issued_on: issuedOn || NULL,
+      p_nif: String(input.nif ?? "").trim() || NULL,
+    });
+    if (error) {
+      // Desfaz os que já ficaram registados neste pedido.
+      for (const inv of done)
+        await supabase.rpc("payment_invoice_void", {
+          p_invoice: inv,
+          p_reason: "Registo em lote interrompido",
+        });
+      return { ok: false, message: billingError(error) };
+    }
+    done.push(data as unknown as string);
+  }
+  refresh();
+  const nif = String(input.nif ?? "").trim();
+  return {
+    ok: true,
+    invoiceIds: done,
+    message: `Fatura ${String(input.number).trim()} registada${ids.length > 1 ? ` em ${ids.length} pagamentos` : ""} (${nif ? "com NIF" : "consumidor final"}).`,
+  };
+}
+
+/** "Desfazer" logo a seguir, ou "Corrigir" mais tarde: o pagamento volta a «Por faturar». */
+export async function undoInvoices(
+  invoiceIds: string[],
+  reason: string,
+): Promise<R> {
+  const ids = Array.isArray(invoiceIds) ? invoiceIds : [];
+  if (!ids.length || ids.length > 50 || !ids.every(isUuid)) return BAD;
+  const supabase = await createClient();
+  for (const id of ids) {
+    const { error } = await supabase.rpc("payment_invoice_void", {
+      p_invoice: id,
+      p_reason: String(reason ?? ""),
+    });
+    if (error) return { ok: false, message: billingError(error) };
+  }
+  refresh();
+  return {
+    ok: true,
+    message:
+      ids.length > 1
+        ? "Faturas desfeitas: os pagamentos voltaram a «Por faturar»."
+        : "Fatura desfeita: o pagamento voltou a «Por faturar».",
+  };
+}
+
+/** Trocar entre "com NIF" e "consumidor final" (mesmo número de fatura). */
+export async function changeInvoiceNif(input: {
+  invoiceId: string;
+  paymentId: string;
+  number: string;
+  issuedOn: string;
+  nif?: string;
+}): Promise<R> {
+  if (!isUuid(input?.invoiceId) || !isUuid(input?.paymentId)) return BAD;
+  const supabase = await createClient();
+  const { error: e1 } = await supabase.rpc("payment_invoice_void", {
+    p_invoice: input.invoiceId,
+    p_reason: "Troca de NIF / consumidor final",
+  });
+  if (e1) return { ok: false, message: billingError(e1) };
+  const { error: e2 } = await supabase.rpc("payment_set_invoice", {
+    p_payment: input.paymentId,
+    p_number: String(input.number ?? ""),
+    p_issued_on: isDateKey(input.issuedOn) ? input.issuedOn : NULL,
+    p_nif: String(input.nif ?? "").trim() || NULL,
+  });
+  if (e2) return { ok: false, message: billingError(e2) };
+  refresh();
+  return {
+    ok: true,
+    message: String(input.nif ?? "").trim()
+      ? "Fatura corrigida: com NIF."
+      : "Fatura corrigida: consumidor final.",
+  };
+}

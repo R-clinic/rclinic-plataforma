@@ -13,7 +13,7 @@ export function ReasonGate({ clientId }: { clientId: string }) {
   const [pending, start] = useTransition();
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);

@@ -122,7 +122,7 @@ export default async function PilatesWeekPage({
                       <li key={s.id}>
                         <Link
                           href={`/aulas/aula/${s.id}`}
-                          className={`flex flex-col gap-1 rounded-xl border p-3 ${s.cancelled ? "border-[#e3e7ec] bg-[#f6f7f9] text-[#6b7a89]" : "border-[#d5dbe2] bg-white hover:border-[#083050]"}`}
+                          className={`flex flex-col gap-1 rounded-xl border p-3 ${s.cancelled ? "border-[#ece9e2] bg-[#f6f5f1] text-[#6b7a89]" : "border-[#d5dbe2] bg-white hover:border-[#083050]"}`}
                         >
                           <span className="flex items-baseline justify-between gap-2">
                             <span className="font-semibold">

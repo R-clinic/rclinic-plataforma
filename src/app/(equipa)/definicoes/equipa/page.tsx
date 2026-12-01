@@ -37,7 +37,7 @@ export default async function TeamPage() {
         horário, os serviços e escolher acesso a acesso.
       </p>
       <TeamTable staff={staff} roles={roles} />
-      <details className="rounded-2xl border border-[#e3e7ec] bg-white p-4 text-sm">
+      <details className="shadow-card rounded-2xl bg-white p-4 text-sm">
         <summary className="cursor-pointer font-semibold">
           O que dá cada nível de acesso?
         </summary>

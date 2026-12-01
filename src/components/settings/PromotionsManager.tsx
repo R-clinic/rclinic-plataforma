@@ -16,11 +16,11 @@ type Promo = PromoInput & { id: string };
 
 function status(p: Promo, today: string) {
   if (!p.isActive)
-    return { text: "Desligada", cls: "bg-[#eef1f4] text-[#4a5b6b]" };
+    return { text: "Desligada", cls: "bg-[#f3f0ea] text-[#4a5b6b]" };
   if (p.startsOn > today)
     return { text: "Agendada", cls: "bg-[#fff4dd] text-[#6b4b12]" };
   if (p.endsOn && p.endsOn < today)
-    return { text: "Terminada", cls: "bg-[#eef1f4] text-[#4a5b6b]" };
+    return { text: "Terminada", cls: "bg-[#f3f0ea] text-[#4a5b6b]" };
   return { text: "No site agora", cls: "bg-[#e8f4ee] text-[#1f5139]" };
 }
 
@@ -42,7 +42,7 @@ function PromoForm({
   };
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-[#e3e7ec] p-4"
+      className="flex flex-col gap-3 rounded-xl border border-[#ece9e2] p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -174,7 +174,7 @@ export function PromotionsManager({
           ) : (
             <li
               key={p.id}
-              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[#e3e7ec] p-4"
+              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[#ece9e2] p-4"
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="font-semibold">{p.title}</span>

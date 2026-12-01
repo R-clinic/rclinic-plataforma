@@ -30,7 +30,7 @@ export function ClientPilatesPanel({
   return (
     <section
       aria-label="Pilates"
-      className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
     >
       <h2 className="text-lg font-semibold">Pilates</h2>
       {empty && <p className="text-muted text-sm">Sem Pilates.</p>}

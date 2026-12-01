@@ -8,7 +8,7 @@ const W = 640;
 const H = 240;
 const M = { top: 20, right: 56, bottom: 30, left: 44 };
 const INK = "#083050"; // cor da marca (uma só série → sem legenda; o título diz o que é)
-const GRID = "#e3e7ec";
+const GRID = "#ece9e2";
 const TEXT = "#4a5b6b";
 
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
@@ -97,7 +97,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
           </select>
         ) : null}
       </div>
-      <div className="relative rounded-2xl border border-[#e3e7ec] bg-white p-3">
+      <div className="shadow-card relative rounded-2xl bg-white p-3">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full"
@@ -197,7 +197,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
         {hovered ? (
           <div
             role="tooltip"
-            className="pointer-events-none absolute rounded-lg border border-[#e3e7ec] bg-white px-2 py-1 text-xs shadow"
+            className="pointer-events-none absolute rounded-lg border border-[#ece9e2] bg-white px-2 py-1 text-xs shadow"
             style={{
               left: `${(hovered.cx / W) * 100}%`,
               top: `${(hovered.cy / H) * 100}%`,
@@ -236,7 +236,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
               <th className="py-1 text-right font-semibold">Valor</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#e3e7ec]">
+          <tbody className="divide-y divide-[#ece9e2]">
             {m.points.map((p, i) => (
               <tr key={i}>
                 <td className="py-1">{fullFmt.format(new Date(p.at))}</td>

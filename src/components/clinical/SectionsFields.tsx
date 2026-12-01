@@ -51,7 +51,7 @@ export function SectionsFields({
           {prefilledFrom} Atualiza o que mudou.
         </p>
       ) : null}
-      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3">
+      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3">
         <legend className="px-1 font-semibold">Diagnóstico</legend>
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor={`${uid}-dp`} className="font-semibold">
@@ -67,12 +67,12 @@ export function SectionsFields({
         </div>
         {text("diagnosis_secondary", "Diagnósticos secundários", 2, 1000)}
       </fieldset>
-      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3">
+      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3">
         <legend className="px-1 font-semibold">Objetivos</legend>
         {text("goals_short", "Objetivos a curto prazo")}
         {text("goals_long", "Objetivos a longo prazo")}
       </fieldset>
-      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3">
+      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3">
         <legend className="px-1 font-semibold">Plano de intervenção</legend>
         {text("plan", "O que se vai fazer", 3, 4000)}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -108,7 +108,7 @@ export function SectionsFields({
           </div>
         </div>
       </fieldset>
-      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3">
+      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3">
         <legend className="px-1 font-semibold">Prognóstico</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {(Object.keys(PROGNOSIS_LABEL) as Prognosis[]).map((p) => (

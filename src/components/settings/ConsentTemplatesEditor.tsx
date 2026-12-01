@@ -143,7 +143,7 @@ export function ConsentTemplatesEditor({
           ) : (
             <li
               key={t.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3"
+              className="shadow-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white px-4 py-3"
               style={{ opacity: t.isActive ? 1 : 0.6 }}
             >
               <span className="min-w-0 flex-[1_1_200px]">

@@ -46,7 +46,7 @@ export function HoursEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col divide-y divide-[#e3e7ec]">
+      <ul className="flex flex-col divide-y divide-[#ece9e2]">
         {WEEKDAYS.map((w) => (
           <li
             key={w.n}

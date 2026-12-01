@@ -139,7 +139,7 @@ function Editor({
         {fields.map((f, i) => (
           <li
             key={f.id}
-            className="flex flex-col gap-2 rounded-xl bg-[#f6f7f9] p-3 text-sm"
+            className="flex flex-col gap-2 rounded-xl bg-[#f6f5f1] p-3 text-sm"
           >
             <div className="flex flex-wrap items-end gap-2">
               <span className="w-6 font-semibold">{i + 1}.</span>
@@ -361,7 +361,7 @@ export function ClinicalTemplatesEditor({
           ) : (
             <li
               key={t.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3"
+              className="shadow-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white px-4 py-3"
               style={{ opacity: t.isActive ? 1 : 0.6 }}
             >
               <span className="min-w-0 flex-[1_1_200px]">

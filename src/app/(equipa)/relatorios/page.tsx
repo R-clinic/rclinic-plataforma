@@ -232,7 +232,7 @@ export default async function ReportsPage({
           <h2 id="timeline-title" className="text-lg font-semibold">
             Ao longo do período
           </h2>
-          <ul className="flex flex-col gap-1 rounded-2xl border border-[#e3e7ec] bg-white p-4 text-sm">
+          <ul className="shadow-card flex flex-col gap-1 rounded-2xl bg-white p-4 text-sm">
             {line.map((l) => (
               <li
                 key={l.key}
@@ -318,7 +318,7 @@ function Card({
   note: string;
 }) {
   return (
-    <li className="flex flex-col gap-1 rounded-2xl border border-[#e3e7ec] bg-white p-4">
+    <li className="shadow-card flex flex-col gap-1 rounded-2xl bg-white p-4">
       <span className="text-muted text-sm">{label}</span>
       <span className="text-2xl font-semibold text-[#083050] tabular-nums">
         {value}
@@ -345,10 +345,10 @@ function Table({
     <section className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold">{title}</h2>
       {rows.length ? (
-        <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+        <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
           <table aria-label={title} className="w-full min-w-[40rem] text-sm">
             <thead>
-              <tr className="border-b border-[#e3e7ec] text-[#33475a]">
+              <tr className="border-b border-[#ece9e2] text-[#33475a]">
                 {head.map((h, i) => (
                   <th
                     key={h}
@@ -359,7 +359,7 @@ function Table({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e3e7ec]">
+            <tbody className="divide-y divide-[#ece9e2]">
               {rows.map((r, i) => (
                 <tr key={i}>
                   {r.map((c, j) => (

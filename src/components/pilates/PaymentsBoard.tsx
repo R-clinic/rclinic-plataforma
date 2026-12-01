@@ -65,7 +65,7 @@ function PayRow({
   const [amount, setAmount] = useState(euros(r.priceCents));
   const [endOn, setEndOn] = useState(today);
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-3">
+    <li className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
           <span className="font-semibold">{r.clientName}</span>
@@ -187,7 +187,7 @@ function NewPlan({
   return (
     <section
       aria-labelledby={`${uid}-t`}
-      className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
     >
       <h3 id={`${uid}-t`} className="font-semibold">
         Nova mensalidade
@@ -282,7 +282,7 @@ function OtherPayment({
   return (
     <section
       aria-labelledby={`${uid}-t`}
-      className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
     >
       <h3 id={`${uid}-t`} className="font-semibold">
         Outro pagamento (aula avulsa, acerto…)

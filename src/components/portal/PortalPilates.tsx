@@ -136,7 +136,7 @@ export function PortalPilatesView({
               <li
                 key={m.id}
                 aria-label={`${whenFmt.format(new Date(m.startsAt))}, ${m.name}`}
-                className="flex flex-col gap-2 rounded-2xl border border-[#e3e7ec] bg-white p-4"
+                className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-4"
               >
                 <span className="text-lg font-semibold first-letter:uppercase">
                   {whenFmt.format(new Date(m.startsAt))}
@@ -251,7 +251,7 @@ export function PortalPilatesView({
               <li
                 key={s.id}
                 aria-label={`${whenFmt.format(new Date(s.startsAt))}, ${s.name}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-4"
+                className="shadow-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4"
               >
                 <span className="flex flex-col">
                   <span className="font-semibold first-letter:uppercase">

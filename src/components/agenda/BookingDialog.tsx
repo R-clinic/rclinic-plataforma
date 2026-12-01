@@ -266,7 +266,7 @@ export function BookingDialog({
         aria-labelledby="booking-title"
         className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-[#e3e7ec] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#ece9e2] px-6 py-4">
           <h2 id="booking-title" className="text-xl font-semibold">
             {editing
               ? moveTo
@@ -344,7 +344,7 @@ export function BookingDialog({
               <div className={label}>
                 <span>Cliente</span>
                 {editing ? (
-                  <div className="rounded-xl border border-[#e3e7ec] px-3 py-2.5 font-semibold">
+                  <div className="rounded-xl border border-[#ece9e2] px-3 py-2.5 font-semibold">
                     {editing.clientName}
                   </div>
                 ) : (
@@ -510,7 +510,7 @@ export function BookingDialog({
               ) : null}
 
               {!editing ? (
-                <div className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3">
+                <div className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3">
                   <label className="flex items-center gap-2 text-sm font-semibold">
                     <input
                       type="checkbox"
@@ -630,7 +630,7 @@ export function BookingDialog({
               ) : null}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-[#e3e7ec] px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-[#ece9e2] px-6 py-4">
               <button
                 type="button"
                 onClick={onClose}

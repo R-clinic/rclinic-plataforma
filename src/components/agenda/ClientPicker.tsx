@@ -38,7 +38,7 @@ export function ClientPicker({
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e3e7ec] px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-[#ece9e2] px-3 py-2.5">
         <span className="min-w-0">
           <span className="block font-semibold" data-testid="picked-client">
             {value.name}
@@ -80,7 +80,7 @@ export function ClientPicker({
 
   if (creating) {
     return (
-      <div className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] p-3">
+      <div className="flex flex-col gap-2 rounded-xl border border-[#ece9e2] p-3">
         <span className="text-sm font-semibold">Novo cliente</span>
         <label className="flex flex-col gap-1 text-sm">
           Nome completo
@@ -185,7 +185,7 @@ export function ClientPicker({
       />
       {query.trim().length >= 2 ? (
         <ul
-          className="flex flex-col rounded-xl border border-[#e3e7ec]"
+          className="flex flex-col rounded-xl border border-[#ece9e2]"
           aria-label="Resultados"
         >
           {hits.map((h) => (
@@ -193,7 +193,7 @@ export function ClientPicker({
               <button
                 type="button"
                 onClick={() => onChange(h)}
-                className="flex min-h-11 w-full flex-col items-start px-3 py-2 text-left hover:bg-[#f6f7f9]"
+                className="flex min-h-11 w-full flex-col items-start px-3 py-2 text-left hover:bg-[#f6f5f1]"
               >
                 <span className="font-semibold">{h.name}</span>
                 <span className="text-muted text-xs">

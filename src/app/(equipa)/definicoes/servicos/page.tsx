@@ -51,7 +51,7 @@ export default async function ServicesPage() {
             <h3 className="text-muted text-sm font-semibold uppercase">{g}</h3>
             <ul
               aria-label={g}
-              className="divide-y divide-[#e3e7ec] overflow-hidden rounded-2xl border border-[#e3e7ec] bg-white"
+              className="shadow-card divide-y divide-[#ece9e2] overflow-hidden rounded-2xl bg-white"
             >
               {services
                 .filter((s) => s.discipline === g)
@@ -59,7 +59,7 @@ export default async function ServicesPage() {
                   <li key={s.id}>
                     <Link
                       href={`/definicoes/servicos/${s.id}`}
-                      className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-[#f6f7f9]"
+                      className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-[#f6f5f1]"
                       style={{ opacity: s.isActive ? 1 : 0.6 }}
                     >
                       <span className="flex-[1_1_220px] font-semibold">

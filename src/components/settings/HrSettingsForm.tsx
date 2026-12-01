@@ -37,7 +37,7 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
       <div
         role="group"
         aria-label="Localização no momento de picar"
-        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       >
         <p className="px-1 font-semibold">Localização no momento de picar</p>
         <label className="flex items-start gap-3">
@@ -114,7 +114,7 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
       <div
         role="group"
         aria-label="Rede da clínica"
-        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       >
         <p className="px-1 font-semibold">Rede da clínica</p>
         <label className="flex items-start gap-3">
@@ -166,7 +166,7 @@ export function HrSettingsForm({ initial }: { initial: HrSettingsInput }) {
       <div
         role="group"
         aria-label="Férias"
-        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       >
         <p className="px-1 font-semibold">Férias</p>
         <label className="flex items-center gap-2 text-sm">

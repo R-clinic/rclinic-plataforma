@@ -88,7 +88,7 @@ export function AdjustmentTable({
   if (!rows.length)
     return <p className="text-muted">Sem mensalidades neste ano.</p>;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+    <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
       <table className="w-full min-w-[48rem] text-sm">
         <thead>
           <tr className="text-muted text-left">
@@ -105,7 +105,7 @@ export function AdjustmentTable({
           {rows.map((r) => (
             <tr
               key={r.clientId}
-              className="border-t border-[#eef1f4] align-top"
+              className="border-t border-[#f3f0ea] align-top"
             >
               <td className="p-3 font-semibold">{r.clientName}</td>
               <td className="p-3">{r.included}</td>

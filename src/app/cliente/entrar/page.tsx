@@ -16,7 +16,8 @@ export default async function ClientSignInPage({
   const sp = await searchParams;
   return (
     <AuthShell
-      title="Área de cliente"
+      audience="client"
+      title="Olá! Entra na tua área"
       subtitle="Entra para ver e fazer marcações."
     >
       {sp.expirou === "1" ? (

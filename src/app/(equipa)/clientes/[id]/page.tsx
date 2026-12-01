@@ -61,7 +61,7 @@ function ApptList({
     <section aria-label={title} className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold">{title}</h2>
       {items.length ? (
-        <ul className="divide-y divide-[#e3e7ec] rounded-2xl border border-[#e3e7ec] bg-white">
+        <ul className="shadow-card divide-y divide-[#ece9e2] rounded-2xl bg-white">
           {items.map((a) => (
             <li
               key={a.id}
@@ -181,7 +181,7 @@ export default async function ClientPage({
 
       <section
         aria-label="Dados da ficha"
-        className="rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card rounded-2xl bg-white p-5"
       >
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {client.contactsHidden ? (
@@ -268,7 +268,7 @@ export default async function ClientPage({
         {consents.length ? (
           <ul
             aria-label="Consentimentos assinados"
-            className="divide-y divide-[#e3e7ec] rounded-2xl border border-[#e3e7ec] bg-white"
+            className="shadow-card divide-y divide-[#ece9e2] rounded-2xl bg-white"
           >
             {consents.map((c) => (
               <li

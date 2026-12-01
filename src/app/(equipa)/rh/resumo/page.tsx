@@ -52,7 +52,7 @@ export default async function RhReportPage({
           Exportar para Excel (contabilista)
         </a>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+      <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
         <table className="w-full min-w-[44rem] text-sm">
           <thead>
             <tr className="text-muted text-left">
@@ -64,7 +64,7 @@ export default async function RhReportPage({
               <th className="p-3 font-normal">Ausências (dias úteis)</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#e3e7ec]">
+          <tbody className="divide-y divide-[#ece9e2]">
             {rows.map((r) => (
               <tr key={r.staffId}>
                 <th scope="row" className="p-3 text-left font-semibold">

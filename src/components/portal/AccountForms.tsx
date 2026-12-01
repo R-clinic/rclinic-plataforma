@@ -15,7 +15,7 @@ import {
 } from "@/app/cliente/actions";
 
 const input =
-  "border-[#c3ccd5] focus:border-brand focus:ring-brand/30 h-12 w-full rounded-xl border bg-white px-3 text-base outline-none focus:ring-4 aria-[invalid=true]:border-[#9b1c1c]";
+  "h-[52px] w-full rounded-[14px] border-0 bg-[#f6f5f1] px-4 text-base shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#083050,0_0_0_4px_rgba(8,48,80,0.08)] aria-[invalid=true]:border-[#9b1c1c]";
 
 function Submit({
   children,
@@ -29,7 +29,7 @@ function Submit({
     <button
       type="submit"
       disabled={pending}
-      className="bg-brand text-brand-contrast h-12 w-full rounded-xl font-semibold disabled:opacity-60"
+      className="bg-brand text-brand-contrast h-[54px] w-full rounded-[14px] font-bold shadow-[0_10px_24px_rgba(8,48,80,0.24),inset_0_1px_0_rgba(255,255,255,0.12)] disabled:opacity-60"
     >
       {pending ? busy : children}
     </button>

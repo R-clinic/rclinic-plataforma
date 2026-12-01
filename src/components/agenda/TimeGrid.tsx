@@ -21,6 +21,9 @@ export type GridColumn = {
   /** Dia desta coluna (para a linha de "agora"). */
   dateKey: string;
   closedReason?: string;
+  /** Hoje (cabeçalho com sublinhado dourado) e fim de semana (fundo mais suave). */
+  today?: boolean;
+  weekend?: boolean;
   items: AgendaAppointment[];
   blocks: AgendaBlock[];
 };
@@ -84,17 +87,29 @@ export function TimeGrid({
         className="flex"
         style={{ minWidth: 60 + columns.length * minColWidth }}
       >
-        <div className="sticky left-0 z-30 w-[60px] flex-none border-r border-[#e3e7ec] bg-white">
-          <div className="sticky top-0 z-40 h-14 border-b border-[#e3e7ec] bg-white" />
+        <div className="sticky left-0 z-30 w-[60px] flex-none border-r border-[#f0ede6] bg-white">
+          <div className="sticky top-0 z-40 h-12 border-b border-[#ece9e2] bg-white" />
           <div className="relative" style={{ height }}>
+            {now &&
+            columns.some((c) => c.dateKey === now.day) &&
+            now.min >= DAY_START_MIN &&
+            now.min < DAY_END_MIN ? (
+              <span
+                className="absolute right-1 z-10 -translate-y-1/2 rounded-md bg-[#c89d56] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0b1f33]"
+                style={{ top: y(now.min) }}
+              >
+                {minutesToTime(now.min)}
+              </span>
+            ) : null}
             {ticks.map((m) => (
               <div
                 key={m}
                 className={`absolute right-2 left-0 text-right text-xs ${m === DAY_START_MIN ? "translate-y-0.5" : "-translate-y-[7px]"}`}
                 style={{
                   top: y(m),
-                  color: m % 60 === 0 ? "#33475a" : "#5f6f7f",
+                  color: m % 60 === 0 ? "#4a5b6b" : "#66737f",
                   fontWeight: m % 60 === 0 ? 600 : 400,
+                  fontSize: m % 60 === 0 ? 11 : 10,
                 }}
               >
                 {minutesToTime(m)}
@@ -120,12 +135,16 @@ export function TimeGrid({
             <section
               key={col.key}
               aria-label={col.title}
-              className="flex-1 border-r border-[#e3e7ec]"
+              className="flex-1 border-r border-[#f0ede6]"
               style={{ minWidth: minColWidth }}
             >
               <div
-                className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-[#e3e7ec] px-2.5"
-                style={{ background: col.headBg ?? "#ffffff" }}
+                className="sticky top-0 z-20 flex h-12 items-center justify-center gap-2 border-b border-[#ece9e2] px-2.5"
+                style={{
+                  background:
+                    col.headBg ?? (col.weekend ? "#faf9f6" : "#ffffff"),
+                  boxShadow: col.today ? "inset 0 -2px 0 #c89d56" : undefined,
+                }}
               >
                 {col.dot ? (
                   <span
@@ -135,7 +154,7 @@ export function TimeGrid({
                   />
                 ) : null}
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">
+                  <span className="block truncate text-[13px] font-bold tracking-wide first-letter:uppercase">
                     {col.title}
                   </span>
                   {col.subtitle ? (
@@ -175,9 +194,14 @@ export function TimeGrid({
                 style={{
                   cursor: onSlotClick ? "copy" : undefined,
                   height,
+                  backgroundColor: col.today
+                    ? "#fffdf8"
+                    : col.weekend
+                      ? "#fcfbf9"
+                      : undefined,
                   backgroundImage:
-                    "linear-gradient(to bottom, #edf0f3 1px, transparent 1px)",
-                  backgroundSize: `100% ${slotPx}px`,
+                    "linear-gradient(to bottom, #ece8e0 1px, transparent 1px), linear-gradient(to bottom, #f5f3ee 1px, transparent 1px)",
+                  backgroundSize: `100% ${60 * pxPerMin}px, 100% ${slotPx}px`,
                 }}
               >
                 {col.closedReason ? (
@@ -196,7 +220,7 @@ export function TimeGrid({
                         16,
                       ),
                       background:
-                        "repeating-linear-gradient(135deg, #eef1f4 0 8px, #e2e7ec 8px 16px)",
+                        "repeating-linear-gradient(135deg, #f3f0ea 0 8px, #e2e7ec 8px 16px)",
                     }}
                   >
                     Ausência — {b.reason}
@@ -232,17 +256,25 @@ export function TimeGrid({
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       data-testid="appointment-card"
-                      className="absolute z-[5] cursor-pointer overflow-hidden rounded-md px-1.5 py-0.5 text-left leading-tight text-[#0b1f33] hover:ring-2 hover:ring-[#0b1f33]/40 focus-visible:ring-2 focus-visible:ring-[#0b1f33]"
+                      className="absolute z-[5] cursor-pointer overflow-hidden rounded-[9px] py-0.5 pr-1.5 pl-2.5 text-left leading-tight text-[#0b1f33] transition-shadow hover:ring-2 hover:ring-[#083050]/30 focus-visible:ring-2 focus-visible:ring-[#083050]"
                       style={{
-                        top,
-                        height: h,
-                        left: `calc(${lane.lane * w}% + 2px)`,
-                        width: `calc(${w}% - 4px)`,
-                        background: s.bg,
+                        top: top + 1,
+                        height: h - 1,
+                        left: `calc(${lane.lane * w}% + 3px)`,
+                        width: `calc(${w}% - 6px)`,
+                        background: a.status === "pending" ? "#ffffff" : s.bg,
                         border:
                           a.status === "pending"
-                            ? "1.5px dashed #4a5b6b"
-                            : "1px solid transparent",
+                            ? `1.5px dashed ${s.dot}`
+                            : "0",
+                        boxShadow:
+                          a.status === "pending"
+                            ? undefined
+                            : `inset 3px 0 0 ${s.dot}, 0 1px 2px rgba(11,31,51,0.06), 0 4px 10px rgba(11,31,51,0.05)`,
+                        opacity:
+                          a.status === "completed" || a.status === "no_show"
+                            ? 0.75
+                            : 1,
                       }}
                     >
                       <span className="flex items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap text-[#33475a]">
@@ -273,7 +305,7 @@ export function TimeGrid({
                 now.min < DAY_END_MIN ? (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-0 left-0 z-[6] border-t-2 border-[#c0392b]"
+                    className="pointer-events-none absolute right-0 left-0 z-[6] border-t-2 border-[#c89d56]"
                     style={{ top: y(now.min) }}
                   />
                 ) : null}

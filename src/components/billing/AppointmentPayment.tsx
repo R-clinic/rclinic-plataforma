@@ -69,7 +69,7 @@ export function AppointmentPayment({
   return (
     <section
       aria-label="Pagamento"
-      className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] p-3 text-sm"
+      className="flex flex-col gap-2 rounded-xl border border-[#ece9e2] p-3 text-sm"
     >
       <h3 className="font-semibold">Pagamento</h3>
       <p data-testid="appt-payment-status">

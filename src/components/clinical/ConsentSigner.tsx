@@ -76,7 +76,7 @@ export function ConsentSigner({
         <>
           <article
             aria-label="Texto a assinar"
-            className="max-h-[50vh] overflow-y-auto rounded-2xl border border-[#e3e7ec] bg-white p-5 text-base leading-7 whitespace-pre-wrap"
+            className="shadow-card max-h-[50vh] overflow-y-auto rounded-2xl bg-white p-5 text-base leading-7 whitespace-pre-wrap"
           >
             <h2 className="mb-3 text-lg font-semibold">{tpl.name}</h2>
             {tpl.body}

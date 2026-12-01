@@ -24,13 +24,13 @@ export function TeamTable({
   roles: RoleOption[];
 }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+    <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
       <table
         aria-label="Membros da equipa"
         className="w-full min-w-[46rem] text-sm"
       >
         <thead>
-          <tr className="border-b border-[#e3e7ec] text-left text-[#33475a]">
+          <tr className="border-b border-[#ece9e2] text-left text-[#33475a]">
             <th className="px-4 py-3 font-semibold">Colaborador</th>
             <th className="px-2 py-3 font-semibold">Nível de acesso</th>
             <th className="px-2 py-3 text-center font-semibold">
@@ -43,7 +43,7 @@ export function TeamTable({
             <th className="px-4 py-3 font-semibold">Conta</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#e3e7ec]">
+        <tbody className="divide-y divide-[#ece9e2]">
           {staff.map((s) => (
             <TeamRow key={s.id} s={s} roles={roles} />
           ))}

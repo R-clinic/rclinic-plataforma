@@ -38,7 +38,7 @@ function Form({
   const uid = useId();
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-[#e3e7ec] bg-white p-4"
+      className="shadow-card flex flex-col gap-3 rounded-xl bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -168,11 +168,11 @@ export function DisciplinesManager({ rows }: { rows: DisciplineRow[] }) {
           ) : (
             <li
               key={d.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3"
+              className="shadow-card flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-3"
               style={{ opacity: d.isActive ? 1 : 0.6 }}
             >
               <span className="flex items-center gap-2">
-                <span className="rounded-md bg-[#eef1f4] px-2 py-0.5 text-xs font-bold tracking-wide">
+                <span className="rounded-md bg-[#f3f0ea] px-2 py-0.5 text-xs font-bold tracking-wide">
                   {d.shortLabel}
                 </span>
                 <span className="font-semibold">

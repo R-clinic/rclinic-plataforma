@@ -15,6 +15,7 @@ export default async function SignUpPage() {
   if (!(await portalIsOpen())) {
     return (
       <AuthShell
+        audience="client"
         title="Brevemente"
         subtitle="As marcações online estão quase prontas."
       >
@@ -28,7 +29,11 @@ export default async function SignUpPage() {
     );
   }
   return (
-    <AuthShell title="Criar conta" subtitle="Para marcares online na Rclinic.">
+    <AuthShell
+      audience="client"
+      title="Criar conta"
+      subtitle="Para marcares online na Rclinic."
+    >
       <SignUpForm />
     </AuthShell>
   );

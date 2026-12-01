@@ -157,7 +157,7 @@ export function AppointmentDialog({
         aria-labelledby="appt-title"
         className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
-        <div className="flex items-start gap-4 border-b border-[#e3e7ec] px-6 py-5">
+        <div className="flex items-start gap-4 border-b border-[#ece9e2] px-6 py-5">
           <span
             aria-hidden="true"
             className="h-12 w-3 flex-none rounded-md"
@@ -442,7 +442,7 @@ export function AppointmentDialog({
         </div>
 
         <div
-          className="min-h-[52px] border-t border-[#e3e7ec] px-6 py-3"
+          className="min-h-[52px] border-t border-[#ece9e2] px-6 py-3"
           aria-live="polite"
         >
           {error ? (

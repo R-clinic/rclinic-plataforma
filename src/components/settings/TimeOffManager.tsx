@@ -70,7 +70,7 @@ export function TimeOffManager({
           {items.map((t) => (
             <li
               key={t.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] px-3 py-2 text-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ece9e2] px-3 py-2 text-sm"
             >
               <span>
                 <strong>{t.reason}</strong> · {describe(t.from, t.to)}
@@ -113,7 +113,7 @@ export function TimeOffManager({
       )}
 
       <form
-        className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+        className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {

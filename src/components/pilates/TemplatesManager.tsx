@@ -80,7 +80,7 @@ function TemplateForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-xl border border-[#e3e7ec] bg-white p-4"
+      className="shadow-card flex flex-col gap-4 rounded-xl bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -309,7 +309,7 @@ function Members({
         {t.members.map((m) => (
           <li
             key={m.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] p-3"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ece9e2] p-3"
           >
             <span>
               <span className="font-semibold">{m.clientName}</span>
@@ -350,7 +350,7 @@ function Members({
         ))}
       </ul>
 
-      <div className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4">
+      <div className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4">
         <span className="font-semibold">
           {full ? "Turma cheia — lista de espera" : "Novo lugar fixo"}
         </span>
@@ -421,7 +421,7 @@ function Members({
             {t.waitlist.map((w) => (
               <li
                 key={w.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ece9e2] p-3"
               >
                 <span>
                   <span className="font-semibold">{w.clientName}</span>{" "}
@@ -436,7 +436,7 @@ function Members({
                       — liga-lhe
                     </span>
                   ) : (
-                    <span className={`${pill} bg-[#eef1f4] text-[#33475a]`}>
+                    <span className={`${pill} bg-[#f3f0ea] text-[#33475a]`}>
                       À espera
                     </span>
                   )}
@@ -547,7 +547,7 @@ export function TemplatesManager({
                 </span>
                 {(!t.isActive || (t.endsOn && t.endsOn < today)) && (
                   <span
-                    className={`${pill} self-start bg-[#eef1f4] text-[#4a5b6b]`}
+                    className={`${pill} self-start bg-[#f3f0ea] text-[#4a5b6b]`}
                   >
                     Terminada
                   </span>

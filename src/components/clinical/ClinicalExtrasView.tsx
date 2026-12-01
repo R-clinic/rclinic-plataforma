@@ -192,7 +192,7 @@ function Attachments(p: Common & { canWrite: boolean }) {
           {p.extras.attachments.map((a) => (
             <li
               key={a.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+              className="shadow-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white px-4 py-3 text-sm"
             >
               <span className="min-w-0 flex-[1_1_200px]">
                 <span className="block font-semibold">{a.title}</span>
@@ -236,7 +236,7 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
         {p.extras.questionnaires.map((q) => (
           <li
             key={q.id}
-            className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-4 text-sm"
+            className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-semibold">{q.template_name}</span>
@@ -501,7 +501,7 @@ function Documents(p: Common & { canWrite: boolean }) {
           {p.extras.documents.map((d) => (
             <li
               key={d.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+              className="shadow-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white px-4 py-3 text-sm"
             >
               <span className="min-w-0 flex-[1_1_200px]">
                 <span className="block font-semibold">{d.title}</span>

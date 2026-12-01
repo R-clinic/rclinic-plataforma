@@ -10,7 +10,7 @@ import {
 
 const INK = "#083050"; // em acompanhamento
 const DONE = "#9aabbb"; // terminado (mesmo tom, mais claro; o texto diz o motivo)
-const GRID = "#e3e7ec";
+const GRID = "#ece9e2";
 
 const fullFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
@@ -130,7 +130,7 @@ export function Timeline({
       </div>
 
       <div
-        className="rounded-2xl border border-[#e3e7ec] bg-white p-4"
+        className="shadow-card rounded-2xl bg-white p-4"
         data-testid="timeline"
       >
         <ul

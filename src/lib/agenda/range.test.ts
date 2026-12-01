@@ -10,7 +10,8 @@ import {
 
 describe("parse", () => {
   it("valores por omissão seguros", () => {
-    expect(parseView("xpto")).toBe("dia");
+    expect(parseView("xpto")).toBe("semana");
+    expect(parseView("dia")).toBe("dia");
     expect(parseView("semana")).toBe("semana");
     expect(parseStep("45")).toBe(30);
     expect(parseStep("15")).toBe(15);

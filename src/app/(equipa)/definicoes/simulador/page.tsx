@@ -47,7 +47,7 @@ export default async function SimulatorPage() {
     <div className="flex flex-col gap-6">
       <section
         aria-labelledby="sim-title"
-        className="flex flex-col gap-2 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-5"
       >
         <h2 id="sim-title" className="text-xl font-semibold">
           Simulador da área de cliente
@@ -94,7 +94,7 @@ export default async function SimulatorPage() {
             {services.map((s) => (
               <li
                 key={s.id}
-                className="rounded-xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+                className="shadow-card rounded-xl bg-white px-4 py-3 text-sm"
               >
                 <span className="block font-semibold">
                   {s.name} · {formatEuros(s.priceCents)}
@@ -118,7 +118,7 @@ export default async function SimulatorPage() {
 
       <section
         aria-labelledby="sim-try"
-        className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-[#c3ccd5] bg-[#f6f7f9] p-4"
+        className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-[#c3ccd5] bg-[#f6f5f1] p-4"
       >
         <h2 id="sim-try" className="text-lg font-semibold">
           Experimentar como cliente

@@ -32,7 +32,7 @@ export function MonthGrid({
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[840px]">
-        <div className="grid grid-cols-7 border-b border-[#e3e7ec]">
+        <div className="grid grid-cols-7 border-b border-[#ece9e2]">
           {WEEKDAYS.map((w) => (
             <div
               key={w}
@@ -59,7 +59,7 @@ export function MonthGrid({
                 aria-label={`${formatLongDate(day)}, ${total} marcações`}
                 className="flex min-h-[112px] flex-col gap-1.5 border-r border-b border-[#edf0f3] p-2 text-left hover:bg-[#f6f8fb]"
                 style={{
-                  background: inMonth ? undefined : "#f6f7f9",
+                  background: inMonth ? undefined : "#f6f5f1",
                   color: inMonth ? "#0b1f33" : "#5f6f7f",
                 }}
               >

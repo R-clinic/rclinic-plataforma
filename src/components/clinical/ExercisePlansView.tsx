@@ -166,7 +166,7 @@ function PlanEditor({
         {rows.map((r, i) => (
           <li
             key={r.key}
-            className="flex flex-col gap-2 rounded-xl bg-[#f6f7f9] p-3"
+            className="flex flex-col gap-2 rounded-xl bg-[#f6f5f1] p-3"
           >
             <div className="flex flex-wrap items-end gap-2">
               <span className="w-6 font-semibold">{i + 1}.</span>
@@ -435,7 +435,7 @@ export function ExercisePlansView({
             ) : (
               <li
                 key={p.id}
-                className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-4 text-sm"
+                className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm"
                 style={{ opacity: p.ended_at ? 0.7 : 1 }}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">

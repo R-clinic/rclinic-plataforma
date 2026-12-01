@@ -86,7 +86,7 @@ export default async function PresencePage({
             «Concluída».
           </p>
         ) : (
-          <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-4 text-sm">
+          <form className="shadow-card flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 text-sm">
             <label className="flex min-w-[14rem] flex-1 flex-col gap-1 font-semibold">
               Acompanhante (opcional)
               <input

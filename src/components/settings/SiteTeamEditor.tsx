@@ -12,7 +12,7 @@ function Row({ m }: { m: Member }) {
   const { msg, pending, run, clear } = useSave();
   const changed = show !== m.show || title !== m.title;
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] p-4">
+    <li className="flex flex-col gap-2 rounded-xl border border-[#ece9e2] p-4">
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex min-w-48 flex-1 items-center gap-2 font-semibold">
           <input
