@@ -25,7 +25,7 @@ const NAV = [
 
 export function SiteHeader({ current }: { current: string }) {
   return (
-    <header className="w-full border-b border-[#ece9e2] bg-white">
+    <header className="w-full bg-white shadow-[0_1px_0_#ebe7de]">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
         <Link
           href="/"
@@ -50,7 +50,7 @@ export function SiteHeader({ current }: { current: string }) {
               key={n.key}
               href={n.href}
               aria-current={current === n.key ? "page" : undefined}
-              className={`border-b-[3px] py-2.5 ${current === n.key ? "border-accent text-brand" : "hover:text-brand border-transparent text-[#33475a]"}`}
+              className={`border-b-2 py-2.5 text-[15px] ${current === n.key ? "border-accent text-brand" : "hover:text-brand border-transparent text-[#4a5b6b]"}`}
             >
               {n.label}
             </Link>
@@ -59,13 +59,13 @@ export function SiteHeader({ current }: { current: string }) {
         <div className="flex flex-wrap items-center gap-3">
           <a
             href={appLink("/entrar")}
-            className="border-brand text-brand inline-flex min-h-12 items-center rounded-xl border-[1.5px] px-4 font-semibold"
+            className="text-brand inline-flex min-h-11 items-center rounded-[12px] bg-[#f1f4f8] px-4 text-[15px] font-semibold"
           >
             Área da equipa
           </a>
           <a
             href={appLink("/cliente")}
-            className="bg-brand inline-flex min-h-12 items-center rounded-xl px-5 font-bold text-white"
+            className="bg-brand inline-flex min-h-11 items-center rounded-[12px] px-5 text-[15px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
           >
             Marcar online
           </a>
@@ -143,7 +143,7 @@ export function Section({
 }) {
   const bg =
     tone === "grey"
-      ? "bg-[#f4f6f9]"
+      ? "bg-[#f4f3ef]"
       : tone === "brand"
         ? "bg-brand"
         : "bg-white";

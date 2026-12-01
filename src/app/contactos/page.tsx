@@ -49,7 +49,10 @@ export default async function ContactsPage() {
       <SiteHeader current="contactos" />
       <main className="flex flex-1 flex-col">
         <Section label="Contactos">
-          <div aria-hidden="true" className="bg-accent h-1 w-14 rounded" />
+          <p className="m-0 flex items-center gap-3 text-xs font-bold tracking-[0.18em] text-[#7a5a22] uppercase">
+            <span aria-hidden="true" className="h-px w-7 bg-[#c89d56]" />
+            Rclinic · Vagos
+          </p>
           <h1 className="text-brand m-0 text-4xl font-bold sm:text-5xl">
             Contactos
           </h1>
@@ -70,7 +73,7 @@ export default async function ContactsPage() {
           <div className="flex flex-wrap gap-3">
             <a
               href={appLink("/cliente")}
-              className="bg-brand inline-flex min-h-13 items-center rounded-xl px-6 text-[17px] font-bold text-white"
+              className="bg-brand inline-flex min-h-13 items-center rounded-[14px] px-6 text-[17px] font-bold text-white shadow-[0_10px_24px_rgba(8,48,80,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
             >
               Marcar online
             </a>
@@ -79,7 +82,7 @@ export default async function ContactsPage() {
                 href={site.mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="border-brand text-brand inline-flex min-h-13 items-center rounded-xl border-[1.5px] px-6 text-[17px] font-bold"
+                className="text-brand inline-flex min-h-13 items-center rounded-[14px] bg-white px-6 text-[17px] font-bold shadow-[inset_0_0_0_1px_#e6e2d9]"
               >
                 Como chegar (mapa)
               </a>

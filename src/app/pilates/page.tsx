@@ -21,9 +21,12 @@ export default async function PilatesPage() {
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <SiteHeader current="pilates" />
       <main className="flex flex-1 flex-col">
-        <section className="w-full bg-[#f4f6f9]">
+        <section className="w-full bg-[#f4f3ef]">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 py-16 sm:px-6 sm:py-[72px]">
-            <div aria-hidden="true" className="bg-accent h-1 w-14 rounded" />
+            <p className="m-0 flex items-center gap-3 text-xs font-bold tracking-[0.18em] text-[#7a5a22] uppercase">
+              <span aria-hidden="true" className="h-px w-7 bg-[#c89d56]" />
+              Rclinic · Vagos
+            </p>
             <h1 className="text-brand m-0 text-4xl leading-tight font-bold sm:text-5xl">
               Pilates em grupos pequenos
             </h1>
@@ -34,14 +37,14 @@ export default async function PilatesPage() {
             <div className="mt-2 flex flex-wrap gap-3">
               <a
                 href={appLink("/cliente")}
-                className="bg-brand inline-flex min-h-13 items-center rounded-xl px-6 text-[17px] font-bold text-white"
+                className="bg-brand inline-flex min-h-13 items-center rounded-[14px] px-6 text-[17px] font-bold text-white shadow-[0_10px_24px_rgba(8,48,80,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
               >
                 Marcar aula experimental
               </a>
               {phone ? (
                 <a
                   href={`tel:${site.phone}`}
-                  className="border-brand text-brand inline-flex min-h-13 items-center rounded-xl border-[1.5px] px-6 text-[17px] font-bold"
+                  className="text-brand inline-flex min-h-13 items-center rounded-[14px] bg-white px-6 text-[17px] font-bold shadow-[inset_0_0_0_1px_#e6e2d9]"
                 >
                   Ligar {phone}
                 </a>
@@ -73,7 +76,7 @@ export default async function PilatesPage() {
             ].map(([t, d]) => (
               <li
                 key={t}
-                className="flex flex-col gap-2 rounded-[18px] border border-[#ece9e2] p-6"
+                className="shadow-card flex flex-col gap-2 rounded-[22px] bg-white p-6"
               >
                 <h3 className="text-brand m-0 text-[19px] font-bold">{t}</h3>
                 <p className="m-0 text-[15px] leading-relaxed text-[#33475a]">
@@ -89,7 +92,7 @@ export default async function PilatesPage() {
             Horários e preços
           </h2>
           {site.pilatesInfo ? (
-            <div className="rounded-[18px] border border-[#ece9e2] bg-white p-6 text-base leading-relaxed whitespace-pre-line text-[#33475a]">
+            <div className="shadow-card rounded-[22px] bg-white p-6 text-base leading-relaxed whitespace-pre-line text-[#33475a]">
               {site.pilatesInfo}
             </div>
           ) : (
