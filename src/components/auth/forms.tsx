@@ -15,8 +15,8 @@ import {
 } from "@/app/entrar/actions";
 
 const input =
-  "border-[#c3ccd5] focus:border-brand focus:ring-brand/30 h-12 w-full rounded-xl border bg-white px-3 text-base outline-none focus:ring-4";
-const label = "flex flex-col gap-1 text-sm font-medium";
+  "h-[52px] w-full rounded-[14px] border-0 bg-[#f6f5f1] px-4 text-base shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#083050,0_0_0_4px_rgba(8,48,80,0.08)]";
+const label = "flex flex-col gap-2 text-[13px] font-bold text-[#33475a]";
 
 function Submit({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
@@ -24,7 +24,7 @@ function Submit({ children }: { children: React.ReactNode }) {
     <button
       type="submit"
       disabled={pending}
-      className="bg-brand text-brand-contrast h-12 w-full rounded-xl font-semibold disabled:opacity-60"
+      className="bg-brand text-brand-contrast h-[54px] w-full rounded-[14px] font-bold shadow-[0_10px_24px_rgba(8,48,80,0.24),inset_0_1px_0_rgba(255,255,255,0.12)] disabled:opacity-60"
     >
       {pending ? "A verificar…" : children}
     </button>
@@ -176,7 +176,7 @@ export function EnrollForm({ next }: { next: string }) {
         alt="Código QR para a app de autenticação"
         width={200}
         height={200}
-        className="mx-auto rounded-lg border border-[#e3e7ec] bg-white p-2"
+        className="mx-auto rounded-lg border border-[#ece9e2] bg-white p-2"
       />
       <details className="text-sm">
         <summary className="cursor-pointer font-medium">

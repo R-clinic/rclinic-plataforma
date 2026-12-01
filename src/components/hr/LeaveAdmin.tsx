@@ -143,7 +143,7 @@ export function PendingRequests({ items }: { items: LeaveRow[] }) {
         {items.map((l) => (
           <li
             key={l.id}
-            className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-3 text-sm"
+            className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-3 text-sm"
           >
             <span>
               <strong>{l.staffName}</strong> ·{" "}
@@ -208,7 +208,7 @@ export function RegisterLeaveForm({
   const { msg, pending, run } = useSave();
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
       onSubmit={(e) => {
         e.preventDefault();
         setLastId(null);
@@ -324,7 +324,7 @@ export function LeaveList({
         {items.map((l) => (
           <li
             key={l.id}
-            className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-3 text-sm"
+            className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-3 text-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>

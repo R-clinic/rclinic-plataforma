@@ -221,7 +221,7 @@ export function BookingWizard({
                   setSlot(null);
                 }
               }}
-              className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
+              className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
             />
           </label>
           <div aria-live="polite" className="min-h-12">

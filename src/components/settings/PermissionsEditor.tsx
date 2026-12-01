@@ -46,7 +46,7 @@ export function PermissionsEditor({
         {groups.map((g) => (
           <fieldset
             key={g.title}
-            className="flex flex-col gap-1 rounded-xl border border-[#e3e7ec] p-3"
+            className="flex flex-col gap-1 rounded-xl border border-[#ece9e2] p-3"
           >
             <legend className="px-1 text-sm font-semibold">{g.title}</legend>
             {g.items.map((p) => {
@@ -94,7 +94,7 @@ export function PermissionsEditor({
           <button
             type="button"
             disabled={pending}
-            className="h-11 rounded-xl border border-[#c3ccd5] bg-white px-4 font-semibold"
+            className="h-11 rounded-xl border-0 bg-[#f6f5f1] px-4 font-semibold shadow-[inset_0_0_0_1px_#e6e2d9]"
             onClick={() => {
               clear();
               setOn(

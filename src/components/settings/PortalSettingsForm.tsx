@@ -46,7 +46,7 @@ export function PortalSettingsForm({
         run(() => savePortalSettings(v));
       }}
     >
-      <label className="flex items-start gap-3 rounded-xl border border-[#e3e7ec] p-4">
+      <label className="flex items-start gap-3 rounded-xl border border-[#ece9e2] p-4">
         <input
           type="checkbox"
           className="mt-1 size-5"

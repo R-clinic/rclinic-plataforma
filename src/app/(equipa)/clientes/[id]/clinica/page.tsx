@@ -35,16 +35,18 @@ export default async function ClinicalPage({
   const perms = await getMyPermissions();
 
   const shell = (children: React.ReactNode, name?: string) => (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
-      <Link
-        href={`/clientes/${id}`}
-        className="text-sm font-semibold underline"
-      >
-        ← {name ?? "Ficha do cliente"}
-      </Link>
-      <h1 className="text-2xl font-semibold">
-        Ficha clínica{name ? ` — ${name}` : ""}
-      </h1>
+    <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-4 py-6 sm:px-8">
+      <div>
+        <Link
+          href={`/clientes/${id}`}
+          className="text-[13px] font-semibold text-[#5b6b7a] no-underline hover:underline"
+        >
+          ‹ {name ?? "Ficha do cliente"}
+        </Link>
+        <h1 className="mt-1.5 text-[28px] font-bold tracking-tight">
+          Ficha clínica{name ? ` — ${name}` : ""}
+        </h1>
+      </div>
       {children}
     </main>
   );
@@ -88,39 +90,46 @@ export default async function ClinicalPage({
       : undefined;
 
   return shell(
-    <>
-      <ClinicalRecordView
-        clientId={id}
-        record={record}
-        myDisciplines={myDisciplines}
-        disciplineNames={names}
-        templates={templates.filter((t) => !t.forPortal)}
-        appointments={appts}
-        colleagues={people.filter((p) => p.id !== session.staff.id)}
-        startAppointmentId={start}
-        readOnlyUntil={access.grant_until}
-      />
-      {extras ? (
-        <ClinicalExtrasView
-          clientId={id}
-          clientName={client.full_name}
-          record={record}
-          extras={extras}
-          myDisciplines={myDisciplines}
-          disciplineNames={names}
-        />
-      ) : null}
-      {plans ? (
-        <ExercisePlansView
+    <div className="flex flex-wrap items-start gap-5">
+      <div className="flex min-w-0 flex-[999_1_600px] flex-col">
+        <ClinicalRecordView
           clientId={id}
           record={record}
-          plans={plans}
-          library={library}
           myDisciplines={myDisciplines}
           disciplineNames={names}
+          templates={templates.filter((t) => !t.forPortal)}
+          appointments={appts}
+          colleagues={people.filter((p) => p.id !== session.staff.id)}
+          startAppointmentId={start}
+          readOnlyUntil={access.grant_until}
         />
-      ) : null}
-    </>,
+      </div>
+      <aside
+        aria-label="Documentos e exercícios"
+        className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 lg:max-w-[400px]"
+      >
+        {extras ? (
+          <ClinicalExtrasView
+            clientId={id}
+            clientName={client.full_name}
+            record={record}
+            extras={extras}
+            myDisciplines={myDisciplines}
+            disciplineNames={names}
+          />
+        ) : null}
+        {plans ? (
+          <ExercisePlansView
+            clientId={id}
+            record={record}
+            plans={plans}
+            library={library}
+            myDisciplines={myDisciplines}
+            disciplineNames={names}
+          />
+        ) : null}
+      </aside>
+    </div>,
     client.full_name,
   );
 }

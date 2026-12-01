@@ -59,7 +59,7 @@ export function ConsentSigner({
         <label className="flex flex-col gap-1 text-sm font-semibold">
           Texto de consentimento
           <select
-            className="h-12 rounded-xl border border-[#c3ccd5] bg-white px-3 text-base"
+            className="h-12 rounded-xl border-0 bg-[#f6f5f1] px-3 text-base shadow-[inset_0_0_0_1px_#e6e2d9]"
             value={tplId}
             onChange={(e) => setTplId(e.target.value)}
           >
@@ -76,7 +76,7 @@ export function ConsentSigner({
         <>
           <article
             aria-label="Texto a assinar"
-            className="max-h-[50vh] overflow-y-auto rounded-2xl border border-[#e3e7ec] bg-white p-5 text-base leading-7 whitespace-pre-wrap"
+            className="shadow-card max-h-[50vh] overflow-y-auto rounded-2xl bg-white p-5 text-base leading-7 whitespace-pre-wrap"
           >
             <h2 className="mb-3 text-lg font-semibold">{tpl.name}</h2>
             {tpl.body}
@@ -89,7 +89,7 @@ export function ConsentSigner({
               </label>
               <input
                 id={`${uid}-n`}
-                className="h-12 rounded-xl border border-[#c3ccd5] bg-white px-3 text-base"
+                className="h-12 rounded-xl border-0 bg-[#f6f5f1] px-3 text-base shadow-[inset_0_0_0_1px_#e6e2d9]"
                 value={name}
                 maxLength={120}
                 onChange={(e) => setName(e.target.value)}
@@ -101,7 +101,7 @@ export function ConsentSigner({
               </label>
               <select
                 id={`${uid}-r`}
-                className="h-12 rounded-xl border border-[#c3ccd5] bg-white px-3 text-base"
+                className="h-12 rounded-xl border-0 bg-[#f6f5f1] px-3 text-base shadow-[inset_0_0_0_1px_#e6e2d9]"
                 value={relation}
                 onChange={(e) => setRelation(e.target.value as ConsentRelation)}
               >

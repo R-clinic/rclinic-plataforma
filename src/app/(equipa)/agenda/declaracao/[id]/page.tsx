@@ -86,7 +86,7 @@ export default async function PresencePage({
             «Concluída».
           </p>
         ) : (
-          <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-4 text-sm">
+          <form className="shadow-card flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 text-sm">
             <label className="flex min-w-[14rem] flex-1 flex-col gap-1 font-semibold">
               Acompanhante (opcional)
               <input
@@ -94,7 +94,7 @@ export default async function PresencePage({
                 defaultValue={companion}
                 maxLength={120}
                 placeholder="Nome de quem acompanhou"
-                className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 font-normal"
+                className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 font-normal shadow-[inset_0_0_0_1px_#e6e2d9]"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export default async function PresencePage({
             </label>
             <button
               type="submit"
-              className="h-10 rounded-xl border border-[#d5dbe2] bg-white px-3 font-semibold"
+              className="h-10 rounded-[10px] bg-[#f1f4f8] px-3 font-semibold text-[#083050]"
             >
               Atualizar
             </button>

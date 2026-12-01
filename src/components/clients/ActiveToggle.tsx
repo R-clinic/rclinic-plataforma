@@ -49,7 +49,7 @@ export function ActiveToggle({ id, active }: { id: string; active: boolean }) {
           <button
             type="button"
             onClick={() => setConfirm(false)}
-            className="h-10 rounded-lg border border-[#d5dbe2] bg-white px-3 font-semibold"
+            className="h-10 rounded-lg bg-[#f1f4f8] px-3 font-semibold text-[#083050]"
           >
             Não
           </button>
@@ -58,7 +58,7 @@ export function ActiveToggle({ id, active }: { id: string; active: boolean }) {
         <button
           type="button"
           onClick={() => setConfirm(true)}
-          className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold text-[#9b1c1c]"
+          className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#9b1c1c] text-[#083050]"
         >
           Desativar ficha
         </button>

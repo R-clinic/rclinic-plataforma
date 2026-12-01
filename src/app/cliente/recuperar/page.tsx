@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Recuperar palavra-passe" };
 export default function ClientResetPage() {
   return (
     <AuthShell
+      audience="client"
       title="Recuperar palavra-passe"
       subtitle="Enviamos-te um link por email."
     >

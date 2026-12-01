@@ -159,13 +159,13 @@ export function RoomsEditor({ rooms }: { rooms: RoomItem[] }) {
         pessoas ao mesmo tempo, até à capacidade. “Escolher automaticamente”
         desligado = a sala só é usada se alguém a escolher à mão.
       </p>
-      <ul className="flex flex-col divide-y divide-[#e3e7ec]">
+      <ul className="flex flex-col divide-y divide-[#ece9e2]">
         {rooms.map((r) => (
           <RoomRow key={r.id} room={r} />
         ))}
       </ul>
       <form
-        className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+        className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {

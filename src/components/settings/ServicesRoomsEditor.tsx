@@ -98,7 +98,7 @@ export function ServicesRoomsEditor({
           {prefs.map((r, i) => (
             <li
               key={r}
-              className="flex items-center gap-2 rounded-xl border border-[#e3e7ec] px-3 py-1.5 text-sm"
+              className="flex items-center gap-2 rounded-xl border border-[#ece9e2] px-3 py-1.5 text-sm"
             >
               <span className="w-6 font-semibold">{i + 1}.</span>
               <span className="flex-1">{roomName.get(r) ?? "—"}</span>

@@ -38,7 +38,7 @@ function Form({
   const uid = useId();
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-[#e3e7ec] bg-white p-4"
+      className="shadow-card flex flex-col gap-3 rounded-xl bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -89,7 +89,7 @@ function Form({
           id={`${uid}-t`}
           rows={2}
           maxLength={300}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -168,11 +168,11 @@ export function DisciplinesManager({ rows }: { rows: DisciplineRow[] }) {
           ) : (
             <li
               key={d.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3"
+              className="shadow-card flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-3"
               style={{ opacity: d.isActive ? 1 : 0.6 }}
             >
               <span className="flex items-center gap-2">
-                <span className="rounded-md bg-[#eef1f4] px-2 py-0.5 text-xs font-bold tracking-wide">
+                <span className="rounded-md bg-[#f3f0ea] px-2 py-0.5 text-xs font-bold tracking-wide">
                   {d.shortLabel}
                 </span>
                 <span className="font-semibold">

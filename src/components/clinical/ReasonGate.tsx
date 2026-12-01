@@ -13,7 +13,7 @@ export function ReasonGate({ clientId }: { clientId: string }) {
   const [pending, start] = useTransition();
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+      className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -37,7 +37,7 @@ export function ReasonGate({ clientId }: { clientId: string }) {
         </label>
         <input
           id={`${uid}-r`}
-          className="h-11 rounded-xl border border-[#c3ccd5] bg-white px-3"
+          className="h-11 rounded-xl border-0 bg-[#f6f5f1] px-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           maxLength={300}
           placeholder="Ex.: substituição da colega na sessão de hoje"
           value={reason}

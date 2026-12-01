@@ -14,10 +14,11 @@ import type {
 } from "@/lib/clinical/types";
 
 const btn =
-  "h-10 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold disabled:opacity-60";
+  "h-10 rounded-[10px] bg-[#f1f4f8] text-[#083050] px-3 text-sm font-semibold disabled:opacity-60";
 const btnPrimary =
   "h-10 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white disabled:opacity-60";
-const field = "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm";
+const field =
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm";
 const day = (iso: string) =>
   new Intl.DateTimeFormat("pt-PT", {
     timeZone: "Europe/Lisbon",
@@ -166,7 +167,7 @@ function PlanEditor({
         {rows.map((r, i) => (
           <li
             key={r.key}
-            className="flex flex-col gap-2 rounded-xl bg-[#f6f7f9] p-3"
+            className="flex flex-col gap-2 rounded-xl bg-[#f6f5f1] p-3"
           >
             <div className="flex flex-wrap items-end gap-2">
               <span className="w-6 font-semibold">{i + 1}.</span>
@@ -229,7 +230,7 @@ function PlanEditor({
               <textarea
                 rows={2}
                 maxLength={3000}
-                className="rounded-lg border border-[#c3ccd5] bg-white p-2"
+                className="rounded-[10px] border-0 bg-[#f6f5f1] p-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
                 value={r.instructions ?? ""}
                 onChange={(e) =>
                   update(r.key, { instructions: e.target.value })
@@ -325,7 +326,7 @@ function PlanEditor({
         <textarea
           rows={2}
           maxLength={3000}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3 font-normal"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 font-normal shadow-[inset_0_0_0_1px_#e6e2d9]"
           placeholder="Ex.: parar se a dor aumentar."
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -381,9 +382,12 @@ export function ExercisePlansView({
   };
 
   return (
-    <section aria-labelledby="ex-title" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="ex-title"
+      className="shadow-card flex flex-col gap-2 rounded-[22px] bg-white p-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ex-title" className="text-lg font-semibold">
+        <h2 id="ex-title" className="text-[15px] font-bold">
           Exercícios
         </h2>
         {canWrite && editing !== "new" ? (
@@ -435,7 +439,7 @@ export function ExercisePlansView({
             ) : (
               <li
                 key={p.id}
-                className="flex flex-col gap-2 rounded-xl border border-[#e3e7ec] bg-white p-4 text-sm"
+                className="shadow-card flex flex-col gap-2 rounded-xl bg-white p-4 text-sm"
                 style={{ opacity: p.ended_at ? 0.7 : 1 }}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">

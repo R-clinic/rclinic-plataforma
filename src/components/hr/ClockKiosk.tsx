@@ -102,7 +102,7 @@ export function ClockKiosk({
                 setMsg(null);
                 setPin("");
               }}
-              className="flex min-h-24 w-full flex-col items-start gap-1 rounded-2xl border border-[#e3e7ec] bg-white p-4 text-left hover:border-[#083050]"
+              className="shadow-card flex min-h-24 w-full flex-col items-start gap-1 rounded-2xl bg-white p-4 text-left hover:border-[#083050]"
             >
               <span className="flex items-center gap-2 text-lg font-semibold">
                 <span
@@ -122,7 +122,7 @@ export function ClockKiosk({
 
   const kinds = nextKinds(selected.lastKind);
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-5">
+    <div className="shadow-card mx-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">{selected.name}</h2>
         {mode === "kiosk" ? (

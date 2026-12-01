@@ -145,7 +145,7 @@ export default async function ClientHomePage() {
             {packs.map((p, i) => (
               <li
                 key={i}
-                className="rounded-2xl border border-[#e3e7ec] bg-white px-4 py-3 text-sm"
+                className="shadow-card rounded-2xl bg-white px-4 py-3 text-sm"
               >
                 <span className="block font-semibold">{p.name}</span>
                 <span className="text-muted">

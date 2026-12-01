@@ -40,7 +40,7 @@ export default async function MyExercisesPage() {
           <section
             key={p.id}
             aria-label={p.title}
-            className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+            className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
           >
             <div>
               <h2 className="text-lg font-semibold">{p.title}</h2>
@@ -58,7 +58,7 @@ export default async function MyExercisesPage() {
               {p.items.map((i, k) => (
                 <li
                   key={i.id ?? k}
-                  className="flex flex-col gap-1 border-t border-[#e3e7ec] pt-3"
+                  className="flex flex-col gap-1 border-t border-[#ece9e2] pt-3"
                 >
                   <span className="font-semibold">
                     {k + 1}. {i.name}

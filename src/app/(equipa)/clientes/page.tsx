@@ -68,7 +68,7 @@ export default async function ClientsPage({
           defaultValue={q}
           aria-label="Procurar clientes"
           placeholder="Nome, telemóvel, email, NIF ou n.º do Zappy"
-          className="h-11 min-w-0 flex-[1_1_260px] rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20"
+          className="h-11 min-w-0 flex-[1_1_260px] rounded-xl border-0 bg-[#f6f5f1] px-3 shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20"
         />
         {inactive ? (
           <input type="hidden" name="estado" value="inativos" />
@@ -100,13 +100,13 @@ export default async function ClientsPage({
       {rows.length ? (
         <ul
           aria-label="Lista de clientes"
-          className="divide-y divide-[#e3e7ec] overflow-hidden rounded-2xl border border-[#e3e7ec] bg-white"
+          className="shadow-card divide-y divide-[#ece9e2] overflow-hidden rounded-2xl bg-white"
         >
           {rows.map((c) => (
             <li key={c.id}>
               <Link
                 href={`/clientes/${c.id}`}
-                className="grid grid-cols-1 gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-[#f6f7f9] sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)]"
+                className="grid grid-cols-1 gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-[#f6f5f1] sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)]"
               >
                 <span className="truncate font-semibold">{c.name}</span>
                 <span className="text-sm text-[#33475a]">{c.phone ?? "—"}</span>

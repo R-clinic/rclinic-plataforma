@@ -15,7 +15,7 @@ export default async function ClientAreaLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#e3e7ec] bg-white px-4 sm:px-6">
+      <header className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#ece9e2] bg-white px-4 sm:px-6">
         <Link href="/cliente" aria-label="Rclinic — as minhas marcações">
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
           <img
@@ -42,7 +42,7 @@ export default async function ClientAreaLayout({
         <form action={clientSignOutAction}>
           <button
             type="submit"
-            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="h-11 rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             Sair
           </button>

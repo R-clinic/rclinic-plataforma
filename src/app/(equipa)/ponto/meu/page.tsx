@@ -92,7 +92,7 @@ export default async function MyClockPage() {
 
       <section
         aria-labelledby="month-title"
-        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       >
         <h2 id="month-title" className="text-lg font-semibold">
           Este mês
@@ -102,7 +102,7 @@ export default async function MyClockPage() {
         ) : (
           <ul
             aria-label="Os meus dias"
-            className="flex flex-col divide-y divide-[#e3e7ec] text-sm"
+            className="flex flex-col divide-y divide-[#ece9e2] text-sm"
           >
             {totals
               .slice()
@@ -136,7 +136,7 @@ export default async function MyClockPage() {
 
       <section
         aria-labelledby="leave-title"
-        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       >
         <h2 id="leave-title" className="text-lg font-semibold">
           Férias e ausências
@@ -152,7 +152,7 @@ export default async function MyClockPage() {
 
       <section
         aria-labelledby="pin-title"
-        className="flex flex-col gap-3 rounded-2xl border border-[#e3e7ec] bg-white p-5"
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
       >
         <h2 id="pin-title" className="text-lg font-semibold">
           O meu PIN

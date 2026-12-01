@@ -34,7 +34,7 @@ export default async function SettingsPage() {
                   {i.href ? (
                     <Link
                       href={i.href}
-                      className="flex h-full flex-col gap-1 rounded-2xl border border-[#e3e7ec] bg-white p-4 hover:border-[#083050]"
+                      className="shadow-card flex h-full flex-col gap-1 rounded-2xl bg-white p-4 hover:border-[#083050]"
                     >
                       <span className="font-semibold text-[#083050]">
                         {i.label}
@@ -46,11 +46,11 @@ export default async function SettingsPage() {
                   ) : (
                     <div
                       aria-disabled="true"
-                      className="flex h-full flex-col gap-1 rounded-2xl border border-dashed border-[#d5dbe2] bg-[#f6f7f9] p-4"
+                      className="flex h-full flex-col gap-1 rounded-2xl border border-dashed border-[#d5dbe2] bg-[#f6f5f1] p-4"
                     >
                       <span className="flex flex-wrap items-center gap-2 font-semibold text-[#33475a]">
                         {i.label}
-                        <span className="rounded bg-[#e3e7ec] px-1.5 py-0.5 text-xs font-semibold text-[#33475a]">
+                        <span className="rounded bg-[#ece9e2] px-1.5 py-0.5 text-xs font-semibold text-[#33475a]">
                           {i.soon}
                         </span>
                       </span>

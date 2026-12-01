@@ -24,13 +24,13 @@ export function TeamTable({
   roles: RoleOption[];
 }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+    <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
       <table
         aria-label="Membros da equipa"
         className="w-full min-w-[46rem] text-sm"
       >
         <thead>
-          <tr className="border-b border-[#e3e7ec] text-left text-[#33475a]">
+          <tr className="border-b border-[#ece9e2] text-left text-[#33475a]">
             <th className="px-4 py-3 font-semibold">Colaborador</th>
             <th className="px-2 py-3 font-semibold">Nível de acesso</th>
             <th className="px-2 py-3 text-center font-semibold">
@@ -43,7 +43,7 @@ export function TeamTable({
             <th className="px-4 py-3 font-semibold">Conta</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#e3e7ec]">
+        <tbody className="divide-y divide-[#ece9e2]">
           {staff.map((s) => (
             <TeamRow key={s.id} s={s} roles={roles} />
           ))}
@@ -112,7 +112,7 @@ function TeamRow({ s, roles }: { s: StaffListItem; roles: RoleOption[] }) {
       <td className="px-2 py-2">
         <select
           aria-label={`Nível de acesso de ${name}`}
-          className="h-10 max-w-[16rem] rounded-lg border border-[#c3ccd5] bg-white px-2"
+          className="h-10 max-w-[16rem] rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={row.roleId}
           disabled={pending}
           onChange={(e) => save({ ...row, roleId: e.target.value })}
@@ -154,7 +154,7 @@ function TeamRow({ s, roles }: { s: StaffListItem; roles: RoleOption[] }) {
         <input
           aria-label={`Ordem na agenda de ${name}`}
           inputMode="numeric"
-          className="h-10 w-16 rounded-lg border border-[#c3ccd5] bg-white px-2 text-center"
+          className="h-10 w-16 rounded-[10px] border-0 bg-[#f6f5f1] px-2 text-center shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={sortText}
           disabled={pending}
           onChange={(e) =>

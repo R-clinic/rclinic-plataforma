@@ -72,12 +72,12 @@ export function SessionPanel({
           {active.map((e) => (
             <li
               key={e.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] bg-white p-3"
+              className="shadow-card flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"
             >
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold">{e.clientName}</span>
                 <span className="flex flex-wrap gap-1.5 text-xs">
-                  <span className={`${pill} bg-[#eef1f4] text-[#33475a]`}>
+                  <span className={`${pill} bg-[#f3f0ea] text-[#33475a]`}>
                     {KIND_LABEL[e.kind]}
                   </span>
                   {e.status !== "booked" && (
@@ -179,7 +179,7 @@ export function SessionPanel({
       {!s.cancelled && (
         <section
           aria-labelledby={`${uid}-add`}
-          className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+          className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
         >
           <h3 id={`${uid}-add`} className="font-semibold">
             {full ? "Aula cheia — lista de espera" : "Juntar aluno"}
@@ -254,7 +254,7 @@ export function SessionPanel({
             {s.waitlist.map((w) => (
               <li
                 key={w.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e7ec] bg-white p-3"
+                className="shadow-card flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"
               >
                 <span>
                   <span className="font-semibold">{w.clientName}</span>{" "}
@@ -264,7 +264,7 @@ export function SessionPanel({
                       {formatTime(new Date(w.offerExpiresAt!))} — liga-lhe
                     </span>
                   ) : (
-                    <span className={`${pill} bg-[#eef1f4] text-[#33475a]`}>
+                    <span className={`${pill} bg-[#f3f0ea] text-[#33475a]`}>
                       À espera
                     </span>
                   )}
@@ -296,7 +296,7 @@ export function SessionPanel({
       )}
 
       {canManage && !s.cancelled && (
-        <details className="rounded-xl border border-[#e3e7ec] p-4">
+        <details className="rounded-xl border border-[#ece9e2] p-4">
           <summary className="cursor-pointer font-semibold">
             Alterar ou cancelar esta aula
           </summary>

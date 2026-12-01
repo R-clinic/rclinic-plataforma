@@ -28,7 +28,7 @@ export default async function SignInPage({
   }
 
   return (
-    <AuthShell title="Entrar" subtitle="Área da equipa">
+    <AuthShell title="Entrar" subtitle="Entra com o teu email da clínica.">
       {sp.expirou === "1" ? (
         <p role="status" className="mb-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
           A sessão terminou depois de 1 hora sem uso. Entra outra vez.

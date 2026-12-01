@@ -10,7 +10,7 @@ import {
 import type { ClientFormErrors, ClientFormInput } from "@/lib/clients/form";
 
 const input =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20 aria-[invalid=true]:border-[#9b1c1c]";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20 aria-[invalid=true]:border-[#9b1c1c]";
 
 type FieldProps = {
   name: keyof ClientFormInput;
@@ -318,7 +318,7 @@ export function ClientForm({
             type="button"
             disabled={pending}
             onClick={() => submit(true)}
-            className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+            className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
           >
             É outra pessoa — guardar na mesma
           </button>

@@ -12,7 +12,7 @@ export function ConsentRevoke({ id }: { id: string }) {
     return (
       <button
         type="button"
-        className="h-10 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold print:hidden"
+        className="h-10 rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] print:hidden"
         onClick={() => setOpen(true)}
       >
         Revogar
@@ -32,7 +32,7 @@ export function ConsentRevoke({ id }: { id: string }) {
       <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold">
         Motivo da revogação
         <input
-          className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
+          className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
           maxLength={300}
           value={reason}
           onChange={(e) => setReason(e.target.value)}

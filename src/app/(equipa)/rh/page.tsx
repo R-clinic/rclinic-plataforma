@@ -62,7 +62,7 @@ export default async function RhClockPage({ searchParams }: PageProps<"/rh">) {
           <select
             name="pessoa"
             defaultValue={person}
-            className="h-11 rounded-xl border border-[#c3ccd5] bg-white px-3"
+            className="h-11 rounded-xl border-0 bg-[#f6f5f1] px-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           >
             <option value="">Todos</option>
             {staff.map((s) => (
@@ -91,7 +91,7 @@ export default async function RhClockPage({ searchParams }: PageProps<"/rh">) {
           <section
             key={s.id}
             aria-label={`Ponto de ${s.name}`}
-            className="flex flex-col gap-2 rounded-2xl border border-[#e3e7ec] bg-white p-4"
+            className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-semibold">
@@ -114,7 +114,7 @@ export default async function RhClockPage({ searchParams }: PageProps<"/rh">) {
             {totals.length === 0 ? (
               <p className="text-muted text-sm">Sem registos neste mês.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-[#e3e7ec] text-sm">
+              <ul className="flex flex-col divide-y divide-[#ece9e2] text-sm">
                 {totals.map((t) => (
                   <li
                     key={t.day}

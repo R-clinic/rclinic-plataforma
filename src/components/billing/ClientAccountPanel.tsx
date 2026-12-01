@@ -18,9 +18,9 @@ import { InvoiceBadge } from "./InvoiceBadge";
 import { PaymentForm } from "./PaymentForm";
 
 const input =
-  "h-10 rounded-lg border border-[#c3ccd5] bg-white px-2 text-sm outline-none focus:border-[#083050]";
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm outline-none focus:border-[#083050]";
 const btn =
-  "h-9 rounded-lg border border-[#d5dbe2] bg-white px-3 text-xs font-semibold disabled:opacity-60";
+  "h-9 rounded-lg bg-[#f1f4f8] text-[#083050] px-3 text-xs font-semibold disabled:opacity-60";
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   day: "2-digit",
   month: "2-digit",
@@ -125,7 +125,7 @@ export function InvoiceForm({
   return (
     <form
       aria-label="Registar fatura"
-      className="flex flex-col gap-2 rounded-lg bg-[#f6f7f9] p-2"
+      className="flex flex-col gap-2 rounded-lg bg-[#f6f5f1] p-2"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -359,7 +359,7 @@ export function ClientAccountPanel({
   return (
     <section
       aria-labelledby="account-title"
-      className="flex flex-col gap-4 rounded-2xl border border-[#e3e7ec] bg-white p-4"
+      className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="account-title" className="text-lg font-semibold">
@@ -409,7 +409,7 @@ export function ClientAccountPanel({
         {selling ? (
           <form
             aria-label="Vender pack"
-            className="flex flex-wrap items-end gap-2 rounded-lg bg-[#f6f7f9] p-2"
+            className="flex flex-wrap items-end gap-2 rounded-lg bg-[#f6f5f1] p-2"
             onSubmit={(e) => {
               e.preventDefault();
               start(async () => {
@@ -477,7 +477,7 @@ export function ClientAccountPanel({
         {account.packs.length ? (
           <ul
             aria-label="Packs do cliente"
-            className="divide-y divide-[#e3e7ec] rounded-xl border border-[#e3e7ec]"
+            className="divide-y divide-[#ece9e2] rounded-xl border border-[#ece9e2]"
           >
             {account.packs.map((p) => {
               const due = Math.max(p.price_cents - p.paid_cents, 0);
@@ -591,7 +591,7 @@ export function ClientAccountPanel({
           <h3 className="font-semibold">Marcações por pagar</h3>
           <ul
             aria-label="Marcações por pagar"
-            className="divide-y divide-[#e3e7ec] rounded-xl border border-[#e3e7ec]"
+            className="divide-y divide-[#ece9e2] rounded-xl border border-[#ece9e2]"
           >
             {account.unpaid.map((a) => (
               <li
@@ -663,7 +663,7 @@ export function ClientAccountPanel({
         {account.payments.length ? (
           <ul
             aria-label="Pagamentos do cliente"
-            className="divide-y divide-[#e3e7ec] rounded-xl border border-[#e3e7ec]"
+            className="divide-y divide-[#ece9e2] rounded-xl border border-[#ece9e2]"
           >
             {account.payments.map((p) => (
               <PaymentRow

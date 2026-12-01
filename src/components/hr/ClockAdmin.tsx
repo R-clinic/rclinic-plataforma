@@ -64,7 +64,7 @@ export function AddClockForm({
   const { msg, pending, run } = useSave();
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-4"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => addManualClock(v));

@@ -50,19 +50,19 @@ export default async function PilatesWeekPage({
         <div className="flex gap-2">
           <Link
             href={`/aulas?semana=${addDays(monday, -7)}`}
-            className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             ← Anterior
           </Link>
           <Link
             href="/aulas"
-            className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             Esta semana
           </Link>
           <Link
             href={`/aulas?semana=${addDays(monday, 7)}`}
-            className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
           >
             Seguinte →
           </Link>
@@ -122,7 +122,7 @@ export default async function PilatesWeekPage({
                       <li key={s.id}>
                         <Link
                           href={`/aulas/aula/${s.id}`}
-                          className={`flex flex-col gap-1 rounded-xl border p-3 ${s.cancelled ? "border-[#e3e7ec] bg-[#f6f7f9] text-[#6b7a89]" : "border-[#d5dbe2] bg-white hover:border-[#083050]"}`}
+                          className={`flex flex-col gap-1 rounded-xl border p-3 ${s.cancelled ? "border-[#ece9e2] bg-[#f6f5f1] text-[#6b7a89]" : "border-[#d5dbe2] bg-white hover:border-[#083050]"}`}
                         >
                           <span className="flex items-baseline justify-between gap-2">
                             <span className="font-semibold">

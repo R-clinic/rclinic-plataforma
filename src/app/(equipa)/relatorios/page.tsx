@@ -84,7 +84,7 @@ export default async function ReportsPage({
         <h1 className="text-2xl font-semibold">Relatórios</h1>
         <a
           href={`/relatorios/csv${query(range)}`}
-          className="flex h-10 items-center rounded-xl border border-[#d5dbe2] bg-white px-4 text-sm font-semibold"
+          className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-4 text-sm font-semibold text-[#083050]"
         >
           Descarregar (Excel)
         </a>
@@ -112,7 +112,7 @@ export default async function ReportsPage({
           <Link
             href={`/relatorios${query(range, { data: range.prev })}`}
             aria-label="Período anterior"
-            className="flex size-10 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
+            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
           >
             ‹
           </Link>
@@ -124,7 +124,7 @@ export default async function ReportsPage({
           <Link
             href={`/relatorios${query(range, { data: range.next })}`}
             aria-label="Período seguinte"
-            className="flex size-10 items-center justify-center rounded-xl border border-[#d5dbe2] bg-white"
+            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
           >
             ›
           </Link>
@@ -138,7 +138,7 @@ export default async function ReportsPage({
                 type="date"
                 name="de"
                 defaultValue={range.from}
-                className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
+                className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -147,7 +147,7 @@ export default async function ReportsPage({
                 type="date"
                 name="ate"
                 defaultValue={range.to}
-                className="h-10 rounded-lg border border-[#c3ccd5] bg-white px-2"
+                className="h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
               />
             </label>
             <button
@@ -232,7 +232,7 @@ export default async function ReportsPage({
           <h2 id="timeline-title" className="text-lg font-semibold">
             Ao longo do período
           </h2>
-          <ul className="flex flex-col gap-1 rounded-2xl border border-[#e3e7ec] bg-white p-4 text-sm">
+          <ul className="shadow-card flex flex-col gap-1 rounded-2xl bg-white p-4 text-sm">
             {line.map((l) => (
               <li
                 key={l.key}
@@ -318,7 +318,7 @@ function Card({
   note: string;
 }) {
   return (
-    <li className="flex flex-col gap-1 rounded-2xl border border-[#e3e7ec] bg-white p-4">
+    <li className="shadow-card flex flex-col gap-1 rounded-2xl bg-white p-4">
       <span className="text-muted text-sm">{label}</span>
       <span className="text-2xl font-semibold text-[#083050] tabular-nums">
         {value}
@@ -345,10 +345,10 @@ function Table({
     <section className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold">{title}</h2>
       {rows.length ? (
-        <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+        <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
           <table aria-label={title} className="w-full min-w-[40rem] text-sm">
             <thead>
-              <tr className="border-b border-[#e3e7ec] text-[#33475a]">
+              <tr className="border-b border-[#ece9e2] text-[#33475a]">
                 {head.map((h, i) => (
                   <th
                     key={h}
@@ -359,7 +359,7 @@ function Table({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e3e7ec]">
+            <tbody className="divide-y divide-[#ece9e2]">
               {rows.map((r, i) => (
                 <tr key={i}>
                   {r.map((c, j) => (

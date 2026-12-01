@@ -8,7 +8,7 @@ import type { StaffFormErrors, StaffFormInput } from "@/lib/settings/staff";
 import type { DisciplineOption, RoleOption } from "@/lib/settings/queries";
 
 const input =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20 aria-[invalid=true]:border-[#9b1c1c]";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20 aria-[invalid=true]:border-[#9b1c1c]";
 
 export function StaffForm({
   id,

@@ -24,7 +24,7 @@ export default async function StaffLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 border-b border-[#e3e7ec] bg-white px-4 sm:px-6 print:hidden">
+      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 bg-white px-4 shadow-[0_1px_0_#ebe7de] sm:px-8 print:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
         <img
           src="/brand/logo-horizontal.svg"
@@ -37,8 +37,11 @@ export default async function StaffLayout({
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-full text-sm font-semibold text-white"
-            style={{ background: staff.calendarColor }}
+            className="flex size-9 items-center justify-center rounded-full text-[13px] font-bold tracking-wide text-white"
+            style={{
+              background: staff.calendarColor,
+              boxShadow: "0 0 0 2px #ffffff, 0 0 0 3.5px #c89d56",
+            }}
           >
             {initials}
           </span>
@@ -51,7 +54,7 @@ export default async function StaffLayout({
           <form action={signOutAction}>
             <button
               type="submit"
-              className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-3 text-sm font-semibold"
+              className="h-10 rounded-[10px] px-3 text-sm font-semibold text-[#4a5b6b] hover:bg-[#f6f5f1]"
             >
               Sair
             </button>

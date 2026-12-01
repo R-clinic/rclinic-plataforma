@@ -22,7 +22,7 @@ import { SectionsFields, sectionsToValues } from "./SectionsFields";
 import { VasScale } from "./VasScale";
 
 const input =
-  "h-11 w-full rounded-xl border border-[#c3ccd5] bg-white px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
+  "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
 const whenFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
   day: "2-digit",
@@ -73,7 +73,7 @@ function TemplateBlock({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-xl bg-[#f6f7f9] p-3"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3"
     >
       <h3 className="font-semibold">{title}</h3>
       {locked ? (
@@ -411,7 +411,7 @@ export function EntryForm({
           id={`${uid}-body`}
           rows={kind === "session" ? 5 : 3}
           maxLength={20000}
-          className="rounded-xl border border-[#c3ccd5] bg-white p-3"
+          className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
@@ -422,7 +422,7 @@ export function EntryForm({
       {kind !== "note" ? (
         <details
           open={bodyMap.length > 0}
-          className="rounded-xl border border-[#e3e7ec] p-3"
+          className="rounded-xl border border-[#ece9e2] p-3"
         >
           <summary className="cursor-pointer text-sm font-semibold">
             Mapa do corpo{bodyMap.length ? ` (${bodyMap.length})` : ""}
@@ -451,7 +451,7 @@ export function EntryForm({
         </button>
         <button
           type="button"
-          className="h-11 rounded-xl border border-[#d5dbe2] bg-white px-4 font-semibold"
+          className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
           onClick={() => onDone("")}
         >
           Cancelar

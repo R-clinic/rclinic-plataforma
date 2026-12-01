@@ -53,7 +53,7 @@ function Form({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-[#e3e7ec] bg-white p-4"
+      className="shadow-card flex flex-col gap-3 rounded-xl bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -242,7 +242,7 @@ export function DiscountsManager({
             ) : (
               <li
                 key={d.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e3e7ec] bg-white px-4 py-3"
+                className="shadow-card flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white px-4 py-3"
                 style={{ opacity: d.isActive ? 1 : 0.6 }}
               >
                 <span className="min-w-0 flex-[1_1_200px]">

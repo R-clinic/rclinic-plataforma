@@ -73,7 +73,7 @@ export default async function PilatesPage() {
             ].map(([t, d]) => (
               <li
                 key={t}
-                className="flex flex-col gap-2 rounded-[18px] border border-[#e3e7ec] p-6"
+                className="flex flex-col gap-2 rounded-[18px] border border-[#ece9e2] p-6"
               >
                 <h3 className="text-brand m-0 text-[19px] font-bold">{t}</h3>
                 <p className="m-0 text-[15px] leading-relaxed text-[#33475a]">
@@ -89,7 +89,7 @@ export default async function PilatesPage() {
             Horários e preços
           </h2>
           {site.pilatesInfo ? (
-            <div className="rounded-[18px] border border-[#e3e7ec] bg-white p-6 text-base leading-relaxed whitespace-pre-line text-[#33475a]">
+            <div className="rounded-[18px] border border-[#ece9e2] bg-white p-6 text-base leading-relaxed whitespace-pre-line text-[#33475a]">
               {site.pilatesInfo}
             </div>
           ) : (

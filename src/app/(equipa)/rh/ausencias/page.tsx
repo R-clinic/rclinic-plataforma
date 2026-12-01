@@ -125,7 +125,7 @@ export default async function RhLeavePage({
             </button>
           </form>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-[#e3e7ec] bg-white">
+        <div className="shadow-card overflow-x-auto rounded-2xl bg-white">
           <table className="w-full min-w-[48rem] border-collapse text-xs">
             <thead>
               <tr>
@@ -145,7 +145,7 @@ export default async function RhLeavePage({
             </thead>
             <tbody>
               {staff.map((s) => (
-                <tr key={s.id} className="border-t border-[#e3e7ec]">
+                <tr key={s.id} className="border-t border-[#ece9e2]">
                   <th
                     scope="row"
                     className="sticky left-0 bg-white p-2 text-left font-semibold whitespace-nowrap"
@@ -171,7 +171,7 @@ export default async function RhLeavePage({
                               ? `repeating-linear-gradient(135deg, ${COLORS[l.kind]}55 0 4px, #ffffff 4px 8px)`
                               : COLORS[l.kind]
                             : isoWeekday(d) >= 6
-                              ? "#f6f7f9"
+                              ? "#f6f5f1"
                               : undefined,
                           color:
                             l?.status === "pending" ? "#0b1f33" : undefined,
