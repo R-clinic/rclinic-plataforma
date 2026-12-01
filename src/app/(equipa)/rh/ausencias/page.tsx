@@ -8,30 +8,21 @@ import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { leaveRequests } from "@/lib/hr/queries";
-import { LEAVE_LABELS, type LeaveKind } from "@/lib/hr/leave";
+import {
+  LEAVE_COLORS,
+  LEAVE_LABELS,
+  LEAVE_SHORT,
+  type LeaveKind,
+} from "@/lib/hr/leave";
+import { vacationTotals, yearMonths } from "@/lib/hr/year";
+import { YearCalendar } from "@/components/hr/YearCalendar";
 import { addDays, addMonths, dateKeyOf, isoWeekday } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "RH — férias e ausências" };
 export const instant = false;
 
-const SHORT: Record<LeaveKind, string> = {
-  vacation: "F",
-  sick: "B",
-  justified: "J",
-  unjustified: "I",
-  family: "A",
-  training: "T",
-  other: "O",
-};
-const COLORS: Record<LeaveKind, string> = {
-  vacation: "#2f7d5b",
-  sick: "#b5462f",
-  justified: "#4b4fb8",
-  unjustified: "#8a2a5c",
-  family: "#a8551f",
-  training: "#0f7b8a",
-  other: "#5b6b1f",
-};
+const SHORT = LEAVE_SHORT;
+const COLORS = LEAVE_COLORS;
 
 export default async function RhLeavePage({
   searchParams,
@@ -47,25 +38,40 @@ export default async function RhLeavePage({
     typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes)
       ? sp.mes
       : today.slice(0, 7);
+  const year =
+    typeof sp.ano === "string" && /^\d{4}$/.test(sp.ano)
+      ? Number(sp.ano)
+      : Number(today.slice(0, 4));
+  const person = typeof sp.pessoa === "string" ? sp.pessoa : "";
   const first = `${month}-01`;
   const last = addDays(addMonths(first, 1), -1);
   const days: string[] = [];
   for (let d = first; d <= last; d = addDays(d, 1)) days.push(d);
 
   const supabase = await createClient();
-  const [{ data: staffRows }, pending, monthLeaves] = await Promise.all([
-    supabase
-      .from("staff_members")
-      .select("id, display_name")
-      .eq("is_active", true)
-      .order("display_name"),
-    leaveRequests({ statuses: ["pending"] }),
-    leaveRequests({
-      fromDay: first,
-      toDay: last,
-      statuses: ["approved", "pending"],
-    }),
-  ]);
+  const [{ data: staffRows }, pending, monthLeaves, yearLeaves] =
+    await Promise.all([
+      supabase
+        .from("staff_members")
+        .select("id, display_name")
+        .eq("is_active", true)
+        .order("display_name"),
+      leaveRequests({ statuses: ["pending"] }),
+      leaveRequests({
+        fromDay: first,
+        toDay: last,
+        statuses: ["approved", "pending"],
+      }),
+      leaveRequests({
+        fromDay: `${year}-01-01`,
+        toDay: `${year}-12-31`,
+        statuses: ["approved", "pending"],
+      }),
+    ]);
+  const shownYear = person
+    ? yearLeaves.filter((l) => l.staffId === person)
+    : yearLeaves;
+  const totals = vacationTotals(year, yearLeaves);
   const staff = (staffRows ?? []).map((s) => ({
     id: s.id,
     name: s.display_name,
@@ -100,6 +106,87 @@ export default async function RhLeavePage({
       </section>
 
       <RegisterLeaveForm staff={staff} today={today} />
+
+      <section aria-labelledby="year-title" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="year-title" className="text-lg font-semibold">
+            Calendário de {year}
+          </h2>
+          <form
+            action="/rh/ausencias"
+            className="flex flex-wrap items-center gap-2 text-sm"
+          >
+            <input type="hidden" name="mes" value={month} />
+            <select
+              name="pessoa"
+              defaultValue={person}
+              aria-label="Pessoa"
+              className="h-10 rounded-[10px] bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
+            >
+              <option value="">Toda a equipa</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              name="ano"
+              min={2020}
+              max={2100}
+              defaultValue={year}
+              aria-label="Ano"
+              className="h-10 w-24 rounded-[10px] bg-[#f6f5f1] px-2 shadow-[inset_0_0_0_1px_#e6e2d9]"
+            />
+            <button
+              type="submit"
+              className="h-10 rounded-[10px] bg-[#f1f4f8] px-3 font-semibold text-[#083050]"
+            >
+              Ver
+            </button>
+          </form>
+        </div>
+        <YearCalendar months={yearMonths(year, shownYear)} today={today} />
+        {totals.length ? (
+          <div className="shadow-card max-w-xl overflow-x-auto rounded-2xl bg-white">
+            <table className="w-full text-sm">
+              <caption className="px-4 pt-3 text-left text-[11px] font-bold tracking-[0.08em] text-[#5b6b7a] uppercase">
+                Férias marcadas em {year} (dias úteis)
+              </caption>
+              <thead>
+                <tr className="text-left text-xs text-[#5b6b7a]">
+                  <th className="px-4 py-2 font-semibold">Pessoa</th>
+                  <th className="px-4 py-2 text-right font-semibold">
+                    Aprovadas
+                  </th>
+                  <th className="px-4 py-2 text-right font-semibold">
+                    Por aprovar
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {totals.map((t) => (
+                  <tr key={t.staffId} className="border-t border-[#f0ede6]">
+                    <th
+                      scope="row"
+                      className="px-4 py-2 text-left font-semibold"
+                    >
+                      {t.name}
+                    </th>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {t.approved}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {t.pending}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
 
       <section aria-labelledby="map-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
