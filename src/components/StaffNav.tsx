@@ -41,7 +41,7 @@ export function StaffNav({ permissions }: { permissions: string[] }) {
             key={l.href}
             href={l.href}
             aria-current={on ? "page" : undefined}
-            className={`px-2 pt-5 pb-[18px] text-sm font-semibold tracking-[0.01em] ${
+            className={`px-2 pt-3.5 pb-3 text-sm font-semibold tracking-[0.01em] ${
               on
                 ? "text-brand border-accent border-b-2"
                 : "border-b-2 border-transparent text-[#5b6b7a] hover:text-[#083050]"
