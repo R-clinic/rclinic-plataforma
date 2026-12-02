@@ -23,12 +23,15 @@ test("definições: hora do lembrete, mensagem de teste e registo", async ({
   const sb = admin();
   const { data: before } = await sb
     .from("message_settings")
-    .select("reminder_send_time")
+    .select("reminder_send_time, reminder_skip_disciplines")
     .single();
   cleanups.push(async () => {
     await sb
       .from("message_settings")
-      .update({ reminder_send_time: before!.reminder_send_time })
+      .update({
+        reminder_send_time: before!.reminder_send_time,
+        reminder_skip_disciplines: before!.reminder_skip_disciplines,
+      })
       .eq("id", true);
   });
 
@@ -46,13 +49,20 @@ test("definições: hora do lembrete, mensagem de teste e registo", async ({
     await time.fill("11:15");
     await expect(time).toHaveValue("11:15", { timeout: 500 });
   }).toPass();
+  // Psicologia sem lembretes (tirar o visto).
+  const psi = form
+    .getByRole("group", { name: "Especialidades" })
+    .getByRole("checkbox", { name: "Psicologia" });
+  await psi.check();
+  await psi.uncheck();
   await form.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByTestId("messages-result")).toHaveText("Guardado.");
   const { data: after } = await sb
     .from("message_settings")
-    .select("reminder_send_time")
+    .select("reminder_send_time, reminder_skip_disciplines")
     .single();
   expect(after!.reminder_send_time.slice(0, 5)).toBe("11:15");
+  expect(after!.reminder_skip_disciplines).toEqual(["psychology"]);
 
   // Mensagem de teste: fica no registo, sem sair (não há fornecedor).
   const phone = `91${String(parseInt(randomUUID().slice(0, 6), 16) % 10_000_000).padStart(7, "0")}`;

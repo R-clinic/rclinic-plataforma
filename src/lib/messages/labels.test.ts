@@ -11,6 +11,8 @@ const base: MessageSettingsInput = {
   waitlistSms: true,
   waitlistEmail: true,
   smsSender: "Rclinic",
+  skipDisciplines: [],
+  skipStaff: [],
 };
 
 describe("parseMessageSettings", () => {
@@ -32,5 +34,16 @@ describe("parseMessageSettings", () => {
     expect(
       parseMessageSettings({ ...base, smsSender: "RclinicVagos" }).ok,
     ).toBe(false);
+  });
+  it("listas sem lembretes: só valores válidos, sem repetidos", () => {
+    const r = parseMessageSettings({
+      ...base,
+      skipDisciplines: ["psychology", "psychology", "Má!"],
+      skipStaff: ["00000000-0000-4000-a000-000000000002", "x"],
+    });
+    expect(r.ok && r.row.reminder_skip_disciplines).toEqual(["psychology"]);
+    expect(r.ok && r.row.reminder_skip_staff).toEqual([
+      "00000000-0000-4000-a000-000000000002",
+    ]);
   });
 });

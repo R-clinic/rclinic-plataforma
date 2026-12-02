@@ -68,6 +68,9 @@ export type MessageSettingsInput = {
   waitlistSms: boolean;
   waitlistEmail: boolean;
   smsSender: string;
+  /** Especialidades e profissionais que NÃO enviam lembretes. */
+  skipDisciplines: string[];
+  skipStaff: string[];
 };
 
 export type MessageSettingsRow = {
@@ -80,7 +83,19 @@ export type MessageSettingsRow = {
   waitlist_sms: boolean;
   waitlist_email: boolean;
   sms_sender: string;
+  reminder_skip_disciplines: string[];
+  reminder_skip_staff: string[];
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uniq = (xs: unknown, ok: (x: string) => boolean) =>
+  Array.isArray(xs)
+    ? [
+        ...new Set(
+          xs.filter((x): x is string => typeof x === "string" && ok(x)),
+        ),
+      ].slice(0, 200)
+    : [];
 
 /** Valida as definições das mensagens (as mesmas regras da BD, com mensagens em PT). */
 export function parseMessageSettings(
@@ -119,6 +134,10 @@ export function parseMessageSettings(
       waitlist_sms: v.waitlistSms,
       waitlist_email: v.waitlistEmail,
       sms_sender: sender,
+      reminder_skip_disciplines: uniq(v.skipDisciplines, (x) =>
+        /^[a-z_]{2,30}$/.test(x),
+      ),
+      reminder_skip_staff: uniq(v.skipStaff, (x) => UUID.test(x)),
     },
   };
 }

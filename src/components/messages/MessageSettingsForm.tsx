@@ -37,10 +37,55 @@ function Check({
   );
 }
 
+type Option = { id: string; name: string };
+
+/** Lista de caixas: marcada = envia lembretes; desmarcada = fica na lista "sem lembretes". */
+function SendList({
+  title,
+  options,
+  skipped,
+  onChange,
+}: {
+  title: string;
+  options: Option[];
+  skipped: string[];
+  onChange: (skipped: string[]) => void;
+}) {
+  if (!options.length) return null;
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 font-semibold">{title}</legend>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <label key={o.id} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={!skipped.includes(o.id)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? skipped.filter((x) => x !== o.id)
+                    : [...skipped, o.id],
+                )
+              }
+            />
+            {o.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function MessageSettingsForm({
   initial,
+  disciplines,
+  staff,
 }: {
   initial: MessageSettingsInput;
+  disciplines: Option[];
+  staff: Option[];
 }) {
   const [v, setV] = useState(initial);
   const { msg, pending, run, clear } = useSave();
@@ -123,6 +168,28 @@ export function MessageSettingsForm({
             onChange={(x) => set("reminderPilates", x)}
             label="Também nas aulas de Pilates"
             help="Quem tem lugar fixo recebe um lembrete por cada aula."
+          />
+        </div>
+        <div className="flex flex-col gap-4 rounded-xl bg-[#f6f5f1] p-4">
+          <p className="text-sm">
+            <span className="font-semibold">Quem envia lembretes.</span>{" "}
+            <span className="text-muted">
+              Tira o visto às especialidades ou aos profissionais cujos utentes
+              não devem receber lembretes. Vale também para as aulas de Pilates
+              (pelo instrutor).
+            </span>
+          </p>
+          <SendList
+            title="Especialidades"
+            options={disciplines}
+            skipped={v.skipDisciplines}
+            onChange={(x) => set("skipDisciplines", x)}
+          />
+          <SendList
+            title="Profissionais"
+            options={staff}
+            skipped={v.skipStaff}
+            onChange={(x) => set("skipStaff", x)}
           />
         </div>
         <p className="text-muted text-sm">

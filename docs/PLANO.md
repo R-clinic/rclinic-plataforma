@@ -197,6 +197,8 @@ de SMS **a decidir depois** (custos: ~2,5–4,5 cêntimos por SMS + IVA; ver con
       totais em Definições → Mensagens.
 - [x] Lembretes na véspera (hora editável, dias antes, SMS/email, também Pilates se ligado) e avisos de vaga
       do Pilates; SMS sem acentos (1 SMS = 160 caracteres), só entre as 08:00 e as 21:00; sem dados de saúde.
+- [x] Escolher especialidades e profissionais **sem lembretes** (Definições → Mensagens; também nas aulas, pelo
+      instrutor; verificado outra vez no momento de enviar).
 - [x] Fila na BD + tarefa automática de 5 em 5 min (pg_cron + pg_net → `/api/mensagens/enviar`); falhas tentam
       3 vezes; marcações canceladas entretanto não recebem.
 - [x] Registo de envios (Definições → Mensagens e ficha do cliente), "Enviar agora" e mensagem de teste.
