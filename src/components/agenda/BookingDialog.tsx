@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import {
   createAppointment,
   createAppointmentSeries,
@@ -124,6 +124,9 @@ export function BookingDialog({
   const [note, setNote] = useState(copyOf?.internalNote ?? "");
   const [discountId, setDiscountId] = useState(copyOf?.discountId ?? "");
   const [repeat, setRepeat] = useState(false);
+  // Aviso por email ao cliente (e na app, se ligou as notificações). Ligado por omissão.
+  const [notify, setNotify] = useState(true);
+  const uid = useId();
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [until, setUntil] = useState(() =>
     addDays(mode.kind === "new" ? mode.dateKey : (editing?.dateKey ?? ""), 63),
@@ -214,6 +217,7 @@ export function BookingDialog({
       dateKey,
       time,
       internalNote: note,
+      notifyClient: notify,
       allowOverlap: force === "overlap",
       allowOutsideHours: force === "outside_hours",
       discountId: editing ? null : usableDiscount ? discountId : "",
@@ -575,6 +579,33 @@ export function BookingDialog({
                   />
                 </label>
               ) : null}
+
+              <div className="flex items-start gap-3 text-sm">
+                <input
+                  id={`${uid}-notify`}
+                  type="checkbox"
+                  className="mt-0.5 size-5"
+                  checked={notify}
+                  aria-describedby={`${uid}-notify-help`}
+                  onChange={(e) => setNotify(e.target.checked)}
+                />
+                <span>
+                  <label
+                    htmlFor={`${uid}-notify`}
+                    className="block font-semibold"
+                  >
+                    Avisar o cliente
+                  </label>
+                  <span id={`${uid}-notify-help`} className="text-muted">
+                    {editing
+                      ? "Email com a nova hora (só se a hora mudar)."
+                      : repeat
+                        ? "Um só email com a lista das datas."
+                        : "Email com a data e a hora."}{" "}
+                    Tira o visto se o cliente já sabe (ex.: marcou ao balcão).
+                  </span>
+                </span>
+              </div>
 
               {result ? (
                 <div

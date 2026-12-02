@@ -67,6 +67,14 @@ export default async function MessagesSettingsPage() {
             {status(providers.email.live, providers.email.name)}
           </span>
         </p>
+        <p>
+          <span className="block font-semibold">Notificações na app</span>
+          <span data-testid="push-status">
+            {providers.push.live
+              ? "Ligado"
+              : "Modo de teste: faltam as chaves das notificações (VAPID)"}
+          </span>
+        </p>
         <p className="text-muted sm:col-span-2">
           As mensagens nunca dizem o serviço, a especialidade nem o
           profissional: só o dia, a hora e como avisar a clínica. Os SMS vão sem
@@ -85,6 +93,9 @@ export default async function MessagesSettingsPage() {
           waitlistSms: s.waitlist_sms,
           waitlistEmail: s.waitlist_email,
           smsSender: s.sms_sender,
+          noticeEmail: s.notice_email,
+          pushClients: s.push_clients,
+          pushStaff: s.push_staff,
           skipDisciplines: s.reminder_skip_disciplines,
           skipStaff: s.reminder_skip_staff,
         }}

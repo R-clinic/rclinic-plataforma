@@ -145,6 +145,73 @@ export type Database = {
           },
         ];
       };
+      campaigns: {
+        Row: {
+          audience: Database["public"]["Enums"]["campaign_audience"];
+          body: string;
+          channel: Database["public"]["Enums"]["message_channel"];
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          months: number;
+          name: string;
+          recipients: number | null;
+          sent_at: string | null;
+          sent_by: string | null;
+          status: Database["public"]["Enums"]["campaign_status"];
+          subject: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience?: Database["public"]["Enums"]["campaign_audience"];
+          body: string;
+          channel: Database["public"]["Enums"]["message_channel"];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          months?: number;
+          name: string;
+          recipients?: number | null;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          status?: Database["public"]["Enums"]["campaign_status"];
+          subject?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          audience?: Database["public"]["Enums"]["campaign_audience"];
+          body?: string;
+          channel?: Database["public"]["Enums"]["message_channel"];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          months?: number;
+          name?: string;
+          recipients?: number | null;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          status?: Database["public"]["Enums"]["campaign_status"];
+          subject?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "campaigns_sent_by_fkey";
+            columns: ["sent_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       class_enrollments: {
         Row: {
           cancelled_at: string | null;
@@ -1288,10 +1355,12 @@ export type Database = {
           appointment_id: string | null;
           attempts: number;
           body: string | null;
+          campaign_id: string | null;
           channel: Database["public"]["Enums"]["message_channel"];
           client_id: string | null;
           created_at: string;
           created_by: string | null;
+          details: Json | null;
           enrollment_id: string | null;
           error: string | null;
           id: string;
@@ -1301,9 +1370,11 @@ export type Database = {
           ref_at: string | null;
           scheduled_for: string;
           sent_at: string | null;
+          staff_id: string | null;
           status: Database["public"]["Enums"]["message_status"];
           subject: string | null;
           to_address: string | null;
+          unsub_code: string | null;
           updated_at: string;
           waitlist_entry_id: string | null;
         };
@@ -1312,10 +1383,12 @@ export type Database = {
           appointment_id?: string | null;
           attempts?: number;
           body?: string | null;
+          campaign_id?: string | null;
           channel: Database["public"]["Enums"]["message_channel"];
           client_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          details?: Json | null;
           enrollment_id?: string | null;
           error?: string | null;
           id?: string;
@@ -1325,9 +1398,11 @@ export type Database = {
           ref_at?: string | null;
           scheduled_for?: string;
           sent_at?: string | null;
+          staff_id?: string | null;
           status?: Database["public"]["Enums"]["message_status"];
           subject?: string | null;
           to_address?: string | null;
+          unsub_code?: string | null;
           updated_at?: string;
           waitlist_entry_id?: string | null;
         };
@@ -1335,10 +1410,12 @@ export type Database = {
           appointment_id?: string | null;
           attempts?: number;
           body?: string | null;
+          campaign_id?: string | null;
           channel?: Database["public"]["Enums"]["message_channel"];
           client_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          details?: Json | null;
           enrollment_id?: string | null;
           error?: string | null;
           id?: string;
@@ -1348,9 +1425,11 @@ export type Database = {
           ref_at?: string | null;
           scheduled_for?: string;
           sent_at?: string | null;
+          staff_id?: string | null;
           status?: Database["public"]["Enums"]["message_status"];
           subject?: string | null;
           to_address?: string | null;
+          unsub_code?: string | null;
           updated_at?: string;
           waitlist_entry_id?: string | null;
         };
@@ -1360,6 +1439,13 @@ export type Database = {
             columns: ["appointment_id"];
             isOneToOne: false;
             referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_outbox_campaign_id_fkey";
+            columns: ["campaign_id"];
+            isOneToOne: false;
+            referencedRelation: "campaigns";
             referencedColumns: ["id"];
           },
           {
@@ -1384,6 +1470,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "message_outbox_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "message_outbox_waitlist_entry_id_fkey";
             columns: ["waitlist_entry_id"];
             isOneToOne: false;
@@ -1395,6 +1488,9 @@ export type Database = {
       message_settings: {
         Row: {
           id: boolean;
+          notice_email: boolean;
+          push_clients: boolean;
+          push_staff: boolean;
           reminder_days_before: number;
           reminder_email: boolean;
           reminder_pilates: boolean;
@@ -1411,6 +1507,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           id?: boolean;
+          notice_email?: boolean;
+          push_clients?: boolean;
+          push_staff?: boolean;
           reminder_days_before?: number;
           reminder_email?: boolean;
           reminder_pilates?: boolean;
@@ -1426,6 +1525,9 @@ export type Database = {
         };
         Update: {
           id?: boolean;
+          notice_email?: boolean;
+          push_clients?: boolean;
+          push_staff?: boolean;
           reminder_days_before?: number;
           reminder_email?: boolean;
           reminder_pilates?: boolean;
@@ -1762,6 +1864,40 @@ export type Database = {
           min_age_years?: number;
           min_lead_minutes?: number;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          device: string | null;
+          endpoint: string;
+          id: string;
+          last_used_at: string | null;
+          p256dh: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          device?: string | null;
+          endpoint: string;
+          id?: string;
+          last_used_at?: string | null;
+          p256dh: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          device?: string | null;
+          endpoint?: string;
+          id?: string;
+          last_used_at?: string | null;
+          p256dh?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -2488,6 +2624,15 @@ export type Database = {
     Functions: {
       appointment_billing: { Args: { p_appt: string }; Returns: Json };
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      campaign_preview: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["campaign_audience"];
+          p_channel: Database["public"]["Enums"]["message_channel"];
+          p_months: number;
+        };
+        Returns: number;
+      };
+      campaign_send: { Args: { p_id: string }; Returns: number };
       cash_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
       client_account: { Args: { p_client: string }; Returns: Json };
       client_consent_state: {
@@ -2776,6 +2921,7 @@ export type Database = {
         Args: { p_client?: string; p_limit?: number };
         Returns: {
           body: string;
+          campaign_name: string;
           channel: Database["public"]["Enums"]["message_channel"];
           client_id: string;
           client_name: string;
@@ -2786,6 +2932,7 @@ export type Database = {
           provider: string;
           scheduled_for: string;
           sent_at: string;
+          staff_name: string;
           status: Database["public"]["Enums"]["message_status"];
           subject: string;
           to_address: string;
@@ -2794,8 +2941,11 @@ export type Database = {
       messages_claim: {
         Args: { p_limit?: number; p_now?: string };
         Returns: {
+          campaign_body: string;
+          campaign_subject: string;
           channel: Database["public"]["Enums"]["message_channel"];
           days_before: number;
+          details: Json;
           first_name: string;
           id: string;
           kind: Database["public"]["Enums"]["message_kind"];
@@ -2806,6 +2956,8 @@ export type Database = {
           test_to: string;
           to_email: string;
           to_phone: string;
+          to_user: string;
+          unsub_code: string;
         }[];
       };
       messages_enqueue_now: {
@@ -2825,12 +2977,24 @@ export type Database = {
         };
         Returns: undefined;
       };
+      messages_notify_booking: {
+        Args: { p_ids: string[]; p_kind: string; p_old_start?: string };
+        Returns: number;
+      };
       messages_send_test: {
         Args: {
           p_channel: Database["public"]["Enums"]["message_channel"];
           p_to: string;
         };
         Returns: string;
+      };
+      messages_unsubscribe: { Args: { p_code: string }; Returns: boolean };
+      messages_unsubscribe_info: {
+        Args: { p_code: string };
+        Returns: {
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          still_subscribed: boolean;
+        }[];
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
       pack_cancel: {
@@ -3158,6 +3322,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      push_send_test: { Args: Record<PropertyKey, never>; Returns: number };
+      push_subscribe: {
+        Args: {
+          p_auth: string;
+          p_device: string;
+          p_endpoint: string;
+          p_p256dh: string;
+        };
+        Returns: undefined;
+      };
+      push_unsubscribe: { Args: { p_endpoint: string }; Returns: undefined };
       report_activity: {
         Args: { p_from: string; p_to: string };
         Returns: Json;
@@ -3238,6 +3413,8 @@ export type Database = {
         | "no_show"
         | "cancelled_on_time"
         | "cancelled_late";
+      campaign_audience: "all" | "recent" | "lapsed" | "pilates";
+      campaign_status: "draft" | "sent";
       class_session_status: "scheduled" | "cancelled";
       clinical_entry_kind:
         | "anamnesis"
@@ -3253,7 +3430,7 @@ export type Database = {
         | "marketing_email"
         | "surveys"
         | "photos";
-      consent_source: "reception" | "paper" | "portal" | "import";
+      consent_source: "reception" | "paper" | "portal" | "import" | "link";
       enrollment_kind: "fixed" | "single" | "makeup" | "trial";
       enrollment_status:
         | "booked"
@@ -3272,8 +3449,17 @@ export type Database = {
         | "training"
         | "other";
       leave_status: "pending" | "approved" | "rejected" | "cancelled";
-      message_channel: "sms" | "email";
-      message_kind: "reminder" | "class_reminder" | "waitlist_offer" | "test";
+      message_channel: "sms" | "email" | "push";
+      message_kind:
+        | "reminder"
+        | "class_reminder"
+        | "waitlist_offer"
+        | "test"
+        | "booking_created"
+        | "booking_changed"
+        | "booking_cancelled"
+        | "staff_booking"
+        | "campaign";
       message_status:
         "queued" | "sending" | "sent" | "failed" | "skipped" | "test";
       online_booking: "staff_only" | "existing_clients" | "everyone";
@@ -3430,6 +3616,8 @@ export const Constants = {
         "cancelled_on_time",
         "cancelled_late",
       ],
+      campaign_audience: ["all", "recent", "lapsed", "pilates"],
+      campaign_status: ["draft", "sent"],
       class_session_status: ["scheduled", "cancelled"],
       clinical_entry_kind: [
         "anamnesis",
@@ -3447,7 +3635,7 @@ export const Constants = {
         "surveys",
         "photos",
       ],
-      consent_source: ["reception", "paper", "portal", "import"],
+      consent_source: ["reception", "paper", "portal", "import", "link"],
       enrollment_kind: ["fixed", "single", "makeup", "trial"],
       enrollment_status: [
         "booked",
@@ -3468,8 +3656,18 @@ export const Constants = {
         "other",
       ],
       leave_status: ["pending", "approved", "rejected", "cancelled"],
-      message_channel: ["sms", "email"],
-      message_kind: ["reminder", "class_reminder", "waitlist_offer", "test"],
+      message_channel: ["sms", "email", "push"],
+      message_kind: [
+        "reminder",
+        "class_reminder",
+        "waitlist_offer",
+        "test",
+        "booking_created",
+        "booking_changed",
+        "booking_cancelled",
+        "staff_booking",
+        "campaign",
+      ],
       message_status: [
         "queued",
         "sending",

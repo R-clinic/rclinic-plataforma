@@ -1,9 +1,40 @@
+import type { Database } from "@/lib/supabase/database.types";
 import { addDays, dateKeyOf, formatTime } from "@/lib/time/lisbon";
 import { displayPhone, escapeHtml, toSmsText } from "./text";
 
-export type MessageKind =
-  "reminder" | "class_reminder" | "waitlist_offer" | "test";
-export type MessageChannel = "sms" | "email";
+export type MessageKind = Database["public"]["Enums"]["message_kind"];
+export type MessageChannel = Database["public"]["Enums"]["message_channel"];
+
+/** Datas guardadas com os avisos de marcação e as notificações da equipa (nunca dados de saúde). */
+export type NoticeDetails = {
+  times: string[];
+  count: number;
+  old: string | null;
+  pending: boolean;
+  /** Só nas notificações da equipa. */
+  what?: "created" | "changed" | "cancelled";
+};
+
+/** Lê os detalhes vindos da BD com cuidado (jsonb). */
+export function parseDetails(v: unknown): NoticeDetails | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const times = Array.isArray(o.times)
+    ? o.times.filter((t): t is string => typeof t === "string")
+    : [];
+  if (!times.length) return null;
+  const what =
+    o.what === "created" || o.what === "changed" || o.what === "cancelled"
+      ? o.what
+      : undefined;
+  return {
+    times,
+    count: typeof o.count === "number" ? o.count : times.length,
+    old: typeof o.old === "string" ? o.old : null,
+    pending: o.pending === true,
+    what,
+  };
+}
 
 /** Dados da clínica usados nas mensagens (vêm de Definições → Site e Portal). */
 export type ClinicInfo = {
@@ -21,6 +52,10 @@ export type MessageInput = {
   startsAt: string | null;
   offerExpiresAt: string | null;
   now: Date;
+  details?: NoticeDetails | null;
+  /** Campanhas: texto escrito na Definições → Campanhas e link "deixar de receber". */
+  campaign?: { subject: string | null; body: string } | null;
+  unsubUrl?: string | null;
 };
 
 export type Rendered = {
@@ -74,6 +109,13 @@ export function renderSms(input: MessageInput, clinic: ClinicInfo): string {
   const phone = displayPhone(clinic.phone);
   const name = smsName(input.firstName);
   const hello = name ? `Ola ${name}, ` : "";
+  if (input.kind === "campaign" && input.campaign) {
+    return campaignSmsText(
+      input.campaign.body,
+      input.firstName,
+      input.unsubUrl ?? null,
+    );
+  }
   let body: string;
   if (input.kind === "test") {
     body =
@@ -107,6 +149,102 @@ export function renderSms(input: MessageInput, clinic: ClinicInfo): string {
   // Por segurança: se passar de 160, tira a saudação.
   if (text.length > 160 && hello) text = toSmsText(body.replace(hello, ""));
   return text.length > 160 ? text.slice(0, 160) : text;
+}
+
+/** No máximo 3 SMS por mensagem de campanha (cada parte custa como um SMS). */
+export const CAMPAIGN_SMS_MAX = 459;
+
+/** Troca {nome} pelo primeiro nome (ou nada) e arruma espaços à volta. */
+export function fillName(text: string, firstName: string | null): string {
+  return text
+    .replace(/\{nome\}/gi, (firstName ?? "").trim())
+    .replace(/[ \t]+([,.!?;:])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+/** SMS de campanha: sem acentos, com o link "Sair" no fim (obrigatório). */
+export function campaignSmsText(
+  body: string,
+  firstName: string | null,
+  unsubUrl: string | null,
+): string {
+  const tail = unsubUrl ? ` Sair: ${host(unsubUrl)}` : "";
+  const text = toSmsText(`${fillName(body, smsName(firstName))}${tail}`);
+  if (text.length <= CAMPAIGN_SMS_MAX) return text;
+  // Demasiado comprido: corta o texto, nunca o link de saída.
+  const room = CAMPAIGN_SMS_MAX - toSmsText(tail).length - 1;
+  return toSmsText(
+    `${toSmsText(fillName(body, null)).slice(0, room).trim()}${tail}`,
+  );
+}
+
+type Day = ReturnType<typeof dayParts>;
+const noticeWhen = (d: Day) =>
+  d.isToday ? `hoje (${d.long})` : d.isTomorrow ? `amanhã (${d.long})` : d.long;
+const shortDay = (d: Day) =>
+  d.isToday ? "hoje" : d.isTomorrow ? "amanhã" : d.short.replace("sab", "sáb");
+
+/** Título, assunto e linhas dos avisos de marcação (email e notificação). */
+function noticeParts(kind: MessageKind, det: NoticeDetails, now: Date) {
+  const days = det.times.map((t) => dayParts(t, now));
+  const first = days[0];
+  const more = det.count > 1;
+  const extra = det.count > days.length ? det.count - days.length : 0;
+  const list = days.map((d) => `${d.long}, às ${d.time}`);
+  if (extra) list.push(`e mais ${extra}`);
+  if (kind === "booking_cancelled") {
+    return {
+      title: more ? "Marcações canceladas" : "Marcação cancelada",
+      subject: more
+        ? `Marcações canceladas (${det.count})`
+        : `Marcação cancelada: ${shortDay(first)} às ${first.time}`,
+      push: more
+        ? `Foram canceladas ${det.count} marcações.`
+        : `A sua marcação de ${shortDay(first)} às ${first.time} foi cancelada.`,
+      lines: more
+        ? ["Foram canceladas as suas marcações:", ...list.map((l) => `• ${l}`)]
+        : [
+            `A sua marcação de ${noticeWhen(first)}, às ${first.time}, foi cancelada.`,
+          ],
+    };
+  }
+  if (kind === "booking_changed") {
+    const old = det.old ? dayParts(det.old, now) : null;
+    return {
+      title: "Marcação alterada",
+      subject: `Marcação alterada: ${shortDay(first)} às ${first.time}`,
+      push: `A sua marcação passou para ${shortDay(first)} às ${first.time}.`,
+      lines: [
+        old
+          ? `A sua marcação de ${old.long}, às ${old.time}, passou para ${noticeWhen(first)}, às ${first.time}.`
+          : `A sua marcação passou para ${noticeWhen(first)}, às ${first.time}.`,
+      ],
+    };
+  }
+  if (det.pending) {
+    return {
+      title: "Pedido de marcação recebido",
+      subject: `Pedido de marcação: ${shortDay(first)} às ${first.time}`,
+      push: `Recebemos o seu pedido para ${shortDay(first)} às ${first.time}. Vamos confirmar.`,
+      lines: [
+        `Recebemos o seu pedido de marcação para ${noticeWhen(first)}, às ${first.time}.`,
+        "A receção vai confirmar e enviamos-lhe outro aviso.",
+      ],
+    };
+  }
+  return {
+    title: more ? "Marcações confirmadas" : "Marcação confirmada",
+    subject: more
+      ? `Marcações confirmadas (${det.count})`
+      : `Marcação confirmada: ${shortDay(first)} às ${first.time}`,
+    push: more
+      ? `Ficaram marcadas ${det.count} sessões, a primeira ${shortDay(first)} às ${first.time}.`
+      : `A sua marcação ficou para ${shortDay(first)} às ${first.time}.`,
+    lines: more
+      ? ["Ficaram marcadas as suas sessões:", ...list.map((l) => `• ${l}`)]
+      : [`A sua marcação ficou para ${noticeWhen(first)}, às ${first.time}.`],
+  };
 }
 
 function wrapHtml(title: string, paragraphs: string[], footer: string) {
@@ -158,6 +296,61 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
         [escapeHtml(text)],
         "Enviada a partir de Definições → Mensagens.",
       ),
+    };
+  }
+  if (input.kind === "campaign" && input.campaign) {
+    const subject = fillName(input.campaign.subject ?? "Rclinic", name || null);
+    const paras = fillName(input.campaign.body, name || null)
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const unsub = input.unsubUrl ?? null;
+    const legal =
+      "Recebe este email porque autorizou receber novidades da Rclinic.";
+    return {
+      subject,
+      text:
+        paras.join("\n\n") +
+        `\n\n${legal}${unsub ? ` Para deixar de receber: ${unsub}` : ""}`,
+      html: wrapHtml(
+        escapeHtml(subject),
+        paras.map((p) => escapeHtml(p).replace(/\n/g, "<br>")),
+        escapeHtml(legal) +
+          (unsub
+            ? ` <a href="${escapeHtml(unsub)}" style="color:#083050">Deixar de receber</a>.`
+            : ""),
+      ),
+    };
+  }
+  if (
+    (input.kind === "booking_created" ||
+      input.kind === "booking_changed" ||
+      input.kind === "booking_cancelled") &&
+    input.details
+  ) {
+    const n = noticeParts(input.kind, input.details, input.now);
+    const tail =
+      input.kind === "booking_cancelled"
+        ? contact
+          ? `Para marcar outra vez: ${contact}.`
+          : null
+        : contact
+          ? `Se não puder vir, avise-nos com antecedência: ${contact}.`
+          : null;
+    const lines = [
+      hello,
+      ...n.lines,
+      ...(input.kind !== "booking_cancelled" && where ? [where] : []),
+      ...(tail ? [tail] : []),
+    ];
+    const noticeFooter =
+      "Recebe este email porque tem marcações na Rclinic. Para deixar de receber avisos, " +
+      (portal ? "mude as preferências na área de cliente ou " : "") +
+      "avise-nos na receção.";
+    return {
+      subject: n.subject,
+      text: lines.join("\n\n") + `\n\n${noticeFooter}`,
+      html: wrapHtml(n.title, lines.map(escapeHtml), escapeHtml(noticeFooter)),
     };
   }
   if (!input.startsAt) {
@@ -217,4 +410,67 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
       escapeHtml(footer),
     ),
   };
+}
+
+export type PushMessage = { title: string; body: string; url: string };
+
+/**
+ * Notificação na app: curta e **sem dados de saúde** (aparece no ecrã bloqueado).
+ * As da equipa também não levam o nome do cliente.
+ */
+export function renderPush(input: MessageInput): PushMessage {
+  const det = input.details ?? null;
+  if (input.kind === "test")
+    return {
+      title: "Rclinic",
+      body: "Notificação de teste: as notificações estão a funcionar.",
+      url: "/",
+    };
+  if (input.kind === "staff_booking" && det) {
+    const d = dayParts(det.times[0], input.now);
+    const at = `${shortDay(d)} às ${d.time}`;
+    const old = det.old ? dayParts(det.old, input.now) : null;
+    const body =
+      det.what === "cancelled"
+        ? `Marcação online cancelada: ${at}.`
+        : det.what === "changed"
+          ? `Marcação online mudada${old ? ` de ${shortDay(old)} às ${old.time}` : ""} para ${at}.`
+          : det.pending
+            ? `Pedido de marcação online: ${at} (por confirmar).`
+            : `Nova marcação online: ${at}.`;
+    return { title: "Agenda", body, url: "/agenda" };
+  }
+  if (
+    (input.kind === "booking_created" ||
+      input.kind === "booking_changed" ||
+      input.kind === "booking_cancelled") &&
+    det
+  ) {
+    const n = noticeParts(input.kind, det, input.now);
+    return { title: n.title, body: n.push, url: "/cliente" };
+  }
+  if (input.kind === "waitlist_offer" && input.startsAt) {
+    const d = dayParts(input.startsAt, input.now);
+    const until = input.offerExpiresAt
+      ? ` Confirme até às ${formatTime(new Date(input.offerExpiresAt))}.`
+      : "";
+    return {
+      title: "Vaga no Pilates",
+      body: `Abriu uma vaga na aula de ${shortDay(d)} às ${d.time}.${until}`,
+      url: "/cliente/pilates",
+    };
+  }
+  if (
+    (input.kind === "reminder" || input.kind === "class_reminder") &&
+    input.startsAt
+  ) {
+    const d = dayParts(input.startsAt, input.now);
+    const what = input.kind === "class_reminder" ? "aula" : "consulta";
+    return {
+      title: `Lembrete da sua ${what}`,
+      body: `A sua ${what} é ${shortDay(d)} às ${d.time}.`,
+      url: input.kind === "class_reminder" ? "/cliente/pilates" : "/cliente",
+    };
+  }
+  return { title: "Rclinic", body: "Tem uma mensagem da Rclinic.", url: "/" };
 }

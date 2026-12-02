@@ -4,15 +4,15 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(52);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ('public', 'rls', 'private', 'audit')
         and has_function_privilege('anon', p.oid, 'execute') order by 1 $$,
-  $$ values ('portal_is_open()'), ('site_current_promotions()'), ('site_disciplines()'),
-            ('site_info()'), ('site_team()') $$,
-  'anónimos só chamam as funções do site e portal_is_open'
+  $$ values ('messages_unsubscribe_info(text)'), ('messages_unsubscribe(text)'), ('portal_is_open()'),
+            ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()') $$,
+  'anónimos só chamam as funções do site, portal_is_open e "deixar de receber"'
 );
 
 select is_empty(
@@ -68,6 +68,9 @@ select throws_ok($$ select public.clinical_open_with_reason('c1100000-0000-0000-
 select throws_ok($$ select * from public.messages_claim(10, now()) $$, '42501', null, 'messages_claim (só o servidor)');
 select throws_ok($$ select public.messages_send_test('sms', '+351912345678') $$, '42501', null, 'messages_send_test');
 select throws_ok($$ select public.messages_enqueue_now() $$, '42501', null, 'messages_enqueue_now');
+select throws_ok($$ select public.messages_notify_booking(array[gen_random_uuid()], 'created') $$, '42501', null, 'messages_notify_booking');
+select throws_ok($$ select public.campaign_preview('email', 'all', 6::smallint) $$, '42501', null, 'campaign_preview');
+select throws_ok($$ select public.campaign_send(gen_random_uuid()) $$, '42501', null, 'campaign_send');
 select throws_ok($$ select * from public.message_log(10, null) $$, '42501', null, 'message_log');
 select throws_ok($$ select * from public.client_consent_state('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'client_consent_state');
 select throws_ok($$ select * from public.consent_summary() $$, '42501', null, 'consent_summary');

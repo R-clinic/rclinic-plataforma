@@ -11,6 +11,9 @@ const base: MessageSettingsInput = {
   waitlistSms: true,
   waitlistEmail: true,
   smsSender: "Rclinic",
+  noticeEmail: true,
+  pushClients: true,
+  pushStaff: true,
   skipDisciplines: [],
   skipStaff: [],
 };

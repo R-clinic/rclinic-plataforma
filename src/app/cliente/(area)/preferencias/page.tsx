@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { MyPrefsForm } from "@/components/messages/MyPrefsForm";
+import { PushToggle } from "@/components/push/PushToggle";
+import { vapidPublicKey } from "@/lib/messages/providers";
 import { getPortalSession } from "@/lib/portal/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +28,7 @@ export default async function MyPreferencesPage() {
           granted: p.granted,
         }))}
       />
+      <PushToggle vapidKey={vapidPublicKey()} audience="client" />
       <p className="text-muted text-sm">
         As mensagens nunca dizem o tipo de consulta nem o tratamento: só o dia e
         a hora.

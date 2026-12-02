@@ -29,6 +29,7 @@ const NOT_ALLOWED: ActionResult = {
 export async function setAppointmentStatus(
   id: string,
   status: AppointmentStatus,
+  notify = false,
 ): Promise<ActionResult> {
   if (!UUID.test(id) || !(status in STATUS_LABELS)) {
     return { ok: false, kind: "invalid", message: "Pedido inválido." };
@@ -42,6 +43,11 @@ export async function setAppointmentStatus(
   if (error) return { ok: false, ...agendaError(error) };
   // O RLS não devolve erro quando não deixa alterar: simplesmente não altera nada.
   if (!data?.length) return NOT_ALLOWED;
+  if (
+    notify === true &&
+    (status === "cancelled_on_time" || status === "cancelled_late")
+  )
+    await notifyClient(supabase, null, [id], "cancelled");
   return { ok: true };
 }
 
@@ -244,10 +250,31 @@ export async function createAppointment(
 
   const first = await insertAppointment(supabase, b, service, b.dateKey, null);
   if (first.error || !first.data) return failure(first.error, perms);
+  await notifyClient(supabase, raw, [first.data.id], "created");
   return { ok: true, id: first.data.id };
 }
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * "Avisar o cliente" ligado: põe o aviso na fila (email e, se ligou, na app). A BD
+ * decide se o cliente recebe (email, consentimento, especialidade/profissional).
+ * Se falhar, a marcação fica feita na mesma.
+ */
+async function notifyClient(
+  supabase: Supa,
+  raw: Record<string, unknown> | null,
+  ids: string[],
+  kind: "created" | "changed" | "cancelled",
+  oldStart?: string,
+) {
+  if (!ids.length || (raw && raw.notifyClient !== true)) return;
+  await supabase.rpc("messages_notify_booking", {
+    p_ids: ids,
+    p_kind: kind,
+    ...(oldStart ? { p_old_start: oldStart } : {}),
+  });
+}
 
 function insertAppointment(
   supabase: Supa,
@@ -337,19 +364,22 @@ export async function createAppointmentSeries(
   // A sobreposição forçada vale só para a primeira; as outras seguem as regras normais.
   const rest = { ...b, allowOverlap: false, allowOutsideHours: false };
   const skipped: { dateKey: string; message: string }[] = [];
-  let created = 1;
+  const ids = [first.data.id];
   for (const d of dates.slice(1)) {
     const r = await insertAppointment(supabase, rest, service, d, seriesId);
     if (r.error || !r.data)
       skipped.push({ dateKey: d, message: agendaError(r.error).message });
-    else created++;
+    else ids.push(r.data.id);
   }
-  return { ok: true, id: first.data.id, created, skipped };
+  // Um só aviso com a lista das datas.
+  await notifyClient(supabase, raw, ids, "created");
+  return { ok: true, id: first.data.id, created: ids.length, skipped };
 }
 
 /** Cancela esta marcação e as seguintes da mesma série (só as que ainda não aconteceram). */
 export async function cancelSeriesFrom(
   id: string,
+  notify = false,
 ): Promise<ActionResult & { count?: number }> {
   if (!UUID.test(id))
     return { ok: false, kind: "invalid", message: "Pedido inválido." };
@@ -377,6 +407,13 @@ export async function cancelSeriesFrom(
     .select("id");
   if (error) return { ok: false, ...agendaError(error) };
   if (!data?.length) return NOT_ALLOWED;
+  if (notify === true)
+    await notifyClient(
+      supabase,
+      null,
+      data.map((a) => a.id),
+      "cancelled",
+    );
   return { ok: true, count: data.length };
 }
 
@@ -404,6 +441,11 @@ export async function rescheduleAppointment(
     b.time,
     service.duration_min,
   );
+  const { data: before } = await supabase
+    .from("appointments")
+    .select("starts_at")
+    .eq("id", id)
+    .maybeSingle();
   const { data, error } = await supabase
     .from("appointments")
     .update({
@@ -425,6 +467,12 @@ export async function rescheduleAppointment(
       message: "Não tens permissão para alterar esta marcação.",
     };
   }
+  // Só avisa se a hora mudou (mudar sala ou serviço não interessa ao cliente).
+  if (
+    before &&
+    new Date(before.starts_at).getTime() !== new Date(startsAt).getTime()
+  )
+    await notifyClient(supabase, raw, [id], "changed", before.starts_at);
   return { ok: true, id };
 }
 

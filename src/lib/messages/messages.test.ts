@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { providersFromEnv } from "./providers";
-import { type ClinicInfo, renderEmail, renderSms } from "./templates";
+import {
+  campaignSmsText,
+  type ClinicInfo,
+  fillName,
+  parseDetails,
+  renderEmail,
+  renderPush,
+  renderSms,
+} from "./templates";
 import { displayPhone, smsParts, toSmsText } from "./text";
 
 const clinic: ClinicInfo = {
@@ -168,6 +176,185 @@ describe("providersFromEnv", () => {
         BREVO_API_KEY: "x",
         EMAIL_FROM: "geral@exemplo.pt",
       }).email.live,
+    ).toBe(true);
+  });
+});
+
+const base = {
+  firstName: "Ana",
+  startsAt: null,
+  offerExpiresAt: null,
+  now,
+};
+
+describe("avisos de marcação (email)", () => {
+  it("uma marcação: confirmada, sem serviço nem profissional", () => {
+    const e = renderEmail(
+      {
+        ...base,
+        kind: "booking_created",
+        channel: "email",
+        details: parseDetails({ times: [tomorrow], count: 1, pending: false }),
+      },
+      clinic,
+    );
+    expect(e.subject).toBe("Marcação confirmada: amanhã às 09:30");
+    expect(e.text).toContain(
+      "A sua marcação ficou para amanhã (quinta-feira, 03/12), às 09:30.",
+    );
+    expect(e.text).toContain("Morada: Rua Exemplo 1");
+  });
+  it("série: um só email com a lista", () => {
+    const e = renderEmail(
+      {
+        ...base,
+        kind: "booking_created",
+        channel: "email",
+        details: parseDetails({
+          times: [tomorrow, "2026-12-10T09:30:00Z"],
+          count: 3,
+        }),
+      },
+      clinic,
+    );
+    expect(e.subject).toBe("Marcações confirmadas (3)");
+    expect(e.text).toContain("• quinta-feira, 10/12, às 09:30");
+    expect(e.text).toContain("• e mais 1");
+  });
+  it("pedido online por confirmar", () => {
+    const e = renderEmail(
+      {
+        ...base,
+        kind: "booking_created",
+        channel: "email",
+        details: parseDetails({ times: [tomorrow], pending: true }),
+      },
+      clinic,
+    );
+    expect(e.subject).toBe("Pedido de marcação: amanhã às 09:30");
+    expect(e.text).toContain("A receção vai confirmar");
+  });
+  it("mudança com a hora antiga e cancelamento", () => {
+    const changed = renderEmail(
+      {
+        ...base,
+        kind: "booking_changed",
+        channel: "email",
+        details: parseDetails({
+          times: ["2026-12-10T09:30:00Z"],
+          old: tomorrow,
+        }),
+      },
+      clinic,
+    );
+    expect(changed.text).toContain(
+      "A sua marcação de quinta-feira, 03/12, às 09:30, passou para quinta-feira, 10/12, às 09:30.",
+    );
+    const cancelled = renderEmail(
+      {
+        ...base,
+        kind: "booking_cancelled",
+        channel: "email",
+        details: parseDetails({ times: [tomorrow] }),
+      },
+      clinic,
+    );
+    expect(cancelled.subject).toBe("Marcação cancelada: amanhã às 09:30");
+    expect(cancelled.text).toContain("Para marcar outra vez: telefone");
+  });
+});
+
+describe("notificações na app", () => {
+  it("cliente: curta e sem dados de saúde", () => {
+    const p = renderPush({
+      ...base,
+      kind: "reminder",
+      channel: "push",
+      startsAt: tomorrow,
+    });
+    expect(p).toEqual({
+      title: "Lembrete da sua consulta",
+      body: "A sua consulta é amanhã às 09:30.",
+      url: "/cliente",
+    });
+  });
+  it("equipa: sem nome do cliente", () => {
+    const p = renderPush({
+      ...base,
+      kind: "staff_booking",
+      channel: "push",
+      details: parseDetails({
+        what: "changed",
+        times: ["2026-12-10T09:30:00Z"],
+        old: tomorrow,
+      }),
+    });
+    expect(p.body).toBe(
+      "Marcação online mudada de amanhã às 09:30 para qui 10/12 às 09:30.",
+    );
+    expect(p.body).not.toContain("Ana");
+    expect(p.url).toBe("/agenda");
+  });
+});
+
+describe("campanhas", () => {
+  it("{nome} e espaços", () => {
+    expect(fillName("Olá {nome}, temos novidades!", "Ana")).toBe(
+      "Olá Ana, temos novidades!",
+    );
+    expect(fillName("Olá {nome}, temos novidades!", null)).toBe(
+      "Olá, temos novidades!",
+    );
+  });
+  it("SMS com link de saída, mesmo quando é comprido", () => {
+    const t = campaignSmsText(
+      "Olá {nome}! Promoção de Natal.",
+      "Inês",
+      "https://agenda.rclinicvagos.pt/sair/0123456789abcdef",
+    );
+    expect(t).toBe(
+      "Ola Ines! Promocao de Natal. Sair: agenda.rclinicvagos.pt/sair/0123456789abcdef",
+    );
+    const long = campaignSmsText(
+      "x".repeat(600),
+      null,
+      "https://agenda.rclinicvagos.pt/sair/0123456789abcdef",
+    );
+    expect(long.length).toBeLessThanOrEqual(459);
+    expect(long.endsWith("/sair/0123456789abcdef")).toBe(true);
+  });
+  it("email com assunto, parágrafos e deixar de receber", () => {
+    const e = renderEmail(
+      {
+        ...base,
+        kind: "campaign",
+        channel: "email",
+        campaign: {
+          subject: "Novidades para si, {nome}",
+          body: "Linha um.\n\nLinha <dois>.",
+        },
+        unsubUrl: "https://agenda.rclinicvagos.pt/sair/0123456789abcdef",
+      },
+      clinic,
+    );
+    expect(e.subject).toBe("Novidades para si, Ana");
+    expect(e.text).toContain(
+      "Para deixar de receber: https://agenda.rclinicvagos.pt/sair/0123456789abcdef",
+    );
+    expect(e.html).toContain("Linha &lt;dois&gt;.");
+    expect(e.html).toContain(">Deixar de receber</a>");
+  });
+});
+
+describe("providersFromEnv (notificações)", () => {
+  it("sem chaves VAPID: modo de teste", () => {
+    expect(providersFromEnv({}).push.live).toBe(false);
+    expect(
+      providersFromEnv({
+        VAPID_PUBLIC_KEY: "a",
+        VAPID_PRIVATE_KEY: "b",
+        VAPID_SUBJECT: "mailto:geral@exemplo.pt",
+      }).push.live,
     ).toBe(true);
   });
 });

@@ -179,6 +179,10 @@ test("férias pedidas e aprovadas; baixa registada com comprovativo; resumo do m
     );
     await pro.page.goto("/ponto/meu");
     const leave = pro.page.getByRole("region", { name: "Férias e ausências" });
+    await expect(leave.getByTestId("leave-form")).toHaveAttribute(
+      "data-ready",
+      "true",
+    );
     await leave.getByLabel("Primeiro dia").fill("2030-07-01");
     await leave.getByLabel("Último dia").fill("2030-07-05");
     await leave.getByRole("button", { name: "Enviar pedido" }).click();

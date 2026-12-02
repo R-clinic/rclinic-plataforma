@@ -23,7 +23,7 @@ export const PURPOSE_LABEL: Record<ConsentPurpose, string> = {
 
 export const PURPOSE_HELP: Record<ConsentPurpose, string> = {
   reminders:
-    "Lembrete na véspera e avisos de vaga no Pilates (SMS e email). Ligado por omissão.",
+    "Lembrete na véspera, avisos quando a marcação é feita, mudada ou cancelada e vagas no Pilates. Ligado por omissão.",
   marketing_sms: "Só com autorização do cliente.",
   marketing_email: "Só com autorização do cliente.",
   surveys: "Perguntas depois da consulta, para melhorarmos.",
@@ -35,6 +35,7 @@ export const SOURCE_LABEL: Record<ConsentSource, string> = {
   paper: "em papel",
   portal: "pelo próprio, na área de cliente",
   import: "importado",
+  link: "pelo próprio, no link da mensagem",
 };
 
 export const KIND_LABEL: Record<E["message_kind"], string> = {
@@ -42,6 +43,11 @@ export const KIND_LABEL: Record<E["message_kind"], string> = {
   class_reminder: "Lembrete de aula",
   waitlist_offer: "Vaga no Pilates",
   test: "Teste",
+  booking_created: "Marcação feita",
+  booking_changed: "Marcação alterada",
+  booking_cancelled: "Marcação cancelada",
+  staff_booking: "Aviso à equipa (online)",
+  campaign: "Campanha",
 };
 
 export const STATUS_LABEL: Record<MessageStatus, string> = {
@@ -56,6 +62,7 @@ export const STATUS_LABEL: Record<MessageStatus, string> = {
 export const CHANNEL_LABEL: Record<E["message_channel"], string> = {
   sms: "SMS",
   email: "Email",
+  push: "Notificação na app",
 };
 
 export type MessageSettingsInput = {
@@ -68,6 +75,9 @@ export type MessageSettingsInput = {
   waitlistSms: boolean;
   waitlistEmail: boolean;
   smsSender: string;
+  noticeEmail: boolean;
+  pushClients: boolean;
+  pushStaff: boolean;
   /** Especialidades e profissionais que NÃO enviam lembretes. */
   skipDisciplines: string[];
   skipStaff: string[];
@@ -83,6 +93,9 @@ export type MessageSettingsRow = {
   waitlist_sms: boolean;
   waitlist_email: boolean;
   sms_sender: string;
+  notice_email: boolean;
+  push_clients: boolean;
+  push_staff: boolean;
   reminder_skip_disciplines: string[];
   reminder_skip_staff: string[];
 };
@@ -134,6 +147,9 @@ export function parseMessageSettings(
       waitlist_sms: v.waitlistSms,
       waitlist_email: v.waitlistEmail,
       sms_sender: sender,
+      notice_email: v.noticeEmail === true,
+      push_clients: v.pushClients === true,
+      push_staff: v.pushStaff === true,
       reminder_skip_disciplines: uniq(v.skipDisciplines, (x) =>
         /^[a-z_]{2,30}$/.test(x),
       ),

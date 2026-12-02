@@ -1,3 +1,4 @@
+import webpush from "web-push";
 import { clean } from "@/lib/supabase/env";
 
 /**
@@ -11,7 +12,12 @@ export type SendResult =
 export type SmsProvider = {
   name: string;
   live: boolean;
-  send(to: string, text: string, sender: string): Promise<SendResult>;
+  send(
+    to: string,
+    text: string,
+    sender: string,
+    marketing?: boolean,
+  ): Promise<SendResult>;
 };
 
 export type EmailProvider = {
@@ -22,7 +28,19 @@ export type EmailProvider = {
     subject: string;
     text: string;
     html: string | null;
+    /** Ex.: List-Unsubscribe nas campanhas. */
+    headers?: Record<string, string>;
   }): Promise<SendResult>;
+};
+
+export type PushTarget = { endpoint: string; p256dh: string; auth: string };
+/** `gone`: o aparelho já não aceita notificações (apagar o registo). */
+export type PushResult = SendResult & { gone?: boolean };
+
+export type PushProvider = {
+  name: string;
+  live: boolean;
+  send(target: PushTarget, payload: string): Promise<PushResult>;
 };
 
 const testSms: SmsProvider = {
@@ -35,6 +53,45 @@ const testEmail: EmailProvider = {
   live: false,
   send: async () => ({ ok: true, ref: null }),
 };
+
+const testPush: PushProvider = {
+  name: "teste",
+  live: false,
+  send: async () => ({ ok: true, ref: null }),
+};
+
+/** Notificações na app (Web Push, chaves VAPID). O conteúdo vai cifrado para o aparelho. */
+function vapidPush(
+  publicKey: string,
+  privateKey: string,
+  subject: string,
+): PushProvider {
+  return {
+    name: "webpush",
+    live: true,
+    send: async (t, payload) => {
+      try {
+        const res = await webpush.sendNotification(
+          { endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } },
+          payload,
+          {
+            vapidDetails: { subject, publicKey, privateKey },
+            TTL: 12 * 3600,
+            timeout: 10_000,
+          },
+        );
+        return { ok: true, ref: String(res.statusCode) };
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        return {
+          ok: false,
+          error: `Notificação ${code ?? "erro de rede"}`,
+          gone: code === 404 || code === 410,
+        };
+      }
+    },
+  };
+}
 
 const BREVO = "https://api.brevo.com/v3";
 
@@ -78,12 +135,12 @@ function brevoSms(key: string): SmsProvider {
   return {
     name: "brevo",
     live: true,
-    send: (to, text, sender) =>
+    send: (to, text, sender, marketing) =>
       brevoPost("/transactionalSMS/send", key, {
         sender,
         recipient: to.replace(/^\+/, ""),
         content: text,
-        type: "transactional",
+        type: marketing ? "marketing" : "transactional",
       }),
   };
 }
@@ -96,13 +153,14 @@ function brevoEmail(
   return {
     name: "brevo",
     live: true,
-    send: ({ to, subject, text, html }) =>
+    send: ({ to, subject, text, html, headers }) =>
       brevoPost("/smtp/email", key, {
         sender: { email: from, name: fromName },
         to: [{ email: to }],
         subject,
         textContent: text,
         ...(html ? { htmlContent: html } : {}),
+        ...(headers ? { headers } : {}),
       }),
   };
 }
@@ -113,6 +171,7 @@ export function providersFromEnv(
 ): {
   sms: SmsProvider;
   email: EmailProvider;
+  push: PushProvider;
 } {
   const key = clean(env.BREVO_API_KEY);
   const smsChoice = clean(env.SMS_PROVIDER)?.toLowerCase();
@@ -124,5 +183,22 @@ export function providersFromEnv(
       emailChoice === "brevo" && key && from
         ? brevoEmail(key, from, clean(env.EMAIL_FROM_NAME) ?? "Rclinic")
         : testEmail,
+    push: pushFromEnv(env),
   };
+}
+
+/** Chave pública para os navegadores (pode ser mostrada); a privada só no servidor. */
+export function vapidPublicKey(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  return clean(env.VAPID_PUBLIC_KEY) ?? null;
+}
+
+function pushFromEnv(env: Record<string, string | undefined>): PushProvider {
+  const pub = clean(env.VAPID_PUBLIC_KEY);
+  const priv = clean(env.VAPID_PRIVATE_KEY);
+  const subject = clean(env.VAPID_SUBJECT);
+  return pub && priv && subject && /^(mailto:|https:)/.test(subject)
+    ? vapidPush(pub, priv, subject)
+    : testPush;
 }

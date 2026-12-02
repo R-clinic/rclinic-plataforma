@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   cancelLeaveAction,
   requestLeaveAction,
@@ -92,8 +92,15 @@ export function LeaveRequestForm({ today }: { today: string }) {
     note: "",
   });
   const { msg, pending, run } = useSave();
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   return (
     <form
+      data-testid="leave-form"
+      data-ready={ready}
       className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4"
       onSubmit={(e) => {
         e.preventDefault();

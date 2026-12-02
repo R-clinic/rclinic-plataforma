@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOutAction } from "@/app/entrar/actions";
 import { getStaffSession, ROLE_LABELS } from "@/lib/auth/staff";
@@ -35,22 +36,28 @@ export default async function StaffLayout({
         />
         <StaffNav permissions={[...(await getMyPermissions())]} />
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-full text-xs font-bold tracking-wide text-white"
-            style={{
-              background: staff.calendarColor,
-              boxShadow: "0 0 0 2px #ffffff, 0 0 0 3.5px #c89d56",
-            }}
+          <Link
+            href="/conta"
+            aria-label="A minha conta"
+            className="flex items-center gap-3 rounded-[10px] px-1 py-1 hover:bg-[#f6f5f1]"
           >
-            {initials}
-          </span>
-          <span className="text-[13px] leading-tight">
-            <strong className="block">{staff.displayName}</strong>
-            <span className="text-muted">
-              {ROLE_LABELS[staff.roleId] ?? staff.roleId}
+            <span
+              aria-hidden="true"
+              className="flex size-8 items-center justify-center rounded-full text-xs font-bold tracking-wide text-white"
+              style={{
+                background: staff.calendarColor,
+                boxShadow: "0 0 0 2px #ffffff, 0 0 0 3.5px #c89d56",
+              }}
+            >
+              {initials}
             </span>
-          </span>
+            <span className="text-[13px] leading-tight">
+              <strong className="block">{staff.displayName}</strong>
+              <span className="text-muted">
+                {ROLE_LABELS[staff.roleId] ?? staff.roleId}
+              </span>
+            </span>
+          </Link>
           <form action={signOutAction}>
             <button
               type="submit"

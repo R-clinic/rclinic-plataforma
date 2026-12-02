@@ -74,6 +74,7 @@ export function AppointmentDialog({
   const [saved, setSaved] = useState<string | null>(null);
   const [note, setNote] = useState(appt.internalNote ?? "");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [notifyCancel, setNotifyCancel] = useState(true);
   const [pending, startTransition] = useTransition();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -87,11 +88,11 @@ export function AppointmentDialog({
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
 
-  function changeStatus(status: AppointmentStatus) {
+  function changeStatus(status: AppointmentStatus, notify = false) {
     setError(null);
     setSaved(null);
     startTransition(async () => {
-      const r = await setAppointmentStatus(appt.id, status);
+      const r = await setAppointmentStatus(appt.id, status, notify);
       if (!r.ok) setError(r.message);
       else {
         setSaved(`Estado: ${STATUS_LABELS[status]}`);
@@ -105,7 +106,7 @@ export function AppointmentDialog({
     setError(null);
     setSaved(null);
     startTransition(async () => {
-      const r = await cancelSeriesFrom(appt.id);
+      const r = await cancelSeriesFrom(appt.id, notifyCancel);
       if (!r.ok) setError(r.message);
       else {
         setSaved(`Canceladas ${r.count ?? 0} marcações desta série.`);
@@ -395,11 +396,22 @@ export function AppointmentDialog({
               confirmCancel ? (
                 <div className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">
                   <span>Cancelar esta marcação? A hora fica livre.</span>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={notifyCancel}
+                      onChange={(e) => setNotifyCancel(e.target.checked)}
+                    />
+                    Avisar o cliente por email
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={pending}
-                      onClick={() => changeStatus("cancelled_on_time")}
+                      onClick={() =>
+                        changeStatus("cancelled_on_time", notifyCancel)
+                      }
                       className="h-10 flex-1 rounded-lg bg-[#9b1c1c] px-3 font-semibold text-white"
                     >
                       {appt.seriesId ? "Só esta" : "Sim, cancelar"}
