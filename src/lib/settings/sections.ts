@@ -120,6 +120,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Mensagens e lembretes",
+        description:
+          "Lembrete na véspera (SMS e email), avisos de vaga, registo de envios.",
+        href: "/definicoes/mensagens",
+        perm: "messages.manage",
+      },
+      {
         label: "Simulador da área de cliente",
         description: "Ver o portal como um cliente o vê, sem marcar a sério.",
         href: "/definicoes/simulador",
@@ -146,8 +153,8 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Campanhas de mensagens",
         description:
-          "Email e WhatsApp para grupos de clientes (com consentimento).",
-        soon: "Fase 4",
+          "Email, SMS e WhatsApp para grupos de clientes (com consentimento).",
+        soon: "Fase 4 (parte 2)",
       },
     ],
   },

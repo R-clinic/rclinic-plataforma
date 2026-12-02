@@ -1,0 +1,124 @@
+import type { Database } from "@/lib/supabase/database.types";
+
+type E = Database["public"]["Enums"];
+export type ConsentPurpose = E["consent_purpose"];
+export type ConsentSource = E["consent_source"];
+export type MessageStatus = E["message_status"];
+
+export const PURPOSES: ConsentPurpose[] = [
+  "reminders",
+  "marketing_sms",
+  "marketing_email",
+  "surveys",
+  "photos",
+];
+
+export const PURPOSE_LABEL: Record<ConsentPurpose, string> = {
+  reminders: "Lembretes e avisos das marcações",
+  marketing_sms: "Promoções e novidades por SMS",
+  marketing_email: "Promoções e novidades por email",
+  surveys: "Inquéritos de satisfação",
+  photos: "Fotografias e vídeo (redes sociais)",
+};
+
+export const PURPOSE_HELP: Record<ConsentPurpose, string> = {
+  reminders:
+    "Lembrete na véspera e avisos de vaga no Pilates (SMS e email). Ligado por omissão.",
+  marketing_sms: "Só com autorização do cliente.",
+  marketing_email: "Só com autorização do cliente.",
+  surveys: "Perguntas depois da consulta, para melhorarmos.",
+  photos: "Imagens do cliente na clínica, para o site ou redes sociais.",
+};
+
+export const SOURCE_LABEL: Record<ConsentSource, string> = {
+  reception: "na receção",
+  paper: "em papel",
+  portal: "pelo próprio, na área de cliente",
+  import: "importado",
+};
+
+export const KIND_LABEL: Record<E["message_kind"], string> = {
+  reminder: "Lembrete de consulta",
+  class_reminder: "Lembrete de aula",
+  waitlist_offer: "Vaga no Pilates",
+  test: "Teste",
+};
+
+export const STATUS_LABEL: Record<MessageStatus, string> = {
+  queued: "À espera",
+  sending: "A enviar",
+  sent: "Enviada",
+  failed: "Falhou",
+  skipped: "Não enviada",
+  test: "Modo de teste (não saiu)",
+};
+
+export const CHANNEL_LABEL: Record<E["message_channel"], string> = {
+  sms: "SMS",
+  email: "Email",
+};
+
+export type MessageSettingsInput = {
+  remindersEnabled: boolean;
+  daysBefore: string;
+  sendTime: string;
+  reminderSms: boolean;
+  reminderEmail: boolean;
+  reminderPilates: boolean;
+  waitlistSms: boolean;
+  waitlistEmail: boolean;
+  smsSender: string;
+};
+
+export type MessageSettingsRow = {
+  reminders_enabled: boolean;
+  reminder_days_before: number;
+  reminder_send_time: string;
+  reminder_sms: boolean;
+  reminder_email: boolean;
+  reminder_pilates: boolean;
+  waitlist_sms: boolean;
+  waitlist_email: boolean;
+  sms_sender: string;
+};
+
+/** Valida as definições das mensagens (as mesmas regras da BD, com mensagens em PT). */
+export function parseMessageSettings(
+  v: MessageSettingsInput,
+): { ok: true; row: MessageSettingsRow } | { ok: false; message: string } {
+  const days = Number(v.daysBefore);
+  if (!Number.isInteger(days) || days < 1 || days > 7)
+    return {
+      ok: false,
+      message: "Os dias de antecedência têm de ser entre 1 e 7.",
+    };
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(v.sendTime.trim());
+  if (!m) return { ok: false, message: "Escreve a hora no formato 10:00." };
+  const min = Number(m[1]) * 60 + Number(m[2]);
+  if (min < 7 * 60 || min > 21 * 60)
+    return {
+      ok: false,
+      message: "A hora de envio tem de ser entre as 07:00 e as 21:00.",
+    };
+  const sender = v.smsSender.trim();
+  if (!/^[A-Za-z0-9]{3,11}$/.test(sender))
+    return {
+      ok: false,
+      message:
+        "O remetente do SMS tem de ter 3 a 11 letras ou números, sem espaços nem acentos.",
+    };
+  return {
+    ok: true,
+    row: {
+      reminders_enabled: v.remindersEnabled,
+      reminder_days_before: days,
+      reminder_send_time: `${m[1]}:${m[2]}`,
+      reminder_sms: v.reminderSms,
+      reminder_email: v.reminderEmail,
+      reminder_pilates: v.reminderPilates,
+      waitlist_sms: v.waitlistSms,
+      waitlist_email: v.waitlistEmail,
+      sms_sender: sender,
+    },
+  };
+}

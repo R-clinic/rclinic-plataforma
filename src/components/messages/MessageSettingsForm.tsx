@@ -1,0 +1,161 @@
+"use client";
+
+import { useId, useState } from "react";
+import { saveMessageSettings } from "@/app/(equipa)/definicoes/mensagens/actions";
+import type { MessageSettingsInput } from "@/lib/messages/labels";
+import {
+  btnPrimary,
+  inputCls,
+  SaveMessage,
+  useSave,
+} from "@/components/settings/useSave";
+
+function Check({
+  checked,
+  onChange,
+  label,
+  help,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  help?: string;
+}) {
+  return (
+    <label className="flex items-start gap-3">
+      <input
+        type="checkbox"
+        className="mt-1 size-5"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>
+        <span className="block font-semibold">{label}</span>
+        {help ? <span className="text-muted text-sm">{help}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+export function MessageSettingsForm({
+  initial,
+}: {
+  initial: MessageSettingsInput;
+}) {
+  const [v, setV] = useState(initial);
+  const { msg, pending, run, clear } = useSave();
+  const id = useId();
+  const set = <K extends keyof MessageSettingsInput>(
+    k: K,
+    val: MessageSettingsInput[K],
+  ) => {
+    clear();
+    setV((s) => ({ ...s, [k]: val }));
+  };
+
+  return (
+    <form
+      aria-label="Definições das mensagens"
+      className="flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveMessageSettings(v));
+      }}
+    >
+      <div className="shadow-card flex flex-col gap-4 rounded-2xl bg-white p-5">
+        <h3 className="font-semibold">Lembretes das consultas</h3>
+        <Check
+          checked={v.remindersEnabled}
+          onChange={(x) => set("remindersEnabled", x)}
+          label="Enviar lembretes"
+          help="Desligado: não sai nenhum lembrete (os avisos de vaga do Pilates continuam)."
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-days`}>
+            <span className="font-semibold">Quantos dias antes</span>
+            <span className="flex items-center gap-2">
+              <input
+                id={`${id}-days`}
+                inputMode="numeric"
+                className={`${inputCls} w-20`}
+                value={v.daysBefore}
+                onChange={(e) => set("daysBefore", e.target.value)}
+              />
+              {v.daysBefore === "1" ? "(véspera)" : "dias"}
+            </span>
+          </label>
+          <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-time`}>
+            <span className="font-semibold">A partir das</span>
+            <input
+              id={`${id}-time`}
+              type="time"
+              className={`${inputCls} w-32`}
+              value={v.sendTime}
+              onChange={(e) => set("sendTime", e.target.value)}
+            />
+          </label>
+          <label
+            className="flex flex-col gap-1 text-sm"
+            htmlFor={`${id}-sender`}
+          >
+            <span className="font-semibold">Remetente do SMS</span>
+            <input
+              id={`${id}-sender`}
+              className={`${inputCls} w-40`}
+              value={v.smsSender}
+              onChange={(e) => set("smsSender", e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="flex flex-col gap-3">
+          <Check
+            checked={v.reminderSms}
+            onChange={(x) => set("reminderSms", x)}
+            label="Por SMS"
+          />
+          <Check
+            checked={v.reminderEmail}
+            onChange={(x) => set("reminderEmail", x)}
+            label="Por email"
+          />
+          <Check
+            checked={v.reminderPilates}
+            onChange={(x) => set("reminderPilates", x)}
+            label="Também nas aulas de Pilates"
+            help="Quem tem lugar fixo recebe um lembrete por cada aula."
+          />
+        </div>
+        <p className="text-muted text-sm">
+          As marcações feitas depois desta hora para o dia seguinte também
+          recebem lembrete. Os SMS só saem entre as 08:00 e as 21:00.
+        </p>
+      </div>
+
+      <div className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5">
+        <h3 className="font-semibold">Vagas no Pilates (lista de espera)</h3>
+        <p className="text-muted text-sm">
+          Quando abre um lugar, o cliente seguinte da lista recebe logo o aviso.
+        </p>
+        <Check
+          checked={v.waitlistSms}
+          onChange={(x) => set("waitlistSms", x)}
+          label="Por SMS"
+        />
+        <Check
+          checked={v.waitlistEmail}
+          onChange={(x) => set("waitlistEmail", x)}
+          label="Por email"
+        />
+      </div>
+
+      <SaveMessage msg={msg} testId="messages-result" />
+      <button
+        type="submit"
+        disabled={pending}
+        className={`${btnPrimary} self-start`}
+      >
+        Guardar
+      </button>
+    </form>
+  );
+}

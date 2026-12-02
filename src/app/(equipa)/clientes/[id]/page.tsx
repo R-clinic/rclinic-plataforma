@@ -6,6 +6,8 @@ import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { ClientPilatesPanel } from "@/components/pilates/ClientPilatesPanel";
 import { ClientAccountPanel } from "@/components/billing/ClientAccountPanel";
+import { ClientConsentsPanel } from "@/components/messages/ClientConsentsPanel";
+import { MessageLog } from "@/components/messages/MessageLog";
 import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
@@ -104,8 +106,12 @@ export default async function ClientPage({
   const canManage = perms.has("clients.manage");
   const canCollect = canManage || perms.has("clinical.access");
   const supabaseConsents = await createClient();
-  const consents =
-    (await supabaseConsents.rpc("consents_list", { p_client: id })).data ?? [];
+  const [consentsRes, commsRes, sentRes] = await Promise.all([
+    supabaseConsents.rpc("consents_list", { p_client: id }),
+    supabaseConsents.rpc("client_consent_state", { p_client: id }),
+    supabaseConsents.rpc("message_log", { p_limit: 10, p_client: id }),
+  ]);
+  const consents = consentsRes.data ?? [];
   const today = dateKeyOf(new Date());
   const pilates =
     perms.has("pilates.attendance") || perms.has("pilates.manage")
@@ -295,6 +301,27 @@ export default async function ClientPage({
           </p>
         )}
       </section>
+
+      {commsRes.data ? (
+        <ClientConsentsPanel
+          clientId={id}
+          states={commsRes.data}
+          canManage={canManage}
+        />
+      ) : null}
+
+      {sentRes.data?.length ? (
+        <section aria-labelledby="sent-title" className="flex flex-col gap-2">
+          <h2 id="sent-title" className="text-lg font-semibold">
+            Mensagens enviadas
+          </h2>
+          <MessageLog
+            rows={sentRes.data}
+            showClient={false}
+            label="Mensagens enviadas"
+          />
+        </section>
+      ) : null}
 
       <p className="text-muted text-xs">
         A ficha clínica fica numa área separada, só para quem acompanha o

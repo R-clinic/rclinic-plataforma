@@ -35,6 +35,7 @@ export default async function ClientAreaLayout({
             <Link href="/cliente/marcar">Marcar</Link>
             <Link href="/cliente/pilates">Pilates</Link>
             <Link href="/cliente/exercicios">Exercícios</Link>
+            <Link href="/cliente/preferencias">Preferências</Link>
           </nav>
         ) : (
           <span className="flex-1" />
