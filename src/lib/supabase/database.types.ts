@@ -7,31 +7,6 @@ export type Json =
   | Json[];
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-        };
-        Returns: Json;
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
   public: {
     Tables: {
       appointments: {
@@ -460,6 +435,55 @@ export type Database = {
           {
             foreignKeyName: "class_templates_staff_id_fkey";
             columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_consents: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          granted: boolean;
+          id: number;
+          note: string | null;
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          recorded_by: string | null;
+          source: Database["public"]["Enums"]["consent_source"];
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          granted: boolean;
+          id?: never;
+          note?: string | null;
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          recorded_by?: string | null;
+          source: Database["public"]["Enums"]["consent_source"];
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          granted?: boolean;
+          id?: never;
+          note?: string | null;
+          purpose?: Database["public"]["Enums"]["consent_purpose"];
+          recorded_by?: string | null;
+          source?: Database["public"]["Enums"]["consent_source"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_consents_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_consents_recorded_by_fkey";
+            columns: ["recorded_by"];
             isOneToOne: false;
             referencedRelation: "staff_members";
             referencedColumns: ["id"];
@@ -1258,6 +1282,158 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      message_outbox: {
+        Row: {
+          appointment_id: string | null;
+          attempts: number;
+          body: string | null;
+          channel: Database["public"]["Enums"]["message_channel"];
+          client_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          enrollment_id: string | null;
+          error: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          provider: string | null;
+          provider_ref: string | null;
+          ref_at: string | null;
+          scheduled_for: string;
+          sent_at: string | null;
+          status: Database["public"]["Enums"]["message_status"];
+          subject: string | null;
+          to_address: string | null;
+          updated_at: string;
+          waitlist_entry_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id?: string | null;
+          attempts?: number;
+          body?: string | null;
+          channel: Database["public"]["Enums"]["message_channel"];
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          enrollment_id?: string | null;
+          error?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          provider?: string | null;
+          provider_ref?: string | null;
+          ref_at?: string | null;
+          scheduled_for?: string;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["message_status"];
+          subject?: string | null;
+          to_address?: string | null;
+          updated_at?: string;
+          waitlist_entry_id?: string | null;
+        };
+        Update: {
+          appointment_id?: string | null;
+          attempts?: number;
+          body?: string | null;
+          channel?: Database["public"]["Enums"]["message_channel"];
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          enrollment_id?: string | null;
+          error?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["message_kind"];
+          provider?: string | null;
+          provider_ref?: string | null;
+          ref_at?: string | null;
+          scheduled_for?: string;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["message_status"];
+          subject?: string | null;
+          to_address?: string | null;
+          updated_at?: string;
+          waitlist_entry_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_outbox_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_outbox_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_outbox_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_outbox_enrollment_id_fkey";
+            columns: ["enrollment_id"];
+            isOneToOne: false;
+            referencedRelation: "class_enrollments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_outbox_waitlist_entry_id_fkey";
+            columns: ["waitlist_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "waitlist_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      message_settings: {
+        Row: {
+          id: boolean;
+          reminder_days_before: number;
+          reminder_email: boolean;
+          reminder_pilates: boolean;
+          reminder_send_time: string;
+          reminder_sms: boolean;
+          reminders_enabled: boolean;
+          sms_sender: string;
+          updated_at: string;
+          waitlist_email: boolean;
+          waitlist_sms: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          reminder_days_before?: number;
+          reminder_email?: boolean;
+          reminder_pilates?: boolean;
+          reminder_send_time?: string;
+          reminder_sms?: boolean;
+          reminders_enabled?: boolean;
+          sms_sender?: string;
+          updated_at?: string;
+          waitlist_email?: boolean;
+          waitlist_sms?: boolean;
+        };
+        Update: {
+          id?: boolean;
+          reminder_days_before?: number;
+          reminder_email?: boolean;
+          reminder_pilates?: boolean;
+          reminder_send_time?: string;
+          reminder_sms?: boolean;
+          reminders_enabled?: boolean;
+          sms_sender?: string;
+          updated_at?: string;
+          waitlist_email?: boolean;
+          waitlist_sms?: boolean;
+        };
+        Relationships: [];
       };
       occupancy: {
         Row: {
@@ -2308,6 +2484,16 @@ export type Database = {
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
       cash_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
       client_account: { Args: { p_client: string }; Returns: Json };
+      client_consent_state: {
+        Args: { p_client: string };
+        Returns: {
+          granted: boolean;
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          recorded_by_name: string;
+          source: Database["public"]["Enums"]["consent_source"];
+          updated_at: string;
+        }[];
+      };
       client_contacts: {
         Args: { p_ids: string[] };
         Returns: {
@@ -2504,6 +2690,15 @@ export type Database = {
         };
         Returns: string;
       };
+      consent_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_clients: number;
+          granted: number;
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          refused: number;
+        }[];
+      };
       consents_list: {
         Args: { p_client: string };
         Returns: {
@@ -2569,6 +2764,66 @@ export type Database = {
       login_locked_until: { Args: { p_email_hash: string }; Returns: string };
       login_register_attempt: {
         Args: { p_email_hash: string; p_success: boolean };
+        Returns: string;
+      };
+      message_log: {
+        Args: { p_client?: string; p_limit?: number };
+        Returns: {
+          body: string;
+          channel: Database["public"]["Enums"]["message_channel"];
+          client_id: string;
+          client_name: string;
+          created_at: string;
+          error: string;
+          id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          provider: string;
+          scheduled_for: string;
+          sent_at: string;
+          status: Database["public"]["Enums"]["message_status"];
+          subject: string;
+          to_address: string;
+        }[];
+      };
+      messages_claim: {
+        Args: { p_limit?: number; p_now?: string };
+        Returns: {
+          channel: Database["public"]["Enums"]["message_channel"];
+          days_before: number;
+          first_name: string;
+          id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          offer_expires_at: string;
+          sms_sender: string;
+          starts_at: string;
+          test_body: string;
+          test_to: string;
+          to_email: string;
+          to_phone: string;
+        }[];
+      };
+      messages_enqueue_now: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      messages_mark: {
+        Args: {
+          p_body: string;
+          p_error: string;
+          p_id: string;
+          p_provider: string;
+          p_provider_ref: string;
+          p_status: Database["public"]["Enums"]["message_status"];
+          p_subject: string;
+          p_to: string;
+        };
+        Returns: undefined;
+      };
+      messages_send_test: {
+        Args: {
+          p_channel: Database["public"]["Enums"]["message_channel"];
+          p_to: string;
+        };
         Returns: string;
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -2736,6 +2991,14 @@ export type Database = {
           phone_e164: string;
         }[];
       };
+      portal_message_prefs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          granted: boolean;
+          purpose: Database["public"]["Enums"]["consent_purpose"];
+          updated_at: string;
+        }[];
+      };
       portal_my_appointments: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2882,6 +3145,13 @@ export type Database = {
           staff: Json;
         }[];
       };
+      portal_set_message_pref: {
+        Args: {
+          p_granted: boolean;
+          p_purpose: Database["public"]["Enums"]["consent_purpose"];
+        };
+        Returns: undefined;
+      };
       report_activity: {
         Args: { p_from: string; p_to: string };
         Returns: Json;
@@ -2971,6 +3241,13 @@ export type Database = {
         | "note"
         | "discharge";
       clock_kind: "in" | "out" | "break_start" | "break_end";
+      consent_purpose:
+        | "reminders"
+        | "marketing_sms"
+        | "marketing_email"
+        | "surveys"
+        | "photos";
+      consent_source: "reception" | "paper" | "portal" | "import";
       enrollment_kind: "fixed" | "single" | "makeup" | "trial";
       enrollment_status:
         | "booked"
@@ -2989,6 +3266,10 @@ export type Database = {
         | "training"
         | "other";
       leave_status: "pending" | "approved" | "rejected" | "cancelled";
+      message_channel: "sms" | "email";
+      message_kind: "reminder" | "class_reminder" | "waitlist_offer" | "test";
+      message_status:
+        "queued" | "sending" | "sent" | "failed" | "skipped" | "test";
       online_booking: "staff_only" | "existing_clients" | "everyone";
       payment_kind:
         | "pilates_monthly"
@@ -3131,9 +3412,6 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       appointment_source: ["staff", "portal", "link"],
@@ -3156,6 +3434,14 @@ export const Constants = {
         "discharge",
       ],
       clock_kind: ["in", "out", "break_start", "break_end"],
+      consent_purpose: [
+        "reminders",
+        "marketing_sms",
+        "marketing_email",
+        "surveys",
+        "photos",
+      ],
+      consent_source: ["reception", "paper", "portal", "import"],
       enrollment_kind: ["fixed", "single", "makeup", "trial"],
       enrollment_status: [
         "booked",
@@ -3176,6 +3462,16 @@ export const Constants = {
         "other",
       ],
       leave_status: ["pending", "approved", "rejected", "cancelled"],
+      message_channel: ["sms", "email"],
+      message_kind: ["reminder", "class_reminder", "waitlist_offer", "test"],
+      message_status: [
+        "queued",
+        "sending",
+        "sent",
+        "failed",
+        "skipped",
+        "test",
+      ],
       online_booking: ["staff_only", "existing_clients", "everyone"],
       payment_kind: [
         "pilates_monthly",

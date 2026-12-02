@@ -98,3 +98,6 @@ select v.name, '00000000-0000-4000-b000-000000000007', '00000000-0000-4000-a000-
                ('Pilates quarta 18h',  'Estúdio A', 3, time '18:00'),
                ('Pilates terça 9h',    'Estúdio B', 2, time '09:00')) v(name, room, weekday, start_time)
   join public.resources r on r.name = v.room;
+
+-- Mensagens: localmente a tarefa automática não chama a rota de envio (seria a produção).
+delete from private.app_config where key = 'messages_dispatch_url';

@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(49);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -65,6 +65,12 @@ select throws_ok($$ select public.payment_set_invoice(gen_random_uuid(), 'x', nu
 select throws_ok($$ select public.clinical_close_episode(gen_random_uuid(), 'discharge', null) $$, '42501', null, 'clinical_close_episode');
 select throws_ok($$ select public.clinical_reopen_episode(gen_random_uuid()) $$, '42501', null, 'clinical_reopen_episode');
 select throws_ok($$ select public.clinical_open_with_reason('c1100000-0000-0000-0000-000000000001', 'motivo qualquer') $$, '42501', null, 'clinical_open_with_reason');
+select throws_ok($$ select * from public.messages_claim(10, now()) $$, '42501', null, 'messages_claim (só o servidor)');
+select throws_ok($$ select public.messages_send_test('sms', '+351912345678') $$, '42501', null, 'messages_send_test');
+select throws_ok($$ select public.messages_enqueue_now() $$, '42501', null, 'messages_enqueue_now');
+select throws_ok($$ select * from public.message_log(10, null) $$, '42501', null, 'message_log');
+select throws_ok($$ select * from public.client_consent_state('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'client_consent_state');
+select throws_ok($$ select * from public.consent_summary() $$, '42501', null, 'consent_summary');
 select ok(not (public.clinical_access('c1100000-0000-0000-0000-000000000001') ->> 'allowed')::boolean, 'clinical_access: sem acesso');
 
 -- Funções de leitura da equipa: não devolvem nada.
