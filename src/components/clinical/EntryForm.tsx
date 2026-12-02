@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate, formatShortDateTime } from "@/lib/time/format";
 import { useId, useState, useTransition } from "react";
 import { saveEntry } from "@/app/(equipa)/clientes/[id]/clinica/actions";
 import { carriedAnswers, currentSections } from "@/lib/clinical/sections";
@@ -23,19 +24,6 @@ import { VasScale } from "./VasScale";
 
 const input =
   "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20";
-const whenFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const dayFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 type Part = {
   templateName: string | null;
@@ -111,7 +99,7 @@ function TemplateBlock({
       {part.carriedFrom ? (
         <p className="rounded-lg bg-[#fff7e6] p-2 text-xs text-[#5c4200]">
           Algumas respostas (antecedentes, medicação…) vêm da anamnese de{" "}
-          {dayFmt.format(new Date(part.carriedFrom))}: confirma se estão atuais.
+          {formatDate(new Date(part.carriedFrom))}: confirma se estão atuais.
         </p>
       ) : null}
       {part.fields.map((f) => (
@@ -351,7 +339,7 @@ export function EntryForm({
             <option value="">— nenhuma —</option>
             {appointments.map((a) => (
               <option key={a.id} value={a.id}>
-                {whenFmt.format(new Date(a.startsAt))} · {a.service}
+                {formatShortDateTime(new Date(a.startsAt))} · {a.service}
               </option>
             ))}
           </select>
@@ -397,7 +385,7 @@ export function EntryForm({
           onChange={setSections}
           prefilledFrom={
             previous
-              ? `Vem do registo de ${dayFmt.format(new Date(previous.at))} (${previous.author}).`
+              ? `Vem do registo de ${formatDate(new Date(previous.at))} (${previous.author}).`
               : undefined
           }
         />

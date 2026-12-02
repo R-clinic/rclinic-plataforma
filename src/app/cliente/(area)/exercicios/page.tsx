@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/time/format";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getPortalSession } from "@/lib/portal/session";
@@ -16,13 +17,6 @@ type Plan = {
   updated_at: string;
   items: ExerciseItem[];
 };
-
-const day = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 /** Exercícios que o profissional deixou ao utente (só os planos ativos). */
 export default async function MyExercisesPage() {
@@ -46,7 +40,7 @@ export default async function MyExercisesPage() {
               <h2 className="text-lg font-semibold">{p.title}</h2>
               <p className="text-muted text-sm">
                 De {p.professional} · atualizado a{" "}
-                {day.format(new Date(p.updated_at))}
+                {formatDate(new Date(p.updated_at))}
               </p>
             </div>
             {p.notes ? (

@@ -1,5 +1,7 @@
 "use client";
 
+import { btn, btnPrimary, field } from "./styles";
+import { formatDateTime } from "@/lib/time/format";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import {
@@ -16,22 +18,8 @@ import {
   type DocumentKind,
 } from "@/lib/clinical/types";
 
-const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 const day = (d: string) =>
   `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-const btn =
-  "h-10 rounded-[10px] bg-[#f1f4f8] text-[#083050] px-3 text-sm font-semibold disabled:opacity-60";
-const btnPrimary =
-  "h-10 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white disabled:opacity-60";
-const field =
-  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm";
 
 type Msg = { ok: boolean; text: string } | null;
 function Note({ msg, testId }: { msg: Msg; testId?: string }) {
@@ -202,7 +190,7 @@ function Attachments(p: Common & { canWrite: boolean }) {
                 <span className="block font-semibold">{a.title}</span>
                 <span className="text-muted block text-xs">
                   {p.disciplineNames[a.discipline_id] ?? a.discipline_id} ·{" "}
-                  {a.author} · {dateTimeFmt.format(new Date(a.created_at))} ·{" "}
+                  {a.author} · {formatDateTime(new Date(a.created_at))} ·{" "}
                   {Math.max(1, Math.round(a.size_bytes / 1024))} KB
                 </span>
               </span>
@@ -248,8 +236,8 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-semibold">{q.template_name}</span>
               <span className="text-muted text-xs">
-                Consulta de {dateTimeFmt.format(new Date(q.appointment_at))} ·
-                respondido a {dateTimeFmt.format(new Date(q.submitted_at))}
+                Consulta de {formatDateTime(new Date(q.appointment_at))} ·
+                respondido a {formatDateTime(new Date(q.submitted_at))}
               </span>
             </div>
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -267,7 +255,7 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
             {q.reviewed_at ? (
               <p className="text-muted text-xs">
                 Passado para a ficha por {q.reviewer} a{" "}
-                {dateTimeFmt.format(new Date(q.reviewed_at))}.
+                {formatDateTime(new Date(q.reviewed_at))}.
               </p>
             ) : p.canWrite && mine.has(q.discipline_id) ? (
               <div className="flex flex-wrap items-end gap-2">
@@ -517,7 +505,7 @@ function Documents(p: Common & { canWrite: boolean }) {
                 <span className="block font-semibold">{d.title}</span>
                 <span className="text-muted block text-xs">
                   {p.disciplineNames[d.discipline_id] ?? d.discipline_id} ·{" "}
-                  {d.author} · {dateTimeFmt.format(new Date(d.created_at))}
+                  {d.author} · {formatDateTime(new Date(d.created_at))}
                   {d.period_from && d.period_to
                     ? ` · ${day(d.period_from)} a ${day(d.period_to)}`
                     : ""}

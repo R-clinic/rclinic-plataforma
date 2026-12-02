@@ -10,7 +10,7 @@ import {
   type Affected,
 } from "@/app/(equipa)/rh/actions";
 import { LEAVE_LABELS, type LeaveKind } from "@/lib/hr/leave";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 import type { LeaveRow } from "@/lib/hr/queries";
 import {
   btnPrimary,
@@ -30,7 +30,7 @@ const whenFmt = new Intl.DateTimeFormat("pt-PT", {
 });
 
 const period = (l: LeaveRow) =>
-  `${fmtDay(l.from)}${l.to !== l.from ? ` a ${fmtDay(l.to)}` : ""} · ${l.workingDays} ${l.workingDays === 1 ? "dia útil" : "dias úteis"}`;
+  `${formatDateKey(l.from)}${l.to !== l.from ? ` a ${formatDateKey(l.to)}` : ""} · ${l.workingDays} ${l.workingDays === 1 ? "dia útil" : "dias úteis"}`;
 
 function AffectedList({ leaveId }: { leaveId: string }) {
   const [items, setItems] = useState<Affected[] | null>(null);

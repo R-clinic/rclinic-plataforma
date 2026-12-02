@@ -14,14 +14,6 @@ export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   cancelled_late: "Cancelada tarde",
 };
 
-export const ACTIVE_STATUSES: AppointmentStatus[] = [
-  "pending",
-  "confirmed",
-  "arrived",
-  "completed",
-  "no_show",
-];
-
 export type AgendaStaff = {
   id: string;
   name: string;

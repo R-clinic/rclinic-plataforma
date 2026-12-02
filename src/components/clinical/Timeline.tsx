@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/time/format";
 import { useState } from "react";
 import { buildTimeline, type TimelineEvent } from "@/lib/clinical/timeline";
 import {
@@ -12,12 +13,6 @@ const INK = "#083050"; // em acompanhamento
 const DONE = "#9aabbb"; // terminado (mesmo tom, mais claro; o texto diz o motivo)
 const GRID = "#ece9e2";
 
-const fullFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 const MONTHS = [
   "jan",
   "fev",
@@ -32,7 +27,7 @@ const MONTHS = [
   "nov",
   "dez",
 ];
-const day = (s: string) => fullFmt.format(new Date(s));
+const day = (s: string) => formatDate(new Date(s));
 
 const KIND_LABEL: Record<TimelineEvent["kind"], string> = {
   opened: "Início do acompanhamento",

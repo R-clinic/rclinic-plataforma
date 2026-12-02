@@ -23,7 +23,7 @@ import {
   type PaymentKind,
   type PaymentMethod,
 } from "@/lib/pilates/labels";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 
 type Row = {
   planId: string;
@@ -434,9 +434,9 @@ export function PaymentsBoard({
               key={p.id}
               className={p.voided ? "text-muted line-through" : ""}
             >
-              {fmtDay(p.paidOn)} · {p.clientName} · {PAYMENT_KIND_LABEL[p.kind]}{" "}
-              · {formatEuros(p.amountCents)} ({METHOD_LABEL[p.method]})
-              {p.note ? ` · ${p.note}` : ""}
+              {formatDateKey(p.paidOn)} · {p.clientName} ·{" "}
+              {PAYMENT_KIND_LABEL[p.kind]} · {formatEuros(p.amountCents)} (
+              {METHOD_LABEL[p.method]}){p.note ? ` · ${p.note}` : ""}
               {p.voided && (
                 <span className="no-underline"> — anulado: {p.voidReason}</span>
               )}

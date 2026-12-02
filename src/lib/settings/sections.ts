@@ -22,7 +22,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Dados da clínica e site",
         description:
-          "Contactos, morada, horário, dados legais e o que o site mostra.",
+          "Contactos, morada, horário, dados legais e quem aparece na equipa do site.",
         href: "/definicoes/site",
         perm: "site.manage",
       },
@@ -93,7 +93,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Produtos",
         description: "Artigos vendidos na receção.",
-        soon: "Fase 3B",
+        soon: "Depois da Moloni",
       },
       {
         label: "Importar dados",
@@ -140,7 +140,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Promoções e novidades",
         description: "O que aparece em destaque no site, com datas.",
-        href: "/definicoes/site#promocoes",
+        href: "/definicoes/promocoes",
         perm: "site.manage",
       },
       {
@@ -166,7 +166,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         label: "Moloni e IVA por artigo",
         description:
           "Ligação ao programa de faturação e isenção (Art. 9.º CIVA).",
-        soon: "Fase 3B",
+        soon: "Depois da Moloni",
       },
     ],
   },
@@ -176,7 +176,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
 export const SETTINGS_SECTIONS = SETTINGS_AREAS.flatMap((a) =>
   a.items
     .filter((i): i is SettingsItem & { href: string; perm: string } =>
-      Boolean(i.href && i.perm && !i.href.includes("#")),
+      Boolean(i.href && i.perm),
     )
     .map((i) => ({
       href: i.href,

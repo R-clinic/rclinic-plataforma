@@ -49,6 +49,7 @@ const STATIC = [
   "/definicoes/pilates",
   "/definicoes/ponto",
   "/definicoes/portal",
+  "/definicoes/promocoes",
   "/definicoes/salas",
   "/definicoes/servicos",
   "/definicoes/servicos/novo",

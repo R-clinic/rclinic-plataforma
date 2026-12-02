@@ -1,3 +1,4 @@
+import { formatLongDateTime } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -11,15 +12,6 @@ import {
 
 export const metadata: Metadata = { title: "Questionário antes da consulta" };
 export const instant = false;
-
-const whenFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export default async function QuestionnairePage({
   params,
@@ -43,7 +35,7 @@ export default async function QuestionnairePage({
       <h1 className="text-2xl font-semibold">Antes da consulta</h1>
       {appt ? (
         <p className="text-muted first-letter:uppercase">
-          {appt.serviceName}, {whenFmt.format(new Date(appt.startsAt))}
+          {appt.serviceName}, {formatLongDateTime(new Date(appt.startsAt))}
         </p>
       ) : null}
       {form.locked ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatHour, formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { bookAction, getSlotsAction } from "@/app/cliente/actions";
@@ -12,19 +13,6 @@ const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   weekday: "short",
   day: "numeric",
   month: "short",
-});
-const longFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const timeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  hour: "2-digit",
-  minute: "2-digit",
 });
 
 const ANY = "any";
@@ -247,7 +235,7 @@ export function BookingWizard({
                     onClick={() => setSlot(s)}
                     className={`${chip(slot === s)} text-center`}
                   >
-                    {timeFmt.format(new Date(s))}
+                    {formatHour(new Date(s))}
                   </button>
                 ))}
               </div>
@@ -272,7 +260,7 @@ export function BookingWizard({
             <strong>{service.name}</strong>
             <br />
             <span className="first-letter:uppercase">
-              {longFmt.format(new Date(slot))}
+              {formatLongDateTime(new Date(slot))}
             </span>
             {staff !== ANY
               ? ` · ${service.staff.find((p) => p.id === staff)?.name}`

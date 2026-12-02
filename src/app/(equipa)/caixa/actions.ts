@@ -6,7 +6,7 @@ import { billingError } from "@/lib/billing/labels";
 import { parseEurosToCents } from "@/lib/money";
 import { isDateKey } from "@/lib/time/lisbon";
 import { createClient } from "@/lib/supabase/server";
-import type { AppointmentBilling, ClientAccount } from "@/lib/billing/queries";
+import type { AppointmentBilling } from "@/lib/billing/queries";
 
 type R = { ok: boolean; message: string; id?: string };
 const BAD: R = { ok: false, message: "Pedido inválido." };
@@ -26,19 +26,6 @@ export async function loadAppointmentBilling(
   });
   if (error) return null;
   return data as unknown as AppointmentBilling;
-}
-
-/** Conta do cliente (packs, dívida, pagamentos). */
-export async function loadClientAccount(
-  clientId: string,
-): Promise<ClientAccount | null> {
-  if (!isUuid(clientId)) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("client_account", {
-    p_client: clientId,
-  });
-  if (error) return null;
-  return data as unknown as ClientAccount;
 }
 
 /**

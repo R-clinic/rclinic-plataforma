@@ -1,3 +1,4 @@
+import { formatLongDateTime } from "@/lib/time/format";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,15 +12,6 @@ import { dateKeyOf } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "Marcar" };
 export const instant = false;
-
-const whenFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export default async function BookPage({
   searchParams,
@@ -54,7 +46,7 @@ export default async function BookPage({
     reschedule = {
       id: a.id,
       serviceId: a.serviceId,
-      label: `${a.serviceName}, ${whenFmt.format(new Date(a.startsAt))}`,
+      label: `${a.serviceName}, ${formatLongDateTime(new Date(a.startsAt))}`,
     };
   }
 

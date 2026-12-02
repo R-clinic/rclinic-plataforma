@@ -1,5 +1,6 @@
 "use client";
 
+import { formatHour } from "@/lib/time/format";
 import { useState, useTransition } from "react";
 import { punchAction } from "@/app/(equipa)/ponto/actions";
 import { CLOCK_LABELS, nextKinds, type ClockKind } from "@/lib/hr/time";
@@ -13,20 +14,14 @@ export type KioskPerson = {
   lastAt: string | null;
 };
 
-const timeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 function stateText(p: KioskPerson) {
   if (!p.lastKind || p.lastKind === "out")
     return p.lastAt
-      ? `Saiu às ${timeFmt.format(new Date(p.lastAt))}`
+      ? `Saiu às ${formatHour(new Date(p.lastAt))}`
       : "Ainda não entrou";
   if (p.lastKind === "break_start")
-    return `Em pausa desde ${timeFmt.format(new Date(p.lastAt!))}`;
-  return `A trabalhar desde ${timeFmt.format(new Date(p.lastAt!))}`;
+    return `Em pausa desde ${formatHour(new Date(p.lastAt!))}`;
+  return `A trabalhar desde ${formatHour(new Date(p.lastAt!))}`;
 }
 
 /** Pede a localização só no momento de picar (nunca em contínuo). */

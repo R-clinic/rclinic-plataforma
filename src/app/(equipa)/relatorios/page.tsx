@@ -279,8 +279,8 @@ export default async function ReportsPage({
 
       <p className="text-muted text-sm">
         Os valores são os do preçário de cada marcação (preço menos desconto) e
-        só contam as consultas realizadas. A faturação a sério chega com o
-        Moloni (Fase 3B). Os relatórios não mostram nomes de clientes nem dados
+        só contam as consultas realizadas. Os valores faturados chegam com a
+        ligação ao Moloni. Os relatórios não mostram nomes de clientes nem dados
         clínicos.
       </p>
     </main>

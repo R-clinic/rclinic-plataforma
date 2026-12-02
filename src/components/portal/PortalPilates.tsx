@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
@@ -11,14 +12,6 @@ import {
 import { KIND_LABEL } from "@/lib/pilates/labels";
 import type { PortalPilates } from "@/lib/portal/pilates";
 
-const whenFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
   day: "numeric",
@@ -88,7 +81,7 @@ export function PortalPilatesView({
             >
               <span className="font-semibold first-letter:uppercase">
                 {w.startsAt
-                  ? whenFmt.format(new Date(w.startsAt))
+                  ? formatLongDateTime(new Date(w.startsAt))
                   : `Lugar fixo em ${w.name}`}
               </span>
               {w.startsAt && <span className="text-[#33475a]">{w.name}</span>}
@@ -135,11 +128,11 @@ export function PortalPilatesView({
             return (
               <li
                 key={m.id}
-                aria-label={`${whenFmt.format(new Date(m.startsAt))}, ${m.name}`}
+                aria-label={`${formatLongDateTime(new Date(m.startsAt))}, ${m.name}`}
                 className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-4"
               >
                 <span className="text-lg font-semibold first-letter:uppercase">
-                  {whenFmt.format(new Date(m.startsAt))}
+                  {formatLongDateTime(new Date(m.startsAt))}
                 </span>
                 <span className="text-[#33475a]">
                   {m.name} · {m.room} · {m.instructor}
@@ -250,12 +243,12 @@ export function PortalPilatesView({
             return (
               <li
                 key={s.id}
-                aria-label={`${whenFmt.format(new Date(s.startsAt))}, ${s.name}`}
+                aria-label={`${formatLongDateTime(new Date(s.startsAt))}, ${s.name}`}
                 className="shadow-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4"
               >
                 <span className="flex flex-col">
                   <span className="font-semibold first-letter:uppercase">
-                    {whenFmt.format(new Date(s.startsAt))}
+                    {formatLongDateTime(new Date(s.startsAt))}
                   </span>
                   <span className="text-muted text-sm">
                     {s.name} · {s.room} · {s.instructor} ·{" "}

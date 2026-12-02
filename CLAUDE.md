@@ -77,7 +77,7 @@ src/app/cliente/     portal do cliente: entrar, criar conta, recuperar; (area)/ 
 src/app/(equipa)/ponto/  picar o ponto (aparelho da clínica) e /ponto/meu (o meu ponto, PIN, férias)
 src/app/(equipa)/rh/     RH: ponto de todos, férias e ausências, resumo do mês (+ CSV), comprovativos
 src/app/page.tsx, pilates/, contactos/   site da clínica (rclinicvagos.pt); componentes em src/components/site/
-src/app/(equipa)/definicoes/site/        dados do site, promoções e equipa visível (`site.manage`)
+src/app/(equipa)/definicoes/site/        dados do site e equipa visível; promoções em definicoes/promocoes/ (`site.manage`)
 src/app/(equipa)/aulas/   Pilates da equipa (menu "Pilates"; `/pilates` é a página do site): semana, aula,
                          turmas, mensalidades, acerto anual
 src/app/(equipa)/clientes/[id]/clinica/  ficha clínica do utente (componentes em src/components/clinical/)
@@ -111,8 +111,9 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 ## Convenções
 
 - **Dinheiro em cêntimos** (inteiros). Formatar com `formatEuros` (`src/lib/money.ts`).
-- **Datas** sempre `timestamptz`; mostrar em `Europe/Lisbon`. Aulas recorrentes geram-se
-  a partir da hora local (cuidado com a mudança de hora).
+- **Datas** sempre `timestamptz`; mostrar em `Europe/Lisbon` com os formatos de `src/lib/time/format.ts`
+  (`formatDate`, `formatDateTime`, `formatHour`…; datas sem hora com `formatDateKey`) — nada de
+  `new Intl.DateTimeFormat` solto nos ecrãs. Aulas recorrentes geram-se a partir da hora local (cuidado com a mudança de hora).
 - **Telefones** em E.164 (`+351…`) via `normalizePhone` (`src/lib/phone.ts`) — base da
   deteção de duplicados.
 - **RLS em todas as tabelas**, sem exceção. O teste `000_security_baseline` falha se
@@ -205,7 +206,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - **Site público** (`rclinicvagos.pt`): o `proxy.ts` usa `routeByHost` — no endereço do site só
   abrem `SITE_PATHS` (o resto vai para `agenda.`); na agenda, `/` vai para `/cliente`. Os visitantes
   só leem pelas funções `site_*` (anon), nunca tabelas. Só se mostra o que estiver preenchido.
-  Promoções: `site_promotions` (datas em hora de Lisboa, ligar/desligar sem apagar, máx. 6 visíveis).
+  Promoções: `site_promotions` (Definições → Promoções, datas em hora de Lisboa, ligar/desligar sem apagar, máx. 6 visíveis).
   Publicidade em saúde: só informação factual (dúvidas 24–25).
   **Cache**: `loadSite()` usa `"use cache"` + `cacheTag(SITE_CACHE_TAG)` (1 h) com `createPublicClient()`;
   quem muda dados que o site mostra chama `updateTag(SITE_CACHE_TAG)` (Definições → Site, equipa).

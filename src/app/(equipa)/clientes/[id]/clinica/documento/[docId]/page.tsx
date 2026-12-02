@@ -1,3 +1,4 @@
+import { formatFullDate } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,12 +14,6 @@ export const instant = false;
 
 const day = (d: string) =>
   `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-const longDate = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 type Doc = {
   id: string;
@@ -85,7 +80,7 @@ export default async function ClinicalDocumentPage({
         <footer className="mt-auto flex flex-col gap-1 pt-12 text-sm">
           <p>
             {info?.city ? `${info.city}, ` : ""}
-            {longDate.format(new Date(doc.created_at))}
+            {formatFullDate(new Date(doc.created_at))}
           </p>
           <div className="mt-10 w-72 border-t border-[#0b1f33] pt-1">
             <p className="font-semibold">{doc.author}</p>

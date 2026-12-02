@@ -1,10 +1,10 @@
+import { formatDateKey, formatHour } from "@/lib/time/format";
 import type { Metadata } from "next";
 import {
   AddClockForm,
   ResetPinButton,
   VoidButton,
 } from "@/components/hr/ClockAdmin";
-import { fmtDay } from "@/lib/hr/format";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -14,12 +14,6 @@ import { addMonths, dateKeyOf, fromLocal } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "RH — ponto" };
 export const instant = false;
-
-const timeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export default async function RhClockPage({ searchParams }: PageProps<"/rh">) {
   const session = await getStaffSession();
@@ -120,12 +114,14 @@ export default async function RhClockPage({ searchParams }: PageProps<"/rh">) {
                     key={t.day}
                     className="flex flex-wrap items-start justify-between gap-2 py-2"
                   >
-                    <span className="w-28 font-semibold">{fmtDay(t.day)}</span>
+                    <span className="w-28 font-semibold">
+                      {formatDateKey(t.day)}
+                    </span>
                     <span className="flex flex-1 flex-wrap gap-x-4 gap-y-1">
                       {mine
                         .filter((e) => dateKeyOf(new Date(e.at)) === t.day)
                         .map((e) => {
-                          const label = `${CLOCK_LABELS[e.kind]} ${timeFmt.format(new Date(e.at))}`;
+                          const label = `${CLOCK_LABELS[e.kind]} ${formatHour(new Date(e.at))}`;
                           return (
                             <span
                               key={e.id}

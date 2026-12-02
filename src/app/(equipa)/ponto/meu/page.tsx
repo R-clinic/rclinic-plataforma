@@ -1,8 +1,8 @@
+import { formatDateKey, formatHour } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClockKiosk } from "@/components/hr/ClockKiosk";
 import { LeaveRequestForm, MyLeaveList, PinForm } from "@/components/hr/MyHr";
-import { fmtDay } from "@/lib/hr/format";
 import { yearMonths } from "@/lib/hr/year";
 import { YearCalendar } from "@/components/hr/YearCalendar";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -18,12 +18,6 @@ import { addMonths, dateKeyOf, fromLocal } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "O meu ponto" };
 export const instant = false;
-
-const timeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export default async function MyClockPage() {
   const session = await getStaffSession();
@@ -114,7 +108,7 @@ export default async function MyClockPage() {
                   key={t.day}
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
                 >
-                  <span className="font-semibold">{fmtDay(t.day)}</span>
+                  <span className="font-semibold">{formatDateKey(t.day)}</span>
                   <span className="text-muted">
                     {events
                       .filter(
@@ -122,7 +116,7 @@ export default async function MyClockPage() {
                       )
                       .map(
                         (e) =>
-                          `${CLOCK_LABELS[e.kind]} ${timeFmt.format(new Date(e.at))}`,
+                          `${CLOCK_LABELS[e.kind]} ${formatHour(new Date(e.at))}`,
                       )
                       .join(" · ")}
                   </span>

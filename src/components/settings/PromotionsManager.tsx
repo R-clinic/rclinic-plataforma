@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { savePromo } from "@/app/(equipa)/definicoes/site/actions";
 import type { PromoInput } from "@/lib/settings/site";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 import {
   btnPrimary,
   btnSecondary,
@@ -179,8 +179,8 @@ export function PromotionsManager({
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="font-semibold">{p.title}</span>
                 <span className="text-muted text-sm">
-                  {fmtDay(p.startsOn)}
-                  {p.endsOn ? ` a ${fmtDay(p.endsOn)}` : " · sem fim"}
+                  {formatDateKey(p.startsOn)}
+                  {p.endsOn ? ` a ${formatDateKey(p.endsOn)}` : " · sem fim"}
                 </span>
                 <span
                   className={`self-start rounded-full px-2 py-0.5 text-xs font-semibold ${status(p, today).cls}`}

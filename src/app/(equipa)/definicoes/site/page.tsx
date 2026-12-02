@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { SiteInfoForm } from "@/components/settings/SiteInfoForm";
-import { PromotionsManager } from "@/components/settings/PromotionsManager";
 import { SiteTeamEditor } from "@/components/settings/SiteTeamEditor";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhonePt } from "@/lib/site/format";
-import { dateKeyOf } from "@/lib/time/lisbon";
 import { hostsFrom } from "@/lib/site/hosts";
 import { clean } from "@/lib/supabase/env";
 
@@ -20,13 +18,8 @@ export default async function SiteSettingsPage() {
   if (!perms.has("site.manage"))
     return <p>Não tens permissão para mudar o site.</p>;
   const supabase = await createClient();
-  const [{ data: s }, { data: promos }, { data: staff }] = await Promise.all([
+  const [{ data: s }, { data: staff }] = await Promise.all([
     supabase.from("site_settings").select("*").single(),
-    supabase
-      .from("site_promotions")
-      .select("id, title, body, starts_on, ends_on, is_active")
-      .order("starts_on", { ascending: false })
-      .limit(50),
     supabase
       .from("staff_members")
       .select("id, full_name, show_on_site, site_title")
@@ -77,32 +70,6 @@ export default async function SiteSettingsPage() {
             ersNumber: s.ers_number ?? "",
             pilatesInfo: s.pilates_info ?? "",
           }}
-        />
-      </section>
-
-      <section
-        id="promocoes"
-        aria-labelledby="promos-title"
-        className="flex scroll-mt-4 flex-col gap-4"
-      >
-        <h2 id="promos-title" className="text-xl font-semibold">
-          Promoções e novidades
-        </h2>
-        <p className="text-muted text-sm">
-          Aparecem na página inicial só entre as datas escolhidas (no máximo 6
-          ao mesmo tempo). Publicidade em saúde: só informação verdadeira e
-          verificável — sem promessas de resultados.
-        </p>
-        <PromotionsManager
-          today={dateKeyOf(new Date())}
-          promos={(promos ?? []).map((p) => ({
-            id: p.id,
-            title: p.title,
-            body: p.body ?? "",
-            startsOn: p.starts_on,
-            endsOn: p.ends_on ?? "",
-            isActive: p.is_active,
-          }))}
         />
       </section>
 

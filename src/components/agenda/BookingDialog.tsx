@@ -34,7 +34,7 @@ import {
   seriesDates,
   type Frequency,
 } from "@/lib/agenda/series";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 
 export type BookingMode =
   | {
@@ -335,7 +335,7 @@ export function BookingDialog({
             >
               {seriesDone.skipped.map((s) => (
                 <li key={s.dateKey}>
-                  <strong>{fmtDay(s.dateKey)}</strong> — {s.message}
+                  <strong>{formatDateKey(s.dateKey)}</strong> — {s.message}
                 </li>
               ))}
             </ul>
@@ -589,7 +589,7 @@ export function BookingDialog({
                         data-testid="series-summary"
                       >
                         {repeatDates.length > 1
-                          ? `${repeatDates.length} marcações, de ${fmtDay(repeatDates[0])} a ${fmtDay(repeatDates[repeatDates.length - 1])}.`
+                          ? `${repeatDates.length} marcações, de ${formatDateKey(repeatDates[0])} a ${formatDateKey(repeatDates[repeatDates.length - 1])}.`
                           : "Escolhe uma data final mais à frente."}
                       </p>
                     </div>

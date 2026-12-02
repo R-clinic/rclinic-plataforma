@@ -21,7 +21,7 @@ import {
 import type { TemplateInput } from "@/lib/pilates/forms";
 import { WEEKDAYS, weekdayName } from "@/lib/pilates/labels";
 import type { TemplateView } from "@/lib/pilates/queries";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 
 type Options = {
   services: {
@@ -315,8 +315,8 @@ function Members({
               <span className="font-semibold">{m.clientName}</span>
               <span className="text-muted text-sm">
                 {" "}
-                · desde {fmtDay(m.startsOn)}
-                {m.endsOn ? ` · último dia ${fmtDay(m.endsOn)}` : ""}
+                · desde {formatDateKey(m.startsOn)}
+                {m.endsOn ? ` · último dia ${formatDateKey(m.endsOn)}` : ""}
               </span>
             </span>
             {!m.endsOn && (
@@ -554,12 +554,12 @@ export function TemplatesManager({
                 )}
                 {t.endsOn && t.endsOn >= today && (
                   <span className="text-muted text-sm">
-                    Termina a {fmtDay(t.endsOn)}
+                    Termina a {formatDateKey(t.endsOn)}
                   </span>
                 )}
                 {t.startsOn > today && (
                   <span className="text-muted text-sm">
-                    Começa a {fmtDay(t.startsOn)}
+                    Começa a {formatDateKey(t.startsOn)}
                   </span>
                 )}
               </div>
