@@ -1,18 +1,10 @@
 "use client";
 
+import { formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { cancelAction } from "@/app/cliente/actions";
 import type { PortalAppointment } from "@/lib/portal/queries";
-
-const whenFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 const STATUS: Partial<Record<PortalAppointment["status"], string>> = {
   pending: "Por confirmar pela clínica",
@@ -38,11 +30,11 @@ function Item({
 
   return (
     <li
-      aria-label={`${whenFmt.format(new Date(a.startsAt))}, ${a.serviceName}`}
+      aria-label={`${formatLongDateTime(new Date(a.startsAt))}, ${a.serviceName}`}
       className="shadow-card flex flex-col gap-2 rounded-2xl bg-white p-4"
     >
       <span className="text-lg font-semibold first-letter:uppercase">
-        {whenFmt.format(new Date(a.startsAt))}
+        {formatLongDateTime(new Date(a.startsAt))}
       </span>
       <span className="text-[#33475a]">
         {a.serviceName} · {a.staffName}

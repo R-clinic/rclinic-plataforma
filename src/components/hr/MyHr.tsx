@@ -13,7 +13,7 @@ import {
   type LeaveKind,
 } from "@/lib/hr/leave";
 import type { LeaveRow } from "@/lib/hr/queries";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 import {
   btnPrimary,
   btnSecondary,
@@ -197,9 +197,9 @@ export function MyLeaveList({ items }: { items: LeaveRow[] }) {
           >
             <span>
               <strong>{LEAVE_LABELS[l.kind as LeaveKind]}</strong> ·{" "}
-              {fmtDay(l.from)}
-              {l.to !== l.from ? ` a ${fmtDay(l.to)}` : ""} · {l.workingDays}{" "}
-              {l.workingDays === 1 ? "dia útil" : "dias úteis"}
+              {formatDateKey(l.from)}
+              {l.to !== l.from ? ` a ${formatDateKey(l.to)}` : ""} ·{" "}
+              {l.workingDays} {l.workingDays === 1 ? "dia útil" : "dias úteis"}
               <span className="text-muted block">
                 {LEAVE_STATUS_LABELS[l.status]}
                 {l.decisionNote ? ` — ${l.decisionNote}` : ""}

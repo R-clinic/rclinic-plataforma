@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatDate, formatDateKey } from "@/lib/time/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActiveToggle } from "@/components/clients/ActiveToggle";
@@ -33,12 +34,6 @@ const whenFmt = new Intl.DateTimeFormat("pt-PT", {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-});
-const dateFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "UTC",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
 });
 
 function Item({ label, value }: { label: string; value: string | null }) {
@@ -141,8 +136,7 @@ export default async function ClientPage({
             {client.birth_date
               ? `${ageOn(client.birth_date, today)} anos · `
               : ""}
-            Ficha criada a{" "}
-            {dateFmt.format(new Date(client.created_at.slice(0, 10)))}
+            Ficha criada a {formatDate(client.created_at)}
             {client.legacy_ref ? ` · Zappy n.º ${client.legacy_ref}` : ""}
           </p>
           {!client.is_active ? (
@@ -201,11 +195,7 @@ export default async function ClientPage({
           )}
           <Item
             label="Data de nascimento"
-            value={
-              client.birth_date
-                ? dateFmt.format(new Date(client.birth_date))
-                : null
-            }
+            value={client.birth_date ? formatDateKey(client.birth_date) : null}
           />
           <Item label="NIF" value={client.nif} />
           <Item label="Nome na fatura" value={client.billing_name} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/time/format";
 import { useId, useState, useSyncExternalStore, useTransition } from "react";
 import {
   countRecipients,
@@ -39,15 +40,6 @@ const EMPTY: CampaignInput = {
   audience: "all",
   months: "6",
 };
-
-const dateFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -438,7 +430,7 @@ export function CampaignsManager({
                 <span className="text-muted">
                   {r.channel === "sms" ? "SMS" : "Email"} ·{" "}
                   {audienceText(r.audience, r.months)} ·{" "}
-                  {r.sent_at ? dateFmt.format(new Date(r.sent_at)) : ""}
+                  {r.sent_at ? formatDateTime(new Date(r.sent_at)) : ""}
                 </span>
                 <span>
                   {r.recipients ?? 0}{" "}

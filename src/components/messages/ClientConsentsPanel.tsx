@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/time/format";
 import { useId, useState } from "react";
 import { setClientConsent } from "@/app/(equipa)/definicoes/mensagens/actions";
 import {
@@ -23,13 +24,6 @@ export type ConsentState = {
   updated_at: string | null;
   recorded_by_name: string | null;
 };
-
-const day = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 /** Ficha do cliente → Comunicações: o que o cliente aceita receber (com histórico). */
 export function ClientConsentsPanel({
@@ -83,7 +77,7 @@ export function ClientConsentsPanel({
               <p className="font-semibold">{PURPOSE_LABEL[s.purpose]}</p>
               <p className="text-muted">
                 {s.updated_at
-                  ? `${s.granted ? "Aceitou" : "Recusou"} ${s.source ? SOURCE_LABEL[s.source] : ""} a ${day.format(new Date(s.updated_at))}${s.recorded_by_name ? ` (registado por ${s.recorded_by_name})` : ""}`
+                  ? `${s.granted ? "Aceitou" : "Recusou"} ${s.source ? SOURCE_LABEL[s.source] : ""} a ${formatDate(new Date(s.updated_at))}${s.recorded_by_name ? ` (registado por ${s.recorded_by_name})` : ""}`
                   : PURPOSE_HELP[s.purpose]}
               </p>
             </div>

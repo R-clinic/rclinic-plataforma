@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate, formatShortDateTime } from "@/lib/time/format";
 import { useId, useState } from "react";
 import { evolutionMeasures, niceScale } from "@/lib/clinical/evolution";
 import { ENTRY_KIND_LABEL, type ClinicalEntry } from "@/lib/clinical/types";
@@ -15,19 +16,6 @@ const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
   day: "2-digit",
   month: "2-digit",
-});
-const fullFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-const dayTimeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
 });
 const num = (v: number) =>
   v.toLocaleString("pt-PT", { maximumFractionDigits: 2 });
@@ -65,7 +53,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
   const unit = m.unit && m.unit !== "/10" ? ` ${m.unit}` : m.unit;
   const hovered = active !== null ? pts[active] : null;
   // Registos no mesmo dia: mostrar também a hora.
-  const xFmt = t1 - t0 < 86_400_000 ? dayTimeFmt : dayFmt;
+  const xFmt = t1 - t0 < 86_400_000 ? formatShortDateTime : dayFmt.format;
 
   return (
     <section aria-labelledby={`${uid}-t`} className="flex flex-col gap-2">
@@ -127,7 +115,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
             </g>
           ))}
           <text x={M.left} y={H - 8} fontSize="11" fill={TEXT}>
-            {xFmt.format(new Date(t0))}
+            {xFmt(new Date(t0))}
           </text>
           {t1 !== t0 ? (
             <text
@@ -137,7 +125,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
               fontSize="11"
               fill={TEXT}
             >
-              {xFmt.format(new Date(t1))}
+              {xFmt(new Date(t1))}
             </text>
           ) : null}
           {hovered ? (
@@ -187,7 +175,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
               r={14}
               fill="transparent"
               tabIndex={0}
-              aria-label={`${fullFmt.format(new Date(p.at))}: ${num(p.value)}${unit}`}
+              aria-label={`${formatDate(new Date(p.at))}: ${num(p.value)}${unit}`}
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}
@@ -215,7 +203,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
               {unit}
             </span>
             <span className="text-muted">
-              {fullFmt.format(new Date(hovered.at))} ·{" "}
+              {formatDate(new Date(hovered.at))} ·{" "}
               {ENTRY_KIND_LABEL[hovered.kind]}
             </span>
           </div>
@@ -239,7 +227,7 @@ export function EvolutionChart({ entries }: { entries: ClinicalEntry[] }) {
           <tbody className="divide-y divide-[#ece9e2]">
             {m.points.map((p, i) => (
               <tr key={i}>
-                <td className="py-1">{fullFmt.format(new Date(p.at))}</td>
+                <td className="py-1">{formatDate(new Date(p.at))}</td>
                 <td className="py-1">{ENTRY_KIND_LABEL[p.kind]}</td>
                 <td className="py-1 text-right tabular-nums">
                   {num(p.value)}

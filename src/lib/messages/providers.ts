@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import { clean } from "@/lib/supabase/env";
 
 /**
@@ -71,7 +71,7 @@ function vapidPush(
     live: true,
     send: async (t, payload) => {
       try {
-        const res = await webpush.sendNotification(
+        const res = await sendNotification(
           { endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } },
           payload,
           {

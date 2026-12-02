@@ -71,16 +71,6 @@ export function emptyClientForm(): ClientFormInput {
   ) as ClientFormInput;
 }
 
-/** Lê os campos de um FormData (o que não vier fica vazio). */
-export function clientFormFromData(fd: FormData): ClientFormInput {
-  return Object.fromEntries(
-    CLIENT_FIELDS.map((f) => {
-      const v = fd.get(f);
-      return [f, typeof v === "string" ? v : ""];
-    }),
-  ) as ClientFormInput;
-}
-
 /** Código postal português: "3840-123" (aceita "3840123"). */
 export function normalizePostalCode(raw: string): string | null {
   const d = raw.replace(/[\s-]/g, "");

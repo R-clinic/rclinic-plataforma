@@ -1,5 +1,6 @@
 "use server";
 
+import { formatHour } from "@/lib/time/format";
 import { headers } from "next/headers";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -95,11 +96,7 @@ export async function punchAction(input: {
   if (error) return { ok: false, message: hrMessage(error) };
   if (!data) return { ok: false, message: "PIN errado." };
   refresh();
-  const time = new Intl.DateTimeFormat("pt-PT", {
-    timeZone: "Europe/Lisbon",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(data));
+  const time = formatHour(data);
   return { ok: true, message: `${CLOCK_LABELS[kind]} registada às ${time}.` };
 }
 

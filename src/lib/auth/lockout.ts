@@ -1,3 +1,4 @@
+import { formatHour } from "@/lib/time/format";
 import "server-only";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,14 +8,8 @@ export function emailHash(email: string): string {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
 
-const timeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 export function lockedMessage(until: string | Date): string {
-  return `Demasiadas tentativas erradas. Por segurança, esta conta está bloqueada até às ${timeFmt.format(new Date(until))}.`;
+  return `Demasiadas tentativas erradas. Por segurança, esta conta está bloqueada até às ${formatHour(new Date(until))}.`;
 }
 
 /** Até quando a conta está bloqueada (null = não está, ou o controlo não está disponível). */

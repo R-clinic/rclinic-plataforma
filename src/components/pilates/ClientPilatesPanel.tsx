@@ -9,7 +9,7 @@ import {
   SaveMessage,
   useSave,
 } from "@/components/settings/useSave";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 import { KIND_LABEL } from "@/lib/pilates/labels";
 import type { ClientPilates } from "@/lib/pilates/queries";
 import { dateKeyOf, formatTime } from "@/lib/time/lisbon";
@@ -40,7 +40,7 @@ export function ClientPilatesPanel({
           {data.memberships
             .map(
               (m) =>
-                `${m.template}${m.endsOn ? ` (até ${fmtDay(m.endsOn)})` : ""}`,
+                `${m.template}${m.endsOn ? ` (até ${formatDateKey(m.endsOn)})` : ""}`,
             )
             .join(" · ")}
         </p>
@@ -52,7 +52,7 @@ export function ClientPilatesPanel({
         <ul className="flex flex-col gap-1" aria-label="Reposições">
           {data.credits.map((c) => (
             <li key={c.grantId} className="flex flex-wrap items-center gap-2">
-              válida até {fmtDay(dateKeyOf(new Date(c.expiresAt)))}
+              válida até {formatDateKey(dateKeyOf(new Date(c.expiresAt)))}
               {c.note ? <span className="text-muted">· {c.note}</span> : null}
               {canManage && (
                 <button
@@ -78,7 +78,7 @@ export function ClientPilatesPanel({
             {data.upcoming.map((u) => (
               <li key={u.id}>
                 <Link href={`/aulas/aula/${u.sessionId}`} className="underline">
-                  {fmtDay(dateKeyOf(new Date(u.startsAt)))}{" "}
+                  {formatDateKey(dateKeyOf(new Date(u.startsAt)))}{" "}
                   {formatTime(new Date(u.startsAt))} · {u.name}
                 </Link>{" "}
                 <span className="text-muted">({KIND_LABEL[u.kind]})</span>

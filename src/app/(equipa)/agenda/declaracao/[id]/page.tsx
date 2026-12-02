@@ -1,3 +1,4 @@
+import { formatDate, formatFullDate, formatHour } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,24 +11,6 @@ import { clinicInfo } from "@/lib/site/clinic-info";
 
 export const metadata: Metadata = { title: "Declaração de presença" };
 export const instant = false;
-
-const dayFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-const timeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const longDate = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 /**
  * Declaração de presença (utente ou acompanhante), a partir de uma marcação em
@@ -63,7 +46,7 @@ export default async function PresencePage({
   const discipline = a.service?.discipline?.name ?? "";
   const start = new Date(a.starts_at);
   const end = new Date(a.ends_at);
-  const when = `no dia ${dayFmt.format(start)}, entre as ${timeFmt.format(start)} e as ${timeFmt.format(end)}`;
+  const when = `no dia ${formatDate(start)}, entre as ${formatHour(start)} e as ${formatHour(end)}`;
   const place = `nas instalações da ${info?.company_name || "Rclinic"}`;
   const what =
     withSpecialty && discipline ? `, em consulta de ${discipline}` : "";
@@ -143,7 +126,7 @@ export default async function PresencePage({
           <footer className="mt-auto flex flex-col gap-1 pt-12 text-sm">
             <p>
               {info?.city ? `${info.city}, ` : ""}
-              {longDate.format(new Date())}
+              {formatFullDate(new Date())}
             </p>
             <div className="mt-10 w-72 border-t border-[#0b1f33] pt-1">
               <p className="font-semibold">{session.staff.fullName}</p>

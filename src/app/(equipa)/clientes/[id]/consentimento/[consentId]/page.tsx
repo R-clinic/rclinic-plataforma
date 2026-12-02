@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,15 +17,6 @@ import { clinicInfo } from "@/lib/site/clinic-info";
 
 export const metadata: Metadata = { title: "Consentimento assinado" };
 export const instant = false;
-
-const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 type Consent = {
   id: string;
@@ -93,7 +85,7 @@ export default async function ConsentPage({
         <Letterhead info={info} />
         {c.revoked_at ? (
           <p className="rounded-xl border-2 border-[#8a1c1c] p-3 font-semibold text-[#8a1c1c]">
-            REVOGADO a {dateTimeFmt.format(new Date(c.revoked_at))}
+            REVOGADO a {formatDateTime(new Date(c.revoked_at))}
             {c.revoke_reason ? ` — ${c.revoke_reason}` : ""}
           </p>
         ) : null}
@@ -112,8 +104,7 @@ export default async function ConsentPage({
           <p className="font-semibold">{c.signer_name}</p>
           <p>
             {CONSENT_RELATION_LABEL[c.signer_relation]} · assinado a{" "}
-            {dateTimeFmt.format(new Date(c.signed_at))} na presença de{" "}
-            {c.witness}
+            {formatDateTime(new Date(c.signed_at))} na presença de {c.witness}
           </p>
         </div>
       </article>

@@ -31,7 +31,7 @@ test("o site mostra só as promoções em vigor e as páginas principais", async
 }) => {
   suffix = randomUUID().slice(0, 6);
   user = await signInAsNewStaff(page, "admin");
-  await page.goto("/definicoes/site");
+  await page.goto("/definicoes/promocoes");
   const promos = page.getByRole("region", { name: "Promoções e novidades" });
   const create = async (title: string, start: string, end: string) => {
     await promos.getByRole("button", { name: "Nova promoção" }).click();

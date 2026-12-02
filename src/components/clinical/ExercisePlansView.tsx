@@ -1,5 +1,7 @@
 "use client";
 
+import { btn, btnPrimary, field } from "./styles";
+import { formatDate } from "@/lib/time/format";
 import { useState, useTransition } from "react";
 import {
   endExercisePlan,
@@ -13,19 +15,7 @@ import type {
   LibraryExercise,
 } from "@/lib/clinical/types";
 
-const btn =
-  "h-10 rounded-[10px] bg-[#f1f4f8] text-[#083050] px-3 text-sm font-semibold disabled:opacity-60";
-const btnPrimary =
-  "h-10 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white disabled:opacity-60";
-const field =
-  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm";
-const day = (iso: string) =>
-  new Intl.DateTimeFormat("pt-PT", {
-    timeZone: "Europe/Lisbon",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(iso));
+const day = formatDate;
 
 type Row = Omit<ExerciseItem, "sets" | "reps" | "hold_seconds"> & {
   key: number;

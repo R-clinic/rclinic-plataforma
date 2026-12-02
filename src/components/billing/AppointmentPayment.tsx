@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateKey } from "@/lib/time/format";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import {
   loadAppointmentBilling,
@@ -11,12 +12,7 @@ import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
 import { PaymentForm } from "./PaymentForm";
 
-const dayFmt = new Intl.DateTimeFormat("pt-PT", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-const day = (k: string) => dayFmt.format(new Date(`${k}T12:00:00`));
+const day = formatDateKey;
 
 /** Pagamento na janela da marcação: pagar, usar uma sessão de um pack, dívida. */
 export function AppointmentPayment({

@@ -45,6 +45,16 @@ test("o administrador muda os contactos, cria uma promoção e mostra-se na equi
   await info.getByRole("button", { name: "Guardar dados" }).click();
   await expect(page.getByTestId("site-info-result")).toContainText("Guardado");
 
+  const team = page.getByRole("region", { name: "Equipa no site" });
+  const row = team.getByRole("listitem").filter({ hasText: user.name });
+  await row.getByRole("checkbox").check();
+  await row
+    .getByRole("textbox", { name: `Função de ${user.name} no site` })
+    .fill("Fisioterapeuta");
+  await row.getByRole("button", { name: "Guardar" }).click();
+  await expect(row.getByRole("status")).toHaveText("Guardado.");
+
+  await page.goto("/definicoes/promocoes");
   const promos = page.getByRole("region", { name: "Promoções e novidades" });
   await promos.getByRole("button", { name: "Nova promoção" }).click();
   await promos
@@ -58,15 +68,6 @@ test("o administrador muda os contactos, cria uma promoção e mostra-se na equi
     promos.getByRole("listitem").filter({ hasText: `Avaliação ${suffix}` }),
   ).toContainText("No site agora");
 
-  const team = page.getByRole("region", { name: "Equipa no site" });
-  const row = team.getByRole("listitem").filter({ hasText: user.name });
-  await row.getByRole("checkbox").check();
-  await row
-    .getByRole("textbox", { name: `Função de ${user.name} no site` })
-    .fill("Fisioterapeuta");
-  await row.getByRole("button", { name: "Guardar" }).click();
-  await expect(row.getByRole("status")).toHaveText("Guardado.");
-
   await page.goto("/");
   await expect(
     page.getByRole("region", { name: "Novidades e promoções" }),
@@ -79,7 +80,7 @@ test("o administrador muda os contactos, cria uma promoção e mostra-se na equi
   );
 
   // Desligar: sai do site sem ser apagada.
-  await page.goto("/definicoes/site");
+  await page.goto("/definicoes/promocoes");
   const item = page
     .getByRole("region", { name: "Promoções e novidades" })
     .getByRole("listitem")

@@ -11,7 +11,7 @@ import {
   isDateKey,
   isoWeekday,
 } from "@/lib/time/lisbon";
-import { fmtDay } from "@/lib/hr/format";
+import { formatDateKey } from "@/lib/time/format";
 
 export const metadata: Metadata = { title: "Pilates — aulas" };
 export const instant = false;
@@ -45,7 +45,8 @@ export default async function PilatesWeekPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">
-          Semana de {fmtDay(monday)} a {fmtDay(addDays(monday, 6))}
+          Semana de {formatDateKey(monday)} a{" "}
+          {formatDateKey(addDays(monday, 6))}
         </h2>
         <div className="flex gap-2">
           <Link
@@ -78,7 +79,7 @@ export default async function PilatesWeekPage({
           <ul className="list-disc pl-5">
             {problems.slice(0, 5).map((p) => (
               <li key={`${p.templateId}-${p.day}`}>
-                {fmtDay(p.day)}: {p.problem}
+                {formatDateKey(p.day)}: {p.problem}
               </li>
             ))}
           </ul>

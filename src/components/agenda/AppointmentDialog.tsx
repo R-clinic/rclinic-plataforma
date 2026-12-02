@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShortDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
@@ -27,14 +28,6 @@ const STATUS_ORDER: AppointmentStatus[] = [
   "completed",
   "no_show",
 ];
-
-const dateTimeFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export function AppointmentDialog({
   appt,
@@ -173,9 +166,9 @@ export function AppointmentDialog({
               {appt.clientName}
             </h2>
             <p className="text-muted mt-1 text-xs">
-              Criada a {dateTimeFmt.format(new Date(appt.createdAt))}
+              Criada a {formatShortDateTime(new Date(appt.createdAt))}
               {appt.updatedAt !== appt.createdAt
-                ? ` · alterada a ${dateTimeFmt.format(new Date(appt.updatedAt))}`
+                ? ` · alterada a ${formatShortDateTime(new Date(appt.updatedAt))}`
                 : ""}
               {appt.source !== "staff" ? " · marcada online" : ""}
               {appt.allowOverlap ? " · em sobreposição" : ""}

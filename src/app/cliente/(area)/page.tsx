@@ -1,3 +1,4 @@
+import { formatDateKey, formatShortDateTime } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompleteProfileForm } from "@/components/portal/AccountForms";
@@ -14,20 +15,6 @@ type MyPack = {
   remaining: number;
   expires_on: string | null;
 };
-const packDay = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "UTC",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-const qWhen = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export const metadata: Metadata = { title: "As minhas marcações" };
 export const instant = false;
@@ -130,7 +117,7 @@ export default async function ClientHomePage() {
                     ? "Rever o questionário"
                     : "Preencher o questionário"}
                 </Link>{" "}
-                · {q.serviceName}, {qWhen.format(new Date(q.startsAt))}
+                · {q.serviceName}, {formatShortDateTime(new Date(q.startsAt))}
               </li>
             ))}
           </ul>
@@ -150,9 +137,7 @@ export default async function ClientHomePage() {
                 <span className="block font-semibold">{p.name}</span>
                 <span className="text-muted">
                   {p.remaining} de {p.sessions_total} sessões por usar
-                  {p.expires_on
-                    ? ` · até ${packDay.format(new Date(`${p.expires_on}T00:00:00Z`))}`
-                    : ""}
+                  {p.expires_on ? ` · até ${formatDateKey(p.expires_on)}` : ""}
                 </span>
               </li>
             ))}

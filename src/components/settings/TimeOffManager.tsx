@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/time/format";
 import { useState } from "react";
 import {
   addTimeOff,
@@ -13,15 +14,7 @@ import {
   useSave,
 } from "./useSave";
 
-const fmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const fmtDay = new Intl.DateTimeFormat("pt-PT", {
+const weekdayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
   weekday: "short",
   day: "2-digit",
@@ -33,14 +26,14 @@ const fmtDay = new Intl.DateTimeFormat("pt-PT", {
 function describe(from: string, to: string) {
   const f = new Date(from);
   const t = new Date(to);
-  const midnight = (d: Date) => fmt.format(d).endsWith("00:00");
+  const midnight = (d: Date) => formatDateTime(d).endsWith("00:00");
   if (midnight(f) && midnight(t)) {
     const last = new Date(t.getTime() - 3600_000); // dentro do último dia
-    const a = fmtDay.format(f);
-    const b = fmtDay.format(last);
+    const a = weekdayFmt.format(f);
+    const b = weekdayFmt.format(last);
     return a === b ? `${a} (dia inteiro)` : `${a} a ${b}`;
   }
-  return `${fmt.format(f)} → ${fmt.format(t)}`;
+  return `${formatDateTime(f)} → ${formatDateTime(t)}`;
 }
 
 export function TimeOffManager({

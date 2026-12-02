@@ -1,3 +1,4 @@
+import { formatShortDateTime } from "@/lib/time/format";
 import {
   CHANNEL_LABEL,
   KIND_LABEL,
@@ -8,14 +9,6 @@ import type { Database } from "@/lib/supabase/database.types";
 
 export type LogRow =
   Database["public"]["Functions"]["message_log"]["Returns"][number];
-
-const when = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 const TONE: Record<MessageStatus, string> = {
   sent: "bg-[#e8f4ee] text-[#1f5139]",
@@ -48,7 +41,7 @@ export function MessageLog({
           <details className="group px-4 py-2.5 text-sm">
             <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-muted w-24 shrink-0 tabular-nums">
-                {when.format(new Date(r.sent_at ?? r.created_at))}
+                {formatShortDateTime(new Date(r.sent_at ?? r.created_at))}
               </span>
               <span className="font-semibold">
                 {CHANNEL_LABEL[r.channel]} · {KIND_LABEL[r.kind]}

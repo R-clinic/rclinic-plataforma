@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateKey, formatDateTime } from "@/lib/time/format";
 import { useId, useState, useTransition } from "react";
 import {
   cancelPack,
@@ -21,21 +22,7 @@ const input =
   "h-10 rounded-[10px] border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-2 text-sm outline-none focus:border-[#083050]";
 const btn =
   "h-9 rounded-lg bg-[#f1f4f8] text-[#083050] px-3 text-xs font-semibold disabled:opacity-60";
-const dayFmt = new Intl.DateTimeFormat("pt-PT", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-const day = (k: string) =>
-  dayFmt.format(new Date(`${k.slice(0, 10)}T12:00:00`));
-const whenFmt = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "Europe/Lisbon",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+const day = formatDateKey;
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -600,7 +587,7 @@ export function ClientAccountPanel({
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-semibold">
-                    {whenFmt.format(new Date(a.starts_at))}
+                    {formatDateTime(new Date(a.starts_at))}
                   </span>
                   <span>{a.service}</span>
                   <span className="font-semibold text-[#8a1c1c]">
