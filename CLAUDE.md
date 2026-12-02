@@ -103,6 +103,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - **Agenda cabe no ecrã** (de 30 em 30 min e de hora a hora, ecrãs ≥ 768 px): o `TimeGrid` mede o espaço e ajusta a
   altura de cada linha (mín. 15 px por meia hora); mais apertado só mostra as horas certas e marcações curtas numa
   linha. De 15 em 15 min, ou em ecrãs pequenos, desliza-se. Os testes leem `data-slot-px` (após `data-ready`).
+- **Horas da agenda**: 7:00–21:00 por omissão, alargadas à hora certa ao horário mais cedo/tarde da equipa visível e às
+  marcações (`visibleHours`, `src/lib/agenda/visible.ts`; `data-hours` na grelha).
 - Só tema claro por agora: o logótipo azul não se lê em fundo escuro.
 
 ## Convenções

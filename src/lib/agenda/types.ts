@@ -120,8 +120,10 @@ export type AgendaData = {
   permissions: string[];
   myStaffId: string;
   catalog: AgendaCatalog;
+  /** Horas visíveis na grelha (minutos desde a meia-noite, Lisboa). */
+  hours: { startMin: number; endMin: number };
 };
 
-/** Horas visíveis na grelha (Lisboa). */
+/** Horas visíveis por omissão na grelha (Lisboa). */
 export const DAY_START_MIN = 7 * 60;
 export const DAY_END_MIN = 21 * 60;

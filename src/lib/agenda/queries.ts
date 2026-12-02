@@ -10,9 +10,8 @@ import {
   type AgendaBlock,
   type AgendaData,
   type AgendaStaff,
-  DAY_END_MIN,
-  DAY_START_MIN,
 } from "./types";
+import { visibleHours } from "./visible";
 
 /** Lê tudo o que a agenda precisa para a vista pedida. O RLS decide o que cada pessoa vê. */
 export async function loadAgenda(
@@ -174,6 +173,20 @@ export async function loadAgenda(
     };
   });
 
+  // Horas da grelha: 7:00–21:00, alargadas ao horário da equipa visível e às marcações.
+  const shown = new Set(staff.map((x) => x.id));
+  const hours = visibleHours([
+    ...(whRes.data ?? [])
+      .filter((r) => shown.has(r.staff_id))
+      .map((r) => ({
+        startMin: timeToMin(r.start_time),
+        endMin: timeToMin(r.end_time),
+      })),
+    ...appointments.filter((a) => !a.status.startsWith("cancelled")),
+  ]);
+  const DAY_START_MIN = hours.startMin;
+  const DAY_END_MIN = hours.endMin;
+
   // Ausências: partidas por dia e cortadas às horas visíveis.
   const blocks: AgendaBlock[] = [];
   for (const t of offRes.data ?? []) {
@@ -223,6 +236,7 @@ export async function loadAgenda(
     closures: closRes.data ?? [],
     permissions,
     myStaffId,
+    hours,
     catalog: {
       services: (svcRes.data ?? []).map((v) => ({
         id: v.id,
