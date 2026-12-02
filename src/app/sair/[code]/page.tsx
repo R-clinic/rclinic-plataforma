@@ -4,6 +4,8 @@ import { UnsubscribeButton } from "@/components/messages/UnsubscribeButton";
 import { PURPOSE_LABEL } from "@/lib/messages/labels";
 import { createPublicClient } from "@/lib/supabase/public";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Deixar de receber",
   robots: { index: false, follow: false },
