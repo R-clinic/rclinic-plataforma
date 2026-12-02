@@ -9,7 +9,7 @@ import { dispatchMessages } from "@/lib/messages/dispatch";
 async function run() {
   await connection();
   try {
-    const r = await dispatchMessages(50);
+    const r = await dispatchMessages(100);
     if (!r)
       return NextResponse.json(
         { ok: false, motivo: "sem chave do servidor" },

@@ -122,7 +122,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Mensagens e lembretes",
         description:
-          "Lembrete na véspera (SMS e email), avisos de vaga, registo de envios.",
+          "Lembretes, avisos de marcação, notificações na app, vagas e registo de envios.",
         href: "/definicoes/mensagens",
         perm: "messages.manage",
       },
@@ -153,8 +153,9 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Campanhas de mensagens",
         description:
-          "Email, SMS e WhatsApp para grupos de clientes (com consentimento).",
-        soon: "Fase 4 (parte 2)",
+          "Email e SMS de promoções e novidades, só para quem autorizou.",
+        href: "/definicoes/campanhas",
+        perm: "messages.manage",
       },
     ],
   },

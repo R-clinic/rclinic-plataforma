@@ -42,6 +42,9 @@ export async function saveMessageSettings(
     waitlistSms: input?.waitlistSms === true,
     waitlistEmail: input?.waitlistEmail === true,
     smsSender: String(input?.smsSender ?? ""),
+    noticeEmail: input?.noticeEmail === true,
+    pushClients: input?.pushClients === true,
+    pushStaff: input?.pushStaff === true,
     skipDisciplines: input?.skipDisciplines ?? [],
     skipStaff: input?.skipStaff ?? [],
   });

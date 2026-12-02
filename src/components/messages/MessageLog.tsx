@@ -52,9 +52,13 @@ export function MessageLog({
               </span>
               <span className="font-semibold">
                 {CHANNEL_LABEL[r.channel]} · {KIND_LABEL[r.kind]}
+                {r.campaign_name ? ` “${r.campaign_name}”` : ""}
               </span>
               {showClient && r.client_name ? (
                 <span>{r.client_name}</span>
+              ) : null}
+              {showClient && r.staff_name ? (
+                <span>Equipa: {r.staff_name}</span>
               ) : null}
               {r.to_address ? (
                 <span className="text-muted">{r.to_address}</span>

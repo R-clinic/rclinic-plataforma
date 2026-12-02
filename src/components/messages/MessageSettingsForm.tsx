@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { saveMessageSettings } from "@/app/(equipa)/definicoes/mensagens/actions";
 import type { MessageSettingsInput } from "@/lib/messages/labels";
 import {
@@ -88,6 +88,12 @@ export function MessageSettingsForm({
   staff: Option[];
 }) {
   const [v, setV] = useState(initial);
+  // true só depois de a página ficar interativa (os testes esperam por isto).
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const { msg, pending, run, clear } = useSave();
   const id = useId();
   const set = <K extends keyof MessageSettingsInput>(
@@ -101,6 +107,7 @@ export function MessageSettingsForm({
   return (
     <form
       aria-label="Definições das mensagens"
+      data-ready={ready}
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
@@ -172,11 +179,13 @@ export function MessageSettingsForm({
         </div>
         <div className="flex flex-col gap-4 rounded-xl bg-[#f6f5f1] p-4">
           <p className="text-sm">
-            <span className="font-semibold">Quem envia lembretes.</span>{" "}
+            <span className="font-semibold">
+              Quem envia lembretes e avisos.
+            </span>{" "}
             <span className="text-muted">
               Tira o visto às especialidades ou aos profissionais cujos utentes
-              não devem receber lembretes. Vale também para as aulas de Pilates
-              (pelo instrutor).
+              não devem receber lembretes nem avisos de marcação. Vale também
+              para as aulas de Pilates (pelo instrutor).
             </span>
           </p>
           <SendList
@@ -196,6 +205,37 @@ export function MessageSettingsForm({
           As marcações feitas depois desta hora para o dia seguinte também
           recebem lembrete. Os SMS só saem entre as 08:00 e as 21:00.
         </p>
+      </div>
+
+      <div className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5">
+        <h3 className="font-semibold">Avisos de marcação</h3>
+        <Check
+          checked={v.noticeEmail}
+          onChange={(x) => set("noticeEmail", x)}
+          label="Email quando a marcação é feita, mudada ou cancelada"
+          help="Marcações online avisam sempre; na agenda, a receção escolhe em cada marcação (“Avisar o cliente”). Séries: um só email com a lista."
+        />
+      </div>
+
+      <div className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5">
+        <h3 className="font-semibold">Notificações na app</h3>
+        <p className="text-muted text-sm">
+          Para quem ligou as notificações no telemóvel ou computador
+          (Preferências na área de cliente; “A minha conta” na equipa). Só de
+          dia (08:00–21:00) e sem dados de saúde.
+        </p>
+        <Check
+          checked={v.pushClients}
+          onChange={(x) => set("pushClients", x)}
+          label="Clientes"
+          help="Lembretes, avisos de marcação e vagas no Pilates (além do SMS/email)."
+        />
+        <Check
+          checked={v.pushStaff}
+          onChange={(x) => set("pushStaff", x)}
+          label="Equipa"
+          help="Cada profissional sabe quando um cliente marca, muda ou cancela online na sua agenda (sem nome nem serviço)."
+        />
       </div>
 
       <div className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5">

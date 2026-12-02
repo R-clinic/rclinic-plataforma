@@ -43,6 +43,7 @@ test("definições: hora do lembrete, mensagem de teste e registo", async ({
   await expect(page.getByTestId("sms-status")).toContainText("Modo de teste");
 
   const form = page.getByRole("form", { name: "Definições das mensagens" });
+  await expect(form).toHaveAttribute("data-ready", "true");
   const time = form.getByLabel("A partir das");
   // Espera que a página fique interativa (antes disso o valor escrito pode perder-se).
   await expect(async () => {

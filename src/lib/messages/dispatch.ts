@@ -2,7 +2,13 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/supabase/env";
 import { providersFromEnv } from "./providers";
-import { type ClinicInfo, renderEmail, renderSms } from "./templates";
+import {
+  type ClinicInfo,
+  parseDetails,
+  renderEmail,
+  renderPush,
+  renderSms,
+} from "./templates";
 
 export type DispatchResult = {
   sent: number;
@@ -50,7 +56,10 @@ export async function dispatchMessages(
   const providers = providersFromEnv();
   const now = new Date();
 
+  const base = siteUrl().replace(/\/$/, "");
+
   for (const r of rows) {
+    const unsubUrl = r.unsub_code ? `${base}/sair/${r.unsub_code}` : null;
     const input = {
       kind: r.kind,
       channel: r.channel,
@@ -58,36 +67,95 @@ export async function dispatchMessages(
       startsAt: r.starts_at,
       offerExpiresAt: r.offer_expires_at,
       now,
+      details: parseDetails(r.details),
+      campaign:
+        r.kind === "campaign" && r.campaign_body
+          ? { subject: r.campaign_subject, body: r.campaign_body }
+          : null,
+      unsubUrl,
     };
     let to: string | null;
     let subject: string | null = null;
     let body: string;
     let provider: string;
-    let res;
-    if (r.channel === "sms") {
+    let res: { ok: true; ref: string | null } | { ok: false; error: string };
+    let live: boolean;
+    if (r.channel === "push") {
+      // Uma notificação para cada aparelho da pessoa; aparelhos que já não existem saem da lista.
+      const msg = renderPush(input);
+      subject = msg.title;
+      body = msg.body;
+      provider = providers.push.name;
+      live = providers.push.live;
+      const { data: subs } = r.to_user
+        ? await db
+            .from("push_subscriptions")
+            .select("id, endpoint, p256dh, auth")
+            .eq("user_id", r.to_user)
+        : { data: [] };
+      to = subs?.length
+        ? `app (${subs.length} ${subs.length === 1 ? "aparelho" : "aparelhos"})`
+        : null;
+      let okCount = 0;
+      let lastError = "Sem aparelhos com notificações ligadas.";
+      for (const sub of subs ?? []) {
+        const out = await providers.push.send(
+          sub,
+          JSON.stringify({ ...msg, url: `${base}${msg.url}` }),
+        );
+        if (out.ok) {
+          okCount++;
+          await db
+            .from("push_subscriptions")
+            .update({ last_used_at: now.toISOString() })
+            .eq("id", sub.id);
+        } else {
+          lastError = out.error;
+          if (out.gone)
+            await db.from("push_subscriptions").delete().eq("id", sub.id);
+        }
+      }
+      res = okCount
+        ? { ok: true, ref: `${okCount}/${subs?.length ?? 0}` }
+        : { ok: false, error: lastError };
+      if (!subs?.length) to = null;
+    } else if (r.channel === "sms") {
       to = r.to_phone;
       body = renderSms(input, clinic);
       provider = providers.sms.name;
+      live = providers.sms.live;
       res = to
-        ? await providers.sms.send(to, body, r.sms_sender ?? "Rclinic")
-        : ({ ok: false, error: "Sem telemóvel." } as const);
+        ? await providers.sms.send(
+            to,
+            body,
+            r.sms_sender ?? "Rclinic",
+            r.kind === "campaign",
+          )
+        : { ok: false, error: "Sem telemóvel." };
     } else {
       to = r.to_email;
       const e = renderEmail(input, clinic);
       subject = e.subject;
       body = e.text;
       provider = providers.email.name;
+      live = providers.email.live;
       res = to
         ? await providers.email.send({
             to,
             subject: e.subject ?? "Rclinic",
             text: e.text,
             html: e.html,
+            ...(unsubUrl
+              ? {
+                  headers: {
+                    "List-Unsubscribe": `<${base}/api/sair/${r.unsub_code}>`,
+                    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                  },
+                }
+              : {}),
           })
-        : ({ ok: false, error: "Sem email." } as const);
+        : { ok: false, error: "Sem email." };
     }
-    const live =
-      r.channel === "sms" ? providers.sms.live : providers.email.live;
     const status = !to
       ? "skipped"
       : res.ok

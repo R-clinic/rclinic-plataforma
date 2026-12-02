@@ -203,7 +203,14 @@ de SMS **a decidir depois** (custos: ~2,5–4,5 cêntimos por SMS + IVA; ver con
       3 vezes; marcações canceladas entretanto não recebem.
 - [x] Registo de envios (Definições → Mensagens e ficha do cliente), "Enviar agora" e mensagem de teste.
 - [ ] Ligar o fornecedor: conta Brevo (email) e fornecedor de SMS → variáveis na Vercel (`.env.example`).
-- [ ] Parte 2: notificações da app (push), campanhas para grupos (com consentimento), WhatsApp.
+- [x] Parte 2 (2026-12-02): **avisos de marcação** por email (marcada, alterada, desmarcada) — na agenda com o
+      visto "Avisar o cliente" (ligado por omissão; uma repetição = um só email com as datas), no portal sempre.
+- [x] **Notificações na app** (push) para clientes (lembretes, avisos, vagas do Pilates) e equipa (marcações
+      online na própria agenda, sem nome nem serviço); ligar em "A minha conta" / Preferências.
+- [x] **Campanhas** (Definições → Campanhas): email ou SMS, só para quem autorizou promoções, grupos simples
+      (todos, vieram nos últimos X meses, não vêm há X meses, alunos de Pilates), link "deixar de receber".
+- [ ] Chaves das notificações (VAPID) na Vercel — o Rodrigo gera-as e põe-nas lá.
+- [ ] WhatsApp (só se ainda fizer falta depois do SMS e das notificações).
 
 ### Fase 1 — Base: "feito" quando
 

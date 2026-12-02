@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/aulas",
   "/caixa",
   "/clientes",
+  "/conta",
   "/definicoes",
   "/equipa",
   "/ponto",

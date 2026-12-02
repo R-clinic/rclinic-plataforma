@@ -284,6 +284,15 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `EMAIL_FROM`). SMS: `toSmsText` (sem acentos, ≤160), só 08:00–21:00. Textos **sem serviço/especialidade/profissional**.
   **Consentimentos** `client_consents` (só de acrescentar; lembretes = sim por omissão, o resto não, dúvida 29):
   `client_consent_state`, `portal_message_prefs`/`portal_set_message_pref`, `consent_summary`. Permissão `messages.manage`.
+- **Mensagens (Fase 4, parte 2)**: **avisos de marcação** (`booking_created/changed/cancelled`, só email + push) —
+  a equipa chama `messages_notify_booking(ids, kind, old)` quando o visto "Avisar o cliente" está ligado (série = um
+  aviso com a lista); o portal avisa sempre (trigger `appointments_notice`, que também manda push à equipa,
+  `staff_booking`, sem nome nem serviço). Seguem o consentimento dos lembretes e as exclusões. **Push**:
+  `push_subscriptions` (`push_subscribe`/`push_unsubscribe`), `public/sw.js`, `PushToggle` em `/conta` (equipa) e
+  Preferências (cliente); chaves `VAPID_*` (sem elas = modo de teste); aparelho que desaparece (404/410) é apagado.
+  **Campanhas** `campaigns` (`messages.manage`; rascunho → `campaign_send`, não se desfaz): só para quem autorizou
+  `marketing_sms`/`marketing_email`, grupos `campaign_recipients`; cada mensagem tem `unsub_code` → `/sair/[código]`
+  (botão) e `/api/sair/[código]` (um clique, `List-Unsubscribe`); recusa = nova linha com origem `link`.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -360,6 +369,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-29 | **Avaliação inicial estruturada** (pedido do Rodrigo): anamnese + exame + diagnóstico (só texto) + objetivos + plano de intervenção + prognóstico; reavaliação começa com o atual; 1.º registo abre em avaliação inicial, os seguintes em sessão; **sem** mudança automática para reavaliação.                                                                                                                                                                                                                                                                           |
 | 2026-12-02 | **Fase 4 — mensagens (parte 1)**: lembretes por **SMS + email na véspera, até às 12:00** (hora editável em Definições → Mensagens), avisos de vaga do Pilates, consentimentos por finalidade (ficha e área de cliente). Fornecedor de SMS **a decidir depois** (~2,5–4,5 cênt./SMS + IVA); até lá **modo de teste**. SMS sem acentos para caber num só.                                                                                                                                                                                                                  |
 | 2026-12-02 | **Lembretes por especialidade e por profissional** (pedido do Rodrigo): em Definições → Mensagens tira-se o visto às especialidades ou aos profissionais cujos utentes não recebem lembretes (todos ligados por omissão; também nas aulas de Pilates, pelo instrutor). Os avisos de vaga do Pilates não mudam.                                                                                                                                                                                                                                                           |
+| 2026-12-02 | **Fase 4 — mensagens (parte 2)**: **avisos por email** quando se marca, altera ou desmarca (na agenda com o visto "Avisar o cliente", ligado por omissão; repetição = um só email; portal sempre); **notificações na app** para clientes (lembretes, avisos, vagas) e equipa (marcações online, sem nome nem serviço); **campanhas** só para quem autorizou, com grupos simples e "deixar de receber" (dúvida 30).                                                                                                                                                       |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)

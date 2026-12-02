@@ -27,7 +27,10 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 - Row Level Security em **todas** as tabelas, com teste automático que falha se alguma ficar sem.
 - Registo de auditoria (`audit.log`): quem criou/alterou/apagou/consultou, **sem guardar valores**.
 - Nada de dados de saúde em logs, URLs, notificações push, WhatsApp ou SMS. Os lembretes (Fase 4) dizem só
-  o dia e a hora — nunca o serviço, a especialidade ou o profissional.
+  o dia e a hora — nunca o serviço, a especialidade ou o profissional. As notificações da app para a equipa
+  não têm o nome do cliente.
+- Campanhas só para quem deu consentimento (promoções SMS/email), com link "deixar de receber" em cada uma
+  (fica registado como nova linha de consentimento).
 - Segredos só em variáveis de ambiente; deteção automática de segredos no código (gitleaks).
 - Equipa com palavra-passe forte (12+, maiúsculas, minúsculas, algarismos) e bloqueio de 15 min após 8
   tentativas erradas. Segundo fator preparado mas **desligado por agora** (dúvida legal n.º 18).
@@ -45,18 +48,19 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Fornecedores (subcontratantes) e contratos de tratamento de dados
 
-| Fornecedor                               | Para quê                               | Dados pessoais?                                   | Localização dos dados              | Contrato (DPA)                                                | Estado                          |
-| ---------------------------------------- | -------------------------------------- | ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ------------------------------- |
-| Supabase                                 | Base de dados, autenticação, ficheiros | Sim (todos)                                       | UE (Irlanda, eu-west-1)            | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
-| Vercel                                   | Alojamento do site e funções           | Em trânsito (pedidos)                             | Funções em Dublin; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
-| GitHub                                   | Código-fonte                           | **Não** (proibido pôr dados reais no repositório) | EUA                                | —                                                             | n/a                             |
-| Brevo (email)                            | Confirmações, convites, lembretes      | Sim (email, nome)                                 | UE (França/Alemanha)               | DPA da Brevo (aceitar ao criar a conta)                       | 🔴 conta por criar              |
-| SMS (a escolher: Brevo ou fornecedor PT) | Lembretes, avisos de vaga              | Sim (telemóvel, primeiro nome, dia/hora)          | Exigir UE                          | A definir (aceitar ao criar a conta)                          | Fase 4 — modo de teste          |
-| Meta — WhatsApp Cloud API                | Lembretes, vagas                       | Sim (telemóvel, nome)                             | Meta (EUA/UE)                      | Termos WhatsApp Business                                      | Fase 4                          |
-| Pagamentos (a escolher)                  | MB WAY, Multibanco, cartão             | Sim                                               | A definir (preferir PT/UE)         | A definir                                                     | Fase 3                          |
-| Faturação (Vendus/InvoiceXpress/Moloni)  | Faturas certificadas                   | Sim (nome, NIF)                                   | PT                                 | A definir                                                     | Fase 3                          |
-| Fornecedor de IA (a escolher)            | Anamnese assistida                     | **Sim — saúde**                                   | Exigir UE                          | Obrigatório antes de usar                                     | Fase 6                          |
-| Zappy                                    | Sistema atual (migração)               | Sim                                               | —                                  | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
+| Fornecedor                                                            | Para quê                               | Dados pessoais?                                               | Localização dos dados              | Contrato (DPA)                                                | Estado                          |
+| --------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| Supabase                                                              | Base de dados, autenticação, ficheiros | Sim (todos)                                                   | UE (Irlanda, eu-west-1)            | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
+| Vercel                                                                | Alojamento do site e funções           | Em trânsito (pedidos)                                         | Funções em Dublin; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
+| GitHub                                                                | Código-fonte                           | **Não** (proibido pôr dados reais no repositório)             | EUA                                | —                                                             | n/a                             |
+| Brevo (email)                                                         | Confirmações, convites, lembretes      | Sim (email, nome)                                             | UE (França/Alemanha)               | DPA da Brevo (aceitar ao criar a conta)                       | 🔴 conta por criar              |
+| SMS (a escolher: Brevo ou fornecedor PT)                              | Lembretes, avisos de vaga              | Sim (telemóvel, primeiro nome, dia/hora)                      | Exigir UE                          | A definir (aceitar ao criar a conta)                          | Fase 4 — modo de teste          |
+| Serviços de notificações dos navegadores (Google FCM, Apple, Mozilla) | Entregar as notificações da app        | Mensagem **cifrada** (só o aparelho a lê); sem dados de saúde | Varia (EUA/UE)                     | Termos do navegador (não há DPA; o conteúdo vai cifrado)      | Fase 4 — falta a chave (VAPID)  |
+| Meta — WhatsApp Cloud API                                             | Lembretes, vagas                       | Sim (telemóvel, nome)                                         | Meta (EUA/UE)                      | Termos WhatsApp Business                                      | Fase 4                          |
+| Pagamentos (a escolher)                                               | MB WAY, Multibanco, cartão             | Sim                                                           | A definir (preferir PT/UE)         | A definir                                                     | Fase 3                          |
+| Faturação (Vendus/InvoiceXpress/Moloni)                               | Faturas certificadas                   | Sim (nome, NIF)                                               | PT                                 | A definir                                                     | Fase 3                          |
+| Fornecedor de IA (a escolher)                                         | Anamnese assistida                     | **Sim — saúde**                                               | Exigir UE                          | Obrigatório antes de usar                                     | Fase 6                          |
+| Zappy                                                                 | Sistema atual (migração)               | Sim                                                           | —                                  | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
 
 ## Direitos dos titulares (a implementar)
 
