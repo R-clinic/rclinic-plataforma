@@ -42,6 +42,8 @@ export async function saveMessageSettings(
     waitlistSms: input?.waitlistSms === true,
     waitlistEmail: input?.waitlistEmail === true,
     smsSender: String(input?.smsSender ?? ""),
+    skipDisciplines: input?.skipDisciplines ?? [],
+    skipStaff: input?.skipStaff ?? [],
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();

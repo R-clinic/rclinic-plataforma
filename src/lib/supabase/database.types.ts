@@ -1399,6 +1399,8 @@ export type Database = {
           reminder_email: boolean;
           reminder_pilates: boolean;
           reminder_send_time: string;
+          reminder_skip_disciplines: string[];
+          reminder_skip_staff: string[];
           reminder_sms: boolean;
           reminders_enabled: boolean;
           sms_sender: string;
@@ -1413,6 +1415,8 @@ export type Database = {
           reminder_email?: boolean;
           reminder_pilates?: boolean;
           reminder_send_time?: string;
+          reminder_skip_disciplines?: string[];
+          reminder_skip_staff?: string[];
           reminder_sms?: boolean;
           reminders_enabled?: boolean;
           sms_sender?: string;
@@ -1426,6 +1430,8 @@ export type Database = {
           reminder_email?: boolean;
           reminder_pilates?: boolean;
           reminder_send_time?: string;
+          reminder_skip_disciplines?: string[];
+          reminder_skip_staff?: string[];
           reminder_sms?: boolean;
           reminders_enabled?: boolean;
           sms_sender?: string;

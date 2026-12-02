@@ -18,10 +18,28 @@ export default async function MessagesSettingsPage() {
   if (!perms.has("messages.manage"))
     return <p>Não tens permissão para mudar as mensagens.</p>;
   const supabase = await createClient();
-  const [{ data: s }, { data: log }, { data: consents }] = await Promise.all([
+  const [
+    { data: s },
+    { data: log },
+    { data: consents },
+    { data: disciplines },
+    { data: staff },
+  ] = await Promise.all([
     supabase.from("message_settings").select("*").single(),
     supabase.rpc("message_log", { p_limit: 100 }),
     supabase.rpc("consent_summary"),
+    supabase
+      .from("disciplines")
+      .select("id, name")
+      .eq("is_active", true)
+      .order("sort"),
+    supabase
+      .from("staff_members")
+      .select("id, display_name")
+      .eq("is_active", true)
+      .eq("has_agenda", true)
+      .order("agenda_sort")
+      .order("display_name"),
   ]);
   if (!s) return <p>Não foi possível ler as definições das mensagens.</p>;
   const providers = providersFromEnv();
@@ -67,7 +85,11 @@ export default async function MessagesSettingsPage() {
           waitlistSms: s.waitlist_sms,
           waitlistEmail: s.waitlist_email,
           smsSender: s.sms_sender,
+          skipDisciplines: s.reminder_skip_disciplines,
+          skipStaff: s.reminder_skip_staff,
         }}
+        disciplines={disciplines ?? []}
+        staff={(staff ?? []).map((m) => ({ id: m.id, name: m.display_name }))}
       />
 
       <section aria-labelledby="msg-tools" className="flex flex-col gap-3">
