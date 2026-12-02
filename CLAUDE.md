@@ -68,6 +68,7 @@ src/lib/site/        site público: separação de endereços (hosts.ts), leitur
 src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts), leitura (data.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts)
+src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
@@ -273,6 +274,15 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   Leituras: `client_account`, `appointment_billing`, `cash_summary` (só `payments.manage`/`reports.billing`),
   `portal_packs` (cliente). Ecrãs: Definições → Packs, janela da marcação ("Pagamento"), ficha do cliente ("Conta do
   cliente"), menu **Caixa** (`/caixa`). Pagamentos online e Moloni ficam para depois (contas por criar).
+- **Mensagens (Fase 4)**: fila `message_outbox` (escrita só por funções). A BD decide o quê/quando:
+  `private.enqueue_reminders` (véspera depois de `message_settings.reminder_send_time`, SMS e/ou email, Pilates se
+  `reminder_pilates`) e o trigger da lista de espera (`waitlist_offer`). A tarefa `mensagens` (pg_cron, 5 min) chama
+  `private.messages_tick()` → pg_net → `/api/mensagens/enviar` (URL em `private.app_config`; o seed apaga-a localmente).
+  A rota usa `messages_claim`/`messages_mark` (só `service_role`) e `dispatchMessages`; sem fornecedor = **modo de
+  teste** (estado `test`, nada sai). Fornecedores por variáveis (`SMS_PROVIDER`, `EMAIL_PROVIDER`, `BREVO_API_KEY`,
+  `EMAIL_FROM`). SMS: `toSmsText` (sem acentos, ≤160), só 08:00–21:00. Textos **sem serviço/especialidade/profissional**.
+  **Consentimentos** `client_consents` (só de acrescentar; lembretes = sim por omissão, o resto não, dúvida 29):
+  `client_consent_state`, `portal_message_prefs`/`portal_set_message_pref`, `consent_summary`. Permissão `messages.manage`.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -347,10 +357,12 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-11-30 | **Fase 3B (parte 1) — recebimentos na receção**: packs com **prazo por pack** (prolongar com motivo), consulta feita sem pagamento **fica em dívida**, pagamentos **só na clínica** por agora. Cada recebimento fica **Por faturar** até se registar a fatura-recibo (com NIF ou consumidor final), com totais na Caixa; **sem** opção "sem fatura" (dúvida 28).                                                                                                                                                                                                         |
 | 2026-11-29 | **Utente que volta com outro problema**: novo acompanhamento (avaliação inicial) ou reabrir o mesmo (reavaliação), a plataforma pergunta; fim do acompanhamento com motivo (**alta**, **deixou de vir por vontade própria**, **por faltas**), sem prazos; antecedentes/medicação trazidos para confirmar; **linha do tempo** desde a 1.ª vez.                                                                                                                                                                                                                            |
 | 2026-11-29 | **Avaliação inicial estruturada** (pedido do Rodrigo): anamnese + exame + diagnóstico (só texto) + objetivos + plano de intervenção + prognóstico; reavaliação começa com o atual; 1.º registo abre em avaliação inicial, os seguintes em sessão; **sem** mudança automática para reavaliação.                                                                                                                                                                                                                                                                           |
+| 2026-12-02 | **Fase 4 — mensagens (parte 1)**: lembretes por **SMS + email na véspera, até às 12:00** (hora editável em Definições → Mensagens), avisos de vaga do Pilates, consentimentos por finalidade (ficha e área de cliente). Fornecedor de SMS **a decidir depois** (~2,5–4,5 cênt./SMS + IVA); até lá **modo de teste**. SMS sem acentos para caber num só.                                                                                                                                                                                                                  |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)
 
+- Mensagens: escolher o **fornecedor de SMS** e criar a conta **Brevo**; pôr as chaves na Vercel (nunca no chat).
 - Emails em PT: criar conta **Brevo**, juntar os registos do domínio na Dominios.pt e pôr o
   SMTP no Supabase (o Rodrigo, no painel; a chave nunca passa pelo chat).
 - Faturação (Fase 3B): **Moloni Flex** decidido. Falta criar a conta Moloni (o Rodrigo) e, antes de mudar

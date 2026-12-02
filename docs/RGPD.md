@@ -9,23 +9,25 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Categorias de dados
 
-| Categoria                                              | Exemplos                                         | Fase | Notas                                                                                    |
-| ------------------------------------------------------ | ------------------------------------------------ | ---- | ---------------------------------------------------------------------------------------- |
-| Identificação e contacto                               | nome, telemóvel, email, NIF, data de nascimento  | 1–2  | Base para marcações e faturação.                                                         |
-| Marcações e frequência                                 | horas, serviços, faltas, créditos                | 1–3  | Indiretamente revelam que a pessoa é doente → tratar com o mesmo cuidado.                |
-| Pagamentos e faturação                                 | valores, método, número da fatura                | 3    | Dados de cartão **nunca** passam pela plataforma (ficam no fornecedor de pagamentos).    |
-| Consentimentos                                         | tipo, versão do texto, data                      | 2    | Separados: clínico / marketing WhatsApp / marketing email.                               |
-| **Dados de saúde** (categoria especial, art. 9.º RGPD) | ficha clínica, anamnese, exercícios, anexos      | 6    | Esquema separado, acesso só pela equipa que acompanha o doente, cada consulta registada. |
-| Dados de menores                                       | dependentes                                      | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                  |
-| Registo de ponto da equipa                             | entradas, saídas, pausas, dentro/fora da clínica | 2B   | Nunca coordenadas; só o próprio e quem gere o RH veem; nada se apaga (prazo: dúvida 21). |
-| Ausências da equipa e comprovativos                    | férias, faltas, baixas, documentos               | 2B   | **Comprovativos = saúde**: só administrador e quem ele autorizar; aberturas registadas.  |
+| Categoria                                              | Exemplos                                         | Fase | Notas                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------ | ---- | -------------------------------------------------------------------------------------------- |
+| Identificação e contacto                               | nome, telemóvel, email, NIF, data de nascimento  | 1–2  | Base para marcações e faturação.                                                             |
+| Marcações e frequência                                 | horas, serviços, faltas, créditos                | 1–3  | Indiretamente revelam que a pessoa é doente → tratar com o mesmo cuidado.                    |
+| Pagamentos e faturação                                 | valores, método, número da fatura                | 3    | Dados de cartão **nunca** passam pela plataforma (ficam no fornecedor de pagamentos).        |
+| Consentimentos                                         | finalidade, sim/não, origem, quem registou, data | 2–4  | Por finalidade (lembretes, promoções SMS/email, inquéritos, fotografias); só de acrescentar. |
+| Mensagens enviadas                                     | canal, telemóvel/email, texto, estado, data      | 4    | Texto **sem dados de saúde** (só dia/hora); só quem gere as mensagens vê o registo.          |
+| **Dados de saúde** (categoria especial, art. 9.º RGPD) | ficha clínica, anamnese, exercícios, anexos      | 6    | Esquema separado, acesso só pela equipa que acompanha o doente, cada consulta registada.     |
+| Dados de menores                                       | dependentes                                      | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                      |
+| Registo de ponto da equipa                             | entradas, saídas, pausas, dentro/fora da clínica | 2B   | Nunca coordenadas; só o próprio e quem gere o RH veem; nada se apaga (prazo: dúvida 21).     |
+| Ausências da equipa e comprovativos                    | férias, faltas, baixas, documentos               | 2B   | **Comprovativos = saúde**: só administrador e quem ele autorizar; aberturas registadas.      |
 
 ## Medidas técnicas em vigor
 
 - Base de dados na UE (Supabase, Irlanda — eu-west-1); funções da Vercel em Dublin (`dub1`).
 - Row Level Security em **todas** as tabelas, com teste automático que falha se alguma ficar sem.
 - Registo de auditoria (`audit.log`): quem criou/alterou/apagou/consultou, **sem guardar valores**.
-- Nada de dados de saúde em logs, URLs, notificações push, WhatsApp ou SMS.
+- Nada de dados de saúde em logs, URLs, notificações push, WhatsApp ou SMS. Os lembretes (Fase 4) dizem só
+  o dia e a hora — nunca o serviço, a especialidade ou o profissional.
 - Segredos só em variáveis de ambiente; deteção automática de segredos no código (gitleaks).
 - Equipa com palavra-passe forte (12+, maiúsculas, minúsculas, algarismos) e bloqueio de 15 min após 8
   tentativas erradas. Segundo fator preparado mas **desligado por agora** (dúvida legal n.º 18).
@@ -43,18 +45,18 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Fornecedores (subcontratantes) e contratos de tratamento de dados
 
-| Fornecedor                              | Para quê                               | Dados pessoais?                                   | Localização dos dados              | Contrato (DPA)                                                | Estado                          |
-| --------------------------------------- | -------------------------------------- | ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ------------------------------- |
-| Supabase                                | Base de dados, autenticação, ficheiros | Sim (todos)                                       | UE (Irlanda, eu-west-1)            | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
-| Vercel                                  | Alojamento do site e funções           | Em trânsito (pedidos)                             | Funções em Dublin; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
-| GitHub                                  | Código-fonte                           | **Não** (proibido pôr dados reais no repositório) | EUA                                | —                                                             | n/a                             |
-| Brevo (email)                           | Confirmações, recuperação, convites    | Sim (email, nome)                                 | UE (França/Alemanha)               | DPA da Brevo (aceitar ao criar a conta)                       | 🔴 conta por criar              |
-| SMS (a escolher)                        | Códigos/alternativa                    | Sim (telemóvel)                                   | A definir                          | A definir                                                     | Fase 2/4                        |
-| Meta — WhatsApp Cloud API               | Lembretes, vagas                       | Sim (telemóvel, nome)                             | Meta (EUA/UE)                      | Termos WhatsApp Business                                      | Fase 4                          |
-| Pagamentos (a escolher)                 | MB WAY, Multibanco, cartão             | Sim                                               | A definir (preferir PT/UE)         | A definir                                                     | Fase 3                          |
-| Faturação (Vendus/InvoiceXpress/Moloni) | Faturas certificadas                   | Sim (nome, NIF)                                   | PT                                 | A definir                                                     | Fase 3                          |
-| Fornecedor de IA (a escolher)           | Anamnese assistida                     | **Sim — saúde**                                   | Exigir UE                          | Obrigatório antes de usar                                     | Fase 6                          |
-| Zappy                                   | Sistema atual (migração)               | Sim                                               | —                                  | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
+| Fornecedor                               | Para quê                               | Dados pessoais?                                   | Localização dos dados              | Contrato (DPA)                                                | Estado                          |
+| ---------------------------------------- | -------------------------------------- | ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| Supabase                                 | Base de dados, autenticação, ficheiros | Sim (todos)                                       | UE (Irlanda, eu-west-1)            | DPA disponível no painel do Supabase                          | 🔴 assinar ao criar a conta Pro |
+| Vercel                                   | Alojamento do site e funções           | Em trânsito (pedidos)                             | Funções em Dublin; empresa dos EUA | DPA da Vercel                                                 | 🔴 aceitar ao criar a conta Pro |
+| GitHub                                   | Código-fonte                           | **Não** (proibido pôr dados reais no repositório) | EUA                                | —                                                             | n/a                             |
+| Brevo (email)                            | Confirmações, convites, lembretes      | Sim (email, nome)                                 | UE (França/Alemanha)               | DPA da Brevo (aceitar ao criar a conta)                       | 🔴 conta por criar              |
+| SMS (a escolher: Brevo ou fornecedor PT) | Lembretes, avisos de vaga              | Sim (telemóvel, primeiro nome, dia/hora)          | Exigir UE                          | A definir (aceitar ao criar a conta)                          | Fase 4 — modo de teste          |
+| Meta — WhatsApp Cloud API                | Lembretes, vagas                       | Sim (telemóvel, nome)                             | Meta (EUA/UE)                      | Termos WhatsApp Business                                      | Fase 4                          |
+| Pagamentos (a escolher)                  | MB WAY, Multibanco, cartão             | Sim                                               | A definir (preferir PT/UE)         | A definir                                                     | Fase 3                          |
+| Faturação (Vendus/InvoiceXpress/Moloni)  | Faturas certificadas                   | Sim (nome, NIF)                                   | PT                                 | A definir                                                     | Fase 3                          |
+| Fornecedor de IA (a escolher)            | Anamnese assistida                     | **Sim — saúde**                                   | Exigir UE                          | Obrigatório antes de usar                                     | Fase 6                          |
+| Zappy                                    | Sistema atual (migração)               | Sim                                               | —                                  | Verificar contrato atual e pedir exportação/eliminação no fim | Fase 7                          |
 
 ## Direitos dos titulares (a implementar)
 

@@ -15,7 +15,9 @@ const tomorrow = "2026-12-03T09:30:00Z";
 
 describe("toSmsText", () => {
   it("tira acentos e caracteres que contam a dobrar", () => {
-    expect(toSmsText("João Ção — amanhã às 10h…")).toBe("Joao Cao - amanha as 10h...");
+    expect(toSmsText("João Ção — amanhã às 10h…")).toBe(
+      "Joao Cao - amanha as 10h...",
+    );
     expect(toSmsText("Inês “Maria”")).toBe('Ines "Maria"');
   });
   it("conta as partes do SMS", () => {
@@ -31,7 +33,14 @@ describe("toSmsText", () => {
 describe("renderSms", () => {
   it("lembrete da véspera: um só SMS, sem acentos e sem dados de saúde", () => {
     const t = renderSms(
-      { kind: "reminder", channel: "sms", firstName: "Conceição", startsAt: tomorrow, offerExpiresAt: null, now },
+      {
+        kind: "reminder",
+        channel: "sms",
+        firstName: "Conceição",
+        startsAt: tomorrow,
+        offerExpiresAt: null,
+        now,
+      },
       clinic,
     );
     expect(t).toBe(
@@ -57,7 +66,14 @@ describe("renderSms", () => {
   it("aula e vaga do Pilates", () => {
     expect(
       renderSms(
-        { kind: "class_reminder", channel: "sms", firstName: "Ana", startsAt: tomorrow, offerExpiresAt: null, now },
+        {
+          kind: "class_reminder",
+          channel: "sms",
+          firstName: "Ana",
+          startsAt: tomorrow,
+          offerExpiresAt: null,
+          now,
+        },
         clinic,
       ),
     ).toContain("a sua aula amanha");
@@ -79,7 +95,14 @@ describe("renderSms", () => {
   it("sem telefone da clínica: aponta para a área de cliente", () => {
     expect(
       renderSms(
-        { kind: "reminder", channel: "sms", firstName: "Ana", startsAt: tomorrow, offerExpiresAt: null, now },
+        {
+          kind: "reminder",
+          channel: "sms",
+          firstName: "Ana",
+          startsAt: tomorrow,
+          offerExpiresAt: null,
+          now,
+        },
         { ...clinic, phone: null },
       ),
     ).toContain("Para desmarcar: agenda.rclinicvagos.pt/cliente");
@@ -89,18 +112,34 @@ describe("renderSms", () => {
 describe("renderEmail", () => {
   it("lembrete com assunto, morada e como avisar", () => {
     const e = renderEmail(
-      { kind: "reminder", channel: "email", firstName: "Ana", startsAt: tomorrow, offerExpiresAt: null, now },
+      {
+        kind: "reminder",
+        channel: "email",
+        firstName: "Ana",
+        startsAt: tomorrow,
+        offerExpiresAt: null,
+        now,
+      },
       clinic,
     );
     expect(e.subject).toBe("Lembrete: consulta amanhã às 09:30");
-    expect(e.text).toContain("Lembramos a sua consulta amanhã (quinta-feira, 03/12), às 09:30.");
+    expect(e.text).toContain(
+      "Lembramos a sua consulta amanhã (quinta-feira, 03/12), às 09:30.",
+    );
     expect(e.text).toContain("Morada: Rua Exemplo 1");
     expect(e.text).toContain("telefone 234 000 000");
     expect(e.html).toContain("Lembrete da sua consulta");
   });
   it("escapa o nome no HTML", () => {
     const e = renderEmail(
-      { kind: "reminder", channel: "email", firstName: "<b>Ana</b>", startsAt: tomorrow, offerExpiresAt: null, now },
+      {
+        kind: "reminder",
+        channel: "email",
+        firstName: "<b>Ana</b>",
+        startsAt: tomorrow,
+        offerExpiresAt: null,
+        now,
+      },
       clinic,
     );
     expect(e.html).not.toContain("<b>Ana</b>");
@@ -116,10 +155,19 @@ describe("providersFromEnv", () => {
   });
   it("Brevo só com chave (e remetente para o email)", () => {
     expect(providersFromEnv({ SMS_PROVIDER: "brevo" }).sms.live).toBe(false);
-    expect(providersFromEnv({ SMS_PROVIDER: "brevo", BREVO_API_KEY: "x" }).sms.live).toBe(true);
-    expect(providersFromEnv({ EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "x" }).email.live).toBe(false);
     expect(
-      providersFromEnv({ EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "x", EMAIL_FROM: "geral@exemplo.pt" }).email.live,
+      providersFromEnv({ SMS_PROVIDER: "brevo", BREVO_API_KEY: "x" }).sms.live,
+    ).toBe(true);
+    expect(
+      providersFromEnv({ EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "x" }).email
+        .live,
+    ).toBe(false);
+    expect(
+      providersFromEnv({
+        EMAIL_PROVIDER: "brevo",
+        BREVO_API_KEY: "x",
+        EMAIL_FROM: "geral@exemplo.pt",
+      }).email.live,
     ).toBe(true);
   });
 });

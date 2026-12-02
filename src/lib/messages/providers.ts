@@ -5,7 +5,8 @@ import { clean } from "@/lib/supabase/env";
  * registo como "modo de teste" (estado `test`). Trocar de fornecedor de SMS = escrever
  * outro `SmsProvider` e escolhê-lo em SMS_PROVIDER, sem mexer no resto.
  */
-export type SendResult = { ok: true; ref: string | null } | { ok: false; error: string };
+export type SendResult =
+  { ok: true; ref: string | null } | { ok: false; error: string };
 
 export type SmsProvider = {
   name: string;
@@ -16,7 +17,12 @@ export type SmsProvider = {
 export type EmailProvider = {
   name: string;
   live: boolean;
-  send(msg: { to: string; subject: string; text: string; html: string | null }): Promise<SendResult>;
+  send(msg: {
+    to: string;
+    subject: string;
+    text: string;
+    html: string | null;
+  }): Promise<SendResult>;
 };
 
 const testSms: SmsProvider = {
@@ -32,20 +38,37 @@ const testEmail: EmailProvider = {
 
 const BREVO = "https://api.brevo.com/v3";
 
-async function brevoPost(path: string, key: string, body: unknown): Promise<SendResult> {
+async function brevoPost(
+  path: string,
+  key: string,
+  body: unknown,
+): Promise<SendResult> {
   try {
     const res = await fetch(`${BREVO}${path}`, {
       method: "POST",
-      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      headers: {
+        "api-key": key,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
     });
-    const data = (await res.json().catch(() => ({}))) as { messageId?: unknown; message?: unknown };
+    const data = (await res.json().catch(() => ({}))) as {
+      messageId?: unknown;
+      message?: unknown;
+    };
     if (!res.ok) {
-      return { ok: false, error: `Brevo ${res.status}: ${String(data.message ?? "erro").slice(0, 200)}` };
+      return {
+        ok: false,
+        error: `Brevo ${res.status}: ${String(data.message ?? "erro").slice(0, 200)}`,
+      };
     }
-    return { ok: true, ref: data.messageId != null ? String(data.messageId) : null };
+    return {
+      ok: true,
+      ref: data.messageId != null ? String(data.messageId) : null,
+    };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.name : "erro de rede" };
   }
@@ -65,7 +88,11 @@ function brevoSms(key: string): SmsProvider {
   };
 }
 
-function brevoEmail(key: string, from: string, fromName: string): EmailProvider {
+function brevoEmail(
+  key: string,
+  from: string,
+  fromName: string,
+): EmailProvider {
   return {
     name: "brevo",
     live: true,
@@ -81,7 +108,9 @@ function brevoEmail(key: string, from: string, fromName: string): EmailProvider 
 }
 
 /** Escolhe os fornecedores pelas variáveis de ambiente (ver .env.example). */
-export function providersFromEnv(env: Record<string, string | undefined> = process.env): {
+export function providersFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): {
   sms: SmsProvider;
   email: EmailProvider;
 } {

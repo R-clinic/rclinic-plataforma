@@ -10,8 +10,15 @@ async function run() {
   await connection();
   try {
     const r = await dispatchMessages(50);
-    if (!r) return NextResponse.json({ ok: false, motivo: "sem chave do servidor" }, { status: 503 });
-    return NextResponse.json({ ok: true, ...r }, { headers: { "Cache-Control": "no-store" } });
+    if (!r)
+      return NextResponse.json(
+        { ok: false, motivo: "sem chave do servidor" },
+        { status: 503 },
+      );
+    return NextResponse.json(
+      { ok: true, ...r },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     return NextResponse.json({ ok: false }, { status: 500 });
   }

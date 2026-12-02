@@ -145,8 +145,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       mensalidades (pagamentos), acerto anual; Pilates na ficha do cliente; Definições → Pilates.
 - [x] Portal (**Pilates**): as minhas aulas, desmarcar (com/sem reposição), usar reposições,
       lista de espera e aceitar vagas, aula experimental.
-- [ ] Avisos por email/notificação quando abre uma vaga (Fase 4: mensagens). Até lá a vaga
-      aparece no portal e na janela da aula ("liga-lhe").
+- [x] Avisos por SMS/email quando abre uma vaga (Fase 4, 2026-12-02; em modo de teste até haver
+      fornecedor).
 
 ### Revisão (2026-11-28)
 
@@ -171,7 +171,7 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Feriados nacionais automáticos nos encerramentos.
 - [ ] Ficha do cliente: sexo, n.º do Cartão de Cidadão, origem, profissão, separadores (marcações, pagamentos).
 - [ ] Formulário: vários serviços seguidos, "Guardar e criar nova", desconto.
-- [ ] Fase 4: consentimentos RGPD por finalidade (lembretes, marketing, inquéritos, fotografias) + relatório.
+- [x] Fase 4: consentimentos RGPD por finalidade (lembretes, marketing, inquéritos, fotografias) + relatório (2026-12-02).
 - [x] Fase 3B: packs de fisioterapia (ex.: 20 sessões, pressoterapia), dívida, recebimentos (2026-11-30).
 - [ ] Fase 5: comissões por profissional (%), relatórios (marcações, recebimentos, dívida, caixa).
 - Notas internas do Zappy têm informação clínica: na migração vão para a ficha clínica, não para a agenda.
@@ -187,6 +187,21 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Ligação ao Moloni (faturas automáticas, IVA por artigo): falta a conta Moloni e a dúvida n.º 19.
 - [ ] Pagamentos online (MB WAY/Multibanco/cartão): escolher fornecedor e abrir conta.
 - [ ] Produtos vendidos na receção.
+
+### Fase 4 — progresso (2026-12-02)
+
+Decisões do Rodrigo: lembretes por **SMS + email**, na **véspera, até às 12:00** (hora editável); fornecedor
+de SMS **a decidir depois** (custos: ~2,5–4,5 cêntimos por SMS + IVA; ver conversa de 2026-12-02).
+
+- [x] Consentimentos por finalidade na ficha do cliente (receção/papel) e na área de cliente (Preferências);
+      totais em Definições → Mensagens.
+- [x] Lembretes na véspera (hora editável, dias antes, SMS/email, também Pilates se ligado) e avisos de vaga
+      do Pilates; SMS sem acentos (1 SMS = 160 caracteres), só entre as 08:00 e as 21:00; sem dados de saúde.
+- [x] Fila na BD + tarefa automática de 5 em 5 min (pg_cron + pg_net → `/api/mensagens/enviar`); falhas tentam
+      3 vezes; marcações canceladas entretanto não recebem.
+- [x] Registo de envios (Definições → Mensagens e ficha do cliente), "Enviar agora" e mensagem de teste.
+- [ ] Ligar o fornecedor: conta Brevo (email) e fornecedor de SMS → variáveis na Vercel (`.env.example`).
+- [ ] Parte 2: notificações da app (push), campanhas para grupos (com consentimento), WhatsApp.
 
 ### Fase 1 — Base: "feito" quando
 

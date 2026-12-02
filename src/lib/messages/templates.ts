@@ -1,7 +1,8 @@
 import { addDays, dateKeyOf, formatTime } from "@/lib/time/lisbon";
 import { displayPhone, escapeHtml, toSmsText } from "./text";
 
-export type MessageKind = "reminder" | "class_reminder" | "waitlist_offer" | "test";
+export type MessageKind =
+  "reminder" | "class_reminder" | "waitlist_offer" | "test";
 export type MessageChannel = "sms" | "email";
 
 /** Dados da clínica usados nas mensagens (vêm de Definições → Site e Portal). */
@@ -22,7 +23,11 @@ export type MessageInput = {
   now: Date;
 };
 
-export type Rendered = { subject: string | null; text: string; html: string | null };
+export type Rendered = {
+  subject: string | null;
+  text: string;
+  html: string | null;
+};
 
 const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
 const WEEKDAY_LONG = [
@@ -71,10 +76,13 @@ export function renderSms(input: MessageInput, clinic: ClinicInfo): string {
   const hello = name ? `Ola ${name}, ` : "";
   let body: string;
   if (input.kind === "test") {
-    body = "Rclinic: mensagem de teste. Se a recebeu, o envio de SMS esta a funcionar.";
+    body =
+      "Rclinic: mensagem de teste. Se a recebeu, o envio de SMS esta a funcionar.";
   } else if (input.kind === "waitlist_offer" && input.startsAt) {
     const d = dayParts(input.startsAt, input.now);
-    const until = input.offerExpiresAt ? ` ate as ${formatTime(new Date(input.offerExpiresAt))}` : "";
+    const until = input.offerExpiresAt
+      ? ` ate as ${formatTime(new Date(input.offerExpiresAt))}`
+      : "";
     const how = clinic.portalOpen
       ? ` em ${host(clinic.appUrl)}/cliente/pilates`
       : phone
@@ -83,7 +91,8 @@ export function renderSms(input: MessageInput, clinic: ClinicInfo): string {
     body = `Rclinic: ${hello}abriu uma vaga na aula de ${d.isToday ? "hoje" : d.short} as ${d.time}. Confirme${until}${how}.`;
   } else if (input.startsAt) {
     const d = dayParts(input.startsAt, input.now);
-    const what = input.kind === "class_reminder" ? "a sua aula" : "a sua consulta";
+    const what =
+      input.kind === "class_reminder" ? "a sua aula" : "a sua consulta";
     const when = d.isTomorrow ? `amanha (${d.short})` : d.short;
     const tail = phone
       ? ` Se nao puder vir, avise-nos: ${phone}`
@@ -102,7 +111,10 @@ export function renderSms(input: MessageInput, clinic: ClinicInfo): string {
 
 function wrapHtml(title: string, paragraphs: string[], footer: string) {
   const ps = paragraphs
-    .map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#0b1f33">${p}</p>`)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#0b1f33">${p}</p>`,
+    )
     .join("");
   return `<!doctype html><html lang="pt-PT"><body style="margin:0;background:#f4f3ef;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3ef;padding:24px 12px"><tr><td align="center">
@@ -120,8 +132,13 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
   const phone = displayPhone(clinic.phone);
   const name = (input.firstName ?? "").trim();
   const hello = name ? `Olá ${name},` : "Olá,";
-  const portal = clinic.portalOpen ? `${clinic.appUrl.replace(/\/$/, "")}/cliente` : null;
-  const contact = [phone ? `telefone ${phone}` : null, portal ? `área de cliente (${portal})` : null]
+  const portal = clinic.portalOpen
+    ? `${clinic.appUrl.replace(/\/$/, "")}/cliente`
+    : null;
+  const contact = [
+    phone ? `telefone ${phone}` : null,
+    portal ? `área de cliente (${portal})` : null,
+  ]
     .filter(Boolean)
     .join(" ou ");
   const where = clinic.address ? `Morada: ${clinic.address}.` : null;
@@ -131,43 +148,73 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
     "avise-nos na receção.";
 
   if (input.kind === "test") {
-    const text = "Mensagem de teste da Rclinic. Se a recebeu, o envio de emails está a funcionar.";
+    const text =
+      "Mensagem de teste da Rclinic. Se a recebeu, o envio de emails está a funcionar.";
     return {
       subject: "Rclinic — mensagem de teste",
       text,
-      html: wrapHtml("Mensagem de teste", [escapeHtml(text)], "Enviada a partir de Definições → Mensagens."),
+      html: wrapHtml(
+        "Mensagem de teste",
+        [escapeHtml(text)],
+        "Enviada a partir de Definições → Mensagens.",
+      ),
     };
   }
   if (!input.startsAt) {
-    return { subject: "Rclinic", text: hello, html: wrapHtml("Rclinic", [escapeHtml(hello)], footer) };
+    return {
+      subject: "Rclinic",
+      text: hello,
+      html: wrapHtml("Rclinic", [escapeHtml(hello)], footer),
+    };
   }
   const d = dayParts(input.startsAt, input.now);
-  const when = d.isToday ? `hoje (${d.long})` : d.isTomorrow ? `amanhã (${d.long})` : d.long;
+  const when = d.isToday
+    ? `hoje (${d.long})`
+    : d.isTomorrow
+      ? `amanhã (${d.long})`
+      : d.long;
 
   if (input.kind === "waitlist_offer") {
-    const until = input.offerExpiresAt ? ` até às ${formatTime(new Date(input.offerExpiresAt))}` : "";
+    const until = input.offerExpiresAt
+      ? ` até às ${formatTime(new Date(input.offerExpiresAt))}`
+      : "";
     const how = clinic.portalOpen
       ? `Confirme${until} na área de cliente: ${portal}/pilates`
       : `Confirme${until}${phone ? ` pelo telefone ${phone}` : " com a receção"}.`;
-    const lines = [hello, `Abriu uma vaga na aula de ${when}, às ${d.time}.`, how];
+    const lines = [
+      hello,
+      `Abriu uma vaga na aula de ${when}, às ${d.time}.`,
+      how,
+    ];
     return {
       subject: `Vaga na aula de ${d.isToday ? "hoje" : d.short.replace("sab", "sáb")} às ${d.time}`,
       text: lines.join("\n\n") + `\n\n${footer}`,
-      html: wrapHtml("Abriu uma vaga", lines.map(escapeHtml), escapeHtml(footer)),
+      html: wrapHtml(
+        "Abriu uma vaga",
+        lines.map(escapeHtml),
+        escapeHtml(footer),
+      ),
     };
   }
 
-  const what = input.kind === "class_reminder" ? "a sua aula" : "a sua consulta";
+  const what =
+    input.kind === "class_reminder" ? "a sua aula" : "a sua consulta";
   const lines = [
     hello,
     `Lembramos ${what} ${when}, às ${d.time}.`,
     ...(where ? [where] : []),
-    contact ? `Se não puder vir, avise-nos com antecedência: ${contact}.` : "Se não puder vir, avise-nos com antecedência.",
+    contact
+      ? `Se não puder vir, avise-nos com antecedência: ${contact}.`
+      : "Se não puder vir, avise-nos com antecedência.",
   ];
   const label = input.kind === "class_reminder" ? "aula" : "consulta";
   return {
     subject: `Lembrete: ${label} ${d.isTomorrow ? "amanhã" : d.isToday ? "hoje" : d.short.replace("sab", "sáb")} às ${d.time}`,
     text: lines.join("\n\n") + `\n\n${footer}`,
-    html: wrapHtml(`Lembrete da sua ${label}`, lines.map(escapeHtml), escapeHtml(footer)),
+    html: wrapHtml(
+      `Lembrete da sua ${label}`,
+      lines.map(escapeHtml),
+      escapeHtml(footer),
+    ),
   };
 }
