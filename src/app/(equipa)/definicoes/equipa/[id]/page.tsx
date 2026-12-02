@@ -8,6 +8,7 @@ import { ServicesRoomsEditor } from "@/components/settings/ServicesRoomsEditor";
 import { StaffForm } from "@/components/settings/StaffForm";
 import { TimeOffManager } from "@/components/settings/TimeOffManager";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { setupGaps } from "@/lib/settings/staff";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/agenda/booking";
@@ -46,6 +47,21 @@ export default async function StaffMemberPage({
   ]);
   if (!s) notFound();
   const isNew = (await searchParams).nova === "1";
+  const gaps = setupGaps({
+    isActive: s.isActive,
+    hasAgenda: s.hasAgenda,
+    disciplines: s.disciplines.length,
+    services: extras.myServices.length,
+    hours: extras.hours.length,
+  });
+  const GAP_HELP: Record<string, string> = {
+    especialidade:
+      "Escolhe a especialidade em “Dados” e guarda: os serviços dessa especialidade ficam ligados sozinhos.",
+    serviços:
+      "Escolhe os serviços que faz em “Serviços e salas” (ou dá-lhe uma especialidade).",
+    horário:
+      "Preenche o “Horário semanal”: sem horário, todas as marcações ficam fora do horário e não aparece online.",
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -63,12 +79,32 @@ export default async function StaffMemberPage({
         />
         <h2 className="text-xl font-semibold">{s.fullName}</h2>
       </div>
+      {gaps.length ? (
+        <div
+          role="alert"
+          data-testid="staff-gaps"
+          className="rounded-xl bg-[#fff4e5] p-4 text-sm text-[#6b3a00]"
+        >
+          <p className="font-semibold">
+            Ainda não se podem marcar consultas com {s.displayName}. Falta:
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {gaps.map((g) => (
+              <li key={g}>{GAP_HELP[g]}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {isNew ? (
         <p
           role="status"
           className="rounded-xl bg-[#e8f4ee] p-3 text-sm text-[#1f5139]"
         >
-          Pessoa adicionada. Falta enviar o convite e preencher o horário.
+          Pessoa adicionada. Falta enviar o convite e preencher o horário
+          {s.hasAgenda
+            ? " (os serviços da especialidade já ficaram ligados)"
+            : ""}
+          .
         </p>
       ) : null}
 
@@ -150,6 +186,8 @@ export default async function StaffMemberPage({
           Serviços e salas
         </h3>
         <ServicesRoomsEditor
+          // Mudar a especialidade em "Dados" muda os serviços: recomeçar com os novos.
+          key={[...extras.myServices].sort().join(",")}
           staffId={s.id}
           services={extras.services}
           rooms={extras.rooms}
@@ -169,6 +207,7 @@ export default async function StaffMemberPage({
           <p className="text-sm">O administrador tem acesso a tudo.</p>
         ) : (
           <PermissionsEditor
+            key={s.roleId}
             staffId={s.id}
             roleName={roles.find((r) => r.id === s.roleId)?.name ?? s.roleId}
             permissions={extras.permissions}

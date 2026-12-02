@@ -55,7 +55,10 @@ test("criar e editar um serviço (preço, sala, quem faz)", async ({ page }) => 
   await box(page, "Duração (minutos)").fill("47");
   await box(page, "Preço (€)").fill("40,5");
   await page.getByRole("checkbox", { name: "Gabinete 2" }).check();
-  await page.getByRole("checkbox", { name: fx.staffName }).check();
+  // Já vem marcado: é fisioterapeuta (os profissionais da especialidade vêm escolhidos).
+  await expect(
+    page.getByRole("checkbox", { name: fx.staffName }),
+  ).toBeChecked();
   await page.getByRole("button", { name: "Criar serviço" }).click();
   await expect(page.getByText("Em múltiplos de 5 minutos.")).toBeVisible();
 
@@ -79,7 +82,7 @@ test("criar e editar um serviço (preço, sala, quem faz)", async ({ page }) => 
     .getByRole("link", { name: new RegExp(`Avaliação ${suffix}`) });
   await expect(item).toContainText("50 min");
   await expect(item).toContainText("40,50 €");
-  await expect(item).toContainText("1 profissional · 1 sala");
+  await expect(item).toContainText(/\d+ profissiona(l|is) · 1 sala/);
 
   // O novo serviço já aparece na marcação para esse profissional
   await page.goto(`/agenda?vista=dia&data=${fx.day}`);

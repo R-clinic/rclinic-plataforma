@@ -27,7 +27,8 @@ insert into public.services (id, discipline_id, name, duration_min) values
 insert into public.clients (id, full_name) values ('c1300000-0000-0000-0000-000000000001', 'Utente Clínico');
 insert into public.staff_services (staff_id, service_id) values
   ('51300000-0000-0000-0000-00000000000a', '5e130000-0000-0000-0000-000000000001'),
-  ('51300000-0000-0000-0000-00000000000c', '5e130000-0000-0000-0000-000000000002');
+  ('51300000-0000-0000-0000-00000000000c', '5e130000-0000-0000-0000-000000000002')
+on conflict do nothing;
 -- A (fisio) e C (psicóloga) acompanham por terem marcações; B e o administrador não.
 insert into public.appointments (client_id, service_id, staff_id, starts_at, ends_at, allow_outside_hours, allow_overlap)
 values

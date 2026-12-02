@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultDisplayName,
   parseStaffForm,
+  setupGaps,
   type StaffFormInput,
 } from "./staff";
 
@@ -86,5 +87,35 @@ describe("parseStaffForm", () => {
         "roleId",
       ].sort(),
     );
+  });
+
+  it("quem tem agenda precisa de especialidade; a receção não", () => {
+    const noSpec = { ...base(), disciplines: [] };
+    const r = parseStaffForm(noSpec, known);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.disciplines).toMatch(/especialidade/);
+    expect(
+      parseStaffForm({ ...noSpec, hasAgenda: false, roleId: "admin" }, known)
+        .ok,
+    ).toBe(true);
+  });
+});
+
+describe("setupGaps", () => {
+  const ok = {
+    isActive: true,
+    hasAgenda: true,
+    disciplines: 1,
+    services: 3,
+    hours: 5,
+  };
+  it("nada em falta", () => expect(setupGaps(ok)).toEqual([]));
+  it("colaborador novo sem nada", () =>
+    expect(setupGaps({ ...ok, disciplines: 0, services: 0, hours: 0 })).toEqual(
+      ["especialidade", "serviços", "horário"],
+    ));
+  it("sem agenda ou inativo não precisa", () => {
+    expect(setupGaps({ ...ok, hasAgenda: false, services: 0 })).toEqual([]);
+    expect(setupGaps({ ...ok, isActive: false, services: 0 })).toEqual([]);
   });
 });

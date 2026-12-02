@@ -242,7 +242,10 @@ test("profissional marca fora do horário na própria agenda, depois de confirma
       .insert({ staff_id: staffId, discipline_id: "physio" }),
     await sb
       .from("staff_services")
-      .insert({ staff_id: staffId, service_id: fx.serviceId }),
+      .upsert(
+        { staff_id: staffId, service_id: fx.serviceId },
+        { ignoreDuplicates: true },
+      ),
   ])
     if (r.error) throw r.error;
   await sb.from("working_hours").insert(

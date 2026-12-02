@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseTstzRange } from "@/lib/time/pgrange";
+import { setupGaps } from "@/lib/settings/staff";
 
 export type RoleOption = {
   id: string;
@@ -50,6 +51,8 @@ export type StaffListItem = {
   hasAgenda: boolean;
   onlineBooking: boolean;
   agendaSort: number;
+  /** O que falta para poder ser marcado (vazio = tudo certo). */
+  gaps: string[];
 };
 
 export async function listStaff(): Promise<StaffListItem[]> {
@@ -57,7 +60,7 @@ export async function listStaff(): Promise<StaffListItem[]> {
   const { data, error } = await supabase
     .from("staff_members")
     .select(
-      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, has_agenda, online_booking, agenda_sort, staff_disciplines(discipline:disciplines(short_label))",
+      "id, full_name, display_name, email, role_id, calendar_color, is_active, user_id, has_agenda, online_booking, agenda_sort, staff_disciplines(discipline:disciplines(short_label)), staff_services(count), working_hours(count)",
     )
     .order("is_active", { ascending: false })
     .order("agenda_sort")
@@ -78,6 +81,13 @@ export async function listStaff(): Promise<StaffListItem[]> {
     disciplines: s.staff_disciplines
       .map((d) => d.discipline?.short_label)
       .filter((x): x is string => !!x),
+    gaps: setupGaps({
+      isActive: s.is_active,
+      hasAgenda: s.has_agenda,
+      disciplines: s.staff_disciplines.length,
+      services: s.staff_services[0]?.count ?? 0,
+      hours: s.working_hours[0]?.count ?? 0,
+    }),
   }));
 }
 

@@ -99,6 +99,15 @@ function TeamRow({ s, roles }: { s: StaffListItem; roles: RoleOption[] }) {
             </span>
           </span>
         </Link>
+        {s.gaps.length ? (
+          <Link
+            href={`/definicoes/equipa/${s.id}`}
+            data-testid="team-gaps"
+            className="mt-1 block text-xs font-semibold text-[#8a4b00] underline"
+          >
+            Não se pode marcar: falta {joinPt(s.gaps)}
+          </Link>
+        ) : null}
         {msg ? (
           <span
             role={msg.ok ? "status" : "alert"}
@@ -175,4 +184,11 @@ function TeamRow({ s, roles }: { s: StaffListItem; roles: RoleOption[] }) {
       </td>
     </tr>
   );
+}
+
+/** "a, b e c" */
+function joinPt(items: string[]) {
+  return items.length < 2
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
 }
