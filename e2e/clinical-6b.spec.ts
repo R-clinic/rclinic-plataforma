@@ -52,6 +52,9 @@ async function physioFollowing(page: Page) {
   await sb
     .from("staff_disciplines")
     .insert({ staff_id: user.staffId!, discipline_id: "physio" });
+  // A especialidade liga-o a todos os serviços dela (também de outros testes):
+  // fica só com o deste teste.
+  await sb.from("staff_services").delete().eq("staff_id", user.staffId!);
   await sb
     .from("staff_services")
     .insert({ staff_id: user.staffId!, service_id: fx.serviceId });
@@ -195,6 +198,9 @@ test("questionário: o utente preenche no portal e o profissional passa para a f
   await sb
     .from("staff_disciplines")
     .insert({ staff_id: physio.staffId!, discipline_id: "physio" });
+  // A especialidade liga-o a todos os serviços dela (também de outros testes):
+  // fica só com o deste teste.
+  await sb.from("staff_services").delete().eq("staff_id", physio.staffId!);
   await sb
     .from("staff_services")
     .insert({ staff_id: physio.staffId!, service_id: fx.serviceId });

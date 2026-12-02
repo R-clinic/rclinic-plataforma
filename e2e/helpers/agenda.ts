@@ -100,6 +100,9 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
     .select("id")
     .single();
   if (e2) throw e2;
+  // A especialidade liga-o a todos os serviços dela (também de outros testes):
+  // fica só com o deste teste.
+  await sb.from("staff_services").delete().eq("staff_id", staff.id);
   await sb
     .from("staff_services")
     .insert({ staff_id: staff.id, service_id: service.id });

@@ -131,7 +131,12 @@ export function StaffForm({
             id={`${uid}staff-role`}
             className={input}
             value={v.roleId}
-            onChange={(e) => set("roleId", e.target.value)}
+            onChange={(e) => {
+              const role = e.target.value;
+              set("roleId", role);
+              // Pessoa nova: a receção normalmente não tem agenda própria.
+              if (!id) set("hasAgenda", !role.startsWith("reception"));
+            }}
             aria-invalid={errors.roleId ? true : undefined}
           >
             {roles.map((r) => (
@@ -220,6 +225,12 @@ export function StaffForm({
             );
           })}
         </div>
+        <span
+          className={`text-sm ${errors.disciplines ? "text-[#8a1c1c]" : "text-muted"}`}
+        >
+          {errors.disciplines ??
+            "Dá logo os serviços dessa especialidade (afinam-se em “Serviços e salas”)."}
+        </span>
       </div>
 
       <div

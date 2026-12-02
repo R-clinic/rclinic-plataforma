@@ -157,6 +157,18 @@ export function BookingDialog({
   const serviceOptions = catalog.services.filter(
     (s) => !staffId || (catalog.staffServices[staffId] ?? []).includes(s.id),
   );
+  // Explicar listas vazias (ex.: colaborador novo ainda sem serviços).
+  const chosenStaff = data.staff.find((s) => s.id === staffId);
+  const setupHint =
+    staffId && serviceOptions.length === 0
+      ? `${chosenStaff?.name ?? "Este profissional"} ainda não tem serviços associados, por isso não se pode marcar. Associa-os em Definições → Equipa (especialidade ou “Serviços e salas”).`
+      : serviceId && staffOptions.length === 0
+        ? data.staff.some((m) =>
+            (catalog.staffServices[m.id] ?? []).includes(serviceId),
+          )
+          ? "Este serviço não está na tua lista de serviços."
+          : "Ninguém da equipa faz este serviço ainda. Escolhe quem o faz em Definições → Serviços."
+        : null;
   const allowedRoomIds = serviceId
     ? (catalog.serviceRooms[serviceId] ?? [])
     : [];
@@ -371,8 +383,17 @@ export function BookingDialog({
                     className={field}
                     value={serviceId}
                     onChange={(e) => {
-                      setServiceId(e.target.value);
+                      const next = e.target.value;
+                      setServiceId(next);
                       setRoomTouched(false);
+                      // O profissional escolhido não faz este serviço: a lista já não o
+                      // mostra, por isso também deixa de estar escolhido.
+                      if (
+                        next &&
+                        staffId &&
+                        !(catalog.staffServices[staffId] ?? []).includes(next)
+                      )
+                        setStaffId("");
                     }}
                   >
                     <option value="">Escolher…</option>
@@ -402,6 +423,15 @@ export function BookingDialog({
                     ))}
                   </select>
                 </label>
+                {setupHint ? (
+                  <p
+                    role="note"
+                    data-testid="booking-setup-hint"
+                    className="rounded-xl bg-[#fff4e5] p-3 text-sm text-[#6b3a00] sm:col-span-2"
+                  >
+                    {setupHint}
+                  </p>
+                ) : null}
                 <label className={label}>
                   Dia
                   <input

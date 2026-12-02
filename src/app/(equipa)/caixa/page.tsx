@@ -49,7 +49,11 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
   const perms = await getMyPermissions();
   const canEdit = perms.has("payments.manage");
   if (!canEdit && !perms.has("reports.billing"))
-    return <p className="p-8">Não tens permissão para ver a caixa.</p>;
+    return (
+      <main className="p-8">
+        <p>Não tens permissão para ver a caixa.</p>
+      </main>
+    );
 
   const sp = await searchParams;
   const today = dateKeyOf(new Date());

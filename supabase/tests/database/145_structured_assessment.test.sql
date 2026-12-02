@@ -11,7 +11,8 @@ insert into public.staff_disciplines (staff_id, discipline_id) values ('51450000
 insert into public.services (id, discipline_id, name, duration_min) values
   ('5e145000-0000-0000-0000-000000000001', 'physio', 'Fisio Est', 45);
 insert into public.staff_services (staff_id, service_id) values
-  ('51450000-0000-0000-0000-00000000000a', '5e145000-0000-0000-0000-000000000001');
+  ('51450000-0000-0000-0000-00000000000a', '5e145000-0000-0000-0000-000000000001')
+on conflict do nothing;
 insert into public.clients (id, full_name) values ('c1450000-0000-0000-0000-000000000001', 'Utente Est');
 insert into public.appointments (client_id, service_id, staff_id, starts_at, ends_at, allow_outside_hours, allow_overlap)
 values ('c1450000-0000-0000-0000-000000000001', '5e145000-0000-0000-0000-000000000001',

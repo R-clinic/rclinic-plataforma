@@ -71,8 +71,16 @@ export default async function ServicesPage() {
                         {formatEuros(s.priceCents)}
                       </span>
                       <span className="text-muted text-sm">
-                        {s.staff}{" "}
-                        {s.staff === 1 ? "profissional" : "profissionais"}
+                        {s.staff === 0 && s.isActive ? (
+                          <span className="font-semibold text-[#8a4b00]">
+                            Ninguém o faz: não se pode marcar
+                          </span>
+                        ) : (
+                          <>
+                            {s.staff}{" "}
+                            {s.staff === 1 ? "profissional" : "profissionais"}
+                          </>
+                        )}
                         {" · "}
                         {s.rooms
                           ? `${s.rooms} ${s.rooms === 1 ? "sala" : "salas"}`

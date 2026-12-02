@@ -71,6 +71,10 @@ export function parseStaffForm(
   const disciplines = [...new Set(input.disciplines)];
   if (disciplines.some((d) => !known.disciplines.includes(d)))
     errors.disciplines = "Especialidade desconhecida.";
+  else if (input.hasAgenda && disciplines.length === 0)
+    // Sem especialidade não há serviços: aparecia na agenda sem se poder marcar.
+    errors.disciplines =
+      "Escolhe pelo menos uma especialidade, ou tira o visto “Tem agenda própria” (ex.: receção).";
 
   const sortText = String(input.agendaSort ?? "").trim();
   const agendaSort = sortText === "" ? 0 : Number(sortText);
@@ -101,4 +105,24 @@ export function parseStaffForm(
       professional_id: professionalId || null,
     },
   };
+}
+
+/**
+ * O que falta para alguém com agenda poder ser marcado. Sem especialidade não tem
+ * serviços; sem serviços aparece na agenda mas não se pode escolher; sem horário todas
+ * as marcações ficam "fora do horário" e o portal não mostra horas.
+ */
+export function setupGaps(s: {
+  isActive: boolean;
+  hasAgenda: boolean;
+  disciplines: number;
+  services: number;
+  hours: number;
+}): string[] {
+  if (!s.isActive || !s.hasAgenda) return [];
+  const gaps: string[] = [];
+  if (!s.disciplines) gaps.push("especialidade");
+  if (!s.services) gaps.push("serviços");
+  if (!s.hours) gaps.push("horário");
+  return gaps;
 }

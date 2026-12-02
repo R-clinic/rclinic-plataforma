@@ -11,6 +11,16 @@ import {
 import { btnPrimary, inputCls } from "./useSave";
 
 type Opt = { id: string; name: string };
+type StaffOpt = Opt & { disciplines?: string[] };
+
+/** Profissionais de uma especialidade (sugestão para um serviço novo). */
+function staffOf(staff: StaffOpt[] | null, disciplineId: string) {
+  return new Set(
+    (staff ?? [])
+      .filter((s) => s.disciplines?.includes(disciplineId))
+      .map((s) => s.id),
+  );
+}
 
 export function ServiceForm({
   id,
@@ -28,13 +38,18 @@ export function ServiceForm({
   disciplines: Opt[];
   rooms: Opt[];
   /** null = a pessoa não gere a equipa (não mostra quem faz o serviço). */
-  staff: Opt[] | null;
+  staff: StaffOpt[] | null;
 }) {
   const uid = useId();
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [roomSel, setRoomSel] = useState(new Set(initialRooms));
-  const [staffSel, setStaffSel] = useState(new Set(initialStaff));
+  // Serviço novo: começa com quem é da especialidade e acompanha a mudança de
+  // especialidade até se mexer à mão na lista.
+  const [staffSel, setStaffSel] = useState(() =>
+    id ? new Set(initialStaff) : staffOf(staff, initial.disciplineId),
+  );
+  const [staffTouched, setStaffTouched] = useState(false);
   const [errors, setErrors] = useState<FormErrors<ServiceFormInput>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -152,7 +167,11 @@ export function ServiceForm({
             id={`${uid}svc-discipline`}
             className={`${inputCls} w-full`}
             value={v.disciplineId}
-            onChange={(e) => set("disciplineId", e.target.value)}
+            onChange={(e) => {
+              set("disciplineId", e.target.value);
+              if (!id && !staffTouched)
+                setStaffSel(staffOf(staff, e.target.value));
+            }}
           >
             {disciplines.map((d) => (
               <option key={d.id} value={d.id}>
@@ -204,7 +223,7 @@ export function ServiceForm({
             ))}
           </select>
           <span id={`${uid}svc-online-d`} className="text-muted">
-            O portal dos clientes chega na Fase 2.
+            Quem pode marcar este serviço sozinho, na área de cliente.
           </span>
         </div>
       </div>
@@ -229,8 +248,13 @@ export function ServiceForm({
             "Quem faz este serviço",
             staff,
             staffSel,
-            setStaffSel,
-            "Só estes profissionais o podem marcar.",
+            (n) => {
+              setStaffTouched(true);
+              setStaffSel(n);
+            },
+            id
+              ? "Só estes profissionais o podem marcar."
+              : "Já vêm escolhidos os profissionais desta especialidade. Só estes o podem marcar.",
           )
         : null}
 

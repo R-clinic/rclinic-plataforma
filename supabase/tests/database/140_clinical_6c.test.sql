@@ -19,7 +19,8 @@ insert into public.staff_disciplines (staff_id, discipline_id) values
 insert into public.services (id, discipline_id, name, duration_min) values
   ('5e140000-0000-0000-0000-000000000001', 'physio', 'Fisio 6C', 45);
 insert into public.staff_services (staff_id, service_id) values
-  ('51400000-0000-0000-0000-00000000000a', '5e140000-0000-0000-0000-000000000001');
+  ('51400000-0000-0000-0000-00000000000a', '5e140000-0000-0000-0000-000000000001')
+on conflict do nothing;
 insert into public.clients (id, full_name, user_id) values
   ('c1400000-0000-0000-0000-000000000001', 'Utente Seis C', 'a1400000-0000-0000-0000-00000000000f'),
   ('c1400000-0000-0000-0000-000000000002', 'Outro Utente', 'a1400000-0000-0000-0000-00000000000e');

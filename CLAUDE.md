@@ -132,6 +132,11 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   na app, `loadContacts`/`idsByContact` (`src/lib/clients/contacts.ts`). **Coluna nova em `clients` →
   `GRANT SELECT (coluna)` explícito.** Sem a permissão também não se mudam (trigger).
 - **Equipa**: `has_agenda` (coluna na agenda), `online_booking` (portal), `agenda_sort` (ordem).
+  **Especialidade → serviços**: dar uma especialidade liga a pessoa a todos os serviços ativos dela e tirá-la
+  desliga-os (trigger `staff_disciplines_services`); "Serviços e salas" afina. Quem tem agenda **tem de ter**
+  especialidade (`parseStaffForm`). Serviço novo vem com os profissionais da especialidade marcados. O que falta
+  para se poder marcar (`setupGaps`: especialidade, serviços, horário) aparece na lista da equipa, na ficha e no
+  formulário da marcação (`booking-setup-hint`); serviço sem ninguém aparece em Definições → Serviços.
 - 2.º fator (`aal2`) **opcional por interruptor**:
   `private.auth_settings.require_mfa` (hoje `false`); `rls.require_mfa()` / `public.auth_requires_mfa()`.
 - **Definições por áreas** (`src/lib/settings/sections.ts`): `/definicoes` é o início com cartões por área
@@ -300,6 +305,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   sempre, a app só esconde botões.
 - Duplicados de clientes (telemóvel/email/NIF) **só avisam**: familiares podem partilhar
   contactos. Ao editar, só se avisa sobre o que mudou.
+- **Auditoria de páginas** (`e2e/pages-audit.spec.ts`): abre todas as páginas da equipa (administrador; com
+  `AUDIT_ROLES=admin,reception,…` todos os níveis), a área de cliente e o site, e falha com resposta 500, erro no
+  navegador, ecrã de erro, página vazia ou sem exatamente um `<main>`. Página nova → acrescentar lá.
+  Páginas inexistentes/sem acesso: `src/app/not-found.tsx` (em português).
 - Testes Playwright: procurar elementos por papel visível (`getByRole`) ou `data-testid`;
   o Next mantém páginas anteriores escondidas em memória e `getByLabel` pode apanhá-las.
   Os testes de entrada criam e apagam utilizadores no Supabase local (`e2e/helpers`).
@@ -370,6 +379,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-12-02 | **Fase 4 — mensagens (parte 1)**: lembretes por **SMS + email na véspera, até às 12:00** (hora editável em Definições → Mensagens), avisos de vaga do Pilates, consentimentos por finalidade (ficha e área de cliente). Fornecedor de SMS **a decidir depois** (~2,5–4,5 cênt./SMS + IVA); até lá **modo de teste**. SMS sem acentos para caber num só.                                                                                                                                                                                                                  |
 | 2026-12-02 | **Lembretes por especialidade e por profissional** (pedido do Rodrigo): em Definições → Mensagens tira-se o visto às especialidades ou aos profissionais cujos utentes não recebem lembretes (todos ligados por omissão; também nas aulas de Pilates, pelo instrutor). Os avisos de vaga do Pilates não mudam.                                                                                                                                                                                                                                                           |
 | 2026-12-02 | **Fase 4 — mensagens (parte 2)**: **avisos por email** quando se marca, altera ou desmarca (na agenda com o visto "Avisar o cliente", ligado por omissão; repetição = um só email; portal sempre); **notificações na app** para clientes (lembretes, avisos, vagas) e equipa (marcações online, sem nome nem serviço); **campanhas** só para quem autorizou, com grupos simples e "deixar de receber" (dúvida 30).                                                                                                                                                       |
+| 2026-12-02 | **Colaborador novo pronto a marcar** (bug do Rodrigo: aparecia na agenda sem se poder escolher): a especialidade dá logo os serviços dela, é obrigatória para quem tem agenda, e a plataforma avisa o que falta (especialidade, serviços, horário). Auditoria de todas as páginas com todos os níveis de acesso.                                                                                                                                                                                                                                                         |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)
