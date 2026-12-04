@@ -617,16 +617,16 @@ export function CashBoard({
           data-testid="cash-result"
           className={
             msg.undo
-              ? "fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-2xl bg-[#0b1f33] py-2.5 pr-2.5 pl-5 text-sm text-white shadow-[0_16px_40px_rgba(11,31,51,0.3)]"
+              ? "fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-2xl bg-[#0b1f33] py-2.5 pr-2.5 pl-5 text-sm text-white shadow-[0_16px_40px_rgba(11,31,51,0.3)]"
               : `rounded-2xl px-4 py-3 text-sm ${msg.ok ? "bg-[#e8f4ee] text-[#1f5139]" : "bg-[#fdecec] text-[#8a1c1c]"}`
           }
         >
-          <span>{msg.text}</span>
+          <span className="min-w-0">{msg.text}</span>
           {msg.undo ? (
             <button
               type="button"
               disabled={undoing}
-              className="h-8 rounded-[9px] bg-[#c89d56] px-3.5 text-[13px] font-extrabold text-[#0b1f33]"
+              className="h-8 shrink-0 rounded-[9px] bg-[#c89d56] px-3.5 text-[13px] font-extrabold text-[#0b1f33]"
               onClick={() =>
                 startUndo(async () => {
                   const r = await undoInvoices(
