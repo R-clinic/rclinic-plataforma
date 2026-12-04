@@ -16,6 +16,7 @@ import {
 } from "@/lib/billing/cash";
 import { INVOICE_STATE_LABEL, PAYMENT_KIND_LABEL } from "@/lib/billing/labels";
 import type { BillingPayment, CashSummary } from "@/lib/billing/queries";
+import { paymentItemLabel } from "@/lib/pilates/products";
 import { formatEuros } from "@/lib/money";
 import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
@@ -691,7 +692,10 @@ export function CashBoard({
                           </Link>
                         </td>
                         <td className="hidden px-2 py-3 md:table-cell">
-                          {PAYMENT_KIND_LABEL[p.kind] ?? p.kind}
+                          {paymentItemLabel(
+                            p,
+                            PAYMENT_KIND_LABEL[p.kind] ?? p.kind,
+                          )}
                           {p.note ? (
                             <span className="text-[#5b6b7a]"> · {p.note}</span>
                           ) : null}

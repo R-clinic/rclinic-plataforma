@@ -98,6 +98,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Pilates",
+        description:
+          "Mensalidades (1×, 2×, 3× por semana), aula avulsa, experimental e acerto anual.",
+        href: "/definicoes/precos-pilates",
+        perm: "catalog.manage",
+      },
+      {
         label: "Produtos",
         description: "Artigos vendidos na receção.",
         soon: "Depois da Moloni",

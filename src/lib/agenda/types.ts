@@ -107,6 +107,8 @@ export type AgendaBlock = {
   startMin: number;
   endMin: number;
   reason: string;
+  /** "pilates" = aula de Pilates do profissional (bloco cinzento, sem alunos). */
+  kind?: "absence" | "pilates";
 };
 
 export type AgendaData = {

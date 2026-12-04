@@ -16,6 +16,9 @@ export type BillingPayment = {
   note: string | null;
   appointment_id: string | null;
   client_pack_id: string | null;
+  /** Artigo do Pilates (cópia do nome) e mês da mensalidade. */
+  item_name?: string | null;
+  period_month?: string | null;
   voided: boolean;
   void_reason: string | null;
   invoice: {

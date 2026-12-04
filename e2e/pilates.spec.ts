@@ -133,6 +133,10 @@ test("turma, lugar fixo, aula cheia e lista de espera", async ({
   await expect(page.getByTestId("members-result")).toContainText(
     "Lugar fixo criado",
   );
+  // Primeiro lugar fixo: a mensalidade cria-se sozinha com o preço da tabela.
+  await expect(page.getByTestId("members-result")).toContainText(
+    "Mensalidade 1×/semana criada",
+  );
   await expect(
     turma.getByRole("list", { name: `Alunos fixos de ${name}` }),
   ).toContainText(fixa);
@@ -217,4 +221,149 @@ test("a instrutora vê as aulas mas não as mensalidades", async ({ page }) => {
   await expect(
     page.getByText("Não tens permissão para ver os pagamentos."),
   ).toBeVisible();
+});
+
+test("segundo lugar fixo: a receção confirma a nova mensalidade", async ({
+  page,
+}, info) => {
+  suffix = randomUUID().slice(0, 6);
+  const aluna = `Duas ${suffix}`;
+  await makeClient(aluna);
+  user = await signInAsNewStaff(page, "admin");
+  // Dias diferentes do outro teste; horas diferentes em cada projeto.
+  const time = info.project.name === "desktop" ? "20:00" : "21:00";
+  const [a, b] = [`PA e2e ${suffix}`, `PB e2e ${suffix}`];
+  await createTemplate(page, a, lisbonDay(5), time);
+  await expect(page.getByText("Turma criada")).toBeVisible();
+  await createTemplate(page, b, lisbonDay(6), time);
+  await expect(page.getByText("Turma criada")).toBeVisible();
+
+  const turma = (n: string) =>
+    page
+      .getByRole("list", { name: "Turmas" })
+      .getByRole("listitem")
+      .filter({ hasText: n })
+      .first();
+  await turma(a).getByRole("button", { name: "Alunos fixos" }).click();
+  await pick(turma(a), aluna);
+  await turma(a).getByRole("button", { name: "Dar lugar fixo" }).click();
+  await expect(turma(a).getByTestId("members-result")).toContainText(
+    "Mensalidade 1×/semana criada (40,00 €)",
+  );
+  await expect(turma(a).getByTestId("plan-suggestion")).toHaveCount(0);
+
+  await turma(b).getByRole("button", { name: "Alunos fixos" }).click();
+  await pick(turma(b), aluna);
+  await turma(b).getByRole("button", { name: "Dar lugar fixo" }).click();
+  const box = turma(b).getByTestId("plan-suggestion");
+  await expect(box).toContainText(
+    `${aluna} passa a ter 2 lugares fixos. Mudar a mensalidade de 1×/semana para Mensalidade 2×/semana?`,
+  );
+  await expect(
+    box.getByRole("textbox", { name: "Preço por mês (€)" }),
+  ).toHaveValue("60,00");
+  // Preço especial: pede o motivo.
+  await box.getByRole("textbox", { name: "Preço por mês (€)" }).fill("55,00");
+  await box
+    .getByRole("textbox", { name: "Motivo do preço especial" })
+    .fill("Família");
+  await box.getByRole("button", { name: "Mudar mensalidade" }).click();
+  await expect(box.getByTestId("plan-suggestion-result")).toContainText(
+    "Mensalidade mudada a partir de",
+  );
+
+  // Termina o segundo lugar: propõe voltar a 1×/semana.
+  page.once("dialog", (d) => d.accept());
+  await turma(b)
+    .getByRole("list", { name: `Alunos fixos de ${b}` })
+    .getByRole("button", { name: "Terminar lugar" })
+    .click();
+  await expect(turma(b).getByTestId("plan-suggestion")).toContainText(
+    "Mudar a mensalidade de 2×/semana para Mensalidade 1×/semana?",
+  );
+  await turma(b).getByRole("button", { name: "Manter como está" }).click();
+  await expect(turma(b).getByTestId("plan-suggestion")).toHaveCount(0);
+});
+
+test("agenda do Pilates e bloco na agenda geral", async ({ page }) => {
+  suffix = randomUUID().slice(0, 6);
+  user = await signInAsNewStaff(page, "admin");
+  // Turma de exemplo do seed: terça às 9:00 com a Sofia (que também tem agenda).
+  let tuesday = lisbonDay(1);
+  for (let i = 1; isoWeekday(tuesday) !== 2; i++) tuesday = lisbonDay(1 + i);
+
+  await page.goto(`/aulas?vista=dia&dia=${tuesday}&por=instrutor`);
+  const sofia = page.getByRole("group", { name: "Aulas: Sofia" });
+  const aula = sofia
+    .getByTestId("pilates-class")
+    .filter({ hasText: "Pilates terça 9h" });
+  await expect(aula).toContainText("09:00");
+  await expect(aula).toContainText(/\d+\/\d+/);
+  await page
+    .getByRole("navigation", { name: "Vista das aulas" })
+    .getByRole("link", { name: "Salas" })
+    .click();
+  await expect(
+    page.getByRole("group", { name: "Aulas: Estúdio B" }),
+  ).toBeVisible();
+  await page
+    .getByRole("group", { name: "Aulas: Estúdio B" })
+    .getByTestId("pilates-class")
+    .filter({ hasText: "Pilates terça 9h" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Pilates terça 9h" }),
+  ).toBeVisible();
+
+  // Agenda geral: só um bloco cinzento "Pilates", sem alunos.
+  await page.goto(`/agenda?vista=dia&data=${tuesday}`);
+  await expect(page.getByTestId("pilates-block").first()).toHaveText("Pilates");
+});
+
+test("preçário do Pilates e pagamento com artigo na Caixa", async ({
+  page,
+}) => {
+  suffix = randomUUID().slice(0, 6);
+  const nome = `Experimental ${suffix}`;
+  await makeClient(nome);
+  user = await signInAsNewStaff(page, "admin");
+
+  await page.goto("/definicoes/precos-pilates");
+  const artigos = page.getByRole("list", { name: "Artigos do Pilates" });
+  await expect(
+    artigos.getByRole("form", { name: "Editar Mensalidade 2×/semana" }),
+  ).toBeVisible();
+  await expect(
+    artigos
+      .getByRole("form", { name: "Editar Mensalidade 2×/semana" })
+      .getByRole("textbox", { name: "Preço (€)" }),
+  ).not.toHaveValue("");
+
+  await page.goto("/aulas/mensalidades");
+  const outro = page.getByRole("region", { name: /Outro pagamento/ });
+  await pick(outro, nome);
+  const artigo = outro.getByRole("combobox", { name: "Artigo" });
+  const value = await artigo
+    .locator("option", { hasText: "Aula experimental" })
+    .getAttribute("value");
+  await artigo.selectOption(value!);
+  await expect(
+    outro.getByRole("textbox", { name: "Valor (€)" }),
+  ).not.toHaveValue("");
+  await outro.getByRole("button", { name: "Registar" }).click();
+  await expect(page.getByTestId("other-payment-result")).toContainText(
+    "Pagamento registado",
+  );
+  await expect(
+    page.getByRole("region", { name: "Últimos pagamentos" }),
+  ).toContainText(`${nome} · Aula experimental`);
+
+  // Na Caixa aparece com o nome do artigo, por faturar (botão "Registar fatura").
+  await page.goto("/caixa");
+  await expect(
+    page.getByRole("row").filter({ hasText: nome }).first(),
+  ).toContainText("Aula experimental");
+  await expect(
+    page.getByRole("row").filter({ hasText: nome }).first(),
+  ).toContainText("Registar fatura");
 });

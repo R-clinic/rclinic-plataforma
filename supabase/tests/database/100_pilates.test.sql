@@ -295,9 +295,13 @@ reset role;
 -- 11. Mensalidades, pagamentos e acerto anual ----------------------------------------
 select pg_temp.act_as('a1000000-0000-0000-0000-000000000001');
 set local role authenticated;
-insert into public.pilates_plans (id, client_id, classes_per_week, monthly_price_cents, starts_on, ends_on)
-values ('9e100000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-00000000000b', 1, 4000,
-        make_date(extract(year from now())::int, 1, 1), make_date(extract(year from now())::int, 12, 31));
+-- O lugar fixo do aluno B já criou a mensalidade (1×/semana, preço da tabela); o teste
+-- estica-a ao ano inteiro para ver o acerto anual.
+update public.pilates_plans
+   set id = '9e100000-0000-0000-0000-000000000001',
+       starts_on = make_date(extract(year from now())::int, 1, 1),
+       ends_on = make_date(extract(year from now())::int, 12, 31)
+ where client_id = 'c1000000-0000-0000-0000-00000000000b';
 insert into public.manual_payments (id, client_id, kind, plan_id, period_month, amount_cents, method)
 values ('9a100000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-00000000000b', 'pilates_monthly',
         '9e100000-0000-0000-0000-000000000001', date_trunc('month', now())::date, 4000, 'mbway');

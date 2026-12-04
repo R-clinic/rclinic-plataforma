@@ -5,6 +5,7 @@ import { getMyPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { dateKeyOf, formatMonth } from "@/lib/time/lisbon";
 import type { PaymentKind, PaymentMethod } from "@/lib/pilates/labels";
+import { listPilatesProducts } from "@/lib/pilates/queries";
 
 export const metadata: Metadata = { title: "Pilates — mensalidades" };
 export const instant = false;
@@ -26,15 +27,16 @@ export default async function PilatesPaymentsPage({
   const first = `${month}-01`;
 
   const supabase = await createClient();
-  const [{ data: rows }, { data: recent }] = await Promise.all([
+  const [{ data: rows }, { data: recent }, products] = await Promise.all([
     supabase.rpc("pilates_monthly_status", { p_month: first }),
     supabase
       .from("manual_payments")
       .select(
-        "id, kind, amount_cents, method, paid_on, voided_at, void_reason, note, client:clients(full_name)",
+        "id, kind, amount_cents, method, paid_on, voided_at, void_reason, note, item_name, period_month, client:clients(full_name)",
       )
       .order("created_at", { ascending: false })
       .limit(30),
+    listPilatesProducts({ activeOnly: true }),
   ]);
 
   return (
@@ -65,6 +67,7 @@ export default async function PilatesPaymentsPage({
         today={today}
         canManagePlans={perms.has("pilates.manage")}
         canCreateClient={perms.has("clients.manage")}
+        products={products}
         rows={(rows ?? []).map((r) => ({
           planId: r.plan_id,
           clientId: r.client_id,
@@ -73,6 +76,8 @@ export default async function PilatesPaymentsPage({
           priceCents: r.monthly_price_cents,
           paidCents: r.paid_cents,
           paymentId: r.payment_id,
+          productName: r.product_name,
+          priceReason: r.price_reason,
         }))}
         recent={(recent ?? []).map((p) => ({
           id: p.id,
@@ -86,6 +91,8 @@ export default async function PilatesPaymentsPage({
           voided: !!p.voided_at,
           voidReason: p.void_reason,
           note: p.note,
+          itemName: p.item_name,
+          periodMonth: p.period_month,
         }))}
       />
     </div>

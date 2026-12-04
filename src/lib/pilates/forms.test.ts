@@ -37,26 +37,24 @@ describe("parseTemplate", () => {
 });
 
 describe("parsePlan", () => {
+  const base = {
+    clientId: id,
+    productId: id,
+    price: "65,50",
+    reason: "",
+    startsOn: "2026-12-01",
+  };
   it("preço em cêntimos", () => {
-    const r = parsePlan({
-      clientId: id,
-      classesPerWeek: "2",
-      price: "65,50",
-      startsOn: "2026-12-01",
-      note: "",
-    });
-    expect(r.ok && r.row.monthly_price_cents).toBe(6550);
+    const r = parsePlan(base);
+    expect(r.ok && r.value.priceCents).toBe(6550);
+    expect(r.ok && r.value.reason).toBe(null);
   });
-  it("vezes por semana entre 1 e 5", () => {
-    expect(
-      parsePlan({
-        clientId: id,
-        classesPerWeek: "6",
-        price: "10",
-        startsOn: "2026-12-01",
-        note: "",
-      }).ok,
-    ).toBe(false);
+  it("tem de escolher a mensalidade do preçário", () => {
+    expect(parsePlan({ ...base, productId: "" }).ok).toBe(false);
+  });
+  it("motivo guardado sem espaços", () => {
+    const r = parsePlan({ ...base, reason: "  Família  " });
+    expect(r.ok && r.value.reason).toBe("Família");
   });
 });
 
@@ -78,6 +76,11 @@ describe("parsePayment", () => {
   it("outros pagamentos não guardam mês", () => {
     const r = parsePayment({ ...base, kind: "pilates_single" });
     expect(r.ok && [r.row.plan_id, r.row.period_month]).toEqual([null, null]);
+  });
+  it("artigo do preçário vai com o pagamento", () => {
+    const r = parsePayment({ ...base, kind: "pilates_single", productId: id });
+    expect(r.ok && r.row.pilates_product_id).toBe(id);
+    expect(parsePayment({ ...base, productId: "x" }).ok).toBe(false);
   });
   it("valor zero recusado", () => {
     expect(parsePayment({ ...base, amount: "0" }).ok).toBe(false);

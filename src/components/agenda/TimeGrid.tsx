@@ -282,6 +282,9 @@ export function TimeGrid({
                 {col.blocks.map((b) => (
                   <div
                     key={b.id}
+                    data-testid={
+                      b.kind === "pilates" ? "pilates-block" : "absence-block"
+                    }
                     className="absolute right-1 left-1 rounded-md p-1.5 text-xs text-[#4a5b6b]"
                     style={{
                       top: y(b.startMin) + 1,
@@ -290,10 +293,16 @@ export function TimeGrid({
                         16,
                       ),
                       background:
-                        "repeating-linear-gradient(135deg, #f3f0ea 0 8px, #e2e7ec 8px 16px)",
+                        b.kind === "pilates"
+                          ? "#eceef1"
+                          : "repeating-linear-gradient(135deg, #f3f0ea 0 8px, #e2e7ec 8px 16px)",
                     }}
                   >
-                    Ausência — {b.reason}
+                    {b.kind === "pilates" ? (
+                      <span className="font-semibold">Pilates</span>
+                    ) : (
+                      <>Ausência — {b.reason}</>
+                    )}
                   </div>
                 ))}
                 {visible.map((a) => {

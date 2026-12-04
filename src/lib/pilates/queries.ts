@@ -18,6 +18,10 @@ export type WeekSession = {
   capacity: number;
   booked: number;
   cancelled: boolean;
+  staffId: string;
+  resourceId: string | null;
+  /** Cor do instrutor (a mesma da agenda). */
+  color: string;
 };
 
 const one = <T>(v: T | T[] | null): T | null =>
@@ -39,7 +43,7 @@ export async function loadWeek(monday: string): Promise<WeekSession[]> {
   const { data, error } = await supabase
     .from("class_sessions")
     .select(
-      "id, starts_at, ends_at, capacity, status, template:class_templates(name), service:services(name), room:resources(name), staff:staff_members(display_name), class_enrollments(status)",
+      "id, starts_at, ends_at, capacity, status, staff_id, resource_id, template:class_templates(name), service:services(name), room:resources(name), staff:staff_members(display_name, calendar_color), class_enrollments(status)",
     )
     .gte("starts_at", fromLocal(monday).toISOString())
     .lt("starts_at", fromLocal(addDays(monday, 7)).toISOString())
@@ -57,6 +61,9 @@ export async function loadWeek(monday: string): Promise<WeekSession[]> {
       isActiveStatus(e.status as EnrollmentStatus),
     ).length,
     cancelled: s.status === "cancelled",
+    staffId: s.staff_id,
+    resourceId: s.resource_id,
+    color: one(s.staff)?.calendar_color ?? "#083050",
   }));
 }
 
@@ -342,5 +349,60 @@ export async function loadClientPilates(
       .filter((x) => x.startsAt)
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
       .slice(0, 8),
+  };
+}
+
+/** Artigos do Pilates (preçário), pela ordem das Definições. */
+export async function listPilatesProducts({ activeOnly = false } = {}): Promise<
+  import("./products").PilatesProduct[]
+> {
+  const supabase = await createClient();
+  let q = supabase
+    .from("pilates_products")
+    .select("id, kind, classes_per_week, name, price_cents, is_active, sort")
+    .order("is_active", { ascending: false })
+    .order("sort")
+    .order("name");
+  if (activeOnly) q = q.eq("is_active", true);
+  const { data } = await q;
+  return (data ?? []).map((p) => ({
+    id: p.id,
+    kind: p.kind,
+    classesPerWeek: p.classes_per_week,
+    name: p.name,
+    priceCents: p.price_cents,
+    isActive: p.is_active,
+    sort: p.sort,
+  }));
+}
+
+/** O que a mensalidade do cliente devia ser, segundo os lugares fixos (null = sem acesso). */
+export async function loadPlanSuggestion(
+  clientId: string,
+): Promise<import("./products").PlanSuggestion | null> {
+  const supabase = await createClient();
+  const [{ data, error }, { data: client }] = await Promise.all([
+    supabase.rpc("pilates_plan_check", { p_client: clientId }),
+    supabase
+      .from("clients")
+      .select("full_name")
+      .eq("id", clientId)
+      .maybeSingle(),
+  ]);
+  const r = data?.[0];
+  if (error || !r) return null;
+  return {
+    clientId,
+    clientName: client?.full_name ?? "O cliente",
+    spots: r.spots,
+    planId: r.plan_id,
+    planClasses: r.plan_classes,
+    planPriceCents: r.plan_price_cents,
+    planEndsOn: r.plan_ends_on,
+    productId: r.product_id,
+    productName: r.product_name,
+    productPriceCents: r.product_price_cents,
+    suggestFrom: r.suggest_from,
+    action: r.action as import("./products").PlanSuggestion["action"],
   };
 }

@@ -11,7 +11,7 @@ import { ClientAccountPanel } from "@/components/billing/ClientAccountPanel";
 import { ClientConsentsPanel } from "@/components/messages/ClientConsentsPanel";
 import { MessageLog } from "@/components/messages/MessageLog";
 import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
-import { loadClientPilates } from "@/lib/pilates/queries";
+import { loadClientPilates, loadPlanSuggestion } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { STATUS_LABELS } from "@/lib/agenda/types";
 import { ageOn } from "@/lib/clients/form";
@@ -122,6 +122,11 @@ export default async function ClientPage({
   const pilates =
     perms.has("pilates.attendance") || perms.has("pilates.manage")
       ? await loadClientPilates(id, today)
+      : null;
+  // Mensalidade que não bate certo com os lugares fixos (só quem gere o Pilates/pagamentos).
+  const planSuggestion =
+    pilates && (perms.has("pilates.manage") || perms.has("payments.manage"))
+      ? await loadPlanSuggestion(id)
       : null;
   const [account, packTypes] = perms.has("payments.manage")
     ? await Promise.all([loadClientAccountServer(id), listPackTypes()])
@@ -262,6 +267,7 @@ export default async function ClientPage({
           clientId={id}
           data={pilates}
           canManage={perms.has("pilates.manage")}
+          planSuggestion={planSuggestion}
         />
       ) : null}
 

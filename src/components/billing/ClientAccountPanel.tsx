@@ -13,6 +13,7 @@ import {
 import { PAYMENT_KIND_LABEL, packSummary } from "@/lib/billing/labels";
 import { validityLabel, type PackType } from "@/lib/billing/packs";
 import type { BillingPayment, ClientAccount } from "@/lib/billing/queries";
+import { paymentItemLabel } from "@/lib/pilates/products";
 import { formatEuros } from "@/lib/money";
 import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
@@ -229,7 +230,7 @@ export function PaymentRow({
         <span>
           {day(p.paid_on)} ·{" "}
           {METHOD_LABEL[p.method as PaymentMethod] ?? p.method} ·{" "}
-          {PAYMENT_KIND_LABEL[p.kind] ?? p.kind}
+          {paymentItemLabel(p, PAYMENT_KIND_LABEL[p.kind] ?? p.kind)}
           {showClient && p.client_name ? ` · ${p.client_name}` : ""}
           {p.note ? ` · ${p.note}` : ""}
         </span>

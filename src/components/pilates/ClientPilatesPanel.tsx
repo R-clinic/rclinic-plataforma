@@ -12,17 +12,22 @@ import {
 import { formatDateKey } from "@/lib/time/format";
 import { KIND_LABEL } from "@/lib/pilates/labels";
 import type { ClientPilates } from "@/lib/pilates/queries";
+import type { PlanSuggestion } from "@/lib/pilates/products";
+import { PlanSuggestionBox } from "./PlanSuggestionBox";
 import { dateKeyOf, formatTime } from "@/lib/time/lisbon";
 
 export function ClientPilatesPanel({
   clientId,
   data,
   canManage,
+  planSuggestion,
 }: {
   clientId: string;
   data: ClientPilates;
   canManage: boolean;
+  planSuggestion?: PlanSuggestion | null;
 }) {
+  const [hideSuggestion, setHideSuggestion] = useState(false);
   const { msg, pending, run } = useSave();
   const [note, setNote] = useState("");
   const empty =
@@ -34,6 +39,15 @@ export function ClientPilatesPanel({
     >
       <h2 className="text-lg font-semibold">Pilates</h2>
       {empty && <p className="text-muted text-sm">Sem Pilates.</p>}
+      {planSuggestion &&
+        planSuggestion.action !== "none" &&
+        !hideSuggestion && (
+          <PlanSuggestionBox
+            s={planSuggestion}
+            canManage={canManage}
+            onClose={() => setHideSuggestion(true)}
+          />
+        )}
       {data.memberships.length > 0 && (
         <p className="text-sm">
           <span className="font-semibold">Lugar fixo: </span>
