@@ -61,6 +61,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Lista de espera",
+        description:
+          "Prazos por urgência (muito urgente, urgente, normal, pouco urgente).",
+        href: "/definicoes/lista-espera",
+        perm: "catalog.manage",
+      },
+      {
         label: "Encerramentos",
         description: "Feriados e dias em que a clínica fecha.",
         href: "/definicoes/encerramentos",

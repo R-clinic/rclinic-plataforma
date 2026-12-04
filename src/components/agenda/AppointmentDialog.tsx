@@ -43,6 +43,8 @@ export function AppointmentDialog({
   onReschedule,
   onCopy,
   onCut,
+  freedSlotWaiting = 0,
+  onFillSlot,
 }: {
   appt: AgendaAppointment;
   staff?: AgendaStaff;
@@ -62,6 +64,9 @@ export function AppointmentDialog({
   onCopy: () => void;
   /** Cortar: colar noutra hora muda esta marcação. */
   onCut: () => void;
+  /** Cancelada e ainda por acontecer: quantas pessoas da lista de espera podem vir. */
+  freedSlotWaiting?: number;
+  onFillSlot?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -442,6 +447,26 @@ export function AppointmentDialog({
               <p className="rounded-xl bg-[#f1f3f6] p-3 text-sm">
                 Esta marcação está cancelada.
               </p>
+            ) : null}
+            {cancelled && freedSlotWaiting > 0 && onFillSlot ? (
+              <div
+                data-testid="freed-slot"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fbf6ec] p-3 text-sm text-[#5c4415]"
+              >
+                <span>
+                  Esta hora ficou livre.{" "}
+                  {freedSlotWaiting === 1
+                    ? "Há 1 pessoa na lista de espera que pode vir."
+                    : `Há ${freedSlotWaiting} pessoas na lista de espera que podem vir.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={onFillSlot}
+                  className="h-9 rounded-lg bg-[#083050] px-3 font-semibold text-white"
+                >
+                  Ver quem chamar
+                </button>
+              </div>
             ) : null}
           </div>
         </div>

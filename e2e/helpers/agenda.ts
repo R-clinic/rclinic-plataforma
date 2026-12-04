@@ -50,6 +50,7 @@ export type AgendaFixture = {
   staffId: string;
   staffName: string;
   clientName: string;
+  clientId: string;
   /** Telemóvel do cliente (9 algarismos, único por teste). */
   clientPhone: string;
   appointmentIds: string[];
@@ -138,6 +139,7 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
     staffId: staff.id,
     staffName,
     clientName,
+    clientId: client.id,
     clientPhone,
     appointmentIds: appts.map((a) => a.id),
     setHours: async (start, end) => {
@@ -148,6 +150,19 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
       if (error) throw error;
     },
     cleanup: async () => {
+      // Lista de espera primeiro (refere o cliente e a marcação).
+      const { data: cs } = await sb
+        .from("clients")
+        .select("id")
+        .ilike("full_name", `%${suffix}%`);
+      if (cs?.length)
+        await sb
+          .from("booking_waitlist")
+          .delete()
+          .in(
+            "client_id",
+            cs.map((c) => c.id),
+          );
       await sb.from("appointments").delete().eq("staff_id", staff.id);
       await sb.from("staff_members").delete().eq("id", staff.id);
       await sb.from("services").delete().eq("id", service.id);

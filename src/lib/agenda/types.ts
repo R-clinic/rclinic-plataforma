@@ -73,6 +73,10 @@ export type AgendaAppointment = {
   clientId: string;
   clientName: string;
   clientPhone: string | null;
+  /** Só para quem tem `clients.contacts`. */
+  clientEmail: string | null;
+  /** Estado do lembrete (SMS/email) desta marcação; vazio = ainda não há. */
+  reminders: AppointmentReminder[];
   agendaNote: string | null;
   serviceId: string;
   serviceName: string;
@@ -87,6 +91,12 @@ export type AgendaAppointment = {
   source: Database["public"]["Enums"]["appointment_source"];
   createdAt: string;
   updatedAt: string;
+};
+
+export type AppointmentReminder = {
+  channel: Database["public"]["Enums"]["message_channel"];
+  status: Database["public"]["Enums"]["message_status"];
+  sentAt: string | null;
 };
 
 export type AgendaBlock = {
@@ -114,6 +124,11 @@ export type AgendaData = {
   catalog: AgendaCatalog;
   /** Horas visíveis na grelha (minutos desde a meia-noite, Lisboa). */
   hours: { startMin: number; endMin: number };
+  /** Lista de espera em aberto (vazia para quem não pode marcar). */
+  waitlist: {
+    entries: import("./waitlist").WaitlistEntry[];
+    deadlines: import("./waitlist").WaitlistDeadlines;
+  };
 };
 
 /** Horas visíveis por omissão na grelha (Lisboa). */

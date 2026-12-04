@@ -59,6 +59,40 @@ test("receção: vê o dia, abre a marcação e marca que o cliente chegou", asy
   ).toContainText("✓");
 });
 
+test("receção: resumo ao passar o rato e linha da hora em todos os dias", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Passar o rato é só no computador.");
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=semana&data=${fx.day}`);
+  const card = page.getByRole("button", {
+    name: new RegExp(`10:00.*${fx.clientName}`),
+  });
+  await card.hover();
+  const tip = page.getByTestId("appointment-hover");
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText(fx.clientName);
+  await expect(tip).toContainText(fx.clientPhone.slice(-6));
+  await expect(tip).toContainText(`Serviço ${fx.suffix}`);
+  await expect(tip).toContainText("Confirmada");
+  await expect(tip).toContainText(fx.staffName);
+  await expect(tip.getByTestId("hover-reminder")).toContainText("Lembrete:");
+  await page.mouse.move(0, 0);
+  await expect(tip).toBeHidden();
+
+  // A linha da hora (quando a hora atual está na grelha) aparece em todos os dias,
+  // mais forte só no dia de hoje.
+  const lines = page.getByTestId("now-line");
+  const n = await lines.count();
+  if (n > 0) {
+    expect(n).toBeGreaterThan(1);
+    expect(
+      await page.locator('[data-testid="now-line"][data-today="true"]').count(),
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
 test("receção: cancelar liberta a hora (a marcação sai da agenda)", async ({
   page,
 }) => {

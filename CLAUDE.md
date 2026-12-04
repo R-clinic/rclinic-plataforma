@@ -59,7 +59,7 @@ src/app/             páginas (App Router), manifest.ts (PWA), ícones
 src/lib/             lógica pura e testável (cada ficheiro com o seu *.test.ts)
 src/lib/supabase/    cliente Supabase do servidor (server.ts), visitante sem cookies (public.ts) e variáveis (env.ts)
 src/lib/auth/        sessão da equipa (staff.ts), rotas seguras, palavra-passe, erros em PT
-src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT
+src/lib/agenda/      leitura da agenda, regras do formulário de marcação, erros da BD em PT, lista de espera (waitlist.ts)
 src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
 src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
 src/lib/portal/      portal do cliente: sessão, regras do registo, leitura de serviços e marcações
@@ -299,6 +299,17 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   **Campanhas** `campaigns` (`messages.manage`; rascunho → `campaign_send`, não se desfaz): só para quem autorizou
   `marketing_sms`/`marketing_email`, grupos `campaign_recipients`; cada mensagem tem `unsub_code` → `/sair/[código]`
   (botão) e `/api/sair/[código]` (um clique, `List-Unsubscribe`); recusa = nova linha com origem `link`.
+- **Lista de espera das consultas** (`booking_waitlist`, `/agenda/espera`; regras em `src/lib/agenda/waitlist.ts`):
+  4 urgências com prazo em dias (`booking_waitlist_settings`, Definições → Lista de espera, `catalog.manage`;
+  pouco urgente sem prazo por omissão). Especialidade vem do serviço (trigger, hint `waitlist_discipline`);
+  `staff_ids` vazio = qualquer um. Estados `open`/`booked` (com `appointment_id` do mesmo cliente,
+  `waitlist_client`)/`removed` (com motivo); nada se apaga. Só quem pode marcar (`agenda.manage`/`manage_own`).
+  A agenda sugere quem chamar (`slotCandidates`: profissional faz o serviço/especialidade, sem marcação nesse dia)
+  na janela da marcação e depois de cancelar; marcar com `waitlistId` fecha a entrada (`closeWaitlist`).
+  **Nada é enviado aos clientes** (decisão do Rodrigo). Nota da lista: disponibilidade, nada clínico.
+- **Resumo ao passar o rato** (`AppointmentHoverCard`, só com rato): cliente, contactos (só com `clients.contacts`),
+  serviço, hora, estado, notas e estado do lembrete por `appointment_reminders(ids)` (a fila de mensagens continua
+  fechada a quem não tem `messages.manage`).
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -381,6 +392,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-12-02 | **Lembretes por especialidade e por profissional** (pedido do Rodrigo): em Definições → Mensagens tira-se o visto às especialidades ou aos profissionais cujos utentes não recebem lembretes (todos ligados por omissão; também nas aulas de Pilates, pelo instrutor). Os avisos de vaga do Pilates não mudam.                                                                                                                                                                                                                                                           |
 | 2026-12-02 | **Fase 4 — mensagens (parte 2)**: **avisos por email** quando se marca, altera ou desmarca (na agenda com o visto "Avisar o cliente", ligado por omissão; repetição = um só email; portal sempre); **notificações na app** para clientes (lembretes, avisos, vagas) e equipa (marcações online, sem nome nem serviço); **campanhas** só para quem autorizou, com grupos simples e "deixar de receber" (dúvida 30).                                                                                                                                                       |
 | 2026-12-02 | **Colaborador novo pronto a marcar** (bug do Rodrigo: aparecia na agenda sem se poder escolher): a especialidade dá logo os serviços dela, é obrigatória para quem tem agenda, e a plataforma avisa o que falta (especialidade, serviços, horário). Auditoria de todas as páginas com todos os níveis de acesso.                                                                                                                                                                                                                                                         |
+| 2026-12-04 | **Agenda**: linha da hora em todos os dias; **resumo ao passar o rato** (cliente, serviço, hora, estado, notas, lembrete, contactos com permissão); **lista de espera das consultas** com 4 urgências e prazos (2/7/21 dias/sem prazo, editáveis), preferências (serviço/especialidade, profissional, "lembrar-me em"); a agenda **sugere quem chamar** quando há uma vaga, sem avisos automáticos aos clientes; marcar tira da lista.                                                                                                                                   |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)

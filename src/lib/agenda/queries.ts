@@ -10,8 +10,11 @@ import {
   type AgendaBlock,
   type AgendaData,
   type AgendaStaff,
+  type AppointmentReminder,
 } from "./types";
 import { visibleHours } from "./visible";
+import { DEFAULT_DEADLINES } from "./waitlist";
+import { loadWaitlist } from "./waitlist-data";
 
 /** Lê tudo o que a agenda precisa para a vista pedida. O RLS decide o que cada pessoa vê. */
 export async function loadAgenda(
@@ -134,11 +137,35 @@ export async function loadAgenda(
     }))
     .filter((s) => viewAll || s.id === myStaffId);
 
-  // Telefones só para quem tem `clients.contacts` (a BD decide).
-  const contacts = await loadContacts(
-    supabase,
-    (apptRes.data ?? []).map((a) => a.client?.id ?? ""),
-  );
+  // Telefones só para quem tem `clients.contacts` (a BD decide). O estado do
+  // lembrete vem de uma função própria (a fila de mensagens está fechada à receção).
+  const apptIds = (apptRes.data ?? []).map((a) => a.id);
+  const canBook =
+    permissions.includes("agenda.manage") ||
+    permissions.includes("agenda.manage_own");
+  const [contacts, remRes, waitlist] = await Promise.all([
+    loadContacts(
+      supabase,
+      (apptRes.data ?? []).map((a) => a.client?.id ?? ""),
+    ),
+    apptIds.length
+      ? supabase.rpc("appointment_reminders", { p_ids: apptIds })
+      : Promise.resolve({ data: [] as never[], error: null }),
+    // Lista de espera: a agenda sugere quem chamar quando há uma vaga.
+    canBook
+      ? loadWaitlist(supabase)
+      : Promise.resolve({
+          entries: [],
+          deadlines: DEFAULT_DEADLINES,
+          closed: [],
+        }),
+  ]);
+  const reminders = new Map<string, AppointmentReminder[]>();
+  for (const r of remRes.data ?? []) {
+    const list = reminders.get(r.appointment_id) ?? [];
+    list.push({ channel: r.channel, status: r.status, sentAt: r.sent_at });
+    reminders.set(r.appointment_id, list);
+  }
   const appointments: AgendaAppointment[] = (apptRes.data ?? []).map((a) => {
     const start = new Date(a.starts_at);
     const end = new Date(a.ends_at);
@@ -157,6 +184,8 @@ export async function loadAgenda(
       clientId: a.client?.id ?? "",
       clientName: a.client?.full_name ?? "—",
       clientPhone: contacts.get(a.client?.id ?? "")?.phone ?? null,
+      clientEmail: contacts.get(a.client?.id ?? "")?.email ?? null,
+      reminders: reminders.get(a.id) ?? [],
       agendaNote: a.client?.agenda_note ?? null,
       serviceId: a.service?.id ?? "",
       serviceName: a.service?.name ?? "—",
@@ -237,6 +266,7 @@ export async function loadAgenda(
     permissions,
     myStaffId,
     hours,
+    waitlist: { entries: waitlist.entries, deadlines: waitlist.deadlines },
     catalog: {
       services: (svcRes.data ?? []).map((v) => ({
         id: v.id,

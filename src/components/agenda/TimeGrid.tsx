@@ -11,6 +11,7 @@ import {
 } from "@/lib/agenda/types";
 import type { AgendaStep } from "@/lib/agenda/range";
 import { dateKeyOf, localMinutes, minutesToTime } from "@/lib/time/lisbon";
+import { AppointmentHoverCard, type HoverInfo } from "./AppointmentHoverCard";
 
 export type GridColumn = {
   key: string;
@@ -18,7 +19,7 @@ export type GridColumn = {
   subtitle?: string;
   dot?: string;
   headBg?: string;
-  /** Dia desta coluna (para a linha de "agora"). */
+  /** Dia desta coluna (a linha de "agora" é mais forte no dia de hoje). */
   dateKey: string;
   closedReason?: string;
   /** Hoje (cabeçalho com sublinhado dourado) e fim de semana (fundo mais suave). */
@@ -55,6 +56,7 @@ export function TimeGrid({
   onMove,
   canMove,
   hours,
+  hoverInfo,
 }: {
   columns: GridColumn[];
   step: AgendaStep;
@@ -68,7 +70,32 @@ export function TimeGrid({
   canMove?: (a: AgendaAppointment) => boolean;
   /** Horas visíveis (minutos desde a meia-noite); por omissão 7:00–21:00. */
   hours?: { startMin: number; endMin: number };
+  /** Profissional e sala para o resumo que aparece ao passar o rato. */
+  hoverInfo?: (a: AgendaAppointment) => HoverInfo;
 }) {
+  // Resumo ao passar o rato (só com rato: nos ecrãs táteis abre-se a marcação).
+  const [hover, setHover] = useState<{
+    appt: AgendaAppointment;
+    rect: DOMRect;
+  } | null>(null);
+  const hoverTimer = useRef<number | null>(null);
+  const clearHover = () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+    setHover(null);
+  };
+  useEffect(() => {
+    if (!hover) return;
+    const close = () => setHover(null);
+    window.addEventListener("scroll", close, true);
+    return () => window.removeEventListener("scroll", close, true);
+  }, [hover]);
+  useEffect(
+    () => () => {
+      if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    },
+    [],
+  );
   const DAY_START_MIN = hours?.startMin ?? DEFAULT_START_MIN;
   const DAY_END_MIN = hours?.endMin ?? DEFAULT_END_MIN;
   // De 30 em 30 min (e de hora a hora) o dia inteiro cabe no ecrã, sem deslizar
@@ -132,10 +159,7 @@ export function TimeGrid({
         <div className="sticky left-0 z-30 w-[60px] flex-none border-r border-[#f0ede6] bg-white">
           <div className="sticky top-0 z-40 h-10 border-b border-[#ece9e2] bg-white" />
           <div className="relative" style={{ height }}>
-            {now &&
-            columns.some((c) => c.dateKey === now.day) &&
-            now.min >= DAY_START_MIN &&
-            now.min < DAY_END_MIN ? (
+            {now && now.min >= DAY_START_MIN && now.min < DAY_END_MIN ? (
               <span
                 className="absolute right-1 z-10 -translate-y-1/2 rounded-md bg-[#c89d56] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0b1f33]"
                 style={{ top: y(now.min) }}
@@ -288,9 +312,32 @@ export function TimeGrid({
                     <button
                       key={a.id}
                       type="button"
-                      onClick={() => onOpen(a)}
+                      onClick={() => {
+                        clearHover();
+                        onOpen(a);
+                      }}
+                      onMouseEnter={(e) => {
+                        if (
+                          !window.matchMedia(
+                            "(hover: hover) and (pointer: fine)",
+                          ).matches
+                        )
+                          return;
+                        const el = e.currentTarget;
+                        if (hoverTimer.current)
+                          window.clearTimeout(hoverTimer.current);
+                        hoverTimer.current = window.setTimeout(() => {
+                          setHover({
+                            appt: a,
+                            rect: el.getBoundingClientRect(),
+                          });
+                        }, 350);
+                      }}
+                      onMouseLeave={clearHover}
+                      onMouseDown={clearHover}
                       draggable={Boolean(onMove && canMove?.(a))}
                       onDragStart={(e) => {
+                        clearHover();
                         e.dataTransfer.setData(DRAG_TYPE, a.id);
                         e.dataTransfer.setData(
                           GRAB_TYPE,
@@ -364,13 +411,13 @@ export function TimeGrid({
                     </button>
                   );
                 })}
-                {now &&
-                now.day === col.dateKey &&
-                now.min >= DAY_START_MIN &&
-                now.min < DAY_END_MIN ? (
+                {/* A linha da hora atravessa todos os dias; no dia de hoje é mais forte. */}
+                {now && now.min >= DAY_START_MIN && now.min < DAY_END_MIN ? (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-0 left-0 z-[6] border-t-2 border-[#c89d56]"
+                    data-testid="now-line"
+                    data-today={now.day === col.dateKey ? "true" : undefined}
+                    className={`pointer-events-none absolute right-0 left-0 z-[6] border-[#c89d56] ${now.day === col.dateKey ? "border-t-2" : "border-t opacity-70"}`}
                     style={{ top: y(now.min) }}
                   />
                 ) : null}
@@ -379,6 +426,13 @@ export function TimeGrid({
           );
         })}
       </div>
+      {hover ? (
+        <AppointmentHoverCard
+          appt={hover.appt}
+          anchor={hover.rect}
+          info={hoverInfo?.(hover.appt) ?? {}}
+        />
+      ) : null}
     </div>
   );
 }

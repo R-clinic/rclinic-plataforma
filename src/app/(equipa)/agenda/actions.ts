@@ -251,10 +251,29 @@ export async function createAppointment(
   const first = await insertAppointment(supabase, b, service, b.dateKey, null);
   if (first.error || !first.data) return failure(first.error, perms);
   await notifyClient(supabase, raw, [first.data.id], "created");
+  await closeWaitlist(supabase, raw, first.data.id);
   return { ok: true, id: first.data.id };
 }
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Marcação feita a partir da lista de espera: a entrada fecha com esta marcação.
+ * Se falhar (ex.: outro cliente), a marcação fica feita na mesma.
+ */
+async function closeWaitlist(
+  supabase: Supa,
+  raw: Record<string, unknown>,
+  appointmentId: string,
+) {
+  const id = typeof raw.waitlistId === "string" ? raw.waitlistId : "";
+  if (!UUID.test(id)) return;
+  await supabase
+    .from("booking_waitlist")
+    .update({ status: "booked", appointment_id: appointmentId })
+    .eq("id", id)
+    .eq("status", "open");
+}
 
 /**
  * "Avisar o cliente" ligado: põe o aviso na fila (email e, se ligou, na app). A BD
@@ -373,6 +392,7 @@ export async function createAppointmentSeries(
   }
   // Um só aviso com a lista das datas.
   await notifyClient(supabase, raw, ids, "created");
+  await closeWaitlist(supabase, raw, first.data.id);
   return { ok: true, id: first.data.id, created: ids.length, skipped };
 }
 

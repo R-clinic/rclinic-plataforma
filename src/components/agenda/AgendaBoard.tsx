@@ -15,6 +15,12 @@ import {
 } from "@/lib/agenda/range";
 import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
 import {
+  entryState,
+  slotCandidates,
+  URGENCY_LABELS,
+} from "@/lib/agenda/waitlist";
+import Link from "next/link";
+import {
   dateKeyOf,
   dayOfMonth,
   localMinutes,
@@ -76,10 +82,13 @@ export function AgendaBoard({
   data,
   step,
   columnsMode,
+  pickWaitlistId,
 }: {
   data: AgendaData;
   step: AgendaStep;
   columnsMode: AgendaColumns;
+  /** "Marcar" na lista de espera: escolher uma hora livre para esta pessoa. */
+  pickWaitlistId?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -94,6 +103,9 @@ export function AgendaBoard({
     appt: AgendaAppointment;
   } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const picking = pickWaitlistId
+    ? data.waitlist.entries.find((e) => e.id === pickWaitlistId)
+    : undefined;
 
   useEffect(() => {
     if (!clip) return;
@@ -153,10 +165,27 @@ export function AgendaBoard({
         colunas: columnsMode,
       });
       for (const [k, v] of Object.entries(patch)) q.set(k, String(v));
+      if (picking) q.set("espera", picking.id);
       router.push(`${pathname}?${q.toString()}`);
     },
-    [data.view, data.dateKey, step, columnsMode, pathname, router],
+    [data.view, data.dateKey, step, columnsMode, pathname, router, picking],
   );
+
+  const stopPicking = () => {
+    const q = new URLSearchParams({
+      vista: data.view,
+      data: data.dateKey,
+      intervalo: String(step),
+      colunas: columnsMode,
+    });
+    router.replace(`${pathname}?${q.toString()}`);
+  };
+
+  // Lista de espera: quantas pessoas e quantas precisam de atenção hoje.
+  const waitingCount = data.waitlist.entries.length;
+  const waitingAttention = data.waitlist.entries.filter(
+    (e) => entryState(e, data.waitlist.deadlines, data.todayKey).attention,
+  ).length;
 
   const staffById = useMemo(
     () => new Map(data.staff.map((s) => [s.id, s])),
@@ -269,6 +298,31 @@ export function AgendaBoard({
   const opened = openId
     ? data.appointments.find((a) => a.id === openId)
     : undefined;
+  // Marcação cancelada que ainda não passou: quem da lista de espera pode vir?
+  const freedSlotWaiting =
+    canBook &&
+    opened &&
+    CANCELLED.has(opened.status) &&
+    new Date(opened.startsAt) > new Date()
+      ? slotCandidates(
+          data.waitlist.entries,
+          {
+            staffId: opened.staffId,
+            dateKey: opened.dateKey,
+            busyClientIds: new Set(
+              data.appointments
+                .filter(
+                  (a) =>
+                    a.dateKey === opened.dateKey && !CANCELLED.has(a.status),
+                )
+                .map((a) => a.clientId),
+            ),
+          },
+          data.catalog,
+          data.waitlist.deadlines,
+          data.todayKey,
+        ).length
+      : 0;
   const hiddenCount = data.staff.length - visibleStaff.length;
 
   return (
@@ -474,6 +528,35 @@ export function AgendaBoard({
             />
           ) : null}
           {canBook ? (
+            <Link
+              href="/agenda/espera"
+              data-testid="waitlist-link"
+              className="flex h-8 items-center gap-1.5 rounded-[10px] bg-[#f1f4f8] px-3 text-[13px] font-semibold text-[#083050]"
+              title={
+                waitingAttention
+                  ? `${waitingAttention} a precisar de atenção hoje`
+                  : undefined
+              }
+            >
+              Lista de espera
+              {waitingCount ? (
+                <span
+                  data-testid="waitlist-badge"
+                  className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${waitingAttention ? "bg-[#b42318] text-white" : "bg-white text-[#083050]"}`}
+                >
+                  {waitingCount}
+                  <span className="sr-only">
+                    {" "}
+                    {waitingCount === 1 ? "pessoa" : "pessoas"}
+                    {waitingAttention
+                      ? `, ${waitingAttention} a precisar de atenção`
+                      : ""}
+                  </span>
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
+          {canBook ? (
             <button
               type="button"
               onClick={() => {
@@ -515,6 +598,27 @@ export function AgendaBoard({
             </button>
           ) : null}
         </div>
+        {picking ? (
+          <div
+            role="status"
+            data-testid="waitlist-picking"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece9e2] bg-[#fbf6ec] px-4 py-2.5 text-sm text-[#5c4415]"
+          >
+            <span>
+              <strong>Lista de espera:</strong> {picking.clientName} ·{" "}
+              {picking.serviceName ?? picking.disciplineName} (
+              {URGENCY_LABELS[picking.urgency]}). Clica numa hora livre para
+              marcar.
+            </span>
+            <button
+              type="button"
+              onClick={stopPicking}
+              className="h-9 rounded-lg border border-[#d9b86a] bg-white px-3 font-semibold"
+            >
+              Cancelar
+            </button>
+          </div>
+        ) : null}
         {clip ? (
           <div
             role="status"
@@ -560,6 +664,12 @@ export function AgendaBoard({
             minColWidth={minColWidth}
             styleFor={styleFor(cardMeta)}
             onOpen={(a) => setOpenId(a.id)}
+            hoverInfo={(a) => ({
+              staffName: staffById.get(a.staffId)?.name,
+              roomName: a.resourceId
+                ? resById.get(a.resourceId)?.name
+                : undefined,
+            })}
             onSlotClick={
               canBook
                 ? (col, minute) => {
@@ -587,6 +697,17 @@ export function AgendaBoard({
                           time,
                           staffId: isStaffCol ? col.key : undefined,
                         },
+                      });
+                      return;
+                    }
+                    if (picking) {
+                      setBooking({
+                        kind: "new",
+                        dateKey: col.dateKey,
+                        time,
+                        staffId: isStaffCol ? col.key : undefined,
+                        resourceId: isRoomCol ? col.key : undefined,
+                        fromWaitlist: picking,
                       });
                       return;
                     }
@@ -668,6 +789,16 @@ export function AgendaBoard({
             setOpenId(null);
             setClip({ mode: "cut", appt: opened });
           }}
+          freedSlotWaiting={freedSlotWaiting}
+          onFillSlot={() => {
+            setOpenId(null);
+            setBooking({
+              kind: "new",
+              dateKey: opened.dateKey,
+              time: minutesToTime(opened.startMin),
+              staffId: opened.staffId,
+            });
+          }}
         />
       ) : null}
       {booking ? (
@@ -679,7 +810,8 @@ export function AgendaBoard({
             // Cortar e colar: depois de mudar, a marcação sai da "mão".
             if (booking.kind === "edit" && clip?.mode === "cut") setClip(null);
             setBooking(null);
-            router.refresh();
+            if (booking.kind === "new" && booking.fromWaitlist) stopPicking();
+            else router.refresh();
           }}
         />
       ) : null}
