@@ -23,3 +23,8 @@ export function parseEurosToCents(input: string): number | null {
   const [units, decimals = ""] = s.split(".");
   return Number(units) * 100 + Number(decimals.padEnd(2, "0"));
 }
+
+/** 1250 → "12,50" (para pôr num campo de texto). */
+export function formatCentsInput(cents: number): string {
+  return (cents / 100).toFixed(2).replace(".", ",");
+}

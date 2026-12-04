@@ -45,6 +45,7 @@ const STATIC = [
   "/definicoes/descontos",
   "/definicoes/encerramentos",
   "/definicoes/lista-espera",
+  "/definicoes/faturacao",
   "/definicoes/equipa",
   "/definicoes/equipa/nova",
   "/definicoes/exercicios",

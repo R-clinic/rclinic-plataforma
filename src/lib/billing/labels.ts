@@ -34,6 +34,13 @@ export const BILLING_HINTS: Record<string, string> = {
   invoice_nif: "O NIF tem 9 algarismos.",
   invoice_exists:
     "Este pagamento já tem fatura. Anula-a primeiro para corrigir.",
+  invoicing_off:
+    "A faturação no Moloni está desligada (Definições → Faturação).",
+  invoice_payments: "Escolhe entre 1 e 50 pagamentos.",
+  invoice_clients: "Uma fatura só pode juntar pagamentos do mesmo cliente.",
+  invoice_pending: "Um dos pagamentos já está a ser faturado no Moloni.",
+  invoice_nif_required:
+    "A partir deste valor a fatura tem de levar o NIF do cliente.",
   note_required: "Escreve o motivo.",
   not_found: "Já não existe ou já foi anulado.",
   range: "Período inválido.",
@@ -61,3 +68,13 @@ export function packSummary(p: {
 export function euros(cents: number) {
   return formatEuros(cents);
 }
+
+/** Estado da emissão no Moloni (na Caixa). */
+export const INVOICE_JOB_LABEL: Record<string, string> = {
+  queued: "A emitir no Moloni…",
+  processing: "A emitir no Moloni…",
+  issued: "Emitida",
+  test: "Teste (não emitida)",
+  failed: "Erro no Moloni",
+  cancelled: "Cancelada",
+};

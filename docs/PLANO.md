@@ -13,7 +13,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 | 2B   | **Equipa (RH)**: picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | Feita, falta experimentar                                            |
 | 2C   | **Site da clínica** (rclinicvagos.pt): Início, Pilates, Contactos, promoções; dados em Definições → Site                                                                                                           | No ar, faltam os dados reais                                         |
 | 3A   | **Pilates**: turmas, aulas, lugares fixos, aulas avulsas, reposições, lista de espera, aula experimental, mensalidades e acerto anual                                                                              | Feita, falta experimentar                                            |
-| 3B   | **Recebimentos, packs, dívidas e Caixa** (feito); pagamentos online e faturação automática no Moloni (por fazer, falta a conta)                                                                                    | Parte 1 feita                                                        |
+| 3B   | **Recebimentos, packs, dívidas e Caixa** (feito); faturação no Moloni (feita, modo de teste); pagamentos online (por fazer)                                                                                        | Parte 1 feita                                                        |
 | 4    | Mensagens: lembretes SMS/email, avisos de marcação, notificações na app, campanhas com consentimento                                                                                                               | Feita, em modo de teste (faltam Brevo e SMS)                         |
 | 5    | Convenções e seguros (relatórios já feitos)                                                                                                                                                                        | Por fazer                                                            |
 | 6    | Clínico: ficha, avaliação estruturada, consentimento informado, anexos, questionário, gráficos, exercícios (assistente de IA depois da dúvida 9)                                                                   | Feita, sem dados reais até haver 2.º fator, DPAs e teste de restauro |
@@ -184,7 +184,12 @@ Por fazer (por ordem de utilidade para a receção):
       consumidor final), registar e anular faturas.
 - [x] Caixa (`/caixa`): totais por forma de pagamento e por estado da fatura, por faturar (aviso a 5 dias úteis),
       pagamentos do período, clientes com dívida. Portal: "Os meus packs".
-- [ ] Ligação ao Moloni (faturas automáticas, IVA por artigo): falta a conta Moloni e a dúvida n.º 19.
+- [x] Ligação ao Moloni (2026-12-06), em **modo de teste** até haver conta: Definições → Faturação (empresa, série,
+      isenção M07, formas de pagamento, artigos, limite do consumidor final), "Emitir no Moloni" na Caixa (vários
+      pagamentos na mesma fatura-recibo), emissão automática opcional ao registar o pagamento, fila com novas
+      tentativas, PDF por email ao cliente, nota de crédito para corrigir. Falta: conta Moloni + chaves na Vercel,
+      primeira emissão verdadeira acompanhada, dúvidas 19 e 31.
+- [ ] IVA por artigo (para serviços que não sejam isentos): hoje todos isentos pelo Art. 9.º (contabilista).
 - [ ] Pagamentos online (MB WAY/Multibanco/cartão): escolher fornecedor e abrir conta.
 - [ ] Produtos vendidos na receção.
 

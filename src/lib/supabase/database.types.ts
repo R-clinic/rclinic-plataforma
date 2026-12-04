@@ -1238,6 +1238,168 @@ export type Database = {
         };
         Relationships: [];
       };
+      invoice_job_payments: {
+        Row: {
+          active: boolean;
+          job_id: string;
+          payment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          job_id: string;
+          payment_id: string;
+        };
+        Update: {
+          active?: boolean;
+          job_id?: string;
+          payment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_job_payments_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_job_payments_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "manual_payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoice_jobs: {
+        Row: {
+          attempts: number;
+          cancel_reason: string | null;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          email_error: string | null;
+          emailed_at: string | null;
+          error: string | null;
+          id: string;
+          issued_on: string | null;
+          next_attempt_at: string;
+          nif: string | null;
+          number: string | null;
+          provider_document_id: number | null;
+          source: string;
+          status: string;
+          total_cents: number;
+          updated_at: string;
+          xact: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          cancel_reason?: string | null;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          email_error?: string | null;
+          emailed_at?: string | null;
+          error?: string | null;
+          id?: string;
+          issued_on?: string | null;
+          next_attempt_at?: string;
+          nif?: string | null;
+          number?: string | null;
+          provider_document_id?: number | null;
+          source: string;
+          status?: string;
+          total_cents: number;
+          updated_at?: string;
+          xact?: number;
+        };
+        Update: {
+          attempts?: number;
+          cancel_reason?: string | null;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          email_error?: string | null;
+          emailed_at?: string | null;
+          error?: string | null;
+          id?: string;
+          issued_on?: string | null;
+          next_attempt_at?: string;
+          nif?: string | null;
+          number?: string | null;
+          provider_document_id?: number | null;
+          source?: string;
+          status?: string;
+          total_cents?: number;
+          updated_at?: string;
+          xact?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_jobs_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_jobs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoicing_settings: {
+        Row: {
+          auto_issue: boolean;
+          company_id: number | null;
+          document_set_id: number | null;
+          exemption_reason: string;
+          final_consumer_max_cents: number;
+          id: boolean;
+          maturity_date_id: number | null;
+          moloni_enabled: boolean;
+          payment_method_ids: NonNullable<Json>;
+          product_refs: NonNullable<Json>;
+          send_email: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auto_issue?: boolean;
+          company_id?: number | null;
+          document_set_id?: number | null;
+          exemption_reason?: string;
+          final_consumer_max_cents?: number;
+          id?: boolean;
+          maturity_date_id?: number | null;
+          moloni_enabled?: boolean;
+          payment_method_ids?: NonNullable<Json>;
+          product_refs?: NonNullable<Json>;
+          send_email?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          auto_issue?: boolean;
+          company_id?: number | null;
+          document_set_id?: number | null;
+          exemption_reason?: string;
+          final_consumer_max_cents?: number;
+          id?: boolean;
+          maturity_date_id?: number | null;
+          moloni_enabled?: boolean;
+          payment_method_ids?: NonNullable<Json>;
+          product_refs?: NonNullable<Json>;
+          send_email?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       leave_documents: {
         Row: {
           content: string;
@@ -1817,6 +1979,8 @@ export type Database = {
           nif: string | null;
           number: string;
           payment_id: string;
+          provider_document_id: number | null;
+          source: string;
           void_reason: string | null;
           voided_at: string | null;
           voided_by: string | null;
@@ -1830,6 +1994,8 @@ export type Database = {
           nif?: string | null;
           number: string;
           payment_id: string;
+          provider_document_id?: number | null;
+          source?: string;
           void_reason?: string | null;
           voided_at?: string | null;
           voided_by?: string | null;
@@ -1842,6 +2008,8 @@ export type Database = {
           nif?: string | null;
           number?: string;
           payment_id?: string;
+          provider_document_id?: number | null;
+          source?: string;
           void_reason?: string | null;
           voided_at?: string | null;
           voided_by?: string | null;
@@ -3069,6 +3237,35 @@ export type Database = {
           version: number;
           witness: string;
         }[];
+      };
+      invoice_job_cancel: {
+        Args: { p_job: string; p_reason: string };
+        Returns: undefined;
+      };
+      invoice_job_emailed: {
+        Args: { p_error: string; p_job: string };
+        Returns: undefined;
+      };
+      invoice_job_retry: { Args: { p_job: string }; Returns: undefined };
+      invoice_jobs_claim: {
+        Args: { p_job?: string; p_limit?: number };
+        Returns: Json;
+      };
+      invoice_jobs_mark: {
+        Args: {
+          p_document_id: number;
+          p_error: string;
+          p_issued_on: string;
+          p_job: string;
+          p_number: string;
+          p_retry?: boolean;
+          p_status: string;
+        };
+        Returns: undefined;
+      };
+      invoice_request: {
+        Args: { p_nif: string; p_payments: string[] };
+        Returns: string;
       };
       leave_affected_appointments: {
         Args: { p_id: string };

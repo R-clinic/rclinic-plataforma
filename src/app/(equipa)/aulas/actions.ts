@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { issueQueuedInvoices } from "@/lib/billing/auto-invoice";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import { isDateKey } from "@/lib/time/lisbon";
@@ -374,11 +375,11 @@ export async function registerPayment(values: PaymentInput): Promise<R> {
       message:
         error.code === "23505" ? "Este mês já está pago." : pilatesError(error),
     };
+  const note = await issueQueuedInvoices();
   refresh();
   return {
     ok: true,
-    message:
-      "Pagamento registado. Emite a fatura-recibo no programa de faturação.",
+    message: `Pagamento registado. ${note ?? "Emite a fatura-recibo no programa de faturação."}`,
   };
 }
 
@@ -413,11 +414,12 @@ export async function payMonths(values: {
     p_note: str(values?.note).slice(0, 200),
   });
   if (error) return { ok: false, message: pilatesError(error) };
+  const note = await issueQueuedInvoices();
   refresh();
   const n = data?.length ?? months.length;
   return {
     ok: true,
-    message: `${n === 1 ? "1 mês pago" : `${n} meses pagos`}. Emite a fatura-recibo no programa de faturação.`,
+    message: `${n === 1 ? "1 mês pago" : `${n} meses pagos`}. ${note ?? "Emite a fatura-recibo no programa de faturação."}`,
   };
 }
 

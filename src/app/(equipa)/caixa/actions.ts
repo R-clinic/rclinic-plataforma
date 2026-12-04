@@ -2,6 +2,11 @@
 
 import { refresh } from "next/cache";
 import { isUuid } from "@/lib/agenda/booking";
+import {
+  invoiceResultNote,
+  issueQueuedInvoices,
+} from "@/lib/billing/auto-invoice";
+import { processInvoiceJobs } from "@/lib/billing/invoicing";
 import { billingError } from "@/lib/billing/labels";
 import { parseEurosToCents } from "@/lib/money";
 import { isDateKey } from "@/lib/time/lisbon";
@@ -75,11 +80,14 @@ export async function registerBillingPayment(input: {
     })
     .select("id");
   if (error) return { ok: false, message: billingError(error) };
+  const invoiceNote = await issueQueuedInvoices();
   refresh();
   return {
     ok: true,
     id: data?.[0]?.id,
-    message: "Pagamento registado (por faturar).",
+    message: invoiceNote
+      ? `Pagamento registado. ${invoiceNote}`
+      : "Pagamento registado (por faturar).",
   };
 }
 
@@ -320,5 +328,71 @@ export async function changeInvoiceNif(input: {
     message: String(input.nif ?? "").trim()
       ? "Fatura corrigida: com NIF."
       : "Fatura corrigida: consumidor final.",
+  };
+}
+
+/**
+ * Emitir a fatura-recibo no Moloni para um ou mais pagamentos do mesmo cliente
+ * (nif vazio = consumidor final). Emite logo; se o Moloni falhar, tenta sozinho mais tarde.
+ */
+export async function requestMoloniInvoice(input: {
+  paymentIds: string[];
+  nif?: string;
+}): Promise<R> {
+  const ids = Array.isArray(input?.paymentIds) ? input.paymentIds : [];
+  if (!ids.length || ids.length > 50 || !ids.every(isUuid)) return BAD;
+  const supabase = await createClient();
+  const { data: job, error } = await supabase.rpc("invoice_request", {
+    p_payments: ids,
+    p_nif: String(input.nif ?? "").trim() || NULL,
+  });
+  if (error) return { ok: false, message: billingError(error) };
+  let note: string | null = null;
+  let ok = true;
+  try {
+    const r = await processInvoiceJobs({ jobId: job as unknown as string });
+    note = invoiceResultNote(r);
+    ok = !r || r.failed === 0;
+  } catch {
+    note = null;
+  }
+  refresh();
+  return {
+    ok,
+    message:
+      note ?? "Pedido enviado: a fatura-recibo vai ser emitida no Moloni.",
+  };
+}
+
+export async function retryInvoiceJob(jobId: string): Promise<R> {
+  if (!isUuid(jobId)) return BAD;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("invoice_job_retry", { p_job: jobId });
+  if (error) return { ok: false, message: billingError(error) };
+  let note: string | null = null;
+  try {
+    note = invoiceResultNote(await processInvoiceJobs({ jobId }));
+  } catch {
+    note = null;
+  }
+  refresh();
+  return { ok: true, message: note ?? "Vai ser emitida outra vez." };
+}
+
+export async function cancelInvoiceJob(
+  jobId: string,
+  reason: string,
+): Promise<R> {
+  if (!isUuid(jobId)) return BAD;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("invoice_job_cancel", {
+    p_job: jobId,
+    p_reason: String(reason ?? ""),
+  });
+  if (error) return { ok: false, message: billingError(error) };
+  refresh();
+  return {
+    ok: true,
+    message: "Emissão cancelada: o pagamento fica «Por faturar».",
   };
 }

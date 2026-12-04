@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(62);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -70,6 +70,11 @@ select throws_ok($$ select public.clinical_close_episode(gen_random_uuid(), 'dis
 select throws_ok($$ select public.clinical_reopen_episode(gen_random_uuid()) $$, '42501', null, 'clinical_reopen_episode');
 select throws_ok($$ select public.clinical_open_with_reason('c1100000-0000-0000-0000-000000000001', 'motivo qualquer') $$, '42501', null, 'clinical_open_with_reason');
 select throws_ok($$ select * from public.messages_claim(10, now()) $$, '42501', null, 'messages_claim (só o servidor)');
+select throws_ok($$ select public.invoice_jobs_claim(10, null) $$, '42501', null, 'invoice_jobs_claim (só o servidor)');
+select throws_ok($$ select public.invoice_jobs_mark(gen_random_uuid(), 'test', null, null, null, null, true) $$, '42501', null, 'invoice_jobs_mark (só o servidor)');
+select throws_ok($$ select public.invoice_job_emailed(gen_random_uuid(), null) $$, '42501', null, 'invoice_job_emailed (só o servidor)');
+select throws_ok($$ select public.invoice_request(array[gen_random_uuid()], null) $$, '42501', null, 'invoice_request');
+select throws_ok($$ select public.invoice_job_retry(gen_random_uuid()) $$, '42501', null, 'invoice_job_retry');
 select throws_ok($$ select public.messages_send_test('sms', '+351912345678') $$, '42501', null, 'messages_send_test');
 select throws_ok($$ select public.messages_enqueue_now() $$, '42501', null, 'messages_enqueue_now');
 select throws_ok($$ select public.messages_notify_booking(array[gen_random_uuid()], 'created') $$, '42501', null, 'messages_notify_booking');
