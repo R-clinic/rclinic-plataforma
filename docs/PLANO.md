@@ -212,6 +212,22 @@ de SMS **a decidir depois** (custos: ~2,5–4,5 cêntimos por SMS + IVA; ver con
 - [ ] Chaves das notificações (VAPID) na Vercel — o Rodrigo gera-as e põe-nas lá.
 - [ ] WhatsApp (só se ainda fizer falta depois do SMS e das notificações).
 
+### Agenda — lista de espera e resumo da marcação (2026-12-04)
+
+Pedido do Rodrigo (antes das melhorias do Pilates):
+
+- [x] Linha da hora atual atravessa **todos os dias** da agenda (mais forte no dia de hoje).
+- [x] **Resumo ao passar o rato** numa marcação (como no Zappy, só no computador): cliente, contactos (só com
+      permissão), serviço, dia e hora, profissional/sala, estado, notas e **estado do lembrete** (SMS/email).
+- [x] **Lista de espera das consultas** (`/agenda/espera`): 4 urgências com prazos (Muito urgente 2 dias,
+      Urgente 7, Normal 21, Pouco urgente sem prazo; editáveis em Definições → Lista de espera), especialidade
+      e/ou serviço, profissionais preferidos (ou qualquer um), "lembrar-me em", nota. O que passou do prazo ou
+      tem lembrete sobe para o topo e o número no botão "Lista de espera" da agenda fica vermelho.
+- [x] A agenda **sugere quem chamar**: ao clicar numa hora livre (lista na janela da marcação) e ao cancelar
+      uma marcação ("Esta hora ficou livre"). Nada é enviado aos clientes; a receção liga e marca. Marcar a
+      partir da lista tira a pessoa da lista (fica em "Saíram da lista recentemente", pode voltar).
+- [x] Atalho na ficha do cliente ("Pôr na lista de espera" / "Na lista de espera").
+
 ### Fase 1 — Base: "feito" quando
 
 Testes automáticos provam que:

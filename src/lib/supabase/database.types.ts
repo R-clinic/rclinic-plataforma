@@ -145,6 +145,135 @@ export type Database = {
           },
         ];
       };
+      booking_waitlist: {
+        Row: {
+          appointment_id: string | null;
+          client_id: string;
+          close_reason: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          discipline_id: string | null;
+          id: string;
+          note: string | null;
+          remind_on: string | null;
+          service_id: string | null;
+          staff_ids: string[];
+          status: Database["public"]["Enums"]["booking_waitlist_status"];
+          updated_at: string;
+          urgency: Database["public"]["Enums"]["waitlist_urgency"];
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id?: string | null;
+          client_id: string;
+          close_reason?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          discipline_id?: string | null;
+          id?: string;
+          note?: string | null;
+          remind_on?: string | null;
+          service_id?: string | null;
+          staff_ids?: string[];
+          status?: Database["public"]["Enums"]["booking_waitlist_status"];
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["waitlist_urgency"];
+        };
+        Update: {
+          appointment_id?: string | null;
+          client_id?: string;
+          close_reason?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          discipline_id?: string | null;
+          id?: string;
+          note?: string | null;
+          remind_on?: string | null;
+          service_id?: string | null;
+          staff_ids?: string[];
+          status?: Database["public"]["Enums"]["booking_waitlist_status"];
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["waitlist_urgency"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_waitlist_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_waitlist_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_waitlist_closed_by_fkey";
+            columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_waitlist_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_waitlist_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_waitlist_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      booking_waitlist_settings: {
+        Row: {
+          id: boolean;
+          low_days: number | null;
+          normal_days: number;
+          updated_at: string;
+          urgent_days: number;
+          very_urgent_days: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          low_days?: number | null;
+          normal_days?: number;
+          updated_at?: string;
+          urgent_days?: number;
+          very_urgent_days?: number;
+        };
+        Update: {
+          id?: boolean;
+          low_days?: number | null;
+          normal_days?: number;
+          updated_at?: string;
+          urgent_days?: number;
+          very_urgent_days?: number;
+        };
+        Relationships: [];
+      };
       campaigns: {
         Row: {
           audience: Database["public"]["Enums"]["campaign_audience"];
@@ -2623,6 +2752,15 @@ export type Database = {
     };
     Functions: {
       appointment_billing: { Args: { p_appt: string }; Returns: Json };
+      appointment_reminders: {
+        Args: { p_ids: string[] };
+        Returns: {
+          appointment_id: string;
+          channel: Database["public"]["Enums"]["message_channel"];
+          sent_at: string;
+          status: Database["public"]["Enums"]["message_status"];
+        }[];
+      };
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
       campaign_preview: {
         Args: {
@@ -3413,6 +3551,7 @@ export type Database = {
         | "no_show"
         | "cancelled_on_time"
         | "cancelled_late";
+      booking_waitlist_status: "open" | "booked" | "removed";
       campaign_audience: "all" | "recent" | "lapsed" | "pilates";
       campaign_status: "draft" | "sent";
       class_session_status: "scheduled" | "cancelled";
@@ -3479,6 +3618,7 @@ export type Database = {
         | "declined"
         | "expired"
         | "cancelled";
+      waitlist_urgency: "very_urgent" | "urgent" | "normal" | "low";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -3616,6 +3756,7 @@ export const Constants = {
         "cancelled_on_time",
         "cancelled_late",
       ],
+      booking_waitlist_status: ["open", "booked", "removed"],
       campaign_audience: ["all", "recent", "lapsed", "pilates"],
       campaign_status: ["draft", "sent"],
       class_session_status: ["scheduled", "cancelled"],
@@ -3695,6 +3836,7 @@ export const Constants = {
         "expired",
         "cancelled",
       ],
+      waitlist_urgency: ["very_urgent", "urgent", "normal", "low"],
     },
   },
 } as const;

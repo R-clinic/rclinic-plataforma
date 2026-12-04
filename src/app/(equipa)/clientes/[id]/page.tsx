@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { formatDate, formatDateKey } from "@/lib/time/format";
 import Link from "next/link";
+import { URGENCY_LABELS } from "@/lib/agenda/waitlist";
 import { notFound } from "next/navigation";
 import { ActiveToggle } from "@/components/clients/ActiveToggle";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -101,11 +102,21 @@ export default async function ClientPage({
   const canManage = perms.has("clients.manage");
   const canCollect = canManage || perms.has("clinical.access");
   const supabaseConsents = await createClient();
-  const [consentsRes, commsRes, sentRes] = await Promise.all([
+  const canWaitlist =
+    perms.has("agenda.manage") || perms.has("agenda.manage_own");
+  const [consentsRes, commsRes, sentRes, waitRes] = await Promise.all([
     supabaseConsents.rpc("consents_list", { p_client: id }),
     supabaseConsents.rpc("client_consent_state", { p_client: id }),
     supabaseConsents.rpc("message_log", { p_limit: 10, p_client: id }),
+    canWaitlist
+      ? supabaseConsents
+          .from("booking_waitlist")
+          .select("id, urgency, discipline:disciplines(name)")
+          .eq("client_id", id)
+          .eq("status", "open")
+      : Promise.resolve({ data: [] as never[] }),
   ]);
+  const waiting = waitRes.data ?? [];
   const consents = consentsRes.data ?? [];
   const today = dateKeyOf(new Date());
   const pilates =
@@ -145,8 +156,28 @@ export default async function ClientPage({
             </p>
           ) : null}
         </div>
-        {canManage || perms.has("clinical.access") ? (
+        {canManage || perms.has("clinical.access") || canWaitlist ? (
           <div className="flex flex-wrap items-start gap-2">
+            {canWaitlist ? (
+              <Link
+                href={
+                  waiting.length
+                    ? "/agenda/espera"
+                    : `/agenda/espera?cliente=${id}`
+                }
+                data-testid="client-waitlist"
+                className="flex h-11 items-center rounded-xl bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
+              >
+                {waiting.length
+                  ? `Na lista de espera (${waiting
+                      .map(
+                        (w) =>
+                          `${w.discipline?.name ?? ""}, ${URGENCY_LABELS[w.urgency].toLowerCase()}`,
+                      )
+                      .join("; ")})`
+                  : "Pôr na lista de espera"}
+              </Link>
+            ) : null}
             {perms.has("clinical.access") ? (
               <Link
                 href={`/clientes/${id}/clinica`}

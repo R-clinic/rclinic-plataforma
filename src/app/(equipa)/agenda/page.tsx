@@ -52,6 +52,7 @@ export default async function AgendaPage({
         data={data}
         step={parseStep(sp.intervalo)}
         columnsMode={parseColumns(sp.colunas)}
+        pickWaitlistId={typeof sp.espera === "string" ? sp.espera : undefined}
       />
     </main>
   );

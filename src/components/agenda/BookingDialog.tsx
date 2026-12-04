@@ -35,6 +35,15 @@ import {
   type Frequency,
 } from "@/lib/agenda/series";
 import { formatDateKey } from "@/lib/time/format";
+import {
+  deadlineText,
+  entryState,
+  serviceFor,
+  slotCandidates,
+  URGENCY_LABELS,
+  URGENCY_STYLE,
+  type WaitlistEntry,
+} from "@/lib/agenda/waitlist";
 
 export type BookingMode =
   | {
@@ -45,6 +54,8 @@ export type BookingMode =
       resourceId?: string;
       /** Colar uma marcação copiada: mesmo cliente, serviço e nota. */
       copyOf?: AgendaAppointment;
+      /** Marcar alguém da lista de espera (a entrada fecha com a marcação). */
+      fromWaitlist?: WaitlistEntry;
     }
   | {
       kind: "edit";
@@ -76,8 +87,11 @@ export function BookingDialog({
   const editing = mode.kind === "edit" ? mode.appt : null;
   const moveTo = mode.kind === "edit" ? mode.moveTo : undefined;
   const copyOf = mode.kind === "new" ? mode.copyOf : undefined;
+  const fromWaitlist = mode.kind === "new" ? mode.fromWaitlist : undefined;
   const { catalog } = data;
   const manageAll = data.permissions.includes("agenda.manage");
+  const [waitlistId, setWaitlistId] = useState(fromWaitlist?.id ?? "");
+  const [showAllWaiting, setShowAllWaiting] = useState(false);
 
   const source = editing ?? copyOf;
   const [client, setClient] = useState<ClientHit | null>(
@@ -88,14 +102,32 @@ export function BookingDialog({
           phone: source.clientPhone,
           email: null,
         }
-      : null,
+      : fromWaitlist
+        ? {
+            id: fromWaitlist.clientId,
+            name: fromWaitlist.clientName,
+            phone: fromWaitlist.clientPhone,
+            email: null,
+          }
+        : null,
   );
-  const [serviceId, setServiceId] = useState(source?.serviceId ?? "");
   const [staffId, setStaffId] = useState(
     moveTo?.staffId ??
       editing?.staffId ??
       (mode.kind === "new"
-        ? (mode.staffId ?? copyOf?.staffId ?? (manageAll ? "" : data.myStaffId))
+        ? (mode.staffId ??
+          copyOf?.staffId ??
+          (fromWaitlist?.staffIds.length === 1
+            ? fromWaitlist.staffIds[0]
+            : manageAll
+              ? ""
+              : data.myStaffId))
+        : ""),
+  );
+  const [serviceId, setServiceId] = useState(
+    source?.serviceId ??
+      (fromWaitlist
+        ? serviceFor(fromWaitlist, staffId || undefined, catalog)
         : ""),
   );
   const [dateKey, setDateKey] = useState(
@@ -219,6 +251,38 @@ export function BookingDialog({
   const chosenDiscount = discounts.find((d) => d.id === discountId) ?? null;
   const usableDiscount = Boolean(chosenDiscount);
 
+  // Lista de espera: quem pode vir a esta hora (quem já tem marcação nesse dia não aparece).
+  const waiting = useMemo(() => {
+    if (editing || copyOf || fromWaitlist || !data.waitlist.entries.length)
+      return [];
+    const busy = new Set(
+      data.appointments
+        .filter((a) => a.dateKey === dateKey)
+        .map((a) => a.clientId),
+    );
+    return slotCandidates(
+      data.waitlist.entries,
+      { staffId: staffId || undefined, dateKey, busyClientIds: busy },
+      catalog,
+      data.waitlist.deadlines,
+      data.todayKey,
+    );
+  }, [editing, copyOf, fromWaitlist, data, staffId, dateKey, catalog]);
+
+  function pickWaiting(e: WaitlistEntry) {
+    setClient({
+      id: e.clientId,
+      name: e.clientName,
+      phone: e.clientPhone,
+      email: null,
+    });
+    const nextStaff = staffId || (e.staffIds.length === 1 ? e.staffIds[0] : "");
+    if (nextStaff !== staffId) setStaffId(nextStaff);
+    setServiceId(serviceFor(e, nextStaff || undefined, catalog));
+    setRoomTouched(false);
+    setWaitlistId(e.id);
+  }
+
   function submit(force?: "overlap" | "outside_hours") {
     setResult(null);
     const payload = {
@@ -233,6 +297,7 @@ export function BookingDialog({
       allowOverlap: force === "overlap",
       allowOutsideHours: force === "outside_hours",
       discountId: editing ? null : usableDiscount ? discountId : "",
+      waitlistId: editing ? "" : waitlistId,
     };
     startTransition(async () => {
       const r = editing
@@ -368,6 +433,11 @@ export function BookingDialog({
                     value={client}
                     onChange={(c) => {
                       setClient(c);
+                      // Outro cliente: deixa de ser a marcação da lista de espera.
+                      const w = data.waitlist.entries.find(
+                        (e) => e.id === waitlistId,
+                      );
+                      if (!c || c.id !== w?.clientId) setWaitlistId("");
                       // O desconto habitual do cliente aparece já escolhido.
                       setDiscountId(c?.discountId ?? "");
                     }}
@@ -375,6 +445,86 @@ export function BookingDialog({
                   />
                 )}
               </div>
+
+              {waitlistId ? (
+                <p
+                  data-testid="from-waitlist"
+                  className="rounded-xl bg-[#fbf6ec] p-3 text-sm text-[#5c4415]"
+                >
+                  Da lista de espera: ao marcar, sai da lista.
+                </p>
+              ) : !client && waiting.length ? (
+                <div
+                  data-testid="waitlist-suggestions"
+                  className="rounded-xl bg-[#fbf6ec] p-3"
+                >
+                  <p className="text-sm font-semibold text-[#5c4415]">
+                    Lista de espera: {waiting.length}{" "}
+                    {waiting.length === 1
+                      ? "pessoa pode vir"
+                      : "pessoas podem vir"}{" "}
+                    a esta hora
+                  </p>
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {(showAllWaiting ? waiting : waiting.slice(0, 4)).map(
+                      (e) => {
+                        const st = entryState(
+                          e,
+                          data.waitlist.deadlines,
+                          data.todayKey,
+                        );
+                        return (
+                          <li
+                            key={e.id}
+                            className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-sm"
+                          >
+                            <span className="min-w-0">
+                              <span className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold">
+                                  {e.clientName}
+                                </span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${URGENCY_STYLE[e.urgency]}`}
+                                >
+                                  {URGENCY_LABELS[e.urgency]}
+                                </span>
+                              </span>
+                              <span className="block truncate text-xs text-[#4a5b6b]">
+                                {e.serviceName ?? e.disciplineName} · à espera
+                                há {st.waited}{" "}
+                                {st.waited === 1 ? "dia" : "dias"} ·{" "}
+                                {deadlineText(st)}
+                                {e.clientPhone ? ` · ${e.clientPhone}` : ""}
+                              </span>
+                              {e.note ? (
+                                <span className="block truncate text-xs text-[#4a5b6b]">
+                                  {e.note}
+                                </span>
+                              ) : null}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => pickWaiting(e)}
+                              className="h-9 flex-none rounded-lg bg-[#083050] px-3 text-sm font-semibold text-white"
+                            >
+                              Escolher
+                            </button>
+                          </li>
+                        );
+                      },
+                    )}
+                  </ul>
+                  {waiting.length > 4 && !showAllWaiting ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllWaiting(true)}
+                      className="mt-2 text-sm font-semibold text-[#083050] underline"
+                    >
+                      Ver todos ({waiting.length})
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className={label}>
