@@ -16,6 +16,7 @@ type V = {
   spotOfferHours: string;
   weeksAhead: string;
   weeksPerMonth: string;
+  monthlyDueDay: string;
 };
 
 const FIELDS: { k: keyof V; label: string; suffix: string }[] = [
@@ -43,6 +44,11 @@ const FIELDS: { k: keyof V; label: string; suffix: string }[] = [
     k: "weeksPerMonth",
     label: "A mensalidade inclui, por cada vez por semana,",
     suffix: "aulas por mês",
+  },
+  {
+    k: "monthlyDueDay",
+    label: "Mensalidade por pagar conta como dívida a partir do dia",
+    suffix: "do mês",
   },
   {
     k: "weeksAhead",

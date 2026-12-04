@@ -33,6 +33,7 @@ const STATIC = [
   "/aulas?vista=lista",
   "/aulas/acerto",
   "/aulas/mensalidades",
+  "/aulas/mensalidades?vista=meses",
   "/aulas/turmas",
   "/caixa",
   "/clientes",

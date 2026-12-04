@@ -1,14 +1,26 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PaymentsBoard } from "@/components/pilates/PaymentsBoard";
+import { PilatesMonthsGrid } from "@/components/pilates/PilatesMonthsGrid";
+import { formatEuros } from "@/lib/money";
+import { groupMonths, monthList, monthsTotals } from "@/lib/pilates/months";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { dateKeyOf, formatMonth } from "@/lib/time/lisbon";
+import { addMonths, dateKeyOf, formatMonth } from "@/lib/time/lisbon";
 import type { PaymentKind, PaymentMethod } from "@/lib/pilates/labels";
 import { listPilatesProducts } from "@/lib/pilates/queries";
 
 export const metadata: Metadata = { title: "Pilates — mensalidades" };
 export const instant = false;
+
+const MONTHS_SHOWN = 6;
+const tab = (on: boolean) =>
+  `flex h-9 items-center px-3 text-sm font-semibold no-underline ${on ? "border-b-2 border-[#c89d56] text-[#083050]" : "text-[#4a5b6b]"}`;
+const navBtn =
+  "flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline";
+const ym = (v: unknown) =>
+  typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : null;
 
 export default async function PilatesPaymentsPage({
   searchParams,
@@ -20,13 +32,81 @@ export default async function PilatesPaymentsPage({
     return <p>Não tens permissão para ver os pagamentos.</p>;
   const sp = await searchParams;
   const today = dateKeyOf(new Date());
-  const month =
-    typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes)
-      ? sp.mes
-      : today.slice(0, 7);
+  const many = sp.vista === "meses";
+  const month = ym(sp.mes) ?? today.slice(0, 7);
   const first = `${month}-01`;
 
+  const views = (
+    <nav
+      aria-label="Vista das mensalidades"
+      className="flex flex-wrap items-center gap-1 border-b border-[#ece9e2]"
+    >
+      <Link
+        href={`/aulas/mensalidades?mes=${month}`}
+        className={tab(!many)}
+        aria-current={!many ? "page" : undefined}
+      >
+        Um mês
+      </Link>
+      <Link
+        href="/aulas/mensalidades?vista=meses"
+        className={tab(many)}
+        aria-current={many ? "page" : undefined}
+      >
+        Vários meses
+      </Link>
+    </nav>
+  );
+
   const supabase = await createClient();
+  if (many) {
+    const from = `${ym(sp.desde) ?? addMonths(`${today.slice(0, 7)}-01`, -2).slice(0, 7)}-01`;
+    const months = monthList(from, MONTHS_SHOWN);
+    const { data, error } = await supabase.rpc("pilates_months_grid", {
+      p_from: months[0],
+      p_to: months[months.length - 1],
+    });
+    const rows = groupMonths(data ?? []);
+    const t = monthsTotals(rows);
+    const go = (n: number) =>
+      `/aulas/mensalidades?vista=meses&desde=${addMonths(from, n).slice(0, 7)}`;
+    return (
+      <div className="flex flex-col gap-5">
+        {views}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={go(-MONTHS_SHOWN)} className={navBtn}>
+            ← Anteriores
+          </Link>
+          <Link href="/aulas/mensalidades?vista=meses" className={navBtn}>
+            Hoje
+          </Link>
+          <Link href={go(MONTHS_SHOWN)} className={navBtn}>
+            Seguintes →
+          </Link>
+          <p className="ml-auto text-sm" data-testid="months-totals">
+            Em dívida:{" "}
+            <strong className="text-[#8a1c1c]">
+              {formatEuros(t.dueCents)}
+            </strong>{" "}
+            ({t.debtors} {t.debtors === 1 ? "cliente" : "clientes"}) · Pago:{" "}
+            <strong>{formatEuros(t.paidCents)}</strong>
+          </p>
+        </div>
+        {error ? (
+          <p role="alert">Não foi possível ler as mensalidades.</p>
+        ) : (
+          <PilatesMonthsGrid rows={rows} months={months} today={today} />
+        )}
+        <p className="text-muted text-sm">
+          <strong>Em dívida</strong> = passou o dia limite do mês sem pagamento
+          (Definições → Pilates). <strong>Por pagar</strong> = ainda dentro do
+          prazo. Registar aqui não emite fatura: emite a fatura-recibo no
+          programa de faturação.
+        </p>
+      </div>
+    );
+  }
+
   const [{ data: rows }, { data: recent }, products] = await Promise.all([
     supabase.rpc("pilates_monthly_status", { p_month: first }),
     supabase
@@ -41,6 +121,7 @@ export default async function PilatesPaymentsPage({
 
   return (
     <div className="flex flex-col gap-5">
+      {views}
       <form
         action="/aulas/mensalidades"
         className="flex items-end gap-2 text-sm"

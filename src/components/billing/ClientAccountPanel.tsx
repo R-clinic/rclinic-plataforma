@@ -14,6 +14,8 @@ import { PAYMENT_KIND_LABEL, packSummary } from "@/lib/billing/labels";
 import { validityLabel, type PackType } from "@/lib/billing/packs";
 import type { BillingPayment, ClientAccount } from "@/lib/billing/queries";
 import { paymentItemLabel } from "@/lib/pilates/products";
+import { formatMonth } from "@/lib/time/lisbon";
+import { PayMonthsForm } from "@/components/pilates/PayMonthsForm";
 import { formatEuros } from "@/lib/money";
 import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
@@ -318,11 +320,13 @@ export function ClientAccountPanel({
   clientNif,
   account,
   packTypes,
+  today,
 }: {
   clientId: string;
   clientNif: string | null;
   account: ClientAccount;
   packTypes: PackType[];
+  today: string;
 }) {
   const uid = useId();
   const [msg, setMsg] = useState<Msg>(null);
@@ -341,7 +345,10 @@ export function ClientAccountPanel({
     .filter((p) => !p.cancelled)
     .reduce((s, p) => s + Math.max(p.price_cents - p.paid_cents, 0), 0);
   const apptDebt = account.unpaid.reduce((s, a) => s + a.due_cents, 0);
-  const debt = packDebt + apptDebt;
+  const pilatesDue = account.pilates_due ?? [];
+  const pilatesDebt = pilatesDue.reduce((s, m) => s + m.price_cents, 0);
+  const debt = packDebt + apptDebt + pilatesDebt;
+  const [payPilates, setPayPilates] = useState(false);
   const pendingInv = account.payments.filter((p) => p.state === "pending");
 
   return (
@@ -619,6 +626,60 @@ export function ClientAccountPanel({
               </li>
             ))}
           </ul>
+        </div>
+      ) : null}
+
+      {/* Mensalidades do Pilates em dívida */}
+      {pilatesDue.length ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">Pilates: mensalidades em dívida</h3>
+            {!payPilates ? (
+              <button
+                type="button"
+                className={btn}
+                onClick={() => setPayPilates(true)}
+              >
+                Pagar mensalidades
+              </button>
+            ) : null}
+          </div>
+          <ul
+            aria-label="Mensalidades em dívida"
+            className="divide-y divide-[#ece9e2] rounded-xl border border-[#ece9e2]"
+          >
+            {pilatesDue.map((m) => (
+              <li
+                key={m.month}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm"
+              >
+                <span className="font-semibold first-letter:uppercase">
+                  {formatMonth(m.month)}
+                </span>
+                <span>{m.product_name}</span>
+                <span className="font-semibold text-[#8a1c1c]">
+                  {formatEuros(m.price_cents)}
+                </span>
+                <span className="text-muted">
+                  limite {formatDateKey(m.due_on)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {payPilates ? (
+            <PayMonthsForm
+              clientId={clientId}
+              options={pilatesDue.map((m) => ({
+                month: m.month,
+                priceCents: m.price_cents,
+                productName: m.product_name,
+                status: "due",
+              }))}
+              preselected={pilatesDue.map((m) => m.month)}
+              today={today}
+              onClose={() => setPayPilates(false)}
+            />
+          ) : null}
         </div>
       ) : null}
 

@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(57);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -47,6 +47,8 @@ select throws_ok($$ select * from public.pilates_monthly_status(current_date) $$
 select throws_ok($$ select * from public.pilates_annual_adjustment(2026) $$, '42501', null, 'pilates_annual_adjustment');
 select throws_ok($$ select * from public.pilates_plan_check(gen_random_uuid()) $$, '42501', null, 'pilates_plan_check');
 select throws_ok($$ select public.pilates_plan_set(gen_random_uuid(), gen_random_uuid(), 1, null, current_date) $$, '42501', null, 'pilates_plan_set');
+select throws_ok($$ select * from public.pilates_months_grid(current_date, current_date) $$, '42501', null, 'pilates_months_grid');
+select throws_ok($$ select public.pilates_pay_months(gen_random_uuid(), array[current_date], 'cash', current_date, null) $$, '42501', null, 'pilates_pay_months');
 select throws_ok($$ select public.payment_void(gen_random_uuid(), 'motivo') $$, '42501', null, 'payment_void');
 select throws_ok($$ select * from public.pilates_ensure_sessions() $$, '42501', null, 'pilates_ensure_sessions');
 select throws_ok($$ select public.set_my_pin('2468') $$, '42501', null, 'set_my_pin');

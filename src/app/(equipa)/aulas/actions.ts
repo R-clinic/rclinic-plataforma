@@ -12,7 +12,12 @@ import {
   type PlanInput,
   type TemplateInput,
 } from "@/lib/pilates/forms";
-import { pilatesError, type EnrollmentKind } from "@/lib/pilates/labels";
+import {
+  METHOD_LABEL,
+  pilatesError,
+  type EnrollmentKind,
+  type PaymentMethod,
+} from "@/lib/pilates/labels";
 import { formatEuros } from "@/lib/money";
 import { formatDateKey } from "@/lib/time/format";
 import { loadPlanSuggestion } from "@/lib/pilates/queries";
@@ -377,6 +382,45 @@ export async function registerPayment(values: PaymentInput): Promise<R> {
   };
 }
 
+/**
+ * Pagar vários meses de uma vez: um pagamento por mês, com o preço da mensalidade
+ * (cada um aparece na Caixa com o seu mês e pode ir na mesma fatura-recibo).
+ */
+export async function payMonths(values: {
+  clientId: string;
+  months: string[];
+  method: string;
+  paidOn: string;
+  note: string;
+}): Promise<R> {
+  const months = Array.isArray(values?.months)
+    ? values.months.filter((m) => typeof m === "string" && isDateKey(m))
+    : [];
+  if (!isUuid(str(values?.clientId)) || months.length === 0)
+    return { ok: false, message: "Escolhe pelo menos um mês." };
+  if (months.length > 12)
+    return { ok: false, message: "No máximo 12 meses de cada vez." };
+  if (!(str(values?.method) in METHOD_LABEL))
+    return { ok: false, message: "Escolhe como pagou." };
+  if (!isDateKey(str(values?.paidOn)))
+    return { ok: false, message: "Data do pagamento inválida." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("pilates_pay_months", {
+    p_client: values.clientId,
+    p_months: months,
+    p_method: values.method as PaymentMethod,
+    p_paid_on: values.paidOn,
+    p_note: str(values?.note).slice(0, 200),
+  });
+  if (error) return { ok: false, message: pilatesError(error) };
+  refresh();
+  const n = data?.length ?? months.length;
+  return {
+    ok: true,
+    message: `${n === 1 ? "1 mês pago" : `${n} meses pagos`}. Emite a fatura-recibo no programa de faturação.`,
+  };
+}
+
 export async function voidPayment(
   paymentId: string,
   reason: string,
@@ -425,6 +469,7 @@ export async function savePilatesSettings(
     waitlist_spot_offer_hours: n("spotOfferHours", 1, 168),
     weeks_ahead: n("weeksAhead", 1, 26),
     weeks_per_month: n("weeksPerMonth", 1, 5),
+    monthly_due_day: n("monthlyDueDay", 1, 28),
   };
   if (Object.values(row).some((x) => Number.isNaN(x)))
     return {

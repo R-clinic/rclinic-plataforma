@@ -29,7 +29,7 @@ export function testDay(): string {
 }
 
 /** "2026-11-25" + "10:00" (Lisboa) → ISO. */
-function lisbon(day: string, time: string): string {
+export function lisbon(day: string, time: string): string {
   const guess = new Date(`${day}T${time}:00Z`);
   const local = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Lisbon",

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { createPortalFixture, deleteClientAccount } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -366,4 +367,132 @@ test("preçário do Pilates e pagamento com artigo na Caixa", async ({
   await expect(
     page.getByRole("row").filter({ hasText: nome }).first(),
   ).toContainText("Registar fatura");
+});
+
+/** Dia 1 do mês, n meses a partir deste (AAAA-MM-01), em Lisboa. */
+function monthStart(n: number) {
+  const [y, m] = lisbonDay(0).split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 10);
+}
+
+async function makePlan(clientId: string, startsOn: string) {
+  const admin = sb();
+  const { data: product } = await admin
+    .from("pilates_products")
+    .select("id, price_cents")
+    .eq("kind", "monthly")
+    .eq("classes_per_week", 1)
+    .eq("is_active", true)
+    .single();
+  const { data, error } = await admin
+    .from("pilates_plans")
+    .insert({
+      client_id: clientId,
+      classes_per_week: 1,
+      monthly_price_cents: product!.price_cents!,
+      product_id: product!.id,
+      starts_on: startsOn,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+test("vários meses: pagar de uma vez, dívida na ficha e na Caixa", async ({
+  page,
+}) => {
+  suffix = randomUUID().slice(0, 6);
+  const nome = `Meses ${suffix}`;
+  const id = await makeClient(nome);
+  // Mensalidade desde há 3 meses, nada pago.
+  await makePlan(id, monthStart(-3));
+  user = await signInAsNewStaff(page, "admin");
+
+  // Vista de vários meses (começa 2 meses antes deste): os 2 meses passados em dívida.
+  await page.goto("/aulas/mensalidades?vista=meses");
+  const linha = page.getByRole("row").filter({ hasText: nome });
+  await expect(linha.getByText("Em dívida").first()).toBeVisible();
+  await linha.getByRole("button", { name: `Pagar meses de ${nome}` }).click();
+  const form = page.getByRole("form", { name: `Pagar meses de ${nome}` });
+  await form
+    .getByRole("combobox", { name: "Como pagou" })
+    .selectOption("mbway");
+  await form.getByRole("button", { name: /^Registar \d+ m/ }).click();
+  await expect(page.getByTestId("pay-months-result")).toContainText(
+    "meses pagos",
+  );
+  await expect(linha.getByText("Pago").first()).toBeVisible();
+  await expect(linha.getByText("Em dívida")).toHaveCount(0);
+
+  // O mês mais antigo (fora da vista) continua em dívida: aparece na ficha.
+  await page.goto(`/clientes/${id}`);
+  await expect(page.getByTestId("client-debt")).toContainText("Em dívida");
+  const lista = page.getByRole("list", { name: "Mensalidades em dívida" });
+  await expect(lista.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Pagar mensalidades" }).click();
+  await page
+    .getByRole("form", { name: "Pagar mensalidades" })
+    .getByRole("button", { name: /^Registar 1 mês/ })
+    .click();
+  await expect(page.getByTestId("pay-months-result")).toContainText(
+    "1 mês pago",
+  );
+  await expect(page.getByTestId("client-debt")).toContainText("Sem dívida");
+
+  // Na Caixa: um recebimento por mês, com o nome e o mês, por faturar.
+  await page.goto("/caixa");
+  await expect(
+    page.getByRole("row").filter({ hasText: nome }).first(),
+  ).toContainText("Mensalidade 1×/semana ·");
+});
+
+test("área de cliente: a minha mensalidade", async ({ page }) => {
+  const portal = await createPortalFixture();
+  const email = `mensal-${randomUUID().slice(0, 8)}@teste.pt`;
+  const password = "ClienteTeste2026";
+  let planId: string | undefined;
+  try {
+    await sb().auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: "Aluna Portal",
+        phone: "+351912000333",
+        birth_date: "1990-01-01",
+      },
+    });
+    await page.goto("/cliente/entrar");
+    await page
+      .getByRole("button", { name: "Prefiro entrar com palavra-passe" })
+      .click();
+    await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
+    await page.locator("input[name=password]:visible").fill(password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(
+      page.getByRole("heading", { name: /Olá, Aluna/ }),
+    ).toBeVisible();
+
+    const { data: c } = await sb()
+      .from("clients")
+      .select("id")
+      .eq("email", email)
+      .single();
+    planId = await makePlan(c!.id, monthStart(-1));
+
+    await page.goto("/cliente/pilates");
+    const card = page.getByRole("region", { name: "A minha mensalidade" });
+    await expect(card).toContainText("Mensalidade 1×/semana");
+    await expect(card).toContainText("por mês");
+    await expect(card.getByRole("list", { name: "Meses" })).toContainText(
+      "Em atraso",
+    );
+  } finally {
+    if (planId) await sb().from("pilates_plans").delete().eq("id", planId);
+    await deleteClientAccount(email);
+    await portal.cleanup();
+  }
 });

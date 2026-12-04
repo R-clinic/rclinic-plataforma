@@ -5,6 +5,7 @@ import {
   dateKeyOf,
   formatLongDate,
   formatMonth,
+  formatShortMonth,
   formatTime,
   fromLocal,
   isDateKey,
@@ -93,5 +94,6 @@ describe("calendário", () => {
   it("formatos em português", () => {
     expect(formatLongDate("2026-11-25")).toBe("quarta-feira, 25 de novembro");
     expect(formatMonth("2026-11-25")).toBe("novembro de 2026");
+    expect(formatShortMonth("2026-12-01")).toBe("dez. 2026");
   });
 });

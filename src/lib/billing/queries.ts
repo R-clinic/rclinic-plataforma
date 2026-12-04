@@ -53,6 +53,14 @@ export type ClientAccount = {
     due_cents: number;
     price_cents: number;
   }[];
+  /** Mensalidades do Pilates em dívida (passou o dia limite sem pagamento). */
+  pilates_due?: {
+    month: string;
+    plan_id: string;
+    price_cents: number;
+    product_name: string;
+    due_on: string;
+  }[];
   payments: BillingPayment[];
 };
 
@@ -74,7 +82,13 @@ export type CashSummary = {
   totals: CashTotalRow[];
   payments: BillingPayment[];
   pending: BillingPayment[];
-  debtors: { client_id: string; client_name: string; debt_cents: number }[];
+  debtors: {
+    client_id: string;
+    client_name: string;
+    debt_cents: number;
+    /** Parte da dívida que é de mensalidades do Pilates. */
+    pilates_cents?: number;
+  }[];
 };
 
 export async function listPackTypes(): Promise<PackType[]> {
