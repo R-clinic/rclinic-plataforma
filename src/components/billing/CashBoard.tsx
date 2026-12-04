@@ -950,15 +950,17 @@ export function CashBoard({
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-right">
+                        <td className="py-3 pr-3 pl-2 text-right sm:px-5">
                           {readOnly ? null : (
-                            <span className="inline-flex flex-wrap items-center justify-end gap-1">
+                            // No telemóvel os botões ficam uns por baixo dos outros, sem partir o texto.
+                            <span className="inline-flex flex-col items-end gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end [&>button]:whitespace-nowrap">
                               {p.state === "pending" &&
                               !p.voided &&
                               !busy(p) &&
                               moloni?.enabled ? (
                                 <button
                                   type="button"
+                                  aria-label="Emitir no Moloni"
                                   className={soft}
                                   onClick={() => {
                                     setChanging(null);
@@ -966,7 +968,10 @@ export function CashBoard({
                                     setEmitting([p.id]);
                                   }}
                                 >
-                                  Emitir no Moloni
+                                  <span className="sm:hidden">Moloni</span>
+                                  <span className="hidden sm:inline">
+                                    Emitir no Moloni
+                                  </span>
                                 </button>
                               ) : null}
                               {p.state === "pending" &&
