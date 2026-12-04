@@ -18,6 +18,8 @@ import {
   SaveMessage,
   useSave,
 } from "@/components/settings/useSave";
+import { PlanSuggestionBox } from "./PlanSuggestionBox";
+import type { PlanSuggestion } from "@/lib/pilates/products";
 import type { TemplateInput } from "@/lib/pilates/forms";
 import { WEEKDAYS, weekdayName } from "@/lib/pilates/labels";
 import type { TemplateView } from "@/lib/pilates/queries";
@@ -289,6 +291,8 @@ function Members({
   const [client, setClient] = useState<ClientHit | null>(null);
   const [startsOn, setStartsOn] = useState(today);
   const [lastDay, setLastDay] = useState<Record<string, string>>({});
+  // Proposta para a mensalidade depois de dar ou terminar um lugar fixo.
+  const [suggestion, setSuggestion] = useState<PlanSuggestion | null>(null);
   const uid = useId();
   const open = t.members.filter((m) => !m.endsOn).length;
   const full = open >= t.capacity;
@@ -296,6 +300,14 @@ function Members({
   return (
     <div className="flex flex-col gap-3">
       <SaveMessage msg={msg} testId="members-result" />
+      {suggestion && (
+        <PlanSuggestionBox
+          key={`${suggestion.clientId}-${suggestion.spots}-${suggestion.action}`}
+          s={suggestion}
+          canManage
+          onClose={() => setSuggestion(null)}
+        />
+      )}
       <h4 className="font-semibold">
         Lugares fixos ({open}/{t.capacity})
       </h4>
@@ -339,7 +351,14 @@ function Members({
                   className={btnSecondary}
                   onClick={() => {
                     if (confirm(`Terminar o lugar fixo de ${m.clientName}?`))
-                      run(() => endMembership(m.id, lastDay[m.id] ?? today));
+                      run(async () => {
+                        const r = await endMembership(
+                          m.id,
+                          lastDay[m.id] ?? today,
+                        );
+                        setSuggestion(r.plan ?? null);
+                        return r;
+                      });
                   }}
                 >
                   Terminar lugar
@@ -386,6 +405,7 @@ function Members({
                 run(async () => {
                   const r = await addMembership(t.id, client.id, startsOn);
                   if (r.ok) setClient(null);
+                  setSuggestion(r.plan ?? null);
                   return r;
                 })
               }

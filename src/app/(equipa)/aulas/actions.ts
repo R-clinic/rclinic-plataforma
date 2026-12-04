@@ -13,8 +13,14 @@ import {
   type TemplateInput,
 } from "@/lib/pilates/forms";
 import { pilatesError, type EnrollmentKind } from "@/lib/pilates/labels";
+import { formatEuros } from "@/lib/money";
+import { formatDateKey } from "@/lib/time/format";
+import { loadPlanSuggestion } from "@/lib/pilates/queries";
+import type { PlanSuggestion } from "@/lib/pilates/products";
 
 type R = { ok: boolean; message: string };
+/** Resposta das ações dos lugares fixos: com a proposta para a mensalidade. */
+type MembershipR = R & { plan?: PlanSuggestion | null };
 const BAD: R = { ok: false, message: "Pedido inválido." };
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -199,44 +205,116 @@ export async function saveTemplate(input: {
   };
 }
 
+/** Mensalidades em vigor a partir de um dia (para saber se o lugar fixo criou uma). */
+async function openPlanIds(clientId: string, day: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("pilates_plans")
+    .select("id")
+    .eq("client_id", clientId)
+    .is("cancelled_at", null)
+    .or(`ends_on.is.null,ends_on.gte.${day}`);
+  return new Set((data ?? []).map((p) => p.id));
+}
+
 export async function addMembership(
   templateId: string,
   clientId: string,
   startsOn: string,
-): Promise<R> {
+): Promise<MembershipR> {
   if (!isUuid(templateId) || !isUuid(clientId) || !isDateKey(str(startsOn)))
     return BAD;
-  return rpc(
+  const before = await openPlanIds(clientId, startsOn);
+  const r = await rpc(
     "pilates_add_membership",
     { p_template: templateId, p_client: clientId, p_starts_on: startsOn },
     "Lugar fixo criado e inscrito nas próximas aulas.",
   );
+  if (!r.ok) return r;
+  // A mensalidade cria-se sozinha no primeiro lugar fixo (preço da tabela).
+  const supabase = await createClient();
+  const { data: created } = await supabase
+    .from("pilates_plans")
+    .select("id, monthly_price_cents, product:pilates_products(name)")
+    .eq("client_id", clientId)
+    .is("cancelled_at", null)
+    .or(`ends_on.is.null,ends_on.gte.${startsOn}`);
+  const fresh = (created ?? []).find((p) => !before.has(p.id));
+  const product = Array.isArray(fresh?.product)
+    ? fresh.product[0]
+    : fresh?.product;
+  const plan = await loadPlanSuggestion(clientId);
+  return {
+    ok: true,
+    message: fresh
+      ? `${r.message} ${product?.name ?? "Mensalidade"} criada (${formatEuros(fresh.monthly_price_cents)}).`
+      : r.message,
+    plan,
+  };
 }
 
 export async function endMembership(
   membershipId: string,
   lastDay: string,
-): Promise<R> {
+): Promise<MembershipR> {
   if (!isUuid(membershipId) || !isDateKey(str(lastDay))) return BAD;
-  return rpc(
+  const supabase = await createClient();
+  const { data: m } = await supabase
+    .from("class_memberships")
+    .select("client_id")
+    .eq("id", membershipId)
+    .maybeSingle();
+  const r = await rpc(
     "pilates_end_membership",
     { p_membership: membershipId, p_last_day: lastDay },
     "Lugar fixo terminado. Se houver lista de espera, o lugar foi oferecido.",
   );
+  if (!r.ok || !m) return r;
+  const plan = await loadPlanSuggestion(m.client_id);
+  // Saiu do Pilates: a base de dados já terminou a mensalidade no fim do mês.
+  const left =
+    plan && plan.spots === 0 && plan.planEndsOn
+      ? ` Deixou o Pilates: a mensalidade termina a ${formatDateKey(plan.planEndsOn)}.`
+      : "";
+  return { ok: true, message: r.message + left, plan };
+}
+
+/** Proposta de mensalidade para um cliente (depois de mudar os lugares fixos). */
+export async function planCheck(
+  clientId: string,
+): Promise<PlanSuggestion | null> {
+  if (!isUuid(clientId)) return null;
+  return loadPlanSuggestion(clientId);
 }
 
 // --- Mensalidades e pagamentos -----------------------------------------------------
+/**
+ * Cria ou muda a mensalidade a partir de um dia (a anterior termina na véspera).
+ * Preço diferente da tabela exige motivo (a base de dados confirma).
+ */
 export async function savePlan(values: PlanInput): Promise<R> {
   const parsed = parsePlan({
     clientId: str(values?.clientId),
-    classesPerWeek: str(values?.classesPerWeek),
+    productId: str(values?.productId),
     price: str(values?.price),
+    reason: str(values?.reason),
     startsOn: str(values?.startsOn),
-    note: str(values?.note),
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();
-  const { error } = await supabase.from("pilates_plans").insert(parsed.row);
+  const { data: before } = await supabase
+    .from("pilates_plans")
+    .select("id")
+    .eq("client_id", parsed.value.clientId)
+    .is("cancelled_at", null)
+    .limit(1);
+  const { error } = await supabase.rpc("pilates_plan_set", {
+    p_client: parsed.value.clientId,
+    p_product: parsed.value.productId,
+    p_price_cents: parsed.value.priceCents,
+    p_reason: parsed.value.reason ?? (null as unknown as string),
+    p_from: parsed.value.startsOn,
+  });
   if (error)
     return {
       ok: false,
@@ -246,7 +324,12 @@ export async function savePlan(values: PlanInput): Promise<R> {
           : pilatesError(error),
     };
   refresh();
-  return { ok: true, message: "Mensalidade criada." };
+  return {
+    ok: true,
+    message: before?.length
+      ? `Mensalidade mudada a partir de ${formatDateKey(parsed.value.startsOn)}.`
+      : "Mensalidade criada.",
+  };
 }
 
 export async function endPlan(planId: string, endsOn: string): Promise<R> {
@@ -269,6 +352,7 @@ export async function registerPayment(values: PaymentInput): Promise<R> {
   const parsed = parsePayment({
     clientId: str(values?.clientId),
     kind: str(values?.kind) as PaymentInput["kind"],
+    productId: str(values?.productId),
     planId: str(values?.planId),
     periodMonth: str(values?.periodMonth),
     amount: str(values?.amount),

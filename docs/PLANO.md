@@ -228,6 +228,28 @@ Pedido do Rodrigo (antes das melhorias do Pilates):
       partir da lista tira a pessoa da lista (fica em "Saíram da lista recentemente", pode voltar).
 - [x] Atalho na ficha do cliente ("Pôr na lista de espera" / "Na lista de espera").
 
+### Pilates — agenda própria, preçário e mensalidade a partir do lugar fixo (2026-12-04)
+
+Pedido do Rodrigo ("avança com preços de exemplo"):
+
+- [x] **Agenda do Pilates** (menu Pilates → Aulas): vista **Semana** (colunas = dias), **Dia** (colunas por
+      **instrutor** ou por **sala**) e **Lista** (a de antes). Cada aula mostra a hora, o nome e a ocupação
+      ("6/8", "8/8 cheia", "Cancelada"); carregar abre a aula. A agenda geral continua só com consultas: quem
+      também tem agenda própria (ex.: Sofia) vê um bloco cinzento **"Pilates"** às horas das aulas, sem alunos.
+- [x] **Preçário do Pilates** (Definições → Preçário → Pilates): Mensalidade 1×/2×/3× por semana, Aula avulsa,
+      Aula experimental e Acerto anual (valor calculado). **Preços de exemplo** (40 €, 60 €, 75 €, 15 €, 10 €) —
+      o Rodrigo muda-os. Isentos de IVA (artigo 9.º do CIVA, confirmado pelo contabilista); os campos de IVA por
+      artigo chegam com a Moloni.
+- [x] Cada pagamento do Pilates fica ligado ao **artigo** (e ao mês, nas mensalidades): a Caixa mostra
+      "Mensalidade 2×/semana · dezembro de 2026" e fica **Por faturar** até se registar a fatura-recibo.
+- [x] **Mensalidade nasce do lugar fixo**: no 1.º lugar fixo cria-se sozinha (vezes por semana = n.º de lugares,
+      preço da tabela). Ao dar ou terminar outro lugar, a plataforma **propõe** a mudança (por omissão a partir do
+      dia 1 do mês seguinte; as aulas a mais deste mês entram no acerto anual) e a receção confirma ou mantém.
+      Preço diferente da tabela = **preço especial com motivo**. Ao deixar o último lugar fixo, a mensalidade
+      **termina no fim do mês** (e uma mudança marcada para depois, ainda por pagar, é anulada).
+- [ ] Depois: vista de vários meses e pagar vários meses de uma vez, dívida do Pilates na ficha e na Caixa,
+      mensalidade no portal do cliente.
+
 ### Fase 1 — Base: "feito" quando
 
 Testes automáticos provam que:

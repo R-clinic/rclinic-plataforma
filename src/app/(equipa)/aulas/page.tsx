@@ -12,6 +12,19 @@ import {
   isoWeekday,
 } from "@/lib/time/lisbon";
 import { formatDateKey } from "@/lib/time/format";
+import { PilatesAgendaGrid } from "@/components/pilates/PilatesAgendaGrid";
+import {
+  buildColumns,
+  classHours,
+  type PilatesAgendaMode,
+} from "@/lib/pilates/agenda";
+import { formatShortWeekday, localMinutes } from "@/lib/time/lisbon";
+
+type View = "semana" | "dia" | "lista";
+const tab = (on: boolean) =>
+  `flex h-9 items-center px-3 text-sm font-semibold no-underline ${on ? "border-b-2 border-[#c89d56] text-[#083050]" : "text-[#4a5b6b]"}`;
+const navBtn =
+  "flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline";
 
 export const metadata: Metadata = { title: "Pilates — aulas" };
 export const instant = false;
@@ -27,8 +40,14 @@ export default async function PilatesWeekPage({
 
   const sp = await searchParams;
   const today = dateKeyOf(new Date());
+  const view: View =
+    sp.vista === "dia" || sp.vista === "lista" ? sp.vista : "semana";
+  const by = sp.por === "sala" ? "sala" : "instrutor";
+  const dayParam =
+    typeof sp.dia === "string" && isDateKey(sp.dia) ? sp.dia : null;
   const ref =
-    typeof sp.semana === "string" && isDateKey(sp.semana) ? sp.semana : today;
+    dayParam ??
+    (typeof sp.semana === "string" && isDateKey(sp.semana) ? sp.semana : today);
   const monday = addDays(ref, 1 - isoWeekday(ref));
   const problems = await ensureSessions();
   const sessions = await loadWeek(monday);
@@ -41,34 +60,115 @@ export default async function PilatesWeekPage({
     ]),
   );
 
+  // Agenda: semana (colunas = dias) ou um dia (colunas = instrutores ou salas).
+  const day =
+    dayParam ??
+    (monday <= today && today <= addDays(monday, 6) ? today : monday);
+  const mode: PilatesAgendaMode =
+    view === "dia" ? (by === "sala" ? "room" : "staff") : "week";
+  const columns =
+    view === "lista"
+      ? []
+      : buildColumns(sessions, {
+          mode,
+          days: view === "dia" ? [day] : days,
+          dayLabel: (d) =>
+            `${formatShortWeekday(d)} ${d.slice(8)}/${d.slice(5, 7)}`,
+        });
+  const hours = classHours(columns.flatMap((c) => c.items));
+  const step = view === "dia" ? 1 : 7;
+  const base = view === "dia" ? day : monday;
+  const link = (p: Record<string, string>) => {
+    const q = new URLSearchParams({
+      ...(view !== "semana" ? { vista: view } : {}),
+      ...(view === "dia" ? { dia: base, por: by } : { semana: monday }),
+      ...p,
+    });
+    return `/aulas?${q.toString()}`;
+  };
+  const title =
+    view === "dia"
+      ? formatLongDate(day)
+      : `Semana de ${formatDateKey(monday)} a ${formatDateKey(addDays(monday, 6))}`;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">
-          Semana de {formatDateKey(monday)} a{" "}
-          {formatDateKey(addDays(monday, 6))}
+        <h2 className="text-lg font-semibold first-letter:uppercase">
+          {title}
         </h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link
-            href={`/aulas?semana=${addDays(monday, -7)}`}
-            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
+            href={link(
+              view === "dia"
+                ? { dia: addDays(base, -step) }
+                : { semana: addDays(monday, -7) },
+            )}
+            className={navBtn}
           >
             ← Anterior
           </Link>
           <Link
-            href="/aulas"
-            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
+            href={link(view === "dia" ? { dia: today } : { semana: today })}
+            className={navBtn}
           >
-            Esta semana
+            {view === "dia" ? "Hoje" : "Esta semana"}
           </Link>
           <Link
-            href={`/aulas?semana=${addDays(monday, 7)}`}
-            className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
+            href={link(
+              view === "dia"
+                ? { dia: addDays(base, step) }
+                : { semana: addDays(monday, 7) },
+            )}
+            className={navBtn}
           >
             Seguinte →
           </Link>
         </div>
       </div>
+      <nav
+        aria-label="Vista das aulas"
+        className="flex flex-wrap items-center gap-1 border-b border-[#ece9e2]"
+      >
+        <Link
+          href={`/aulas?semana=${monday}`}
+          className={tab(view === "semana")}
+          aria-current={view === "semana" ? "page" : undefined}
+        >
+          Semana
+        </Link>
+        <Link
+          href={`/aulas?vista=dia&dia=${day}&por=${by}`}
+          className={tab(view === "dia")}
+          aria-current={view === "dia" ? "page" : undefined}
+        >
+          Dia
+        </Link>
+        <Link
+          href={`/aulas?vista=lista&semana=${monday}`}
+          className={tab(view === "lista")}
+          aria-current={view === "lista" ? "page" : undefined}
+        >
+          Lista
+        </Link>
+        {view === "dia" && (
+          <span className="ml-auto flex items-center gap-1 text-sm">
+            Colunas:
+            <Link
+              href={`/aulas?vista=dia&dia=${day}&por=instrutor`}
+              className={tab(by === "instrutor")}
+            >
+              Instrutores
+            </Link>
+            <Link
+              href={`/aulas?vista=dia&dia=${day}&por=sala`}
+              className={tab(by === "sala")}
+            >
+              Salas
+            </Link>
+          </span>
+        )}
+      </nav>
 
       {problems.length > 0 && (
         <div
@@ -86,7 +186,19 @@ export default async function PilatesWeekPage({
         </div>
       )}
 
-      {sessions.length === 0 ? (
+      {view !== "lista" && sessions.length > 0 ? (
+        columns.length ? (
+          <PilatesAgendaGrid
+            columns={columns}
+            hours={hours}
+            mode={mode}
+            todayKey={today}
+            nowMin={localMinutes(new Date())}
+          />
+        ) : (
+          <p className="text-muted">Não há aulas neste dia.</p>
+        )
+      ) : sessions.length === 0 ? (
         <p className="text-muted">
           Não há aulas nesta semana.
           {perms.has("pilates.manage") && (

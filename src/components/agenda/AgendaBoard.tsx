@@ -284,7 +284,14 @@ export function AgendaBoard({
       dateKey: day,
       closedReason: closures.get(day),
       items: shown.filter((a) => a.dateKey === day),
-      blocks: [],
+      // Com uma só pessoa à vista (a própria agenda, ou escolhida em "Colaboradores"),
+      // a semana mostra as ausências e as aulas de Pilates dela.
+      blocks:
+        visibleStaff.length === 1
+          ? data.blocks.filter(
+              (b) => b.staffId === visibleStaff[0].id && b.dateKey === day,
+            )
+          : [],
     }));
   }
 

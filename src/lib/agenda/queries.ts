@@ -41,6 +41,7 @@ export async function loadAgenda(
     prefRes,
     whRes,
     discRes,
+    classRes,
   ] = await Promise.all([
     supabase.rpc("my_permissions"),
     supabase
@@ -100,6 +101,13 @@ export async function loadAgenda(
       .eq("is_active", true)
       .order("sort")
       .order("name"),
+    // Aulas de Pilates: só para o bloco cinzento de quem também tem agenda própria.
+    supabase
+      .from("class_sessions")
+      .select("id, staff_id, starts_at, ends_at")
+      .eq("status", "scheduled")
+      .gte("starts_at", fromIso)
+      .lt("starts_at", toIso),
   ]);
 
   for (const r of [
@@ -114,6 +122,7 @@ export async function loadAgenda(
     prefRes,
     whRes,
     discRes,
+    classRes,
   ]) {
     if (r.error) throw new Error(`Erro ao ler a agenda: ${r.error.code ?? ""}`);
   }
@@ -245,6 +254,29 @@ export async function loadAgenda(
         reason: t.reason,
       });
     }
+  }
+
+  // Aulas de Pilates de quem tem coluna na agenda: bloco discreto "Pilates" (sem alunos).
+  const staffIds = new Set(staff.map((s) => s.id));
+  for (const c of classRes.data ?? []) {
+    if (!staffIds.has(c.staff_id)) continue;
+    const start = new Date(c.starts_at);
+    const startMin = Math.max(localMinutes(start), DAY_START_MIN);
+    const endMin = Math.min(
+      localMinutes(new Date(c.ends_at)) || 24 * 60,
+      DAY_END_MIN,
+    );
+    if (endMin <= startMin) continue;
+    blocks.push({
+      id: `class-${c.id}`,
+      staffId: c.staff_id,
+      resourceId: null,
+      dateKey: dateKeyOf(start),
+      startMin,
+      endMin,
+      reason: "Pilates",
+      kind: "pilates",
+    });
   }
 
   return {

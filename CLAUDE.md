@@ -67,7 +67,7 @@ src/lib/hr/          RH: presença (localização/rede), horas do ponto, férias
 src/lib/site/        site público: separação de endereços (hosts.ts), leitura (data.ts), formatos
 src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts), leitura (data.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
-src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts)
+src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
@@ -221,6 +221,17 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   Permissões: `pilates.attendance` (instrutor), `pilates.manage` e `payments.manage` (receção);
   regras em `pilates_settings` só com `catalog.manage`. Dia fechado → aulas canceladas com reposição.
   Tarefa automática `pilates-manutencao` (pg_cron, de 15 em 15 min): cria aulas e avança a lista de espera.
+- **Pilates: agenda, preçário e mensalidade** (2026-12-04): `/aulas` é a agenda das aulas (`vista` semana/dia/lista,
+  `por` instrutor/sala; `buildColumns`, `src/lib/pilates/agenda.ts`, `PilatesAgendaGrid`); a agenda geral recebe as
+  aulas de quem tem coluna como bloco `kind: "pilates"` (sem alunos). Artigos `pilates_products` (monthly com
+  `classes_per_week`, single, trial, adjustment sem preço; um ativo por frequência/tipo; Definições → Preçário →
+  Pilates, `catalog.manage`). `manual_payments.pilates_product_id` + `item_name` (cópia do nome, escrita **só** pelo
+  trigger `payments_pilates_item`, que também confirma que a mensalidade é do cliente); a Caixa mostra
+  `paymentItemLabel`. Mensalidade: `pilates_plans.product_id`, `price_reason` (preço ≠ tabela exige motivo, trigger),
+  `cancelled_at` (mudança futura que não chegou a começar). Trigger `class_memberships_plan`: 1.º lugar sem mensalidade
+  → cria-a; sem lugares → termina no fim do mês e anula as futuras sem pagamento. Mudanças com confirmação:
+  `pilates_plan_check(cliente)` (proposta: create/change/end, por omissão no dia 1 do mês seguinte) e
+  `pilates_plan_set(cliente, artigo, preço, motivo, desde)`; `PlanSuggestionBox` nos lugares fixos e na ficha.
 - **Relatórios** (`/relatorios`, permissão `reports.view`, só o administrador por omissão): uma função
   `report_activity(de, até)` devolve números agregados (marcações por profissional × especialidade × estado ×
   origem, Pilates, pagamentos, clientes novos, por dia). **Nunca** nomes de clientes nem dados clínicos.
@@ -393,6 +404,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-12-02 | **Fase 4 — mensagens (parte 2)**: **avisos por email** quando se marca, altera ou desmarca (na agenda com o visto "Avisar o cliente", ligado por omissão; repetição = um só email; portal sempre); **notificações na app** para clientes (lembretes, avisos, vagas) e equipa (marcações online, sem nome nem serviço); **campanhas** só para quem autorizou, com grupos simples e "deixar de receber" (dúvida 30).                                                                                                                                                       |
 | 2026-12-02 | **Colaborador novo pronto a marcar** (bug do Rodrigo: aparecia na agenda sem se poder escolher): a especialidade dá logo os serviços dela, é obrigatória para quem tem agenda, e a plataforma avisa o que falta (especialidade, serviços, horário). Auditoria de todas as páginas com todos os níveis de acesso.                                                                                                                                                                                                                                                         |
 | 2026-12-04 | **Agenda**: linha da hora em todos os dias; **resumo ao passar o rato** (cliente, serviço, hora, estado, notas, lembrete, contactos com permissão); **lista de espera das consultas** com 4 urgências e prazos (2/7/21 dias/sem prazo, editáveis), preferências (serviço/especialidade, profissional, "lembrar-me em"); a agenda **sugere quem chamar** quando há uma vaga, sem avisos automáticos aos clientes; marcar tira da lista.                                                                                                                                   |
+| 2026-12-04 | **Pilates**: agenda própria no menu Pilates (semana; dia por instrutor ou sala; ocupação "6/8"), agenda geral só com um bloco cinzento "Pilates" para quem também dá consultas; **preçário do Pilates** com preços de exemplo (1× 40 €, 2× 60 €, 3× 75 €, avulsa 15 €, experimental 10 €, acerto calculado); pagamentos ligados ao artigo e ao mês (Caixa: por faturar); **mensalidade criada a partir do lugar fixo**, mudanças propostas e confirmadas pela receção (dia 1 do mês seguinte), preço especial com motivo, termina no fim do mês ao sair.                 |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)

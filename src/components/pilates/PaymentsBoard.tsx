@@ -24,6 +24,12 @@ import {
   type PaymentMethod,
 } from "@/lib/pilates/labels";
 import { formatDateKey } from "@/lib/time/format";
+import {
+  needsReason,
+  paymentItemLabel,
+  paymentKindFor,
+  type PilatesProduct,
+} from "@/lib/pilates/products";
 
 type Row = {
   planId: string;
@@ -33,6 +39,8 @@ type Row = {
   priceCents: number;
   paidCents: number | null;
   paymentId: string | null;
+  productName: string | null;
+  priceReason: string | null;
 };
 type Recent = {
   id: string;
@@ -44,6 +52,8 @@ type Recent = {
   voided: boolean;
   voidReason: string | null;
   note: string | null;
+  itemName: string | null;
+  periodMonth: string | null;
 };
 
 const METHODS = Object.keys(METHOD_LABEL) as PaymentMethod[];
@@ -71,8 +81,14 @@ function PayRow({
           <span className="font-semibold">{r.clientName}</span>
           <span className="text-muted text-sm">
             {" "}
-            · {r.classesPerWeek}× por semana · {formatEuros(r.priceCents)}
+            · {r.productName ?? `${r.classesPerWeek}× por semana`} ·{" "}
+            {formatEuros(r.priceCents)}
           </span>
+          {r.priceReason && (
+            <span className="ml-2 rounded-full bg-[#f1f4f8] px-2 py-0.5 text-xs font-semibold text-[#083050]">
+              Preço especial: {r.priceReason}
+            </span>
+          )}
         </span>
         {r.paidCents !== null ? (
           <span className="rounded-full bg-[#e8f4ee] px-2 py-0.5 text-xs font-semibold text-[#1f5139]">
@@ -174,16 +190,22 @@ function PayRow({
 function NewPlan({
   today,
   canCreateClient,
+  products,
 }: {
   today: string;
   canCreateClient: boolean;
+  products: PilatesProduct[];
 }) {
   const { msg, pending, run } = useSave();
+  const monthly = products.filter((p) => p.kind === "monthly");
   const [client, setClient] = useState<ClientHit | null>(null);
-  const [cpw, setCpw] = useState("1");
-  const [price, setPrice] = useState("");
+  const [productId, setProductId] = useState(monthly[0]?.id ?? "");
+  const product = monthly.find((p) => p.id === productId) ?? null;
+  const [price, setPrice] = useState(euros(monthly[0]?.priceCents ?? 0));
+  const [reason, setReason] = useState("");
   const [startsOn, setStartsOn] = useState(today);
   const uid = useId();
+  const special = needsReason(price, product?.priceCents ?? null);
   return (
     <section
       aria-labelledby={`${uid}-t`}
@@ -199,15 +221,19 @@ function NewPlan({
       />
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
-          Vezes por semana
+          Mensalidade
           <select
-            className={`${inputCls} w-28`}
-            value={cpw}
-            onChange={(e) => setCpw(e.target.value)}
+            className={inputCls}
+            value={productId}
+            onChange={(e) => {
+              setProductId(e.target.value);
+              const p = monthly.find((m) => m.id === e.target.value);
+              if (p) setPrice(euros(p.priceCents ?? 0));
+            }}
           >
-            {[1, 2, 3].map((n) => (
-              <option key={n} value={String(n)}>
-                {n}×
+            {monthly.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} — {formatEuros(p.priceCents ?? 0)}
               </option>
             ))}
           </select>
@@ -218,10 +244,20 @@ function NewPlan({
             inputMode="decimal"
             className={`${inputCls} w-28`}
             value={price}
-            placeholder="45,00"
             onChange={(e) => setPrice(e.target.value)}
           />
         </label>
+        {special && (
+          <label className="flex min-w-[12rem] flex-1 flex-col gap-1">
+            Motivo do preço especial
+            <input
+              className={inputCls}
+              maxLength={200}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+        )}
         <label className="flex flex-col gap-1">
           A partir de
           <input
@@ -233,21 +269,21 @@ function NewPlan({
         </label>
         <button
           type="button"
-          disabled={!client || pending}
+          disabled={!client || !productId || pending}
           className={btnPrimary}
           onClick={() =>
             client &&
             run(async () => {
               const r = await savePlan({
                 clientId: client.id,
-                classesPerWeek: cpw,
+                productId,
                 price,
+                reason: special ? reason : "",
                 startsOn,
-                note: "",
               });
               if (r.ok) {
                 setClient(null);
-                setPrice("");
+                setReason("");
               }
               return r;
             })
@@ -256,9 +292,16 @@ function NewPlan({
           Criar mensalidade
         </button>
       </div>
+      {monthly.length === 0 && (
+        <p className="text-sm text-[#8a1c1c]">
+          Não há mensalidades no preçário: cria-as em Definições → Preçário →
+          Pilates.
+        </p>
+      )}
       <p className="text-muted text-sm">
-        O lugar na turma dá-se em Turmas e lugares fixos. A mensalidade é sempre
-        igual; no fim do ano vê o Acerto anual.
+        Normalmente não é preciso: a mensalidade cria-se sozinha quando se dá o
+        primeiro lugar fixo (Turmas e lugares fixos). Se já tiver uma, esta
+        passa a valer a partir da data escolhida.
       </p>
       <SaveMessage msg={msg} testId="plan-result" />
     </section>
@@ -268,14 +311,22 @@ function NewPlan({
 function OtherPayment({
   today,
   canCreateClient,
+  products,
 }: {
   today: string;
   canCreateClient: boolean;
+  products: PilatesProduct[];
 }) {
   const { msg, pending, run } = useSave();
+  const items = products.filter((p) => p.kind !== "monthly");
   const [client, setClient] = useState<ClientHit | null>(null);
-  const [kind, setKind] = useState<PaymentKind>("pilates_single");
-  const [amount, setAmount] = useState("");
+  // Artigo do preçário, ou "other" (sem artigo).
+  const [item, setItem] = useState(items[0]?.id ?? "other");
+  const chosen = items.find((p) => p.id === item) ?? null;
+  const kind: PaymentKind = chosen ? paymentKindFor(chosen.kind) : "other";
+  const [amount, setAmount] = useState(
+    items[0]?.priceCents != null ? euros(items[0].priceCents) : "",
+  );
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [note, setNote] = useState("");
   const uid = useId();
@@ -294,19 +345,23 @@ function OtherPayment({
       />
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
-          Tipo
+          Artigo
           <select
             className={inputCls}
-            value={kind}
-            onChange={(e) => setKind(e.target.value as PaymentKind)}
+            value={item}
+            onChange={(e) => {
+              setItem(e.target.value);
+              const p = items.find((i) => i.id === e.target.value);
+              setAmount(p?.priceCents != null ? euros(p.priceCents) : "");
+            }}
           >
-            {(["pilates_single", "pilates_adjustment", "other"] as const).map(
-              (k) => (
-                <option key={k} value={k}>
-                  {PAYMENT_KIND_LABEL[k]}
-                </option>
-              ),
-            )}
+            {items.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.priceCents != null ? ` — ${formatEuros(p.priceCents)}` : ""}
+              </option>
+            ))}
+            <option value="other">{PAYMENT_KIND_LABEL.other}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1">
@@ -351,6 +406,7 @@ function OtherPayment({
               const r = await registerPayment({
                 clientId: client.id,
                 kind,
+                productId: chosen?.id,
                 amount,
                 method,
                 paidOn: today,
@@ -358,7 +414,6 @@ function OtherPayment({
               });
               if (r.ok) {
                 setClient(null);
-                setAmount("");
                 setNote("");
               }
               return r;
@@ -381,7 +436,9 @@ export function PaymentsBoard({
   today,
   canManagePlans,
   canCreateClient,
+  products,
 }: {
+  products: PilatesProduct[];
   rows: Row[];
   recent: Recent[];
   monthLabel: string;
@@ -420,9 +477,17 @@ export function PaymentsBoard({
         </p>
       </section>
       {canManagePlans && (
-        <NewPlan today={today} canCreateClient={canCreateClient} />
+        <NewPlan
+          today={today}
+          canCreateClient={canCreateClient}
+          products={products}
+        />
       )}
-      <OtherPayment today={today} canCreateClient={canCreateClient} />
+      <OtherPayment
+        today={today}
+        canCreateClient={canCreateClient}
+        products={products}
+      />
       <section aria-label="Últimos pagamentos" className="flex flex-col gap-2">
         <h3 className="font-semibold">Últimos pagamentos registados</h3>
         {recent.length === 0 && (
@@ -435,8 +500,12 @@ export function PaymentsBoard({
               className={p.voided ? "text-muted line-through" : ""}
             >
               {formatDateKey(p.paidOn)} · {p.clientName} ·{" "}
-              {PAYMENT_KIND_LABEL[p.kind]} · {formatEuros(p.amountCents)} (
-              {METHOD_LABEL[p.method]}){p.note ? ` · ${p.note}` : ""}
+              {paymentItemLabel(
+                { item_name: p.itemName, period_month: p.periodMonth },
+                PAYMENT_KIND_LABEL[p.kind],
+              )}{" "}
+              · {formatEuros(p.amountCents)} ({METHOD_LABEL[p.method]})
+              {p.note ? ` · ${p.note}` : ""}
               {p.voided && (
                 <span className="no-underline"> — anulado: {p.voidReason}</span>
               )}

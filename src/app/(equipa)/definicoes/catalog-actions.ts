@@ -10,6 +10,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { parseDiscount, type DiscountInput } from "@/lib/settings/discounts";
 import { parsePackType, type PackTypeInput } from "@/lib/billing/packs";
+import { parseProduct, type ProductInput } from "@/lib/pilates/products";
 import { cleanFields } from "@/lib/clinical/forms";
 import { cleanVideoUrl } from "@/lib/clinical/exercises";
 import { isUuid } from "@/lib/agenda/booking";
@@ -550,4 +551,53 @@ export async function savePackType(input: {
     return { ok: false, message: message(error, "Não foi possível guardar.") };
   refresh();
   return { ok: true, message: input.id ? "Pack guardado." : "Pack criado." };
+}
+
+// ---------------------------------------------------------------------------
+// Pilates: artigos do preçário (mensalidades, avulsa, experimental, acerto)
+// ---------------------------------------------------------------------------
+export async function savePilatesProduct(input: {
+  id?: string;
+  values: ProductInput;
+}): Promise<{ ok: boolean; message: string }> {
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const v = input?.values;
+  const parsed = parseProduct({
+    kind: String(v?.kind ?? ""),
+    classesPerWeek: String(v?.classesPerWeek ?? ""),
+    name: String(v?.name ?? ""),
+    price: String(v?.price ?? ""),
+    isActive: v?.isActive !== false,
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  // O tipo e as vezes por semana não mudam depois de criado (o histórico depende deles).
+  const q = input.id
+    ? supabase
+        .from("pilates_products")
+        .update({
+          name: parsed.row.name,
+          price_cents: parsed.row.price_cents,
+          is_active: parsed.row.is_active,
+        })
+        .eq("id", input.id)
+    : supabase.from("pilates_products").insert(parsed.row);
+  const { data, error } = await q.select("id");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "23505"
+          ? "Já existe um artigo ativo igual (nome, ou mensalidade com as mesmas vezes por semana)."
+          : error.code === "23514"
+            ? "Confere o preço (só o acerto anual pode ficar sem preço)."
+            : message(error, "Não foi possível guardar."),
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Artigo guardado." : "Artigo criado.",
+  };
 }

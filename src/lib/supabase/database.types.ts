@@ -1378,11 +1378,13 @@ export type Database = {
           created_by: string | null;
           enrollment_id: string | null;
           id: string;
+          item_name: string | null;
           kind: Database["public"]["Enums"]["payment_kind"];
           method: Database["public"]["Enums"]["payment_method"];
           note: string | null;
           paid_on: string;
           period_month: string | null;
+          pilates_product_id: string | null;
           plan_id: string | null;
           void_reason: string | null;
           voided_at: string | null;
@@ -1398,11 +1400,13 @@ export type Database = {
           created_by?: string | null;
           enrollment_id?: string | null;
           id?: string;
+          item_name?: string | null;
           kind: Database["public"]["Enums"]["payment_kind"];
           method: Database["public"]["Enums"]["payment_method"];
           note?: string | null;
           paid_on?: string;
           period_month?: string | null;
+          pilates_product_id?: string | null;
           plan_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1417,11 +1421,13 @@ export type Database = {
           created_by?: string | null;
           enrollment_id?: string | null;
           id?: string;
+          item_name?: string | null;
           kind?: Database["public"]["Enums"]["payment_kind"];
           method?: Database["public"]["Enums"]["payment_method"];
           note?: string | null;
           paid_on?: string;
           period_month?: string | null;
+          pilates_product_id?: string | null;
           plan_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1461,6 +1467,13 @@ export type Database = {
             columns: ["enrollment_id"];
             isOneToOne: false;
             referencedRelation: "class_enrollments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_pilates_product_id_fkey";
+            columns: ["pilates_product_id"];
+            isOneToOne: false;
+            referencedRelation: "pilates_products";
             referencedColumns: ["id"];
           },
           {
@@ -1875,6 +1888,7 @@ export type Database = {
       };
       pilates_plans: {
         Row: {
+          cancelled_at: string | null;
           classes_per_week: number;
           client_id: string;
           created_at: string;
@@ -1883,11 +1897,14 @@ export type Database = {
           id: string;
           monthly_price_cents: number;
           note: string | null;
+          price_reason: string | null;
+          product_id: string | null;
           starts_on: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          cancelled_at?: string | null;
           classes_per_week: number;
           client_id: string;
           created_at?: string;
@@ -1896,10 +1913,13 @@ export type Database = {
           id?: string;
           monthly_price_cents: number;
           note?: string | null;
+          price_reason?: string | null;
+          product_id?: string | null;
           starts_on: string;
           updated_at?: string;
         };
         Update: {
+          cancelled_at?: string | null;
           classes_per_week?: number;
           client_id?: string;
           created_at?: string;
@@ -1908,6 +1928,8 @@ export type Database = {
           id?: string;
           monthly_price_cents?: number;
           note?: string | null;
+          price_reason?: string | null;
+          product_id?: string | null;
           starts_on?: string;
           updated_at?: string;
         };
@@ -1926,7 +1948,51 @@ export type Database = {
             referencedRelation: "staff_members";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "pilates_plans_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "pilates_products";
+            referencedColumns: ["id"];
+          },
         ];
+      };
+      pilates_products: {
+        Row: {
+          classes_per_week: number | null;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          kind: Database["public"]["Enums"]["pilates_product_kind"];
+          name: string;
+          price_cents: number | null;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          classes_per_week?: number | null;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind: Database["public"]["Enums"]["pilates_product_kind"];
+          name: string;
+          price_cents?: number | null;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          classes_per_week?: number | null;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: Database["public"]["Enums"]["pilates_product_kind"];
+          name?: string;
+          price_cents?: number | null;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       pilates_settings: {
         Row: {
@@ -3239,11 +3305,40 @@ export type Database = {
           classes_per_week: number;
           client_id: string;
           client_name: string;
+          ends_on: string;
           monthly_price_cents: number;
           paid_cents: number;
           payment_id: string;
           plan_id: string;
+          price_reason: string;
+          product_name: string;
+          starts_on: string;
         }[];
+      };
+      pilates_plan_check: {
+        Args: { p_client: string };
+        Returns: {
+          action: string;
+          plan_classes: number;
+          plan_ends_on: string;
+          plan_id: string;
+          plan_price_cents: number;
+          product_id: string;
+          product_name: string;
+          product_price_cents: number;
+          spots: number;
+          suggest_from: string;
+        }[];
+      };
+      pilates_plan_set: {
+        Args: {
+          p_client: string;
+          p_from: string;
+          p_price_cents: number;
+          p_product: string;
+          p_reason: string;
+        };
+        Returns: string;
       };
       pilates_set_attendance: {
         Args: {
@@ -3610,6 +3705,7 @@ export type Database = {
         | "appointment"
         | "pack";
       payment_method: "cash" | "mbway" | "card" | "transfer" | "other";
+      pilates_product_kind: "monthly" | "single" | "trial" | "adjustment";
       resource_type: "treatment_room" | "studio" | "gym" | "sauna" | "other";
       waitlist_status:
         | "waiting"
@@ -3827,6 +3923,7 @@ export const Constants = {
         "pack",
       ],
       payment_method: ["cash", "mbway", "card", "transfer", "other"],
+      pilates_product_kind: ["monthly", "single", "trial", "adjustment"],
       resource_type: ["treatment_room", "studio", "gym", "sauna", "other"],
       waitlist_status: [
         "waiting",

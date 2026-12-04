@@ -98,45 +98,46 @@ export function parseTemplate(
 
 export type PlanInput = {
   clientId: string;
-  classesPerWeek: string;
+  /** Mensalidade do preçário (vezes por semana). */
+  productId: string;
   price: string;
+  /** Motivo do preço especial (obrigatório se o preço for diferente da tabela). */
+  reason: string;
   startsOn: string;
-  note: string;
 };
 
 export function parsePlan(v: PlanInput):
   | {
       ok: true;
-      row: {
-        client_id: string;
-        classes_per_week: number;
-        monthly_price_cents: number;
-        starts_on: string;
-        note: string | null;
+      value: {
+        clientId: string;
+        productId: string;
+        priceCents: number;
+        reason: string | null;
+        startsOn: string;
       };
     }
   | { ok: false; message: string } {
   if (!UUID.test(v.clientId))
     return { ok: false, message: "Escolhe o cliente." };
-  const cpw = int(v.classesPerWeek);
-  if (!(cpw >= 1 && cpw <= 5))
-    return { ok: false, message: "Escolhe quantas vezes por semana." };
+  if (!UUID.test(v.productId))
+    return { ok: false, message: "Escolhe a mensalidade." };
   const cents = parseEurosToCents(v.price);
   if (cents === null)
     return { ok: false, message: "Preço inválido (ex.: 45,00)." };
   if (!isDateKey(v.startsOn))
     return { ok: false, message: "Escolhe a data de início." };
-  const note = v.note.trim();
-  if (note.length > 200)
-    return { ok: false, message: "Nota com no máximo 200 caracteres." };
+  const reason = v.reason.trim();
+  if (reason.length > 200)
+    return { ok: false, message: "Motivo com no máximo 200 caracteres." };
   return {
     ok: true,
-    row: {
-      client_id: v.clientId,
-      classes_per_week: cpw,
-      monthly_price_cents: cents,
-      starts_on: v.startsOn,
-      note: note || null,
+    value: {
+      clientId: v.clientId,
+      productId: v.productId,
+      priceCents: cents,
+      reason: reason || null,
+      startsOn: v.startsOn,
     },
   };
 }
@@ -144,6 +145,8 @@ export function parsePlan(v: PlanInput):
 export type PaymentInput = {
   clientId: string;
   kind: PaymentKind;
+  /** Artigo do preçário (aula avulsa, experimental, acerto); a mensalidade vem do plano. */
+  productId?: string;
   planId?: string;
   periodMonth?: string;
   amount: string;
@@ -166,6 +169,7 @@ export function parsePayment(v: PaymentInput):
       row: {
         client_id: string;
         kind: PaymentKind;
+        pilates_product_id: string | null;
         plan_id: string | null;
         period_month: string | null;
         amount_cents: number;
@@ -185,6 +189,8 @@ export function parsePayment(v: PaymentInput):
   if (!cents) return { ok: false, message: "Valor inválido (ex.: 45,00)." };
   if (!isDateKey(v.paidOn))
     return { ok: false, message: "Data do pagamento inválida." };
+  if (v.productId && !UUID.test(v.productId))
+    return { ok: false, message: "Artigo inválido." };
   let plan: string | null = null;
   let month: string | null = null;
   if (v.kind === "pilates_monthly") {
@@ -203,6 +209,7 @@ export function parsePayment(v: PaymentInput):
     row: {
       client_id: v.clientId,
       kind: v.kind,
+      pilates_product_id: v.productId || null,
       plan_id: plan,
       period_month: month,
       amount_cents: cents,
