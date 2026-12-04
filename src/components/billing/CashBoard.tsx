@@ -810,7 +810,7 @@ export function CashBoard({
 
         {tab === "pending" || tab === "all" ? (
           shown.length ? (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-[11px] tracking-[0.08em] text-[#5b6b7a] uppercase">

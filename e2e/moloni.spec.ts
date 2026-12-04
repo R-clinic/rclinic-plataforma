@@ -9,17 +9,15 @@ if (process.env.CI && !hasSupabase) {
 }
 test.skip(!hasSupabase, "Supabase local não configurado (.env.local)");
 
-// A definição «faturação ligada» é da clínica toda: corre só num projeto, e volta a
-// desligar no fim. Sem as chaves do Moloni (local e CI) a app está em modo de teste.
+// A definição «faturação ligada» é da clínica toda: corre no projeto "global" (depois dos
+// outros testes, ver playwright.config.ts) e volta a desligar no fim. Sem as chaves do Moloni (local e CI) a app está em modo de teste.
 let fx: AgendaFixture;
 let user: TestUser | undefined;
 
-test.beforeEach(async ({}, info) => {
-  test.skip(info.project.name !== "desktop", "Definição global: só desktop.");
+test.beforeEach(async () => {
   fx = await createAgendaFixture();
 });
-test.afterEach(async ({}, info) => {
-  if (info.project.name !== "desktop") return;
+test.afterEach(async () => {
   await admin()
     .from("invoicing_settings")
     .update({ moloni_enabled: false, auto_issue: false })
