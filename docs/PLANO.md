@@ -247,8 +247,15 @@ Pedido do Rodrigo ("avança com preços de exemplo"):
       dia 1 do mês seguinte; as aulas a mais deste mês entram no acerto anual) e a receção confirma ou mantém.
       Preço diferente da tabela = **preço especial com motivo**. Ao deixar o último lugar fixo, a mensalidade
       **termina no fim do mês** (e uma mudança marcada para depois, ainda por pagar, é anulada).
-- [ ] Depois: vista de vários meses e pagar vários meses de uma vez, dívida do Pilates na ficha e na Caixa,
-      mensalidade no portal do cliente.
+- [x] **Vários meses** (Pilates → Mensalidades → Vários meses, 2026-12-05): 6 meses de cada vez, cada mês **Pago**,
+      **Em dívida** (passou o dia limite, 8 por omissão, Definições → Pilates) ou **Por pagar**; numa mudança a meio do
+      mês só conta a mensalidade mais recente. **Pagar vários meses de uma vez** (um recebimento por mês na Caixa).
+- [x] **Dívida do Pilates** na ficha do cliente ("Pilates: mensalidades em dívida" + "Pagar mensalidades") e na
+      Caixa → Dívidas ("inclui Pilates …").
+- [x] **Área de cliente → Pilates → "A minha mensalidade"**: artigo e preço, mudança marcada, meses pagos / por
+      pagar / em atraso (paga-se na receção; sem o motivo do preço especial).
+- [ ] Depois: pagamentos online (Fase 3B, falta a conta), aviso ao cliente de mensalidade em atraso (decidir
+      com o Rodrigo; hoje nada é enviado).
 
 ### Fase 1 — Base: "feito" quando
 

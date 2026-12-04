@@ -259,6 +259,7 @@ export default async function ClientPage({
           clientNif={client.nif}
           account={account}
           packTypes={packTypes.filter((t) => t.isActive)}
+          today={today}
         />
       ) : null}
 

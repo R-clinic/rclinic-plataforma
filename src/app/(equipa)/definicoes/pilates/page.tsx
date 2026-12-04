@@ -33,6 +33,7 @@ export default async function PilatesSettingsPage() {
           spotOfferHours: String(s.waitlist_spot_offer_hours),
           weeksAhead: String(s.weeks_ahead),
           weeksPerMonth: String(s.weeks_per_month),
+          monthlyDueDay: String(s.monthly_due_day),
         }}
       />
     </section>

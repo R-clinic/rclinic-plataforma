@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  lisbon,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -155,11 +159,24 @@ test("receção: ao cancelar, a agenda diz quem da lista pode vir", async ({
     urgency: "urgent",
   });
 
+  // Marcação amanhã às 15:00 (as de hoje podem já ter passado: a agenda só sugere
+  // quem chamar para horas que ainda não passaram).
+  const tomorrow = nextDay(fx.day);
+  const { error } = await sb.from("appointments").insert({
+    client_id: fx.clientId,
+    service_id: fx.serviceId,
+    staff_id: fx.staffId,
+    starts_at: lisbon(tomorrow, "15:00"),
+    ends_at: lisbon(tomorrow, "15:45"),
+    status: "confirmed",
+  });
+  if (error) throw error;
+
   user = await signInAsNewStaff(page, "reception");
-  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.goto(`/agenda?vista=dia&data=${tomorrow}`);
   const column = page.getByRole("region", { name: fx.staffName });
   await column
-    .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
+    .getByRole("button", { name: new RegExp(`15:00.*${fx.clientName}`) })
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Cancelar marcação" }).click();

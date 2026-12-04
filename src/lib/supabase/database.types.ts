@@ -1999,6 +1999,7 @@ export type Database = {
           cancel_notice_hours: number;
           id: boolean;
           makeup_valid_months: number;
+          monthly_due_day: number;
           updated_at: string;
           waitlist_session_offer_minutes: number;
           waitlist_spot_offer_hours: number;
@@ -2010,6 +2011,7 @@ export type Database = {
           cancel_notice_hours?: number;
           id?: boolean;
           makeup_valid_months?: number;
+          monthly_due_day?: number;
           updated_at?: string;
           waitlist_session_offer_minutes?: number;
           waitlist_spot_offer_hours?: number;
@@ -2020,6 +2022,7 @@ export type Database = {
           cancel_notice_hours?: number;
           id?: boolean;
           makeup_valid_months?: number;
+          monthly_due_day?: number;
           updated_at?: string;
           waitlist_session_offer_minutes?: number;
           waitlist_spot_offer_hours?: number;
@@ -3315,6 +3318,31 @@ export type Database = {
           starts_on: string;
         }[];
       };
+      pilates_months_grid: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          client_id: string;
+          client_name: string;
+          due_on: string;
+          month: string;
+          paid_cents: number;
+          payment_id: string;
+          plan_id: string;
+          price_cents: number;
+          product_name: string;
+          status: string;
+        }[];
+      };
+      pilates_pay_months: {
+        Args: {
+          p_client: string;
+          p_method: Database["public"]["Enums"]["payment_method"];
+          p_months: string[];
+          p_note: string;
+          p_paid_on: string;
+        };
+        Returns: string[];
+      };
       pilates_plan_check: {
         Args: { p_client: string };
         Returns: {
@@ -3447,6 +3475,7 @@ export type Database = {
           starts_at: string;
         }[];
       };
+      portal_pilates_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       portal_pilates_sessions: {
         Args: { p_from: string; p_to: string };
         Returns: {

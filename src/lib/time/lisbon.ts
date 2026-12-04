@@ -135,6 +135,10 @@ const monthFmt = new Intl.DateTimeFormat("pt-PT", {
   month: "long",
   year: "numeric",
 });
+const shortMonthFmt = new Intl.DateTimeFormat("pt-PT", {
+  timeZone: "UTC",
+  month: "short",
+});
 const shortWeekdayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "UTC",
   weekday: "short",
@@ -153,6 +157,11 @@ export function formatLongDate(dateKey: string): string {
 /** "novembro de 2026" */
 export function formatMonth(dateKey: string): string {
   return monthFmt.format(keyToUtcDate(dateKey));
+}
+
+/** "nov. 2026" */
+export function formatShortMonth(dateKey: string): string {
+  return `${shortMonthFmt.format(keyToUtcDate(dateKey))} ${dateKey.slice(0, 4)}`;
 }
 
 /** "seg" */

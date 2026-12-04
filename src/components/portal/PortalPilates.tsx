@@ -10,7 +10,10 @@ import {
   pilatesWaitlistAction,
 } from "@/app/cliente/pilates-actions";
 import { KIND_LABEL } from "@/lib/pilates/labels";
-import type { PortalPilates } from "@/lib/portal/pilates";
+import { formatEuros } from "@/lib/money";
+import type { PortalPilates, PortalPlan } from "@/lib/portal/pilates";
+import { formatDateKey } from "@/lib/time/format";
+import { formatMonth } from "@/lib/time/lisbon";
 
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
@@ -28,6 +31,68 @@ const shortFmt = new Intl.DateTimeFormat("pt-PT", {
 const btn = "h-11 rounded-xl px-4 font-semibold disabled:opacity-60";
 const primary = `${btn} bg-[#083050] text-white`;
 const secondary = `${btn} border border-[#d5dbe2] bg-white`;
+
+const PORTAL_MONTH: Record<
+  PortalPlan["months"][number]["status"],
+  { label: string; cls: string }
+> = {
+  paid: { label: "Pago", cls: "bg-[#e8f4ee] text-[#1f5139]" },
+  due: { label: "Em atraso", cls: "bg-[#fdecec] text-[#8a1c1c]" },
+  upcoming: { label: "Por pagar", cls: "bg-[#f1f4f8] text-[#4a5b6b]" },
+};
+
+/** A minha mensalidade: o que tenho, a mudança marcada e os meses pagos/por pagar. */
+function PlanCard({ plan }: { plan: PortalPlan }) {
+  return (
+    <section
+      aria-label="A minha mensalidade"
+      className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(11,31,51,0.08)]"
+    >
+      <h2 className="text-lg font-semibold">A minha mensalidade</h2>
+      {plan.current ? (
+        <p>
+          <strong>{plan.current.name}</strong> ·{" "}
+          {formatEuros(plan.current.priceCents)} por mês
+          {plan.current.endsOn
+            ? ` · termina a ${formatDateKey(plan.current.endsOn)}`
+            : ""}
+        </p>
+      ) : null}
+      {plan.next ? (
+        <p className="text-sm">
+          A partir de {formatDateKey(plan.next.startsOn)}:{" "}
+          <strong>{plan.next.name}</strong> ·{" "}
+          {formatEuros(plan.next.priceCents)} por mês
+        </p>
+      ) : null}
+      {plan.months.length > 0 && (
+        <ul aria-label="Meses" className="flex flex-col gap-1 text-sm">
+          {plan.months.map((m) => (
+            <li
+              key={m.month}
+              className="flex items-center justify-between gap-3"
+            >
+              <span className="first-letter:uppercase">
+                {formatMonth(m.month)}
+              </span>
+              <span className="flex items-center gap-2">
+                {formatEuros(m.priceCents)}
+                <span
+                  className={`w-20 rounded-full px-2 py-0.5 text-center text-xs font-semibold ${PORTAL_MONTH[m.status].cls}`}
+                >
+                  {PORTAL_MONTH[m.status].label}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-[#5b6b7a]">
+        As mensalidades pagam-se na receção. Dúvidas? Fala connosco.
+      </p>
+    </section>
+  );
+}
 
 export function PortalPilatesView({
   data,
@@ -205,6 +270,8 @@ export function PortalPilatesView({
           </p>
         )}
       </section>
+
+      {data.plan && <PlanCard plan={data.plan} />}
 
       <section aria-label="Aulas com vaga" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

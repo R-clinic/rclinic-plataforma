@@ -67,7 +67,7 @@ src/lib/hr/          RH: presença (localização/rede), horas do ponto, férias
 src/lib/site/        site público: separação de endereços (hosts.ts), leitura (data.ts), formatos
 src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts), leitura (data.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
-src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts)
+src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts), meses (months.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
@@ -232,6 +232,15 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   → cria-a; sem lugares → termina no fim do mês e anula as futuras sem pagamento. Mudanças com confirmação:
   `pilates_plan_check(cliente)` (proposta: create/change/end, por omissão no dia 1 do mês seguinte) e
   `pilates_plan_set(cliente, artigo, preço, motivo, desde)`; `PlanSuggestionBox` nos lugares fixos e na ficha.
+- **Pilates: vários meses e dívida** (2026-12-05): `private.pilates_months(cliente|null, de, até)` dá uma linha por
+  cliente × mês (vale a mensalidade em vigor mais recente desse mês → mudança a meio do mês não cobra duas vezes);
+  mês pago = há pagamento `pilates_monthly` não anulado desse mês (o valor registado é o combinado). Por pagar passa a
+  **dívida** no dia limite `pilates_settings.monthly_due_day` (8 por omissão, Definições → Pilates; nunca antes do
+  início da mensalidade). `private.pilates_due` entra em `client_debt`, `client_account.pilates_due` e nos devedores do
+  `cash_summary` (`pilates_cents`). Grelha `pilates_months_grid(de, até)` (≤ 12 meses; `/aulas/mensalidades?vista=meses`,
+  `src/lib/pilates/months.ts`); pagar vários meses `pilates_pay_months(cliente, meses[], forma, data, nota)` = um
+  pagamento por mês com o preço da mensalidade (`PayMonthsForm`, também na ficha). Portal: `portal_pilates_plan()`
+  (mensalidade, mudança marcada, meses ±; sem o motivo do preço especial).
 - **Relatórios** (`/relatorios`, permissão `reports.view`, só o administrador por omissão): uma função
   `report_activity(de, até)` devolve números agregados (marcações por profissional × especialidade × estado ×
   origem, Pilates, pagamentos, clientes novos, por dia). **Nunca** nomes de clientes nem dados clínicos.
@@ -405,6 +414,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-12-02 | **Colaborador novo pronto a marcar** (bug do Rodrigo: aparecia na agenda sem se poder escolher): a especialidade dá logo os serviços dela, é obrigatória para quem tem agenda, e a plataforma avisa o que falta (especialidade, serviços, horário). Auditoria de todas as páginas com todos os níveis de acesso.                                                                                                                                                                                                                                                         |
 | 2026-12-04 | **Agenda**: linha da hora em todos os dias; **resumo ao passar o rato** (cliente, serviço, hora, estado, notas, lembrete, contactos com permissão); **lista de espera das consultas** com 4 urgências e prazos (2/7/21 dias/sem prazo, editáveis), preferências (serviço/especialidade, profissional, "lembrar-me em"); a agenda **sugere quem chamar** quando há uma vaga, sem avisos automáticos aos clientes; marcar tira da lista.                                                                                                                                   |
 | 2026-12-04 | **Pilates**: agenda própria no menu Pilates (semana; dia por instrutor ou sala; ocupação "6/8"), agenda geral só com um bloco cinzento "Pilates" para quem também dá consultas; **preçário do Pilates** com preços de exemplo (1× 40 €, 2× 60 €, 3× 75 €, avulsa 15 €, experimental 10 €, acerto calculado); pagamentos ligados ao artigo e ao mês (Caixa: por faturar); **mensalidade criada a partir do lugar fixo**, mudanças propostas e confirmadas pela receção (dia 1 do mês seguinte), preço especial com motivo, termina no fim do mês ao sair.                 |
+| 2026-12-05 | **Pilates — mensalidades por vários meses** ("avança"): grelha de 6 meses (pago / em dívida / por pagar), **pagar vários meses de uma vez** (um recebimento por mês na Caixa, podem ir na mesma fatura-recibo), dívida do Pilates na ficha do cliente e na Caixa (a partir do **dia 8** do mês, editável), e a **mensalidade na área de cliente** (o que tem, mudança marcada, meses pagos/por pagar; paga-se na receção).                                                                                                                                               |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)

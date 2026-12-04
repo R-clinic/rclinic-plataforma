@@ -805,8 +805,17 @@ export function CashBoard({
                   >
                     {d.client_name}
                   </Link>
-                  <span className="font-bold text-[#8a1c1c]">
-                    {formatEuros(d.debt_cents)}
+                  <span className="flex items-baseline gap-2">
+                    {d.pilates_cents ? (
+                      <span className="text-xs text-[#5b6b7a]">
+                        {d.pilates_cents >= d.debt_cents
+                          ? "mensalidades do Pilates"
+                          : `inclui Pilates ${formatEuros(d.pilates_cents)}`}
+                      </span>
+                    ) : null}
+                    <span className="font-bold text-[#8a1c1c]">
+                      {formatEuros(d.debt_cents)}
+                    </span>
                   </span>
                 </li>
               ))}
