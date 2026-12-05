@@ -165,11 +165,16 @@ test("fechar um dia com marcações avisa antes", async ({ page }) => {
 
   user = await signInAsNewStaff(page, "admin");
   await page.goto("/definicoes/encerramentos");
-  await page.getByLabel("Dia", { exact: true }).fill(closureDay);
-  await page.getByRole("textbox", { name: "Motivo" }).fill("Inventário");
-  await page.getByRole("button", { name: "Fechar dia" }).click();
   const res = page.getByTestId("closure-result");
-  await expect(res).toContainText("Há 1 marcação nesse dia.");
+  // Se o dia for escrito antes de a página estar pronta (React), perde-se: repete.
+  await expect(async () => {
+    await page.getByLabel("Dia", { exact: true }).fill(closureDay);
+    await page.getByRole("textbox", { name: "Motivo" }).fill("Inventário");
+    await page.getByRole("button", { name: "Fechar dia" }).click();
+    await expect(res).toContainText("Há 1 marcação nesse dia.", {
+      timeout: 2000,
+    });
+  }).toPass();
   await res.getByRole("button", { name: "Fechar na mesma" }).click();
   await expect(res).toHaveText("Dia fechado.");
   await expect(page.getByRole("list", { name: "Dias fechados" })).toContainText(
