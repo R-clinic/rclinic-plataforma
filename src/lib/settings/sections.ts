@@ -177,10 +177,11 @@ export const SETTINGS_AREAS: SettingsArea[] = [
     title: "Faturação",
     items: [
       {
-        label: "Moloni e IVA por artigo",
+        label: "Moloni e isenção de IVA",
         description:
-          "Ligação ao programa de faturação e isenção (Art. 9.º CIVA).",
-        soon: "Depois da Moloni",
+          "Fatura-recibo automática no Moloni, série, formas de pagamento e isenção (Art. 9.º CIVA).",
+        href: "/definicoes/faturacao",
+        perm: "billing.manage",
       },
     ],
   },

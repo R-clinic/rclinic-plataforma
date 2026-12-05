@@ -43,6 +43,10 @@ export const PERMISSION_GROUPS: {
         label: "Gerir turmas, lugares fixos, mensalidades e reposições",
       },
       { code: "payments.manage", label: "Registar e anular pagamentos" },
+      {
+        code: "billing.manage",
+        label: "Faturação: ligação ao Moloni e definições",
+      },
     ],
   },
   {

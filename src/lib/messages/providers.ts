@@ -30,6 +30,8 @@ export type EmailProvider = {
     html: string | null;
     /** Ex.: List-Unsubscribe nas campanhas. */
     headers?: Record<string, string>;
+    /** Ex.: o PDF da fatura-recibo (conteúdo em base64). */
+    attachments?: { name: string; contentBase64: string }[];
   }): Promise<SendResult>;
 };
 
@@ -153,7 +155,7 @@ function brevoEmail(
   return {
     name: "brevo",
     live: true,
-    send: ({ to, subject, text, html, headers }) =>
+    send: ({ to, subject, text, html, headers, attachments }) =>
       brevoPost("/smtp/email", key, {
         sender: { email: from, name: fromName },
         to: [{ email: to }],
@@ -161,6 +163,14 @@ function brevoEmail(
         textContent: text,
         ...(html ? { htmlContent: html } : {}),
         ...(headers ? { headers } : {}),
+        ...(attachments?.length
+          ? {
+              attachment: attachments.map((a) => ({
+                name: a.name,
+                content: a.contentBase64,
+              })),
+            }
+          : {}),
       }),
   };
 }

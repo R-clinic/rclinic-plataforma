@@ -26,6 +26,14 @@ export type BillingPayment = {
     number: string;
     issued_on: string;
     nif: string | null;
+    /** manual = número escrito à mão; moloni = emitida pela app. */
+    source?: "manual" | "moloni";
+  } | null;
+  /** Emissão no Moloni em curso, com erro ou de teste. */
+  job?: {
+    id: string;
+    status: "queued" | "processing" | "failed" | "test";
+    error: string | null;
   } | null;
   state: InvoiceState;
 };
@@ -109,6 +117,16 @@ export async function listPackTypes(): Promise<PackType[]> {
     isActive: t.is_active,
     serviceIds: t.pack_type_services.map((s) => s.service_id),
   }));
+}
+
+/** A faturação no Moloni está ligada? (null sem permissão para ver as definições.) */
+export async function loadInvoicingEnabled(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("invoicing_settings")
+    .select("moloni_enabled")
+    .maybeSingle();
+  return Boolean(data?.moloni_enabled);
 }
 
 export async function loadCash(

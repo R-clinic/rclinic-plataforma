@@ -3,7 +3,8 @@ import Link from "next/link";
 import { CashBoard } from "@/components/billing/CashBoard";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
-import { loadCash } from "@/lib/billing/queries";
+import { moloniConfigured } from "@/lib/billing/invoicing";
+import { loadCash, loadInvoicingEnabled } from "@/lib/billing/queries";
 import { addDays, dateKeyOf, isDateKey } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "Caixa" };
@@ -72,7 +73,10 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
     pick(sp.de) ?? anchor,
     pick(sp.ate) ?? anchor,
   );
-  const data = await loadCash(from, to);
+  const [data, moloniEnabled] = await Promise.all([
+    loadCash(from, to),
+    loadInvoicingEnabled(),
+  ]);
 
   const step = (n: number) => {
     if (period === "semana") return addDays(anchor, 7 * n);
@@ -191,7 +195,12 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
         </details>
       </div>
       {data ? (
-        <CashBoard data={data} today={today} readOnly={!canEdit} />
+        <CashBoard
+          data={data}
+          today={today}
+          readOnly={!canEdit}
+          moloni={{ enabled: moloniEnabled, live: moloniConfigured() }}
+        />
       ) : (
         <p>Não foi possível ler a caixa (período até um ano).</p>
       )}

@@ -11,6 +11,8 @@ try {
 const PORT = 3100;
 const isCI = !!process.env.CI;
 
+const GLOBAL_SPECS = /(moloni|settings-site)\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -24,8 +26,24 @@ export default defineConfig({
     trace: "off",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "telemovel", use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: GLOBAL_SPECS,
+    },
+    {
+      name: "telemovel",
+      use: { ...devices["Pixel 7"] },
+      testIgnore: GLOBAL_SPECS,
+    },
+    // Testes que mudam definições da clínica toda (ex.: faturação ligada): correm sozinhos,
+    // depois dos outros, para não mudarem os ecrãs dos testes que correm ao mesmo tempo.
+    {
+      name: "global",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: GLOBAL_SPECS,
+      dependencies: ["desktop", "telemovel"],
+    },
   ],
   webServer: {
     // Em CI testa a versão de produção (npm run build corre antes).

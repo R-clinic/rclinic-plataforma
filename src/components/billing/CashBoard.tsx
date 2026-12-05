@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import {
   changeInvoiceNif,
+  requestMoloniInvoice,
+  retryInvoiceJob,
   setPaymentsInvoice,
   undoInvoices,
   voidBillingPayment,
@@ -14,7 +16,11 @@ import {
   type CashTotalRow,
   cashTotals,
 } from "@/lib/billing/cash";
-import { INVOICE_STATE_LABEL, PAYMENT_KIND_LABEL } from "@/lib/billing/labels";
+import {
+  INVOICE_JOB_LABEL,
+  INVOICE_STATE_LABEL,
+  PAYMENT_KIND_LABEL,
+} from "@/lib/billing/labels";
 import type { BillingPayment, CashSummary } from "@/lib/billing/queries";
 import { paymentItemLabel } from "@/lib/pilates/products";
 import { formatEuros } from "@/lib/money";
@@ -210,6 +216,103 @@ function InvoiceForm({
   );
 }
 
+/** Emitir no Moloni: só se escolhe com NIF ou consumidor final; o número vem do Moloni. */
+function MoloniForm({
+  title,
+  defaultNif,
+  live,
+  onSubmit,
+  onCancel,
+}: {
+  title: string;
+  defaultNif: string | null;
+  live: boolean;
+  onSubmit: (nif: string) => Promise<string | null>;
+  onCancel: () => void;
+}) {
+  const uid = useId();
+  const [final, setFinal] = useState(!defaultNif);
+  const [nif, setNif] = useState(defaultNif ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <form
+      aria-label="Emitir no Moloni"
+      className="flex flex-wrap items-end gap-3 rounded-2xl bg-[#fbfaf7] p-4 shadow-[inset_0_0_0_1px_#efebe4]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError(null);
+        start(async () => {
+          const err = await onSubmit(final ? "" : nif);
+          if (err) setError(err);
+        });
+      }}
+    >
+      <p className="w-full text-sm font-bold">{title}</p>
+      {!live ? (
+        <p className="w-full rounded-xl bg-[#fbf3e2] px-3 py-2 text-xs text-[#5c3a00]">
+          Modo de teste: ainda faltam as chaves do Moloni, por isso nada é
+          emitido e o pagamento continua «Por faturar».
+        </p>
+      ) : null}
+      <fieldset className="flex flex-wrap items-center gap-2">
+        <legend className="mb-1.5 text-xs font-bold text-[#33475a]">
+          Na fatura
+        </legend>
+        <label
+          className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${!final ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
+        >
+          <input
+            type="radio"
+            name={`${uid}-f`}
+            checked={!final}
+            onChange={() => setFinal(false)}
+            className="accent-[#083050]"
+          />
+          Com NIF
+        </label>
+        {!final ? (
+          <input
+            aria-label="NIF"
+            className={`${field} w-32`}
+            inputMode="numeric"
+            maxLength={9}
+            value={nif}
+            onChange={(e) => setNif(e.target.value)}
+          />
+        ) : null}
+        <label
+          className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${final ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
+        >
+          <input
+            type="radio"
+            name={`${uid}-f`}
+            checked={final}
+            onChange={() => setFinal(true)}
+            className="accent-[#083050]"
+          />
+          Consumidor final (sem NIF)
+        </label>
+      </fieldset>
+      <button
+        type="submit"
+        disabled={pending}
+        className="h-10 rounded-[10px] bg-[#083050] px-4 text-sm font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-60"
+      >
+        {pending ? "A emitir…" : "Emitir fatura-recibo"}
+      </button>
+      <button type="button" className={ghost} onClick={onCancel}>
+        Cancelar
+      </button>
+      {error ? (
+        <p role="alert" className="w-full text-sm text-[#8a1c1c]">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 const REASONS = [
   "Enganei-me no número",
   "Enganei-me no NIF",
@@ -229,6 +332,8 @@ function FixMenu({
   const uid = useId();
   const [open, setOpen] = useState<"menu" | "undo" | "void" | null>(null);
   const [reason, setReason] = useState("");
+  const [creditNote, setCreditNote] = useState("");
+  const fromMoloni = p.invoice?.source === "moloni";
   const [pending, start] = useTransition();
   if (p.voided) return null;
   return (
@@ -248,7 +353,21 @@ function FixMenu({
           aria-label="Corrigir"
           className="absolute right-0 z-30 mt-1 w-64 rounded-xl bg-white p-1.5 shadow-[0_16px_40px_rgba(11,31,51,0.18),0_0_0_1px_#ece9e2]"
         >
-          {p.invoice ? (
+          {p.invoice && fromMoloni ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-[#f6f5f1]"
+              onClick={() => setOpen("undo")}
+            >
+              Já fiz a nota de crédito no Moloni
+              <span className="block text-xs font-normal text-[#5b6b7a]">
+                emitida pela app: corrige-se com nota de crédito no Moloni;
+                depois o pagamento volta a «Por faturar»
+              </span>
+            </button>
+          ) : null}
+          {p.invoice && !fromMoloni ? (
             <>
               <button
                 type="button"
@@ -301,13 +420,35 @@ function FixMenu({
             start(async () => {
               const r =
                 open === "undo"
-                  ? await undoInvoices([p.invoice!.id], reason)
+                  ? await undoInvoices(
+                      [p.invoice!.id],
+                      fromMoloni
+                        ? `Nota de crédito ${creditNote.trim()}: ${reason.trim()}`
+                        : reason,
+                    )
                   : await voidBillingPayment(p.id, reason);
               onMsg({ ok: r.ok, text: r.message });
               if (r.ok) setOpen(null);
             });
           }}
         >
+          {open === "undo" && fromMoloni ? (
+            <label
+              htmlFor={`${uid}-nc`}
+              className="flex flex-col gap-1.5 text-xs font-bold text-[#33475a]"
+            >
+              N.º da nota de crédito
+              <input
+                id={`${uid}-nc`}
+                required
+                className={field}
+                maxLength={60}
+                placeholder="Ex.: NC 2026/3"
+                value={creditNote}
+                onChange={(e) => setCreditNote(e.target.value)}
+              />
+            </label>
+          ) : null}
           <label
             htmlFor={`${uid}-r`}
             className="flex flex-col gap-1.5 text-xs font-bold text-[#33475a]"
@@ -357,16 +498,22 @@ export function CashBoard({
   data,
   today,
   readOnly,
+  moloni,
 }: {
   data: CashSummary;
   today: string;
   readOnly: boolean;
+  /** Faturação no Moloni: ligada nas definições; `live` = há chaves (senão é teste). */
+  moloni?: { enabled: boolean; live: boolean };
 }) {
   const [tab, setTab] = useState<Tab>("pending");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [invoicing, setInvoicing] = useState<string[] | null>(null);
   const [changing, setChanging] = useState<BillingPayment | null>(null);
+  // Emitir no Moloni (o número vem do Moloni); `invoicing` = registar à mão.
+  const [emitting, setEmitting] = useState<string[] | null>(null);
+  const [retrying, startRetry] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
   const [undoing, startUndo] = useTransition();
 
@@ -400,10 +547,13 @@ export function CashBoard({
   const byId = new Map(
     [...data.pending, ...data.payments].map((p) => [p.id, p]),
   );
+  const busy = (p: BillingPayment) =>
+    p.job?.status === "queued" || p.job?.status === "processing";
   const selectedList = [...selected].filter((id) =>
-    data.pending.some((p) => p.id === id),
+    data.pending.some((p) => p.id === id && !busy(p)),
   );
   const invoiceTarget = invoicing?.map((id) => byId.get(id)!).filter(Boolean);
+  const emitTarget = emitting?.map((id) => byId.get(id)!).filter(Boolean);
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "pending", label: "Por faturar", count: data.pending.length },
@@ -467,16 +617,16 @@ export function CashBoard({
           data-testid="cash-result"
           className={
             msg.undo
-              ? "fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-2xl bg-[#0b1f33] py-2.5 pr-2.5 pl-5 text-sm text-white shadow-[0_16px_40px_rgba(11,31,51,0.3)]"
+              ? "fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-2xl bg-[#0b1f33] py-2.5 pr-2.5 pl-5 text-sm text-white shadow-[0_16px_40px_rgba(11,31,51,0.3)]"
               : `rounded-2xl px-4 py-3 text-sm ${msg.ok ? "bg-[#e8f4ee] text-[#1f5139]" : "bg-[#fdecec] text-[#8a1c1c]"}`
           }
         >
-          <span>{msg.text}</span>
+          <span className="min-w-0">{msg.text}</span>
           {msg.undo ? (
             <button
               type="button"
               disabled={undoing}
-              className="h-8 rounded-[9px] bg-[#c89d56] px-3.5 text-[13px] font-extrabold text-[#0b1f33]"
+              className="h-8 shrink-0 rounded-[9px] bg-[#c89d56] px-3.5 text-[13px] font-extrabold text-[#0b1f33]"
               onClick={() =>
                 startUndo(async () => {
                   const r = await undoInvoices(
@@ -546,14 +696,36 @@ export function CashBoard({
                   className="min-w-0 flex-1 bg-transparent text-[#0b1f33] outline-none"
                 />
               </label>
+              {tab === "pending" && !readOnly && moloni?.enabled ? (
+                <button
+                  type="button"
+                  disabled={!selectedList.length}
+                  onClick={() => {
+                    setInvoicing(null);
+                    setEmitting(selectedList);
+                  }}
+                  className="h-9 rounded-[10px] bg-[#083050] px-3.5 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-40 disabled:shadow-none"
+                >
+                  Emitir no Moloni{" "}
+                  {selectedList.length ? `(${selectedList.length})` : ""}
+                </button>
+              ) : null}
               {tab === "pending" && !readOnly ? (
                 <button
                   type="button"
                   disabled={!selectedList.length}
-                  onClick={() => setInvoicing(selectedList)}
-                  className="h-9 rounded-[10px] bg-[#083050] px-3.5 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-40 disabled:shadow-none"
+                  onClick={() => {
+                    setEmitting(null);
+                    setInvoicing(selectedList);
+                  }}
+                  className={
+                    moloni?.enabled
+                      ? `${soft} h-9 disabled:opacity-40`
+                      : "h-9 rounded-[10px] bg-[#083050] px-3.5 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-40 disabled:shadow-none"
+                  }
                 >
-                  Faturar {selectedList.length || ""} selecionado
+                  {moloni?.enabled ? "Registar à mão" : "Faturar"}{" "}
+                  {selectedList.length || ""} selecionado
                   {selectedList.length === 1 ? "" : "s"}
                 </button>
               ) : null}
@@ -561,6 +733,32 @@ export function CashBoard({
           ) : null}
         </div>
 
+        {emitTarget?.length ? (
+          <div className="p-4">
+            <MoloniForm
+              title={
+                emitTarget.length === 1
+                  ? `Emitir no Moloni · ${emitTarget[0].client_name} · ${formatEuros(emitTarget[0].amount_cents)}`
+                  : `Uma fatura-recibo para ${emitTarget.length} pagamentos · ${formatEuros(emitTarget.reduce((s, p) => s + p.amount_cents, 0))}`
+              }
+              defaultNif={emitTarget[0].client_nif ?? null}
+              live={Boolean(moloni?.live)}
+              onCancel={() => setEmitting(null)}
+              onSubmit={async (nif) => {
+                const r = await requestMoloniInvoice({
+                  paymentIds: emitting!,
+                  nif,
+                });
+                if (!r.ok && !r.message.startsWith("O Moloni"))
+                  return r.message;
+                setEmitting(null);
+                setSelected(new Set());
+                setMsg({ ok: r.ok, text: r.message });
+                return null;
+              }}
+            />
+          </div>
+        ) : null}
         {invoicing && invoiceTarget?.length ? (
           <div className="p-4">
             <InvoiceForm
@@ -612,7 +810,7 @@ export function CashBoard({
 
         {tab === "pending" || tab === "all" ? (
           shown.length ? (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-[11px] tracking-[0.08em] text-[#5b6b7a] uppercase">
@@ -707,6 +905,15 @@ export function CashBoard({
                           {formatEuros(p.amount_cents)}
                         </td>
                         <td className="px-2 py-3">
+                          {p.job ? (
+                            <span
+                              data-testid="invoice-job"
+                              title={p.job.error ?? undefined}
+                              className={`mb-1 block w-fit rounded-full px-2 py-0.5 text-xs font-bold ${p.job.status === "failed" ? "bg-[#fbe9e7] text-[#8a1c1c]" : "bg-[#f1f4f8] text-[#33475a]"}`}
+                            >
+                              {INVOICE_JOB_LABEL[p.job.status]}
+                            </span>
+                          ) : null}
                           {tab === "pending" ? (
                             days >= INVOICE_WARN_BUSINESS_DAYS ? (
                               <span className="rounded-full bg-[#fbe9e7] px-2 py-0.5 text-xs font-bold text-[#8a1c1c]">
@@ -729,22 +936,74 @@ export function CashBoard({
                                   {p.invoice.number}
                                 </span>
                               ) : null}
+                              {p.invoice?.source === "moloni" &&
+                              moloni?.live ? (
+                                <a
+                                  href={`/caixa/fatura/${p.invoice.id}`}
+                                  target="_blank"
+                                  rel="noopener"
+                                  className="text-xs font-semibold text-[#083050] underline"
+                                >
+                                  PDF
+                                </a>
+                              ) : null}
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-right">
+                        <td className="py-3 pr-3 pl-2 text-right sm:px-5">
                           {readOnly ? null : (
-                            <span className="inline-flex flex-wrap items-center justify-end gap-1">
-                              {p.state === "pending" ? (
+                            // No telemóvel os botões ficam uns por baixo dos outros, sem partir o texto.
+                            <span className="inline-flex flex-col items-end gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end [&>button]:whitespace-nowrap">
+                              {p.state === "pending" &&
+                              !p.voided &&
+                              !busy(p) &&
+                              moloni?.enabled ? (
                                 <button
                                   type="button"
+                                  aria-label="Emitir no Moloni"
                                   className={soft}
                                   onClick={() => {
                                     setChanging(null);
+                                    setInvoicing(null);
+                                    setEmitting([p.id]);
+                                  }}
+                                >
+                                  <span className="sm:hidden">Moloni</span>
+                                  <span className="hidden sm:inline">
+                                    Emitir no Moloni
+                                  </span>
+                                </button>
+                              ) : null}
+                              {p.state === "pending" &&
+                              !p.voided &&
+                              !busy(p) ? (
+                                <button
+                                  type="button"
+                                  className={moloni?.enabled ? ghost : soft}
+                                  onClick={() => {
+                                    setChanging(null);
+                                    setEmitting(null);
                                     setInvoicing([p.id]);
                                   }}
                                 >
                                   Registar fatura
+                                </button>
+                              ) : null}
+                              {p.job?.status === "failed" ? (
+                                <button
+                                  type="button"
+                                  className={ghost}
+                                  disabled={retrying}
+                                  onClick={() =>
+                                    startRetry(async () => {
+                                      const r = await retryInvoiceJob(
+                                        p.job!.id,
+                                      );
+                                      setMsg({ ok: r.ok, text: r.message });
+                                    })
+                                  }
+                                >
+                                  Tentar outra vez
                                 </button>
                               ) : null}
                               <FixMenu

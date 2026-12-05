@@ -172,7 +172,9 @@ test("quem não acompanha só abre com motivo, e só lê", async ({ page }) => {
   await page
     .getByRole("button", { name: "Abrir a ficha (fica registado)" })
     .click();
-  await expect(page.getByText("Indica o motivo")).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Indica o motivo" }),
+  ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Motivo" })
     .fill("Substituição da colega na sessão de hoje");

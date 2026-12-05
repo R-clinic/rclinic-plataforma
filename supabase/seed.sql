@@ -101,3 +101,5 @@ select v.name, '00000000-0000-4000-b000-000000000007', '00000000-0000-4000-a000-
 
 -- Mensagens: localmente a tarefa automática não chama a rota de envio (seria a produção).
 delete from private.app_config where key = 'messages_dispatch_url';
+-- Faturas: o mesmo para a rota de emissão no Moloni.
+delete from private.app_config where key = 'invoices_process_url';

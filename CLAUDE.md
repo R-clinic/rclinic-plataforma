@@ -69,7 +69,8 @@ src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts), meses (months.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
-src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts)
+src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts),
+                     Moloni: API (moloni.ts), montar a fatura (invoice-build.ts), emitir (invoice-issue.ts), fila (invoicing.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
 src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à equipa)
@@ -300,6 +301,20 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   Leituras: `client_account`, `appointment_billing`, `cash_summary` (só `payments.manage`/`reports.billing`),
   `portal_packs` (cliente). Ecrãs: Definições → Packs, janela da marcação ("Pagamento"), ficha do cliente ("Conta do
   cliente"), menu **Caixa** (`/caixa`). Pagamentos online e Moloni ficam para depois (contas por criar).
+- **Faturação no Moloni** (2026-12-06): definições `invoicing_settings` (`billing.manage`, Definições → Faturação):
+  ligar, emitir sozinho ao registar (`auto_issue`, trigger `manual_payments_invoice_auto`, junta os pagamentos do mesmo
+  cliente na mesma transação), empresa/série/prazo, isenção (código AT, **M07** = Art. 9.º), formas de pagamento →
+  ids do Moloni, artigos por referência (consultas/packs/Pilates/outros; a linha leva o nome do que se pagou), email,
+  limite do consumidor final (1000 €, dúvida 31). Fila `invoice_jobs` + `invoice_job_payments` (um pagamento só numa
+  emissão ativa, índice único `active`): `invoice_request(pagamentos, nif)` (Caixa "Emitir no Moloni"), servidor com a
+  chave secreta `invoice_jobs_claim`/`invoice_jobs_mark`/`invoice_job_emailed` (só `service_role`); falha passageira
+  repete até 5× (cada vez mais espaçado), recusa/configuração não; ao repetir procura primeiro pela `our_reference`
+  (`RC-…`) para não emitir duas vezes. Emitida → `payment_invoices` com `source = 'moloni'` e `provider_document_id`
+  (corrigir = **nota de crédito no Moloni**, depois "Já fiz a nota de crédito"). `processInvoiceJobs`
+  (`src/lib/billing/invoicing.ts`) corre logo a seguir ao pedido/registo e na rota `/api/faturas/processar` (pg_cron
+  `faturas`, 5 min, URL em `private.app_config`). **Sem `MOLONI_*` = modo de teste** (estado `test`, fica "Por
+  faturar"). PDF: `/caixa/fatura/[id]` (link temporário do Moloni) e anexo no email (Brevo). Botão "Registar fatura"
+  (à mão) continua sempre disponível.
 - **Mensagens (Fase 4)**: fila `message_outbox` (escrita só por funções). A BD decide o quê/quando:
   `private.enqueue_reminders` (véspera depois de `message_settings.reminder_send_time`, SMS e/ou email, Pilates se
   `reminder_pilates`; sem lembretes para as especialidades/profissionais em `reminder_skip_disciplines`/`reminder_skip_staff`,
@@ -415,6 +430,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-12-04 | **Agenda**: linha da hora em todos os dias; **resumo ao passar o rato** (cliente, serviço, hora, estado, notas, lembrete, contactos com permissão); **lista de espera das consultas** com 4 urgências e prazos (2/7/21 dias/sem prazo, editáveis), preferências (serviço/especialidade, profissional, "lembrar-me em"); a agenda **sugere quem chamar** quando há uma vaga, sem avisos automáticos aos clientes; marcar tira da lista.                                                                                                                                   |
 | 2026-12-04 | **Pilates**: agenda própria no menu Pilates (semana; dia por instrutor ou sala; ocupação "6/8"), agenda geral só com um bloco cinzento "Pilates" para quem também dá consultas; **preçário do Pilates** com preços de exemplo (1× 40 €, 2× 60 €, 3× 75 €, avulsa 15 €, experimental 10 €, acerto calculado); pagamentos ligados ao artigo e ao mês (Caixa: por faturar); **mensalidade criada a partir do lugar fixo**, mudanças propostas e confirmadas pela receção (dia 1 do mês seguinte), preço especial com motivo, termina no fim do mês ao sair.                 |
 | 2026-12-05 | **Pilates — mensalidades por vários meses** ("avança"): grelha de 6 meses (pago / em dívida / por pagar), **pagar vários meses de uma vez** (um recebimento por mês na Caixa, podem ir na mesma fatura-recibo), dívida do Pilates na ficha do cliente e na Caixa (a partir do **dia 8** do mês, editável), e a **mensalidade na área de cliente** (o que tem, mudança marcada, meses pagos/por pagar; paga-se na receção).                                                                                                                                               |
+| 2026-12-06 | **Faturação no Moloni** (pedido do Rodrigo, "as duas": primeiro Moloni, depois pagamentos online): fatura-recibo emitida a partir da Caixa ("Emitir no Moloni", vários pagamentos numa só) ou **sozinha ao registar o pagamento** (opcional), com o NIF da ficha ou consumidor final (só abaixo de 1000 €, por precaução — dúvida 31), isenta M07 (Art. 9.º), PDF enviado por email; corrigir = nota de crédito no Moloni. **Modo de teste** até o Rodrigo criar a conta e pôr as chaves na Vercel.                                                                      |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)
@@ -422,8 +438,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - Mensagens: escolher o **fornecedor de SMS** e criar a conta **Brevo**; pôr as chaves na Vercel (nunca no chat).
 - Emails em PT: criar conta **Brevo**, juntar os registos do domínio na Dominios.pt e pôr o
   SMTP no Supabase (o Rodrigo, no painel; a chave nunca passa pelo chat).
-- Faturação (Fase 3B): **Moloni Flex** decidido. Falta criar a conta Moloni (o Rodrigo) e, antes de mudar
-  em janeiro, a dúvida n.º 19 (faturas antigas do Zappy/Vendus) com o contabilista.
+- Faturação (Fase 3B): **Moloni Flex** decidido e a ligação está feita (modo de teste). Falta: criar a conta Moloni
+  (o Rodrigo), pôr `MOLONI_CLIENT_ID/SECRET/USERNAME/PASSWORD` na Vercel (nunca no chat), criar os artigos
+  CONSULTA/PACK/PILATES/OUTRO e o cliente "Consumidor final" (999999990) no Moloni, escolher série e formas de
+  pagamento em Definições → Faturação, acompanhar a 1.ª emissão verdadeira; dúvidas n.º 19 e 31 com o contabilista.
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:
   ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection"), confirmar as cópias de segurança diárias
   e copiar os modelos de email (`supabase/templates/`) para Authentication → Email Templates.

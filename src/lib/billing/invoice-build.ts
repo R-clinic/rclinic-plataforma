@@ -1,0 +1,191 @@
+/**
+ * Montagem da fatura-recibo do Moloni a partir de uma emissão da fila. Regras puras
+ * (sem rede), testadas em invoice-build.test.ts.
+ *
+ * Regras (contabilista, 2026-11-28): sempre fatura-recibo; todos os serviços isentos de
+ * IVA pelo artigo 9.º do CIVA (motivo nas definições, por omissão M07); uma linha por
+ * pagamento, com o nome do que se pagou; pagamentos agrupados por forma de pagamento.
+ */
+import { paymentItemLabel } from "@/lib/pilates/products";
+
+export type InvoiceLine = {
+  payment_id: string;
+  kind: string;
+  amount_cents: number;
+  method: string;
+  paid_on: string;
+  period_month: string | null;
+  description: string | null;
+};
+
+export type InvoiceJob = {
+  id: string;
+  attempts: number;
+  nif: string | null;
+  total_cents: number;
+  client: {
+    name: string;
+    address: string | null;
+    postal_code: string | null;
+    city: string | null;
+    email: string | null;
+  };
+  lines: InvoiceLine[];
+};
+
+export type InvoicingSettings = {
+  moloni_enabled: boolean;
+  auto_issue: boolean;
+  company_id: number | null;
+  document_set_id: number | null;
+  maturity_date_id: number | null;
+  exemption_reason: string;
+  payment_method_ids: Record<string, number>;
+  product_refs: Record<string, string>;
+  send_email: boolean;
+  final_consumer_max_cents: number;
+};
+
+/** NIF genérico do consumidor final (AT). */
+export const FINAL_CONSUMER_VAT = "999999990";
+
+export type ProductGroup = "appointment" | "pack" | "pilates" | "other";
+
+export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> = {
+  appointment: "Consultas e sessões",
+  pack: "Packs",
+  pilates: "Pilates",
+  other: "Outros",
+};
+
+export const PRODUCT_GROUPS = Object.keys(
+  PRODUCT_GROUP_LABEL,
+) as ProductGroup[];
+
+const FALLBACK_NAME: Record<ProductGroup, string> = {
+  appointment: "Consulta",
+  pack: "Pack de sessões",
+  pilates: "Pilates",
+  other: "Serviço",
+};
+
+export function productGroup(kind: string): ProductGroup {
+  if (kind === "appointment" || kind === "pack" || kind === "other")
+    return kind;
+  if (kind.startsWith("pilates")) return "pilates";
+  return "other";
+}
+
+/** Nome da linha na fatura (com o mês, nas mensalidades). */
+export function lineName(l: InvoiceLine): string {
+  const group = productGroup(l.kind);
+  const base = (l.description ?? "").trim() || FALLBACK_NAME[group];
+  const name =
+    group === "pilates"
+      ? paymentItemLabel(
+          { item_name: base, period_month: l.period_month },
+          base,
+        )
+      : base;
+  return name.slice(0, 200);
+}
+
+/** Erro de configuração: não adianta tentar outra vez até alguém mudar as definições. */
+export class InvoiceConfigError extends Error {}
+
+/** Valor em euros com 2 casas, como número (o Moloni recebe float). */
+export function euros(cents: number): number {
+  return Math.round(cents) / 100;
+}
+
+/** Referência interna na fatura (para não emitir duas vezes ao repetir). */
+export function ourReference(jobId: string): string {
+  return `RC-${jobId.replace(/-/g, "").slice(0, 12)}`;
+}
+
+export function buildInvoiceReceipt(input: {
+  job: InvoiceJob;
+  settings: InvoicingSettings;
+  customerId: number;
+  productIds: Partial<Record<ProductGroup, number>>;
+  today: string;
+}) {
+  const { job, settings, customerId, productIds, today } = input;
+  if (!settings.company_id || !settings.document_set_id)
+    throw new InvoiceConfigError(
+      "Falta escolher a empresa e a série nas Definições → Faturação.",
+    );
+  if (!job.lines.length)
+    throw new InvoiceConfigError("A emissão não tem pagamentos.");
+
+  const products = job.lines.map((l, i) => {
+    const group = productGroup(l.kind);
+    const productId = productIds[group];
+    if (!productId)
+      throw new InvoiceConfigError(
+        `Falta o artigo de «${PRODUCT_GROUP_LABEL[group]}» no Moloni (referência ${settings.product_refs[group] ?? "?"}).`,
+      );
+    return {
+      product_id: productId,
+      name: lineName(l),
+      qty: 1,
+      price: euros(l.amount_cents),
+      discount: 0,
+      order: i + 1,
+      exemption_reason: settings.exemption_reason,
+      taxes: [] as never[],
+    };
+  });
+
+  const byMethod = new Map<string, { cents: number; date: string }>();
+  for (const l of job.lines) {
+    const cur = byMethod.get(l.method);
+    byMethod.set(l.method, {
+      cents: (cur?.cents ?? 0) + l.amount_cents,
+      date: !cur || l.paid_on > cur.date ? l.paid_on : cur.date,
+    });
+  }
+  const payments = [...byMethod].map(([method, v]) => {
+    const id = settings.payment_method_ids[method];
+    if (!id)
+      throw new InvoiceConfigError(
+        `Falta ligar a forma de pagamento «${method}» a uma do Moloni (Definições → Faturação).`,
+      );
+    return {
+      payment_method_id: id,
+      date: `${v.date} 12:00:00`,
+      value: euros(v.cents),
+    };
+  });
+
+  return {
+    company_id: settings.company_id,
+    date: today,
+    expiration_date: today,
+    document_set_id: settings.document_set_id,
+    customer_id: customerId,
+    our_reference: ourReference(job.id),
+    products,
+    payments,
+    status: 1,
+  };
+}
+
+/** "FR 2026/15" a partir da resposta do getOne. */
+export function documentNumber(doc: {
+  number?: number | string | null;
+  document_set?: { name?: string | null } | null;
+  document_type?: { saft_code?: string | null } | null;
+}): string | null {
+  if (doc.number === undefined || doc.number === null || doc.number === "")
+    return null;
+  const type = doc.document_type?.saft_code?.trim() || "FR";
+  const set = doc.document_set?.name?.trim();
+  return set ? `${type} ${set}/${doc.number}` : `${type} ${doc.number}`;
+}
+
+/** Código postal português válido (o Moloni recusa outros quando o país é Portugal). */
+export function validPostalCode(v: string | null): string | null {
+  const s = (v ?? "").trim();
+  return /^\d{4}-\d{3}$/.test(s) ? s : null;
+}
