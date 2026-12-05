@@ -42,6 +42,15 @@ export const BILLING_HINTS: Record<string, string> = {
   invoice_nif_required:
     "A partir deste valor a fatura tem de levar o NIF do cliente.",
   note_required: "Escreve o motivo.",
+  sale_method: "Escolhe a forma de pagamento.",
+  sale_lines: "Junta pelo menos uma linha à venda.",
+  sale_date: "Data do pagamento inválida.",
+  sale_amount:
+    "Confere os valores: não podem passar o que falta pagar (marcação) nem o preço (pack).",
+  sale_appointment:
+    "Marcação não encontrada, cancelada ou já paga com um pack.",
+  sale_debt: "Só marcações e packs podem ficar em dívida.",
+  sale_note: "Escreve a que se refere o pagamento.",
   not_found: "Já não existe ou já foi anulado.",
   range: "Período inválido.",
 };

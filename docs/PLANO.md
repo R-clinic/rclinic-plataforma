@@ -189,6 +189,9 @@ Por fazer (por ordem de utilidade para a receção):
       pagamentos na mesma fatura-recibo), emissão automática opcional ao registar o pagamento, fila com novas
       tentativas, PDF por email ao cliente, nota de crédito para corrigir. Falta: conta Moloni + chaves na Vercel,
       primeira emissão verdadeira acompanhada, dúvidas 19 e 31.
+- [x] "Caixa" na agenda (2026-12-07, como no Zappy): venda rápida a partir da marcação ou do botão redondo da agenda
+      (consulta + serviços/packs/outro, forma de pagamento ou dívida, NIF ou consumidor final, fatura-recibo no
+      Moloni numa só fatura). Falta: produtos com stock, rascunhos.
 - [ ] IVA por artigo (para serviços que não sejam isentos): hoje todos isentos pelo Art. 9.º (contabilista).
 - [ ] Pagamentos online (MB WAY/Multibanco/cartão): escolher fornecedor e abrir conta.
 - [ ] Produtos vendidos na receção.
