@@ -145,7 +145,8 @@ test("fechar um dia com marcações avisa antes", async ({ page }) => {
   // Dia futuro único para este teste (não interfere com os outros testes).
   const n = parseInt(suffix, 16) % 300;
   const d = new Date(Date.UTC(2031, 0, 1 + n));
-  closureDay = d.toISOString().slice(0, 10);
+  const day = d.toISOString().slice(0, 10);
+  closureDay = day;
   const admin = sb();
   const { error } = await admin.from("appointments").insert({
     client_id: (
@@ -168,7 +169,7 @@ test("fechar um dia com marcações avisa antes", async ({ page }) => {
   const res = page.getByTestId("closure-result");
   // Se o dia for escrito antes de a página estar pronta (React), perde-se: repete.
   await expect(async () => {
-    await page.getByLabel("Dia", { exact: true }).fill(closureDay);
+    await page.getByLabel("Dia", { exact: true }).fill(day);
     await page.getByRole("textbox", { name: "Motivo" }).fill("Inventário");
     await page.getByRole("button", { name: "Fechar dia" }).click();
     await expect(res).toContainText("Há 1 marcação nesse dia.", {
