@@ -17,6 +17,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/agenda/types";
 import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
+import { SaleDialog } from "@/components/billing/SaleDialog";
 import { formatEuros } from "@/lib/money";
 import { discountValueLabel, type Discount } from "@/lib/settings/discounts";
 import { formatLongDate, minutesToTime } from "@/lib/time/lisbon";
@@ -73,15 +74,19 @@ export function AppointmentDialog({
   const [note, setNote] = useState(appt.internalNote ?? "");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [notifyCancel, setNotifyCancel] = useState(true);
+  const [selling, setSelling] = useState(false);
+  const [paidTick, setPaidTick] = useState(0);
   const [pending, startTransition] = useTransition();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    // Com a Caixa aberta por cima, o Escape fecha só a Caixa.
+    if (selling) return;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, selling]);
 
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
@@ -296,11 +301,12 @@ export function AppointmentDialog({
             </dl>
             {canPay ? (
               <AppointmentPayment
-                key={`${appt.id}-${appt.status}-${appt.discountCents}`}
+                key={`${appt.id}-${appt.status}-${appt.discountCents}-${paidTick}`}
                 appointmentId={appt.id}
                 clientId={appt.clientId}
                 cancelled={cancelled}
                 onChanged={onChanged}
+                onCheckout={() => setSelling(true)}
               />
             ) : null}
             {appt.agendaNote ? (
@@ -492,6 +498,17 @@ export function AppointmentDialog({
           ) : null}
         </div>
       </div>
+      {selling ? (
+        <SaleDialog
+          client={{ id: appt.clientId, name: appt.clientName }}
+          appointmentId={appt.id}
+          onClose={() => setSelling(false)}
+          onDone={() => {
+            setPaidTick((n) => n + 1);
+            onChanged();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

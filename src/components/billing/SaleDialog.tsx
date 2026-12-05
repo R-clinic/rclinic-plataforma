@@ -1,0 +1,550 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  checkoutSale,
+  loadSaleContext,
+  type SaleResult,
+} from "@/app/(equipa)/caixa/actions";
+import type { ClientHit } from "@/app/(equipa)/agenda/actions";
+import { ClientPicker } from "@/components/agenda/ClientPicker";
+import {
+  appointmentLine,
+  finalConsumerAllowed,
+  otherLine,
+  packLine,
+  SALE_METHODS,
+  saleTotal,
+  serviceLine,
+  type SaleContext,
+  type SaleLine,
+  type SaleMethod,
+} from "@/lib/billing/sale";
+import { formatEuros } from "@/lib/money";
+import { formatShortDateTime } from "@/lib/time/format";
+
+const field =
+  "h-10 rounded-[10px] border-0 bg-[#f6f5f1] px-3 text-sm shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:ring-4 focus:ring-[#083050]/20";
+const addBtn =
+  "h-10 rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] disabled:opacity-50";
+
+const when = (iso: string) => formatShortDateTime(new Date(iso));
+
+/**
+ * Venda rápida (como a "Caixa" do Zappy): abre da janela da marcação, já com a marcação,
+ * ou do botão redondo da agenda, escolhendo o cliente. Junta serviços, packs ou outra
+ * coisa, escolhe a forma de pagamento (ou dívida) e emite logo a fatura-recibo.
+ */
+export function SaleDialog({
+  client: initialClient,
+  appointmentId,
+  canCreateClient = false,
+  onClose,
+  onDone,
+}: {
+  client: { id: string; name: string } | null;
+  appointmentId?: string;
+  canCreateClient?: boolean;
+  onClose: () => void;
+  onDone?: () => void;
+}) {
+  const uid = useId();
+  const [client, setClient] = useState<ClientHit | null>(
+    initialClient
+      ? {
+          id: initialClient.id,
+          name: initialClient.name,
+          phone: null,
+          email: null,
+        }
+      : null,
+  );
+  const [ctx, setCtx] = useState<SaleContext | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [lines, setLines] = useState<SaleLine[]>([]);
+  const [method, setMethod] = useState<SaleMethod | null>(null);
+  const [withNif, setWithNif] = useState(true);
+  const [nif, setNif] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<SaleResult | null>(null);
+  const [pending, start] = useTransition();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const clientId = client?.id ?? null;
+  useEffect(() => {
+    if (!clientId) return;
+    let live = true;
+    loadSaleContext(clientId, appointmentId).then((c) => {
+      if (!live) return;
+      if (!c) {
+        setLoadError(true);
+        return;
+      }
+      setCtx(c);
+      setNif(c.client.nif ?? "");
+      setWithNif(Boolean(c.client.nif));
+      const first = appointmentId
+        ? c.due.find((d) => d.id === appointmentId)
+        : null;
+      setLines(first ? [appointmentLine(first, when(first.starts_at))] : []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [clientId, appointmentId]);
+
+  const total = saleTotal(lines);
+  const debt = method === "debt";
+  const moloni = Boolean(ctx?.invoicing?.enabled);
+  const finalOk = finalConsumerAllowed(
+    total,
+    ctx?.invoicing?.final_consumer_max_cents ?? 100000,
+  );
+  const dueLeft = (ctx?.due ?? []).filter(
+    (d) => !lines.some((l) => l.kind === "appointment" && l.id === d.id),
+  );
+  const disciplines = [
+    ...new Set((ctx?.services ?? []).map((s) => s.discipline)),
+  ];
+
+  function update(key: string, patch: Partial<SaleLine>) {
+    setLines((ls) =>
+      ls.map((l) => (l.key === key ? ({ ...l, ...patch } as SaleLine) : l)),
+    );
+  }
+
+  function submit(invoice: boolean) {
+    if (!client || !method) return;
+    setError(null);
+    start(async () => {
+      const r = await checkoutSale({
+        clientId: client.id,
+        lines,
+        method,
+        invoice,
+        nif: withNif ? nif : "",
+      });
+      if (!r.ok) setError(r.message);
+      else {
+        setDone(r);
+        onDone?.();
+      }
+    });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#0b1f33]/45 px-4 py-10"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${uid}-k ${uid}-t`}
+        className="w-full max-w-2xl overflow-hidden rounded-[22px] bg-white shadow-2xl"
+      >
+        <div className="flex items-start gap-4 border-b border-[#ece9e2] px-6 py-5">
+          <div className="min-w-0 flex-1">
+            <p
+              id={`${uid}-k`}
+              className="text-xs font-bold tracking-wide text-[#5b6b7a] uppercase"
+            >
+              Caixa
+            </p>
+            <h2 id={`${uid}-t`} className="mt-0.5 text-2xl font-semibold">
+              {ctx ? ctx.client.name : client ? client.name : "Nova venda"}
+            </h2>
+            {ctx?.client.nif ? (
+              <p className="mt-0.5 text-sm text-[#5b6b7a]">
+                NIF {ctx.client.nif}
+              </p>
+            ) : null}
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="flex size-11 items-center justify-center rounded-xl bg-[#f1f3f6]"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b1f33"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        {done ? (
+          <div className="flex flex-col gap-4 px-6 py-6">
+            <p
+              role="status"
+              data-testid="sale-result"
+              className="rounded-2xl bg-[#e8f4ee] px-4 py-3 text-sm text-[#1f5139]"
+            >
+              {done.message}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {done.invoiceId ? (
+                <a
+                  href={`/caixa/fatura/${done.invoiceId}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex h-11 items-center rounded-xl bg-[#083050] px-4 text-sm font-bold text-white"
+                >
+                  Abrir a fatura (PDF) para imprimir
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={onClose}
+                className={`${addBtn} h-11`}
+              >
+                Feito
+              </button>
+            </div>
+          </div>
+        ) : !client ? (
+          <div className="flex flex-col gap-3 px-6 py-6">
+            <p className="text-sm font-semibold">Cliente</p>
+            <ClientPicker
+              value={client}
+              onChange={setClient}
+              canCreate={canCreateClient}
+            />
+          </div>
+        ) : loadError ? (
+          <p role="alert" className="px-6 py-6 text-sm text-[#8a1c1c]">
+            Não foi possível abrir a caixa deste cliente.
+          </p>
+        ) : !ctx ? (
+          <p className="px-6 py-6 text-sm text-[#5b6b7a]">A carregar…</p>
+        ) : (
+          <div className="flex flex-col gap-5 px-6 py-5">
+            {/* Linhas da venda */}
+            <section
+              aria-label="Linhas da venda"
+              className="flex flex-col gap-2"
+            >
+              {lines.length ? (
+                <ul className="flex flex-col divide-y divide-[#f0ede6] rounded-2xl bg-[#fbfaf7] shadow-[inset_0_0_0_1px_#efebe4]">
+                  {lines.map((l) => (
+                    <li
+                      key={l.key}
+                      data-testid="sale-line"
+                      className="flex flex-wrap items-center gap-3 px-4 py-3"
+                    >
+                      {l.kind === "other" ? (
+                        <input
+                          aria-label="Descrição"
+                          placeholder="Descrição (ex.: bola de pilates)"
+                          className={`${field} min-w-0 flex-1`}
+                          value={l.label}
+                          maxLength={200}
+                          onChange={(e) =>
+                            update(l.key, { label: e.target.value })
+                          }
+                        />
+                      ) : (
+                        <span className="min-w-0 flex-1 text-sm font-semibold">
+                          {l.label}
+                          <span className="block text-xs font-normal text-[#5b6b7a]">
+                            {l.kind === "appointment"
+                              ? "Marcação"
+                              : l.kind === "pack"
+                                ? "Pack (fica vendido)"
+                                : "Serviço sem marcação"}
+                          </span>
+                        </span>
+                      )}
+                      <label className="flex items-center gap-1 text-sm">
+                        <input
+                          aria-label={`Valor de ${l.label || "Outro"}`}
+                          inputMode="decimal"
+                          className={`${field} w-24 text-right`}
+                          value={debt ? "" : l.amount}
+                          disabled={debt}
+                          placeholder={debt ? "—" : "0,00"}
+                          onChange={(e) =>
+                            update(l.key, { amount: e.target.value })
+                          }
+                        />
+                        €
+                      </label>
+                      <button
+                        type="button"
+                        aria-label={`Tirar ${l.label || "Outro"}`}
+                        className="flex size-9 items-center justify-center rounded-lg text-[#5b6b7a] hover:bg-[#f1f4f8]"
+                        onClick={() =>
+                          setLines((ls) => ls.filter((x) => x.key !== l.key))
+                        }
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-2xl bg-[#fbfaf7] px-4 py-4 text-sm text-[#5b6b7a]">
+                  Junta o que o cliente vai pagar.
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {dueLeft.length ? (
+                  <select
+                    aria-label="Juntar marcação por pagar"
+                    className={`${addBtn} max-w-full`}
+                    value=""
+                    onChange={(e) => {
+                      const d = dueLeft.find((x) => x.id === e.target.value);
+                      if (d)
+                        setLines((ls) => [
+                          ...ls,
+                          appointmentLine(d, when(d.starts_at)),
+                        ]);
+                    }}
+                  >
+                    <option value="">
+                      + Marcação por pagar ({dueLeft.length})
+                    </option>
+                    {dueLeft.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {when(d.starts_at)} · {d.service} ·{" "}
+                        {formatEuros(d.due_cents)}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                <select
+                  aria-label="Juntar serviço"
+                  className={addBtn}
+                  value=""
+                  onChange={(e) => {
+                    const s = ctx.services.find((x) => x.id === e.target.value);
+                    if (s) setLines((ls) => [...ls, serviceLine(s)]);
+                  }}
+                >
+                  <option value="">+ Serviço</option>
+                  {disciplines.map((d) => (
+                    <optgroup key={d} label={d}>
+                      {ctx.services
+                        .filter((s) => s.discipline === d)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} — {formatEuros(s.price_cents)}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+                {ctx.packs.length ? (
+                  <select
+                    aria-label="Juntar pack"
+                    className={addBtn}
+                    value=""
+                    onChange={(e) => {
+                      const p = ctx.packs.find((x) => x.id === e.target.value);
+                      if (p) setLines((ls) => [...ls, packLine(p)]);
+                    }}
+                  >
+                    <option value="">+ Pack</option>
+                    {ctx.packs.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — {formatEuros(p.price_cents)}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                <button
+                  type="button"
+                  className={addBtn}
+                  onClick={() => setLines((ls) => [...ls, otherLine()])}
+                >
+                  + Outro
+                </button>
+              </div>
+              {ctx.debt_cents > 0 ? (
+                <p className="text-xs text-[#5c3a00]">
+                  Este cliente tem {formatEuros(ctx.debt_cents)} em dívida (as
+                  marcações por pagar estão em «+ Marcação por pagar»).
+                </p>
+              ) : null}
+            </section>
+
+            {/* Total e forma de pagamento */}
+            <div className="flex items-end justify-between gap-4 border-t border-[#f0ede6] pt-4">
+              <span className="text-sm text-[#5b6b7a]">
+                Total
+                <span className="block text-xs">isento de IVA</span>
+              </span>
+              <strong data-testid="sale-total" className="text-3xl">
+                {debt ? "—" : formatEuros(total)}
+              </strong>
+            </div>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1.5 text-xs font-bold text-[#33475a]">
+                Forma de pagamento
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {SALE_METHODS.map((m) => (
+                  <label
+                    key={m.id}
+                    className={`flex h-11 cursor-pointer items-center gap-2 rounded-[10px] px-3.5 text-sm ${
+                      method === m.id
+                        ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]"
+                        : "bg-[#f6f5f1]"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`${uid}-m`}
+                      checked={method === m.id}
+                      onChange={() => setMethod(m.id)}
+                      className="accent-[#083050]"
+                    />
+                    {m.label}
+                  </label>
+                ))}
+              </div>
+              {debt ? (
+                <p className="text-xs text-[#5b6b7a]">
+                  Nada é cobrado agora: as marcações de hoje (ou antes) passam a
+                  «Concluída» e ficam na conta do cliente; os packs ficam
+                  vendidos por pagar.
+                </p>
+              ) : null}
+            </fieldset>
+
+            {/* Fatura */}
+            {!debt && moloni ? (
+              <fieldset className="flex flex-wrap items-center gap-2">
+                <legend className="mb-1.5 text-xs font-bold text-[#33475a]">
+                  Na fatura-recibo
+                </legend>
+                <label
+                  className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${withNif ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
+                >
+                  <input
+                    type="radio"
+                    name={`${uid}-f`}
+                    checked={withNif}
+                    onChange={() => setWithNif(true)}
+                    className="accent-[#083050]"
+                  />
+                  Com NIF
+                </label>
+                {withNif ? (
+                  <input
+                    aria-label="NIF"
+                    className={`${field} w-32`}
+                    inputMode="numeric"
+                    maxLength={9}
+                    value={nif}
+                    onChange={(e) => setNif(e.target.value)}
+                  />
+                ) : null}
+                <label
+                  className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${!withNif ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
+                >
+                  <input
+                    type="radio"
+                    name={`${uid}-f`}
+                    checked={!withNif}
+                    onChange={() => setWithNif(false)}
+                    className="accent-[#083050]"
+                  />
+                  Consumidor final
+                </label>
+                {!withNif && !finalOk ? (
+                  <p className="w-full text-xs text-[#8a1c1c]">
+                    A partir de{" "}
+                    {formatEuros(
+                      ctx.invoicing?.final_consumer_max_cents ?? 100000,
+                    )}{" "}
+                    a fatura tem de levar o NIF.
+                  </p>
+                ) : null}
+              </fieldset>
+            ) : null}
+
+            {error ? (
+              <p role="alert" className="text-sm text-[#8a1c1c]">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2 border-t border-[#f0ede6] pt-4">
+              {debt ? (
+                <button
+                  type="button"
+                  disabled={pending || !lines.length}
+                  onClick={() => submit(false)}
+                  className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {pending ? "A registar…" : "Deixar em dívida"}
+                </button>
+              ) : moloni ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={
+                      pending ||
+                      !method ||
+                      !lines.length ||
+                      (!withNif && !finalOk)
+                    }
+                    onClick={() => submit(true)}
+                    className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
+                  >
+                    {pending ? "A registar…" : "Pagar e emitir fatura-recibo"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending || !method || !lines.length}
+                    onClick={() => submit(false)}
+                    className={`${addBtn} h-12`}
+                  >
+                    Só registar o pagamento
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending || !method || !lines.length}
+                  onClick={() => submit(false)}
+                  className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {pending ? "A registar…" : "Registar pagamento"}
+                </button>
+              )}
+              {!method ? (
+                <p className="self-center text-xs text-[#5b6b7a]">
+                  Escolhe a forma de pagamento.
+                </p>
+              ) : !moloni && !debt ? (
+                <p className="self-center text-xs text-[#5b6b7a]">
+                  Fica «Por faturar»: a fatura regista-se na Caixa.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

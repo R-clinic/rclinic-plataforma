@@ -85,9 +85,36 @@ test("ligar a faturação no Moloni e emitir da Caixa (modo de teste)", async ({
     row.getByRole("button", { name: "Registar fatura" }),
   ).toBeVisible();
 
+  // Caixa da agenda (venda rápida) com a faturação ligada: pagar e emitir de uma vez.
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByTestId("sale-fab").click();
+  const sale = page.getByRole("dialog", { name: /^Caixa/ });
+  await sale
+    .getByRole("textbox", { name: "Procurar cliente" })
+    .fill(fx.clientName);
+  await sale.getByRole("button", { name: new RegExp(fx.clientName) }).click();
+  await sale.getByRole("button", { name: "+ Outro" }).click();
+  await sale.getByRole("textbox", { name: "Descrição" }).fill("Sessão extra");
+  await sale.getByRole("textbox", { name: "Valor de Sessão extra" }).fill("20");
+  await sale.getByRole("radio", { name: "Dinheiro" }).check();
+  await sale.getByRole("radio", { name: "Consumidor final" }).check();
+  await sale
+    .getByRole("button", { name: "Pagar e emitir fatura-recibo" })
+    .click();
+  await expect(sale.getByTestId("sale-result")).toContainText(
+    "Pagamento registado: 20,00 €.",
+  );
+  await expect(sale.getByTestId("sale-result")).toContainText("Modo de teste");
+
   // Registo das emissões nas definições.
   await page.goto("/definicoes/faturacao");
   await expect(
     page.getByTestId("invoice-job-row").filter({ hasText: fx.clientName }),
+  ).toHaveCount(2);
+  await expect(
+    page
+      .getByTestId("invoice-job-row")
+      .filter({ hasText: fx.clientName })
+      .first(),
   ).toContainText("Teste (não emitida)");
 });

@@ -3797,6 +3797,21 @@ export type Database = {
         Returns: Json;
       };
       reset_staff_pin: { Args: { p_staff: string }; Returns: undefined };
+      sale_checkout: {
+        Args: {
+          p_client: string;
+          p_invoice: boolean;
+          p_lines: Json;
+          p_method: string;
+          p_nif: string;
+          p_paid_on: string;
+        };
+        Returns: Json;
+      };
+      sale_context: {
+        Args: { p_appt: string; p_client: string };
+        Returns: Json;
+      };
       set_my_pin: { Args: { p_pin: string }; Returns: undefined };
       set_service_links: {
         Args: { p_rooms: string[]; p_service_id: string; p_staff: string[] };

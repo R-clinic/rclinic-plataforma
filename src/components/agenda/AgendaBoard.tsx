@@ -4,6 +4,7 @@ import { discountUsable } from "@/lib/settings/discounts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
+import { SaleDialog } from "@/components/billing/SaleDialog";
 import { BookingDialog, type BookingMode } from "./BookingDialog";
 import { MonthGrid } from "./MonthGrid";
 import { type CardStyle, type GridColumn, TimeGrid } from "./TimeGrid";
@@ -96,6 +97,7 @@ export function AgendaBoard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [selling, setSelling] = useState(false);
   const [booking, setBooking] = useState<BookingMode | null>(null);
   // Copiar/cortar e colar: a marcação fica "na mão" até se clicar numa hora.
   const [clip, setClip] = useState<{
@@ -806,6 +808,40 @@ export function AgendaBoard({
               staffId: opened.staffId,
             });
           }}
+        />
+      ) : null}
+      {data.permissions.includes("payments.manage") ? (
+        <button
+          type="button"
+          aria-label="Caixa: nova venda"
+          title="Caixa: nova venda"
+          data-testid="sale-fab"
+          onClick={() => setSelling(true)}
+          className="fixed right-5 bottom-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#083050] text-white shadow-[0_12px_28px_rgba(8,48,80,0.35)] hover:bg-[#0b3d66] focus-visible:ring-4 focus-visible:ring-[#083050]/30"
+        >
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2.5" y="6" width="19" height="12" rx="2" />
+            <circle cx="12" cy="12" r="2.6" />
+            <path d="M6 9.5v5M18 9.5v5" />
+          </svg>
+        </button>
+      ) : null}
+      {selling ? (
+        <SaleDialog
+          client={null}
+          canCreateClient={data.permissions.includes("clients.manage")}
+          onClose={() => setSelling(false)}
+          onDone={() => router.refresh()}
         />
       ) : null}
       {booking ? (

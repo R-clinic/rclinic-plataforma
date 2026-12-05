@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(64);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -75,6 +75,8 @@ select throws_ok($$ select public.invoice_jobs_mark(gen_random_uuid(), 'test', n
 select throws_ok($$ select public.invoice_job_emailed(gen_random_uuid(), null) $$, '42501', null, 'invoice_job_emailed (só o servidor)');
 select throws_ok($$ select public.invoice_request(array[gen_random_uuid()], null) $$, '42501', null, 'invoice_request');
 select throws_ok($$ select public.invoice_job_retry(gen_random_uuid()) $$, '42501', null, 'invoice_job_retry');
+select throws_ok($$ select public.sale_context(gen_random_uuid(), null) $$, '42501', null, 'sale_context');
+select throws_ok($$ select public.sale_checkout(gen_random_uuid(), '[]', 'cash', null, false, null) $$, '42501', null, 'sale_checkout');
 select throws_ok($$ select public.messages_send_test('sms', '+351912345678') $$, '42501', null, 'messages_send_test');
 select throws_ok($$ select public.messages_enqueue_now() $$, '42501', null, 'messages_enqueue_now');
 select throws_ok($$ select public.messages_notify_booking(array[gen_random_uuid()], 'created') $$, '42501', null, 'messages_notify_booking');

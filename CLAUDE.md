@@ -70,6 +70,7 @@ src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de re
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts), meses (months.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts),
+                     venda rápida da agenda (sale.ts),
                      Moloni: API (moloni.ts), montar a fatura (invoice-build.ts), emitir (invoice-issue.ts), fila (invoicing.ts)
 src/proxy.ts         renova a sessão e fecha a área da equipa a quem não entrou
 src/app/entrar/      entrada: palavra-passe → código de segurança (ativar / confirmar)
@@ -315,6 +316,14 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `faturas`, 5 min, URL em `private.app_config`). **Sem `MOLONI_*` = modo de teste** (estado `test`, fica "Por
   faturar"). PDF: `/caixa/fatura/[id]` (link temporário do Moloni) e anexo no email (Brevo). Botão "Registar fatura"
   (à mão) continua sempre disponível.
+- **Venda rápida — "Caixa" na agenda** (2026-12-07, como no Zappy): `SaleDialog` abre-se na janela da marcação
+  ("Caixa — pagar e faturar", só com valor por pagar) ou no botão redondo da agenda (`sale-fab`, escolhe o cliente).
+  Linhas: marcações por pagar (até hoje, 180 dias, + a aberta, mesmo futura), serviço sem marcação (fica "Outro" com o
+  nome do serviço), pack (vende-o) e "+ Outro" (descrição). Forma de pagamento obrigatória ou «Fica em dívida» (só
+  marcações e packs). Tudo numa transação: `sale_context(cliente, marcação)` e `sale_checkout(cliente, linhas, forma,
+data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Moloni ligado, um só pedido de
+  fatura-recibo para a venda toda e link para o PDF. Ao registar, marcações de hoje/antes ainda "Pendente"/"Confirmada"
+  passam a "Concluída". Produtos (stock) ainda não existem: usar "+ Outro".
 - **Mensagens (Fase 4)**: fila `message_outbox` (escrita só por funções). A BD decide o quê/quando:
   `private.enqueue_reminders` (véspera depois de `message_settings.reminder_send_time`, SMS e/ou email, Pilates se
   `reminder_pilates`; sem lembretes para as especialidades/profissionais em `reminder_skip_disciplines`/`reminder_skip_staff`,
@@ -431,6 +440,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 | 2026-12-04 | **Pilates**: agenda própria no menu Pilates (semana; dia por instrutor ou sala; ocupação "6/8"), agenda geral só com um bloco cinzento "Pilates" para quem também dá consultas; **preçário do Pilates** com preços de exemplo (1× 40 €, 2× 60 €, 3× 75 €, avulsa 15 €, experimental 10 €, acerto calculado); pagamentos ligados ao artigo e ao mês (Caixa: por faturar); **mensalidade criada a partir do lugar fixo**, mudanças propostas e confirmadas pela receção (dia 1 do mês seguinte), preço especial com motivo, termina no fim do mês ao sair.                 |
 | 2026-12-05 | **Pilates — mensalidades por vários meses** ("avança"): grelha de 6 meses (pago / em dívida / por pagar), **pagar vários meses de uma vez** (um recebimento por mês na Caixa, podem ir na mesma fatura-recibo), dívida do Pilates na ficha do cliente e na Caixa (a partir do **dia 8** do mês, editável), e a **mensalidade na área de cliente** (o que tem, mudança marcada, meses pagos/por pagar; paga-se na receção).                                                                                                                                               |
 | 2026-12-06 | **Faturação no Moloni** (pedido do Rodrigo, "as duas": primeiro Moloni, depois pagamentos online): fatura-recibo emitida a partir da Caixa ("Emitir no Moloni", vários pagamentos numa só) ou **sozinha ao registar o pagamento** (opcional), com o NIF da ficha ou consumidor final (só abaixo de 1000 €, por precaução — dúvida 31), isenta M07 (Art. 9.º), PDF enviado por email; corrigir = nota de crédito no Moloni. **Modo de teste** até o Rodrigo criar a conta e pôr as chaves na Vercel.                                                                      |
+| 2026-12-07 | **"Caixa" na agenda, como no Zappy** (pedido do Rodrigo): na janela da marcação e num botão redondo na agenda abre-se uma venda com a consulta já lá, onde se juntam outros serviços, packs ou outra coisa; escolhe-se Dinheiro / MB WAY / Multibanco / Transferência ou "Fica em dívida", com NIF ou consumidor final, e com o Moloni ligado sai logo a fatura-recibo (PDF para imprimir). Rascunhos e produtos com stock ficam para depois.                                                                                                                            |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)

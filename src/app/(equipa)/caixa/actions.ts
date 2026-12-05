@@ -8,8 +8,16 @@ import {
 } from "@/lib/billing/auto-invoice";
 import { processInvoiceJobs } from "@/lib/billing/invoicing";
 import { billingError } from "@/lib/billing/labels";
-import { parseEurosToCents } from "@/lib/money";
-import { isDateKey } from "@/lib/time/lisbon";
+import {
+  buildCheckout,
+  SALE_METHODS,
+  type SaleContext,
+  type SaleLine,
+  type SaleMethod,
+} from "@/lib/billing/sale";
+import { formatEuros, parseEurosToCents } from "@/lib/money";
+import type { Json } from "@/lib/supabase/database.types";
+import { addDays, dateKeyOf, fromLocal, isDateKey } from "@/lib/time/lisbon";
 import { createClient } from "@/lib/supabase/server";
 import type { AppointmentBilling } from "@/lib/billing/queries";
 
@@ -395,4 +403,118 @@ export async function cancelInvoiceJob(
     ok: true,
     message: "Emissão cancelada: o pagamento fica «Por faturar».",
   };
+}
+
+/** Venda rápida: o que a janela precisa (cliente, marcações por pagar, serviços, packs). */
+export async function loadSaleContext(
+  clientId: string,
+  appointmentId?: string | null,
+): Promise<SaleContext | null> {
+  if (!isUuid(clientId)) return null;
+  if (appointmentId && !isUuid(appointmentId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sale_context", {
+    p_client: clientId,
+    p_appt: appointmentId || NULL,
+  });
+  if (error || !data) return null;
+  return data as unknown as SaleContext;
+}
+
+export type SaleResult = {
+  ok: boolean;
+  message: string;
+  /** Fatura emitida pela app no Moloni (para abrir o PDF / imprimir). */
+  invoiceId?: string;
+};
+
+/**
+ * Venda rápida: regista tudo numa transação (`sale_checkout`), marca como concluídas as
+ * marcações de hoje ou de antes que estavam por confirmar/confirmadas (a sessão foi feita),
+ * e emite logo a fatura-recibo no Moloni se foi pedida.
+ */
+export async function checkoutSale(input: {
+  clientId: string;
+  lines: SaleLine[];
+  method: SaleMethod;
+  invoice: boolean;
+  nif?: string;
+}): Promise<SaleResult> {
+  if (!isUuid(input?.clientId) || !Array.isArray(input.lines)) return BAD;
+  const method = input.method;
+  if (!SALE_METHODS.some((m) => m.id === method)) return BAD;
+  const built = buildCheckout(input.lines, method);
+  if (!built.ok) return built;
+  if (
+    built.lines.some(
+      (l) =>
+        ("appointment_id" in l && !isUuid(l.appointment_id)) ||
+        ("service_id" in l && !isUuid(l.service_id)) ||
+        ("pack_type_id" in l && !isUuid(l.pack_type_id)),
+    )
+  )
+    return BAD;
+  const nif = String(input.nif ?? "").replace(/\s/g, "");
+  if (input.invoice && nif && !/^\d{9}$/.test(nif))
+    return { ok: false, message: "O NIF tem 9 algarismos." };
+  const debt = method === "debt";
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sale_checkout", {
+    p_client: input.clientId,
+    p_lines: built.lines as unknown as Json,
+    p_method: method,
+    p_paid_on: NULL,
+    p_invoice: input.invoice && !debt,
+    p_nif: nif || NULL,
+  });
+  if (error) return { ok: false, message: billingError(error) };
+  const r = data as unknown as {
+    payments: string[];
+    appointments: string[];
+    job: string | null;
+  };
+
+  // Sessão feita: as marcações de hoje (ou antes) passam a "Concluída" — assim, em dívida,
+  // contam na conta do cliente. As futuras (pagamento adiantado) ficam como estão.
+  if (r.appointments?.length) {
+    const tomorrow = fromLocal(addDays(dateKeyOf(new Date()), 1)).toISOString();
+    await supabase
+      .from("appointments")
+      .update({ status: "completed" })
+      .in("id", r.appointments)
+      .in("status", ["pending", "confirmed"])
+      .lt("starts_at", tomorrow);
+  }
+
+  const total = built.lines.reduce((t, l) => t + l.amount_cents, 0);
+  let message = debt
+    ? "Fica em dívida (vê a conta do cliente)."
+    : `Pagamento registado: ${formatEuros(total)}${r.payments.length > 1 ? ` (${r.payments.length} linhas)` : ""}.`;
+  let invoiceId: string | undefined;
+  if (!debt) {
+    let note: string | null = null;
+    if (r.job) {
+      try {
+        note = invoiceResultNote(await processInvoiceJobs({ jobId: r.job }));
+      } catch {
+        note = "A fatura-recibo vai ser emitida no Moloni dentro de minutos.";
+      }
+    } else {
+      note = await issueQueuedInvoices();
+    }
+    message += ` ${note ?? "Fica «Por faturar» (emite a fatura na Caixa)."}`;
+    if (r.payments.length) {
+      const { data: inv } = await supabase
+        .from("payment_invoices")
+        .select("id")
+        .eq("payment_id", r.payments[0])
+        .eq("source", "moloni")
+        .is("voided_at", null)
+        .maybeSingle();
+      invoiceId = inv?.id;
+    }
+  }
+  refresh();
+  return { ok: true, message, invoiceId };
 }

@@ -20,11 +20,14 @@ export function AppointmentPayment({
   clientId,
   cancelled,
   onChanged,
+  onCheckout,
 }: {
   appointmentId: string;
   clientId: string;
   cancelled: boolean;
   onChanged: () => void;
+  /** Abre a Caixa (venda rápida) com esta marcação. */
+  onCheckout?: () => void;
 }) {
   const [b, setB] = useState<AppointmentBilling | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -67,7 +70,18 @@ export function AppointmentPayment({
       aria-label="Pagamento"
       className="flex flex-col gap-2 rounded-xl border border-[#ece9e2] p-3 text-sm"
     >
-      <h3 className="font-semibold">Pagamento</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Pagamento</h3>
+        {onCheckout && !cancelled && !b.client_pack_id && due > 0 ? (
+          <button
+            type="button"
+            onClick={onCheckout}
+            className="h-10 rounded-[10px] bg-[#083050] px-4 text-sm font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
+          >
+            Caixa — pagar e faturar
+          </button>
+        ) : null}
+      </div>
       <p data-testid="appt-payment-status">
         {b.client_pack_id
           ? `Paga com o pack «${pack?.name ?? "pack"}»${pack ? ` (restam ${pack.remaining})` : ""}.`
