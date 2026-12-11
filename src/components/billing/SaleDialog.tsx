@@ -67,10 +67,10 @@ export function SaleDialog({
   const [loadError, setLoadError] = useState(false);
   const [lines, setLines] = useState<SaleLine[]>([]);
   const [method, setMethod] = useState<SaleMethod | null>(null);
-  const [withNif, setWithNif] = useState(true);
   // Emitir já (por omissão quando o Moloni está ligado) ou só registar o pagamento.
   const [issueNow, setIssueNow] = useState(true);
-  const [nif, setNif] = useState("");
+  // Fatura impressa na receção ou enviada por email (email por omissão, se houver).
+  const [delivery, setDelivery] = useState<"print" | "email">("print");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<SaleResult | null>(null);
   const [pending, start] = useTransition();
@@ -94,8 +94,7 @@ export function SaleDialog({
         return;
       }
       setCtx(c);
-      setNif(c.client.nif ?? "");
-      setWithNif(Boolean(c.client.nif));
+      setDelivery(c.client.has_email ? "email" : "print");
       setIssueNow(Boolean(c.invoicing?.enabled));
       const first = appointmentId
         ? c.due.find((d) => d.id === appointmentId)
@@ -111,10 +110,13 @@ export function SaleDialog({
   const debt = method === "debt";
   const moloni = Boolean(ctx?.invoicing?.enabled);
   const invoiceNow = moloni && issueNow && !debt;
-  const finalOk = finalConsumerAllowed(
-    total,
-    ctx?.invoicing?.final_consumer_max_cents ?? 100000,
-  );
+  // Com NIF na ficha não há limite; a consumidor final só abaixo do limite.
+  const finalOk =
+    Boolean(ctx?.client.invoice_nif) ||
+    finalConsumerAllowed(
+      total,
+      ctx?.invoicing?.final_consumer_max_cents ?? 100000,
+    );
   const dueLeft = (ctx?.due ?? []).filter(
     (d) => !lines.some((l) => l.kind === "appointment" && l.id === d.id),
   );
@@ -131,14 +133,25 @@ export function SaleDialog({
   function submit(invoice: boolean) {
     if (!client || !method) return;
     setError(null);
+    // Para imprimir, o separador abre-se já (no clique), senão o navegador bloqueia-o;
+    // quando a fatura estiver emitida, mostra o PDF. Sem fatura emitida, fecha-se.
+    const printTab =
+      invoice && delivery === "print" ? window.open("", "_blank") : null;
+    if (printTab) {
+      printTab.document.title = "Fatura-recibo";
+      printTab.document.body.textContent = "A emitir a fatura-recibo…";
+    }
     start(async () => {
       const r = await checkoutSale({
         clientId: client.id,
         lines,
         method,
         invoice,
-        nif: withNif ? nif : "",
+        delivery,
       });
+      if (r.ok && r.invoiceId && printTab)
+        printTab.location.href = `/caixa/fatura/${r.invoiceId}`;
+      else printTab?.close();
       if (!r.ok) setError(r.message);
       else {
         setDone(r);
@@ -482,47 +495,63 @@ export function SaleDialog({
                 ) : null}
 
                 {moloni && issueNow ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className={choice(withNif)}>
-                      <input
-                        type="radio"
-                        name={`${uid}-f`}
-                        checked={withNif}
-                        onChange={() => setWithNif(true)}
-                        className="accent-[#083050]"
-                      />
-                      Com NIF
-                    </label>
-                    {withNif ? (
-                      <input
-                        aria-label="NIF"
-                        className={`${field} w-32`}
-                        inputMode="numeric"
-                        maxLength={9}
-                        value={nif}
-                        onChange={(e) => setNif(e.target.value)}
-                      />
-                    ) : null}
-                    <label className={choice(!withNif)}>
-                      <input
-                        type="radio"
-                        name={`${uid}-f`}
-                        checked={!withNif}
-                        onChange={() => setWithNif(false)}
-                        className="accent-[#083050]"
-                      />
-                      Consumidor final
-                    </label>
-                    {!withNif && !finalOk ? (
-                      <p className="w-full text-xs text-[#8a1c1c]">
+                  <>
+                    <p
+                      className="text-xs text-[#5b6b7a]"
+                      data-testid="sale-invoice-nif"
+                    >
+                      {ctx.client.invoice_nif
+                        ? `Com o NIF da ficha: ${ctx.client.invoice_nif}.`
+                        : "Sem NIF na ficha: sai a consumidor final."}
+                    </p>
+                    {!finalOk ? (
+                      <p className="text-xs text-[#8a1c1c]">
                         A partir de{" "}
                         {formatEuros(
                           ctx.invoicing?.final_consumer_max_cents ?? 100000,
                         )}{" "}
-                        a fatura tem de levar o NIF.
+                        a fatura tem de levar o NIF: acrescenta-o na ficha do
+                        cliente.
                       </p>
                     ) : null}
-                  </div>
+                    <div
+                      role="radiogroup"
+                      aria-label="Entrega da fatura"
+                      className="flex flex-wrap gap-2"
+                    >
+                      <label className={choice(delivery === "print")}>
+                        <input
+                          type="radio"
+                          name={`${uid}-d`}
+                          checked={delivery === "print"}
+                          onChange={() => setDelivery("print")}
+                          className="accent-[#083050]"
+                        />
+                        Imprimir
+                      </label>
+                      <label
+                        className={`${choice(delivery === "email")} ${ctx.client.has_email ? "" : "opacity-60"}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${uid}-d`}
+                          checked={delivery === "email"}
+                          disabled={!ctx.client.has_email}
+                          onChange={() => setDelivery("email")}
+                          className="accent-[#083050]"
+                        />
+                        Enviar por email
+                      </label>
+                    </div>
+                    <p className="text-xs text-[#5b6b7a]">
+                      {delivery === "print"
+                        ? "O PDF abre-se num separador novo, pronto a imprimir."
+                        : "A fatura segue sozinha para o email da ficha."}
+                      {!ctx.client.has_email
+                        ? " Sem email na ficha: só se pode imprimir."
+                        : ""}
+                    </p>
+                  </>
                 ) : null}
               </fieldset>
             ) : null}
@@ -540,7 +569,7 @@ export function SaleDialog({
                   pending ||
                   !method ||
                   !lines.length ||
-                  (invoiceNow && !withNif && !finalOk)
+                  (invoiceNow && !finalOk)
                 }
                 onClick={() => submit(invoiceNow)}
                 className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"

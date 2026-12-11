@@ -7,7 +7,14 @@ import { formatCentsInput, parseEurosToCents } from "@/lib/money";
 import type { PaymentMethod } from "@/lib/pilates/labels";
 
 export type SaleContext = {
-  client: { id: string; name: string; nif: string | null };
+  client: {
+    id: string;
+    name: string;
+    nif: string | null;
+    /** NIF válido que vai na fatura (null = consumidor final). */
+    invoice_nif: string | null;
+    has_email: boolean;
+  };
   due: {
     id: string;
     starts_at: string;

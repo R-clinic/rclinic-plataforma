@@ -438,7 +438,8 @@ export async function checkoutSale(input: {
   lines: SaleLine[];
   method: SaleMethod;
   invoice: boolean;
-  nif?: string;
+  /** Fatura impressa na receção ou enviada por email (o NIF vem da ficha). */
+  delivery?: "print" | "email";
 }): Promise<SaleResult> {
   if (!isUuid(input?.clientId) || !Array.isArray(input.lines)) return BAD;
   const method = input.method;
@@ -454,10 +455,17 @@ export async function checkoutSale(input: {
     )
   )
     return BAD;
-  const nif = String(input.nif ?? "").replace(/\s/g, "");
-  if (input.invoice && nif && !/^\d{9}$/.test(nif))
-    return { ok: false, message: "O NIF tem 9 algarismos." };
   const debt = method === "debt";
+  const invoice = Boolean(input.invoice) && !debt;
+  const delivery =
+    input.delivery === "email" || input.delivery === "print"
+      ? input.delivery
+      : null;
+  if (invoice && !delivery)
+    return {
+      ok: false,
+      message: "Escolhe se a fatura é impressa ou enviada por email.",
+    };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("sale_checkout", {
@@ -465,8 +473,8 @@ export async function checkoutSale(input: {
     p_lines: built.lines as unknown as Json,
     p_method: method,
     p_paid_on: NULL,
-    p_invoice: input.invoice && !debt,
-    p_nif: nif || NULL,
+    p_invoice: invoice,
+    p_delivery: delivery ?? NULL,
   });
   if (error) return { ok: false, message: billingError(error) };
   const r = data as unknown as {

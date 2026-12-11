@@ -51,6 +51,8 @@ export const BILLING_HINTS: Record<string, string> = {
     "Marcação não encontrada, cancelada ou já paga com um pack.",
   sale_debt: "Só marcações e packs podem ficar em dívida.",
   sale_note: "Escreve a que se refere o pagamento.",
+  sale_delivery: "Escolhe se a fatura é impressa ou enviada por email.",
+  sale_no_email: "O cliente não tem email na ficha: escolhe imprimir.",
   not_found: "Já não existe ou já foi anulado.",
   range: "Período inválido.",
 };

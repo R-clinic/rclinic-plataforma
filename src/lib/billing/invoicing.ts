@@ -4,7 +4,11 @@ import { escapeHtml } from "@/lib/messages/text";
 import { formatEuros } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dateKeyOf } from "@/lib/time/lisbon";
-import type { InvoiceJob, InvoicingSettings } from "./invoice-build";
+import {
+  sendByEmail,
+  type InvoiceJob,
+  type InvoicingSettings,
+} from "./invoice-build";
 import {
   invoicePdfUrl,
   issueInvoice,
@@ -112,7 +116,7 @@ export async function processInvoiceJobs(
       }
       out.issued++;
       out.jobs.push({ id: job.id, status: "issued", number: r.number });
-      if (s.send_email && job.client.email && s.company_id)
+      if (sendByEmail(job, s.send_email) && job.client.email && s.company_id)
         await emailInvoice(moloni, job, s.company_id, r, db);
     } else {
       await mark({ status: "failed", error: r.error, retry: r.retry });

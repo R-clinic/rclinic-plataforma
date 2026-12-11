@@ -101,7 +101,9 @@ test("ligar a faturação no Moloni e emitir da Caixa (modo de teste)", async ({
   await expect(
     sale.getByRole("radio", { name: "Emitir fatura-recibo agora" }),
   ).toBeChecked();
-  await sale.getByRole("radio", { name: "Consumidor final" }).check();
+  // O NIF vem da ficha (sem ele, consumidor final); escolhe-se imprimir ou email.
+  await expect(sale.getByTestId("sale-invoice-nif")).toBeVisible();
+  await sale.getByRole("radio", { name: "Imprimir" }).check();
   await sale
     .getByRole("button", { name: "Pagar e emitir fatura-recibo" })
     .click();
@@ -126,9 +128,7 @@ test("ligar a faturação no Moloni e emitir da Caixa (modo de teste)", async ({
       name: "Só registar o pagamento (faturar mais tarde)",
     })
     .check();
-  await expect(
-    sale.getByRole("radio", { name: "Consumidor final" }),
-  ).toHaveCount(0);
+  await expect(sale.getByRole("radio", { name: "Imprimir" })).toHaveCount(0);
   await sale.getByRole("button", { name: "Registar pagamento" }).click();
   await expect(sale.getByTestId("sale-result")).toContainText(
     "Pagamento registado: 5,00 €.",
