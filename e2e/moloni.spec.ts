@@ -97,6 +97,10 @@ test("ligar a faturação no Moloni e emitir da Caixa (modo de teste)", async ({
   await sale.getByRole("textbox", { name: "Descrição" }).fill("Sessão extra");
   await sale.getByRole("textbox", { name: "Valor de Sessão extra" }).fill("20");
   await sale.getByRole("radio", { name: "Dinheiro" }).check();
+  // Com o Moloni ligado, "emitir agora" vem escolhido.
+  await expect(
+    sale.getByRole("radio", { name: "Emitir fatura-recibo agora" }),
+  ).toBeChecked();
   await sale.getByRole("radio", { name: "Consumidor final" }).check();
   await sale
     .getByRole("button", { name: "Pagar e emitir fatura-recibo" })
@@ -105,6 +109,31 @@ test("ligar a faturação no Moloni e emitir da Caixa (modo de teste)", async ({
     "Pagamento registado: 20,00 €.",
   );
   await expect(sale.getByTestId("sale-result")).toContainText("Modo de teste");
+  await sale.getByRole("button", { name: "Feito" }).click();
+
+  // "Só registar o pagamento": fica por faturar, sem pedido de fatura.
+  await page.getByTestId("sale-fab").click();
+  await sale
+    .getByRole("textbox", { name: "Procurar cliente" })
+    .fill(fx.clientName);
+  await sale.getByRole("button", { name: new RegExp(fx.clientName) }).click();
+  await sale.getByRole("button", { name: "+ Outro" }).click();
+  await sale.getByRole("textbox", { name: "Descrição" }).fill("Toalha");
+  await sale.getByRole("textbox", { name: "Valor de Toalha" }).fill("5");
+  await sale.getByRole("radio", { name: "MB WAY" }).check();
+  await sale
+    .getByRole("radio", {
+      name: "Só registar o pagamento (faturar mais tarde)",
+    })
+    .check();
+  await expect(
+    sale.getByRole("radio", { name: "Consumidor final" }),
+  ).toHaveCount(0);
+  await sale.getByRole("button", { name: "Registar pagamento" }).click();
+  await expect(sale.getByTestId("sale-result")).toContainText(
+    "Pagamento registado: 5,00 €.",
+  );
+  await expect(sale.getByTestId("sale-result")).toContainText("Por faturar");
 
   // Registo das emissões nas definições.
   await page.goto("/definicoes/faturacao");

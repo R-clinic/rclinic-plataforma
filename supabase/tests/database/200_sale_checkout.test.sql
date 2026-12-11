@@ -2,7 +2,7 @@
 -- registo numa transação (pagamentos, pack vendido, dívida, pedido da fatura no Moloni).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('a2000000-0000-0000-0000-000000000001', 'rec@venda.pt'),
@@ -131,6 +131,32 @@ select is((select status || '|' || total_cents || '|' || nif from public.invoice
 select is((select count(*)::int from public.invoice_job_payments
             where job_id = (select (v ->> 'job')::uuid from pg_temp.r where k = 's3') and active),
   2, 'os dois pagamentos vão na mesma fatura');
+
+-- 7. Emissão automática ligada: a escolha da janela manda ---------------------------------------
+update public.invoicing_settings set auto_issue = true;
+select pg_temp.act_as('a2000000-0000-0000-0000-000000000001');
+set local role authenticated;
+insert into pg_temp.r values ('s4', public.sale_checkout('c2000000-0000-0000-0000-000000000001',
+  '[{"kind":"other","note":"Só registar","amount_cents":500}]', 'cash', null, false, null));
+insert into pg_temp.r values ('s5', public.sale_checkout('c2000000-0000-0000-0000-000000000001',
+  '[{"kind":"other","note":"Emitir sem NIF","amount_cents":700}]', 'cash', null, true, null));
+reset role;
+select is((select count(*)::int from public.invoice_job_payments
+            where payment_id = (select (v -> 'payments' ->> 0)::uuid from pg_temp.r where k = 's4')),
+  0, '"só registar o pagamento": não vai para a fila, mesmo com a emissão automática ligada');
+select is((select coalesce(nif, 'consumidor final') || '|' || total_cents from public.invoice_jobs
+            where id = (select (v ->> 'job')::uuid from pg_temp.r where k = 's5')),
+  'consumidor final|700', '"emitir agora": usa a escolha da janela (consumidor final), não o NIF da ficha');
+select is((select count(*)::int from public.invoice_job_payments
+            where payment_id = (select (v -> 'payments' ->> 0)::uuid from pg_temp.r where k = 's5')),
+  1, 'o pagamento vai num só pedido de fatura');
+-- Um pagamento registado fora da venda, na mesma transação, continua a ir sozinho para a fila.
+insert into public.manual_payments (client_id, kind, amount_cents, method, paid_on, note)
+values ('c2000000-0000-0000-0000-000000000001', 'other', 300, 'cash', current_date, 'Fora da venda');
+select is((select count(*)::int from public.invoice_job_payments jp
+             join public.manual_payments p on p.id = jp.payment_id
+            where p.note = 'Fora da venda' and jp.active),
+  1, 'fora da venda, a emissão automática continua a funcionar');
 
 select * from finish();
 rollback;
