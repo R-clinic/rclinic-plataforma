@@ -28,6 +28,10 @@ const field =
 const addBtn =
   "h-10 rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] disabled:opacity-50";
 
+// Opção escolhida (rádio dentro de um "botão").
+const choice = (on: boolean) =>
+  `flex min-h-10 items-center gap-2 rounded-[10px] px-3 py-2 text-sm ${on ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`;
+
 const when = (iso: string) => formatShortDateTime(new Date(iso));
 
 /**
@@ -63,8 +67,10 @@ export function SaleDialog({
   const [loadError, setLoadError] = useState(false);
   const [lines, setLines] = useState<SaleLine[]>([]);
   const [method, setMethod] = useState<SaleMethod | null>(null);
-  const [withNif, setWithNif] = useState(true);
-  const [nif, setNif] = useState("");
+  // Emitir já (por omissão quando o Moloni está ligado) ou só registar o pagamento.
+  const [issueNow, setIssueNow] = useState(true);
+  // Fatura impressa na receção ou enviada por email (email por omissão, se houver).
+  const [delivery, setDelivery] = useState<"print" | "email">("print");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<SaleResult | null>(null);
   const [pending, start] = useTransition();
@@ -88,8 +94,8 @@ export function SaleDialog({
         return;
       }
       setCtx(c);
-      setNif(c.client.nif ?? "");
-      setWithNif(Boolean(c.client.nif));
+      setDelivery(c.client.has_email ? "email" : "print");
+      setIssueNow(Boolean(c.invoicing?.enabled));
       const first = appointmentId
         ? c.due.find((d) => d.id === appointmentId)
         : null;
@@ -103,10 +109,14 @@ export function SaleDialog({
   const total = saleTotal(lines);
   const debt = method === "debt";
   const moloni = Boolean(ctx?.invoicing?.enabled);
-  const finalOk = finalConsumerAllowed(
-    total,
-    ctx?.invoicing?.final_consumer_max_cents ?? 100000,
-  );
+  const invoiceNow = moloni && issueNow && !debt;
+  // Com NIF na ficha não há limite; a consumidor final só abaixo do limite.
+  const finalOk =
+    Boolean(ctx?.client.invoice_nif) ||
+    finalConsumerAllowed(
+      total,
+      ctx?.invoicing?.final_consumer_max_cents ?? 100000,
+    );
   const dueLeft = (ctx?.due ?? []).filter(
     (d) => !lines.some((l) => l.kind === "appointment" && l.id === d.id),
   );
@@ -123,14 +133,25 @@ export function SaleDialog({
   function submit(invoice: boolean) {
     if (!client || !method) return;
     setError(null);
+    // Para imprimir, o separador abre-se já (no clique), senão o navegador bloqueia-o;
+    // quando a fatura estiver emitida, mostra o PDF. Sem fatura emitida, fecha-se.
+    const printTab =
+      invoice && delivery === "print" ? window.open("", "_blank") : null;
+    if (printTab) {
+      printTab.document.title = "Fatura-recibo";
+      printTab.document.body.textContent = "A emitir a fatura-recibo…";
+    }
     start(async () => {
       const r = await checkoutSale({
         clientId: client.id,
         lines,
         method,
         invoice,
-        nif: withNif ? nif : "",
+        delivery,
       });
+      if (r.ok && r.invoiceId && printTab)
+        printTab.location.href = `/caixa/fatura/${r.invoiceId}`;
+      else printTab?.close();
       if (!r.ok) setError(r.message);
       else {
         setDone(r);
@@ -430,54 +451,107 @@ export function SaleDialog({
               ) : null}
             </fieldset>
 
-            {/* Fatura */}
-            {!debt && moloni ? (
-              <fieldset className="flex flex-wrap items-center gap-2">
+            {/* Fatura: emitir já ou só registar o pagamento (faturar mais tarde). */}
+            {!debt ? (
+              <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1.5 text-xs font-bold text-[#33475a]">
-                  Na fatura-recibo
+                  Fatura
                 </legend>
-                <label
-                  className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${withNif ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
-                >
-                  <input
-                    type="radio"
-                    name={`${uid}-f`}
-                    checked={withNif}
-                    onChange={() => setWithNif(true)}
-                    className="accent-[#083050]"
-                  />
-                  Com NIF
-                </label>
-                {withNif ? (
-                  <input
-                    aria-label="NIF"
-                    className={`${field} w-32`}
-                    inputMode="numeric"
-                    maxLength={9}
-                    value={nif}
-                    onChange={(e) => setNif(e.target.value)}
-                  />
-                ) : null}
-                <label
-                  className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${!withNif ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
-                >
-                  <input
-                    type="radio"
-                    name={`${uid}-f`}
-                    checked={!withNif}
-                    onChange={() => setWithNif(false)}
-                    className="accent-[#083050]"
-                  />
-                  Consumidor final
-                </label>
-                {!withNif && !finalOk ? (
-                  <p className="w-full text-xs text-[#8a1c1c]">
-                    A partir de{" "}
-                    {formatEuros(
-                      ctx.invoicing?.final_consumer_max_cents ?? 100000,
-                    )}{" "}
-                    a fatura tem de levar o NIF.
+                <div className="flex flex-wrap gap-2">
+                  <label
+                    className={`${choice(issueNow)} ${moloni ? "" : "opacity-60"}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`${uid}-i`}
+                      checked={issueNow}
+                      disabled={!moloni}
+                      onChange={() => setIssueNow(true)}
+                      className="accent-[#083050]"
+                    />
+                    Emitir fatura-recibo agora
+                  </label>
+                  <label className={choice(!issueNow)}>
+                    <input
+                      type="radio"
+                      name={`${uid}-i`}
+                      checked={!issueNow}
+                      onChange={() => setIssueNow(false)}
+                      className="accent-[#083050]"
+                    />
+                    Só registar o pagamento (faturar mais tarde)
+                  </label>
+                </div>
+                {!moloni ? (
+                  <p className="text-xs text-[#5b6b7a]">
+                    Para emitir daqui, liga a faturação no Moloni em Definições
+                    → Faturação. Até lá o pagamento fica «Por faturar».
                   </p>
+                ) : !issueNow ? (
+                  <p className="text-xs text-[#5b6b7a]">
+                    O pagamento fica registado e «Por faturar»: a fatura
+                    emite-se depois na Caixa.
+                  </p>
+                ) : null}
+
+                {moloni && issueNow ? (
+                  <>
+                    <p
+                      className="text-xs text-[#5b6b7a]"
+                      data-testid="sale-invoice-nif"
+                    >
+                      {ctx.client.invoice_nif
+                        ? `Com o NIF da ficha: ${ctx.client.invoice_nif}.`
+                        : "Sem NIF na ficha: sai a consumidor final."}
+                    </p>
+                    {!finalOk ? (
+                      <p className="text-xs text-[#8a1c1c]">
+                        A partir de{" "}
+                        {formatEuros(
+                          ctx.invoicing?.final_consumer_max_cents ?? 100000,
+                        )}{" "}
+                        a fatura tem de levar o NIF: acrescenta-o na ficha do
+                        cliente.
+                      </p>
+                    ) : null}
+                    <div
+                      role="radiogroup"
+                      aria-label="Entrega da fatura"
+                      className="flex flex-wrap gap-2"
+                    >
+                      <label className={choice(delivery === "print")}>
+                        <input
+                          type="radio"
+                          name={`${uid}-d`}
+                          checked={delivery === "print"}
+                          onChange={() => setDelivery("print")}
+                          className="accent-[#083050]"
+                        />
+                        Imprimir
+                      </label>
+                      <label
+                        className={`${choice(delivery === "email")} ${ctx.client.has_email ? "" : "opacity-60"}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${uid}-d`}
+                          checked={delivery === "email"}
+                          disabled={!ctx.client.has_email}
+                          onChange={() => setDelivery("email")}
+                          className="accent-[#083050]"
+                        />
+                        Enviar por email
+                      </label>
+                    </div>
+                    <p className="text-xs text-[#5b6b7a]">
+                      {delivery === "print"
+                        ? "O PDF abre-se num separador novo, pronto a imprimir."
+                        : "A fatura segue sozinha para o email da ficha."}
+                      {!ctx.client.has_email
+                        ? " Sem email na ficha: só se pode imprimir."
+                        : ""}
+                    </p>
+                  </>
                 ) : null}
               </fieldset>
             ) : null}
@@ -489,56 +563,28 @@ export function SaleDialog({
             ) : null}
 
             <div className="flex flex-wrap gap-2 border-t border-[#f0ede6] pt-4">
-              {debt ? (
-                <button
-                  type="button"
-                  disabled={pending || !lines.length}
-                  onClick={() => submit(false)}
-                  className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
-                >
-                  {pending ? "A registar…" : "Deixar em dívida"}
-                </button>
-              ) : moloni ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={
-                      pending ||
-                      !method ||
-                      !lines.length ||
-                      (!withNif && !finalOk)
-                    }
-                    onClick={() => submit(true)}
-                    className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    {pending ? "A registar…" : "Pagar e emitir fatura-recibo"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pending || !method || !lines.length}
-                    onClick={() => submit(false)}
-                    className={`${addBtn} h-12`}
-                  >
-                    Só registar o pagamento
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  disabled={pending || !method || !lines.length}
-                  onClick={() => submit(false)}
-                  className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
-                >
-                  {pending ? "A registar…" : "Registar pagamento"}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={
+                  pending ||
+                  !method ||
+                  !lines.length ||
+                  (invoiceNow && !finalOk)
+                }
+                onClick={() => submit(invoiceNow)}
+                className="h-12 rounded-xl bg-[#083050] px-5 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {pending
+                  ? "A registar…"
+                  : debt
+                    ? "Deixar em dívida"
+                    : invoiceNow
+                      ? "Pagar e emitir fatura-recibo"
+                      : "Registar pagamento"}
+              </button>
               {!method ? (
                 <p className="self-center text-xs text-[#5b6b7a]">
                   Escolhe a forma de pagamento.
-                </p>
-              ) : !moloni && !debt ? (
-                <p className="self-center text-xs text-[#5b6b7a]">
-                  Fica «Por faturar»: a fatura regista-se na Caixa.
                 </p>
               ) : null}
             </div>

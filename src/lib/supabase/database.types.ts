@@ -1279,6 +1279,7 @@ export type Database = {
           client_id: string;
           created_at: string;
           created_by: string | null;
+          delivery: string | null;
           email_error: string | null;
           emailed_at: string | null;
           error: string | null;
@@ -1301,6 +1302,7 @@ export type Database = {
           client_id: string;
           created_at?: string;
           created_by?: string | null;
+          delivery?: string | null;
           email_error?: string | null;
           emailed_at?: string | null;
           error?: string | null;
@@ -1322,6 +1324,7 @@ export type Database = {
           client_id?: string;
           created_at?: string;
           created_by?: string | null;
+          delivery?: string | null;
           email_error?: string | null;
           emailed_at?: string | null;
           error?: string | null;
@@ -3800,10 +3803,10 @@ export type Database = {
       sale_checkout: {
         Args: {
           p_client: string;
+          p_delivery: string;
           p_invoice: boolean;
           p_lines: Json;
           p_method: string;
-          p_nif: string;
           p_paid_on: string;
         };
         Returns: Json;

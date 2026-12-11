@@ -68,6 +68,16 @@ test("Caixa na marcação: paga a consulta e junta outra coisa na mesma venda", 
     .fill("12");
   await expect(sale.getByTestId("sale-total")).toHaveText("52,00 €");
 
+  // Sem o Moloni ligado não se emite daqui: fica só o registo do pagamento.
+  await expect(
+    sale.getByRole("radio", { name: "Emitir fatura-recibo agora" }),
+  ).toBeDisabled();
+  await expect(
+    sale.getByRole("radio", {
+      name: "Só registar o pagamento (faturar mais tarde)",
+    }),
+  ).toBeChecked();
+
   // Sem forma de pagamento não regista.
   await expect(
     sale.getByRole("button", { name: "Registar pagamento" }),

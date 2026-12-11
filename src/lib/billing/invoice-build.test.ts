@@ -3,6 +3,7 @@ import {
   buildInvoiceReceipt,
   documentNumber,
   InvoiceConfigError,
+  sendByEmail,
   lineName,
   ourReference,
   productGroup,
@@ -97,5 +98,14 @@ describe("fatura-recibo do Moloni", () => {
     expect(documentNumber({ number: null })).toBeNull();
     expect(validPostalCode("3840-385")).toBe("3840-385");
     expect(validPostalCode("3840")).toBeNull();
+  });
+});
+
+describe("entrega da fatura", () => {
+  it("a escolha da venda manda; sem escolha, segue a definição", () => {
+    expect(sendByEmail({ delivery: "print" }, true)).toBe(false);
+    expect(sendByEmail({ delivery: "email" }, false)).toBe(true);
+    expect(sendByEmail({ delivery: null }, true)).toBe(true);
+    expect(sendByEmail({}, false)).toBe(false);
   });
 });

@@ -23,6 +23,8 @@ export type InvoiceJob = {
   attempts: number;
   nif: string | null;
   total_cents: number;
+  /** print = imprime-se na receção; email = envia-se; null = segue send_email. */
+  delivery?: "print" | "email" | null;
   client: {
     name: string;
     address: string | null;
@@ -188,4 +190,14 @@ export function documentNumber(doc: {
 export function validPostalCode(v: string | null): string | null {
   const s = (v ?? "").trim();
   return /^\d{4}-\d{3}$/.test(s) ? s : null;
+}
+
+/** Vai por email? A escolha da venda (imprimir/email) manda; sem escolha, a definição. */
+export function sendByEmail(
+  job: Pick<InvoiceJob, "delivery">,
+  sendEmailSetting: boolean,
+): boolean {
+  if (job.delivery === "print") return false;
+  if (job.delivery === "email") return true;
+  return sendEmailSetting;
 }
