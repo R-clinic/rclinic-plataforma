@@ -123,7 +123,7 @@ test("anexo e declaração de inaptidão na ficha clínica", async ({ page }) =>
   await doc
     .getByRole("textbox", { name: "Atividade a suspender" })
     .fill("educação física");
-  await doc.getByRole("button", { name: "Preencher com um rascunho" }).click();
+  // O texto da inaptidão escreve-se sozinho a partir das datas e da atividade.
   await expect(doc.getByRole("textbox", { name: "Texto" })).toHaveValue(
     /suspensão de educação física entre 01\/03\/2030 e 15\/03\/2030/,
   );
@@ -132,6 +132,47 @@ test("anexo e declaração de inaptidão na ficha clínica", async ({ page }) =>
   await expect(printable).toContainText("Declaração de inaptidão temporária");
   await expect(printable).toContainText(fx.clientName);
   await expect(printable).toContainText("Cédula profissional n.º C-98765");
+});
+
+test("declaração de inaptidão a partir da marcação, com duração rápida", async ({
+  page,
+}) => {
+  const user = await physioFollowing(page);
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: user.name })
+    .getByRole("button", { name: new RegExp(fx.clientName) })
+    .click();
+  const appt = page.getByRole("dialog", { name: fx.clientName, exact: true });
+  await appt
+    .getByRole("group", { name: "Declarações" })
+    .getByRole("link", { name: "Declaração de inaptidão" })
+    .click();
+
+  const doc = page.getByRole("form", { name: "Novo documento" });
+  await expect(doc.getByRole("combobox", { name: "Tipo" })).toHaveValue(
+    "unfitness",
+  );
+  await expect(doc.getByLabel("De", { exact: true })).toHaveValue(fx.day);
+  await doc
+    .getByRole("radiogroup", { name: "Duração" })
+    .getByRole("radio", { name: "2 semanas" })
+    .click();
+  const [y, m, d] = fx.day.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + 13)).toISOString().slice(0, 10);
+  await expect(doc.getByLabel("Até", { exact: true })).toHaveValue(end);
+  const pt = (k: string) =>
+    `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}`;
+  await doc
+    .getByRole("textbox", { name: "Atividade a suspender" })
+    .fill("educação física");
+  await expect(doc.getByRole("textbox", { name: "Texto" })).toHaveValue(
+    new RegExp(`suspensão de educação física entre ${pt(fx.day)} e ${pt(end)}`),
+  );
+  await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
+  await expect(page.getByTestId("printable")).toContainText(
+    "Declaração de inaptidão temporária",
+  );
 });
 
 test("consentimento assinado no tablet pela receção", async ({ page }) => {
@@ -258,11 +299,33 @@ test("declaração de presença: só depois de o utente chegar, sem especialidad
   const user = await signInAsNewStaff(page, "reception");
   users.push(user);
   const id = fx.appointmentIds[0];
+  // Na janela da marcação o botão só fica ativo depois de "Chegou".
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  const region = page.getByRole("region", { name: fx.staffName });
+  await region
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
+    .click();
+  const decl = page
+    .getByRole("dialog", { name: fx.clientName, exact: true })
+    .getByRole("group", { name: "Declarações" });
+  await expect(decl).toContainText(
+    "A declaração de presença fica disponível depois de marcar «Chegou»",
+  );
+  await expect(
+    decl.getByRole("link", { name: "Declaração de presença" }),
+  ).toHaveCount(0);
   await page.goto(`/agenda/declaracao/${id}`);
   await expect(
     page.getByRole("alert").filter({ hasText: "Só se emite" }),
   ).toBeVisible();
   await admin().from("appointments").update({ status: "arrived" }).eq("id", id);
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await region
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
+    .click();
+  await expect(
+    decl.getByRole("link", { name: "Declaração de presença" }),
+  ).toHaveAttribute("href", `/agenda/declaracao/${id}`);
   await page.goto(`/agenda/declaracao/${id}?acompanhante=Maria%20Teste`);
   const p = page.getByTestId("printable");
   await expect(p).toContainText("Declaração de presença");

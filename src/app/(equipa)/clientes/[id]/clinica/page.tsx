@@ -20,6 +20,7 @@ import {
   myAppointmentsWith,
 } from "@/lib/clinical/queries";
 import { rolesAndDisciplines } from "@/lib/settings/queries";
+import { dateKeyOf, isDateKey } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "Ficha clínica" };
 export const instant = false;
@@ -88,6 +89,13 @@ export default async function ClinicalPage({
     typeof sp.marcacao === "string" && appts.some((a) => a.id === sp.marcacao)
       ? sp.marcacao
       : undefined;
+  // Da janela da marcação: "Declaração de inaptidão" abre o documento já escolhido.
+  const unfitFrom =
+    sp.documento === "inaptidao"
+      ? typeof sp.data === "string" && isDateKey(sp.data)
+        ? sp.data
+        : dateKeyOf(new Date())
+      : undefined;
 
   return shell(
     <div className="flex flex-wrap items-start gap-5">
@@ -116,6 +124,7 @@ export default async function ClinicalPage({
             extras={extras}
             myDisciplines={myDisciplines}
             disciplineNames={names}
+            startUnfitnessFrom={unfitFrom}
           />
         ) : null}
         {plans ? (
