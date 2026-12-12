@@ -6,6 +6,7 @@ import { isUuid } from "@/lib/agenda/booking";
 import { parseEntry, type EntryInput } from "@/lib/clinical/forms";
 import {
   CLOSE_REASON_LABEL,
+  DOCUMENT_KIND_DISCIPLINE,
   DOCUMENT_KIND_LABEL,
   type CloseReason,
   type AlertKind,
@@ -331,6 +332,12 @@ export async function createDocument(input: {
     return { ok: false, message: "Escreve o texto do documento." };
   const from = input.periodFrom || null;
   const to = input.periodTo || null;
+  const only = DOCUMENT_KIND_DISCIPLINE[input.kind];
+  if (only && input.disciplineId !== only)
+    return {
+      ok: false,
+      message: "Este documento só se emite na especialidade de Fisioterapia.",
+    };
   if (input.kind === "unfitness") {
     if (!from || !to || !isDateKey(from) || !isDateKey(to) || to < from)
       return { ok: false, message: "Indica o período (de… até…)." };

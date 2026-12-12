@@ -89,13 +89,22 @@ export default async function ClinicalPage({
     typeof sp.marcacao === "string" && appts.some((a) => a.id === sp.marcacao)
       ? sp.marcacao
       : undefined;
-  // Da janela da marcação: "Declaração de inaptidão" abre o documento já escolhido.
-  const unfitFrom =
+  // Da janela da marcação: "Declaração de inaptidão" / "Pedido de sessões" abrem o documento já escolhido.
+  const docKind =
     sp.documento === "inaptidao"
-      ? typeof sp.data === "string" && isDateKey(sp.data)
-        ? sp.data
-        : dateKeyOf(new Date())
-      : undefined;
+      ? "unfitness"
+      : sp.documento === "pedido-sessoes"
+        ? "session_request"
+        : null;
+  const startDocument = docKind
+    ? ({
+        kind: docKind,
+        from:
+          typeof sp.data === "string" && isDateKey(sp.data)
+            ? sp.data
+            : dateKeyOf(new Date()),
+      } as const)
+    : undefined;
 
   return shell(
     <div className="flex flex-wrap items-start gap-5">
@@ -124,7 +133,7 @@ export default async function ClinicalPage({
             extras={extras}
             myDisciplines={myDisciplines}
             disciplineNames={names}
-            startUnfitnessFrom={unfitFrom}
+            startDocument={startDocument}
           />
         ) : null}
         {plans ? (

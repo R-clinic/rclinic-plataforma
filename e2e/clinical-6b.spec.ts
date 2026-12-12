@@ -175,6 +175,49 @@ test("declaração de inaptidão a partir da marcação, com duração rápida",
   );
 });
 
+test("pedido de sessões de fisioterapia a partir da marcação, com os códigos e o logótipo", async ({
+  page,
+}) => {
+  const user = await physioFollowing(page);
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: user.name })
+    .getByRole("button", { name: new RegExp(fx.clientName) })
+    .click();
+  await page
+    .getByRole("dialog", { name: fx.clientName, exact: true })
+    .getByRole("group", { name: "Declarações" })
+    .getByRole("link", { name: "Pedido de sessões" })
+    .click();
+
+  const doc = page.getByRole("form", { name: "Novo documento" });
+  await expect(doc.getByRole("combobox", { name: "Tipo" })).toHaveValue(
+    "session_request",
+  );
+  await expect(
+    doc.getByRole("spinbutton", { name: "N.º de sessões" }),
+  ).toHaveValue("20");
+  await doc.getByRole("spinbutton", { name: "N.º de sessões" }).fill("12");
+  await doc
+    .getByRole("textbox", { name: "Sintomatologia referente a" })
+    .fill("uma tendinopatia");
+  await expect(doc.getByRole("textbox", { name: "Texto" })).toHaveValue(
+    new RegExp(
+      `^Peço, atenciosamente, 12 sessões de fisioterapia em nome de ${fx.clientName}, por apresentar sintomatologia referente a uma tendinopatia,`,
+    ),
+  );
+  await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
+  const printable = page.getByTestId("printable");
+  await expect(printable).toContainText("Pedido de sessões de fisioterapia");
+  await expect(printable).toContainText(
+    "2380 - Treino em Atividade de Vida Diária",
+  );
+  await expect(printable).toContainText(
+    "2343 - Massagem Manual de mais de uma região",
+  );
+  await expect(printable.getByRole("img", { name: "Rclinic" })).toBeVisible();
+});
+
 test("consentimento assinado no tablet pela receção", async ({ page }) => {
   const user = await signInAsNewStaff(page, "reception");
   users.push(user);
@@ -332,4 +375,5 @@ test("declaração de presença: só depois de o utente chegar, sem especialidad
   await expect(p).toContainText(`Maria Teste esteve presente`);
   await expect(p).toContainText(`como acompanhante de ${fx.clientName}`);
   await expect(p).not.toContainText("Fisioterapia");
+  await expect(p.getByRole("img", { name: "Rclinic" })).toBeVisible();
 });

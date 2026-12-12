@@ -23,9 +23,9 @@ export function Letterhead({ info }: { info: ClinicInfo | null }) {
     <header className="flex items-start justify-between gap-6 border-b-2 border-[#083050] pb-4">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/logo-horizontal.svg"
+        src="/brand/logo-vertical.svg"
         alt="Rclinic"
-        className="h-12 w-auto"
+        className="h-24 w-auto"
       />
       <div className="text-right text-xs leading-5 text-[#33475a]">
         {info?.company_name ? (

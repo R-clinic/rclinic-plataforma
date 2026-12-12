@@ -1,7 +1,7 @@
 -- Ficha clínica 6B: anexos, consentimentos, questionário do portal e documentos.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('a1350000-0000-0000-0000-00000000000a', 'fisio@6b.pt', now()),
@@ -66,6 +66,13 @@ insert into ids values ('doc', public.clinical_document_create('c1350000-0000-00
   'unfitness', 'Declaração de inaptidão temporária', 'Recomenda-se suspender o desporto.', current_date, current_date + 14));
 select is((public.clinical_document_get((select v from ids where k = 'doc')) ->> 'author_professional_id'),
   'C-12345', 'o documento traz a cédula do profissional');
+select is((public.clinical_document_get(public.clinical_document_create('c1350000-0000-0000-0000-000000000001',
+  null, 'physio', 'session_request', 'Pedido de sessões de fisioterapia',
+  'Peço 20 sessões. 2380 - Treino em Atividade de Vida Diária', null, null)) ->> 'kind'),
+  'session_request', 'o pedido de sessões emite-se na fisioterapia');
+select throws_ok($$ select public.clinical_document_create('c1350000-0000-0000-0000-000000000001', null, 'physio',
+  'outro', 'Outro documento', 'Texto qualquer aqui', null, null) $$, '23514', null,
+  'só os tipos de documento conhecidos');
 reset role;
 select throws_ok($$ update clinical.documents set body = 'mudado' $$, '42501', null,
   'um documento emitido não se altera');

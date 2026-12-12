@@ -11,13 +11,18 @@ import {
 } from "@/app/(equipa)/clientes/[id]/clinica/actions";
 import {
   reportDraft,
+  SESSION_REQUEST_CODES,
+  SESSION_REQUEST_DEFAULT,
+  sessionRequestDraft,
   UNFIT_DURATIONS,
   unfitnessDraft,
   unfitnessUntil,
   type UnfitDuration,
 } from "@/lib/clinical/documents";
 import { answerText } from "@/lib/clinical/forms";
+import { currentSections } from "@/lib/clinical/sections";
 import {
+  DOCUMENT_KIND_DISCIPLINE,
   DOCUMENT_KIND_LABEL,
   type ClinicalExtras,
   type ClinicalRecord,
@@ -48,8 +53,8 @@ type Common = {
   extras: ClinicalExtras;
   myDisciplines: { id: string; name: string }[];
   disciplineNames: Record<string, string>;
-  /** Aberto a partir da marcação: declaração de inaptidão já escolhida, a começar neste dia. */
-  startUnfitnessFrom?: string;
+  /** Aberto a partir da marcação: o documento já escolhido (inaptidão a começar em `from`). */
+  startDocument?: { kind: "unfitness" | "session_request"; from: string };
 };
 
 function DisciplineEpisode({
@@ -317,42 +322,71 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
 
 function Documents(p: Common & { canWrite: boolean }) {
   const router = useRouter();
-  const startUnfit = p.canWrite ? p.startUnfitnessFrom : undefined;
-  const [open, setOpen] = useState(Boolean(startUnfit));
-  const [kind, setKind] = useState<DocumentKind>(
-    startUnfit ? "unfitness" : "report",
+  // Tipos que esta pessoa pode emitir (o pedido de sessões só na Fisioterapia).
+  const kinds = (Object.keys(DOCUMENT_KIND_LABEL) as DocumentKind[]).filter(
+    (k) => {
+      const only = DOCUMENT_KIND_DISCIPLINE[k];
+      return !only || p.myDisciplines.some((d) => d.id === only);
+    },
   );
-  const [discipline, setDiscipline] = useState(p.myDisciplines[0]?.id ?? "");
+  const startDoc =
+    p.canWrite && p.startDocument && kinds.includes(p.startDocument.kind)
+      ? p.startDocument
+      : undefined;
+  const firstKind: DocumentKind = startDoc?.kind ?? "report";
+  const [open, setOpen] = useState(Boolean(startDoc));
+  const [kind, setKind] = useState<DocumentKind>(firstKind);
+  const [discipline, setDiscipline] = useState(
+    DOCUMENT_KIND_DISCIPLINE[firstKind] ?? p.myDisciplines[0]?.id ?? "",
+  );
   const [episodeId, setEpisodeId] = useState("");
-  const [title, setTitle] = useState(
-    DOCUMENT_KIND_LABEL[startUnfit ? "unfitness" : "report"],
+  const [title, setTitle] = useState(DOCUMENT_KIND_LABEL[firstKind]);
+  const [from, setFrom] = useState(
+    startDoc?.kind === "unfitness" ? startDoc.from : "",
   );
-  const [from, setFrom] = useState(startUnfit ?? "");
+  // Pedido de sessões: null = segue o plano/diagnóstico atual da ficha.
+  const [sessions, setSessions] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
   const [to, setTo] = useState("");
   const [duration, setDuration] = useState<UnfitDuration | "">("");
   const [activity, setActivity] = useState("");
   const [body, setBody] = useState("");
-  // Inaptidão: o texto acompanha as datas e a atividade até a pessoa o mudar à mão.
+  // Inaptidão e pedido de sessões: o texto escreve-se sozinho até a pessoa o mudar à mão.
   const [edited, setEdited] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const dName = p.disciplineNames[discipline] ?? "";
-  const autoBody = kind === "unfitness" && !edited;
-  const text = autoBody
-    ? unfitnessDraft({
-        clientName: p.clientName,
-        disciplineName: dName,
-        from,
-        to,
-        activity,
-      })
-    : body;
+  const automatic = kind === "unfitness" || kind === "session_request";
+  const current = currentSections(
+    p.record.entries.filter((e) => e.discipline_id === discipline),
+    discipline,
+    episodeId || null,
+  );
+  const sessionsValue =
+    sessions ?? String(current?.plan_sessions || SESSION_REQUEST_DEFAULT);
+  const reasonValue = reason ?? current?.diagnosis_primary ?? "";
+  const text =
+    automatic && !edited
+      ? kind === "unfitness"
+        ? unfitnessDraft({
+            clientName: p.clientName,
+            disciplineName: dName,
+            from,
+            to,
+            activity,
+          })
+        : sessionRequestDraft({
+            clientName: p.clientName,
+            sessions: Number(sessionsValue) || SESSION_REQUEST_DEFAULT,
+            reason: reasonValue,
+          })
+      : body;
 
   useEffect(() => {
-    if (startUnfit)
+    if (startDoc)
       formRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [startUnfit]);
+  }, [startDoc]);
 
   function pickDuration(d: UnfitDuration) {
     setDuration(d);
@@ -424,19 +458,29 @@ function Documents(p: Common & { canWrite: boolean }) {
                   setTitle(DOCUMENT_KIND_LABEL[k]);
                   setBody("");
                   setEdited(false);
+                  const only = DOCUMENT_KIND_DISCIPLINE[k];
+                  if (only && only !== discipline) {
+                    setDiscipline(only);
+                    setEpisodeId("");
+                  }
                 }}
               >
-                {(Object.keys(DOCUMENT_KIND_LABEL) as DocumentKind[]).map(
-                  (k) => (
-                    <option key={k} value={k}>
-                      {DOCUMENT_KIND_LABEL[k]}
-                    </option>
-                  ),
-                )}
+                {kinds.map((k) => (
+                  <option key={k} value={k}>
+                    {DOCUMENT_KIND_LABEL[k]}
+                  </option>
+                ))}
               </select>
             </label>
             <DisciplineEpisode
               {...p}
+              myDisciplines={
+                DOCUMENT_KIND_DISCIPLINE[kind]
+                  ? p.myDisciplines.filter(
+                      (d) => d.id === DOCUMENT_KIND_DISCIPLINE[kind],
+                    )
+                  : p.myDisciplines
+              }
               discipline={discipline}
               setDiscipline={setDiscipline}
               episodeId={episodeId}
@@ -504,6 +548,49 @@ function Documents(p: Common & { canWrite: boolean }) {
               </label>
             </div>
           ) : null}
+          {kind === "session_request" ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  N.º de sessões
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    className={`${field} w-28`}
+                    value={sessionsValue}
+                    onChange={(e) => setSessions(e.target.value)}
+                  />
+                </label>
+                <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold">
+                  Sintomatologia referente a
+                  <input
+                    className={field}
+                    placeholder="Ex.: um hallux valgus"
+                    value={reasonValue}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="text-sm">
+                <p className="font-semibold">Códigos (vão sempre no pedido)</p>
+                <ul
+                  aria-label="Códigos"
+                  className="mt-1 flex flex-col gap-0.5 text-[#33475a]"
+                >
+                  {SESSION_REQUEST_CODES.map((c) => (
+                    <li key={c.code}>
+                      <span className="font-semibold tabular-nums">
+                        {c.code}
+                      </span>{" "}
+                      — {c.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : null}
           <label className="flex flex-col gap-1 text-sm font-semibold">
             Título
             <input
@@ -518,7 +605,7 @@ function Documents(p: Common & { canWrite: boolean }) {
               <label htmlFor="doc-body" className="font-semibold">
                 Texto
               </label>
-              {kind === "unfitness" ? (
+              {automatic ? (
                 edited ? (
                   <button
                     type="button"

@@ -104,3 +104,28 @@ function monthsLater(from: string, n: number): string {
   const same = addMonths(from, n);
   return same.slice(8) < from.slice(8) ? same : addDays(same, -1);
 }
+
+/** Códigos dos atos de fisioterapia que vão sempre no pedido de sessões (pedido do Rodrigo). */
+export const SESSION_REQUEST_CODES = [
+  { code: "2380", label: "Treino em Atividade de Vida Diária" },
+  { code: "2340", label: "Fortalecimento Muscular de + 1 Membro ou Geral" },
+  { code: "2345", label: "Mobilização Articular Passiva" },
+  { code: "2338", label: "Cinesiterapia Vertebral" },
+  { code: "2343", label: "Massagem Manual de mais de uma região" },
+] as const;
+
+export const SESSION_REQUEST_DEFAULT = 20;
+
+/** Texto do pedido de sessões de fisioterapia, com os códigos. */
+export function sessionRequestDraft(input: {
+  clientName: string;
+  sessions: number;
+  reason: string;
+}): string {
+  const reason = input.reason.trim() || "[motivo]";
+  return [
+    `Peço, atenciosamente, ${input.sessions} sessões de fisioterapia em nome de ${input.clientName}, por apresentar sintomatologia referente a ${reason}, sendo por isso necessária alguma intervenção fisioterapêutica, com os seguintes códigos:`,
+    "",
+    ...SESSION_REQUEST_CODES.map((c) => `${c.code} - ${c.label}`),
+  ].join("\n");
+}

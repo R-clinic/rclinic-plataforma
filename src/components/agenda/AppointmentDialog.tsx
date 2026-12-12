@@ -232,6 +232,14 @@ export function AppointmentDialog({
                     Declaração de inaptidão
                   </Link>
                 ) : null}
+                {canViewClinical ? (
+                  <Link
+                    href={`/clientes/${appt.clientId}/clinica?documento=pedido-sessoes`}
+                    className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
+                  >
+                    Pedido de sessões
+                  </Link>
+                ) : null}
                 {canViewClient && !attended ? (
                   <span className="text-xs text-[#5b6b7a]">
                     A declaração de presença fica disponível depois de marcar
