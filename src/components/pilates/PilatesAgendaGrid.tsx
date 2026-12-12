@@ -77,7 +77,7 @@ export function PilatesAgendaGrid({
             style={{
               height,
               backgroundImage:
-                "linear-gradient(to bottom, #ece8e0 1px, transparent 1px)",
+                "linear-gradient(to bottom, #d9d2c4 2px, transparent 2px)",
               backgroundSize: `100% ${60 * PX_PER_MIN}px`,
             }}
           >

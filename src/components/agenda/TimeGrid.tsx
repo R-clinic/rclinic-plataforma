@@ -269,8 +269,9 @@ export function TimeGrid({
                     : col.weekend
                       ? "#fcfbf9"
                       : undefined,
+                  // Linha da hora certa mais grossa e escura (2 px) do que as de 30/15 min (1 px).
                   backgroundImage:
-                    "linear-gradient(to bottom, #ece8e0 1px, transparent 1px), linear-gradient(to bottom, #f5f3ee 1px, transparent 1px)",
+                    "linear-gradient(to bottom, #d9d2c4 2px, transparent 2px), linear-gradient(to bottom, #f1eee8 1px, transparent 1px)",
                   backgroundSize: `100% ${60 * pxPerMin}px, 100% ${slotPx}px`,
                 }}
               >
