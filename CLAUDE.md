@@ -108,6 +108,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   linha. De 15 em 15 min, ou em ecrãs pequenos, desliza-se. Os testes leem `data-slot-px` (após `data-ready`).
 - **Horas da agenda**: 7:00–21:00 por omissão, alargadas à hora certa ao horário mais cedo/tarde da equipa visível e às
   marcações (`visibleHours`, `src/lib/agenda/visible.ts`; `data-hours` na grelha).
+- **Linhas da agenda**: a linha de cada hora certa é mais grossa e escura (2 px, `#d9d2c4`) que as de 30/15 min
+  (1 px, `#f1eee8`), na agenda geral (`TimeGrid`) e na do Pilates (`PilatesAgendaGrid`).
 - Só tema claro por agora: o logótipo azul não se lê em fundo escuro.
 
 ## Convenções
