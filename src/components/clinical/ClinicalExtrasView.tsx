@@ -3,15 +3,26 @@
 import { btn, btnPrimary, field } from "./styles";
 import { formatDateTime } from "@/lib/time/format";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   createDocument,
   reviewQuestionnaire,
   uploadAttachment,
 } from "@/app/(equipa)/clientes/[id]/clinica/actions";
-import { reportDraft, unfitnessDraft } from "@/lib/clinical/documents";
-import { answerText } from "@/lib/clinical/forms";
 import {
+  reportDraft,
+  SESSION_REQUEST_CODES,
+  SESSION_REQUEST_DEFAULT,
+  sessionRequestDraft,
+  UNFIT_DURATIONS,
+  unfitnessDraft,
+  unfitnessUntil,
+  type UnfitDuration,
+} from "@/lib/clinical/documents";
+import { answerText } from "@/lib/clinical/forms";
+import { currentSections } from "@/lib/clinical/sections";
+import {
+  DOCUMENT_KIND_DISCIPLINE,
   DOCUMENT_KIND_LABEL,
   type ClinicalExtras,
   type ClinicalRecord,
@@ -42,6 +53,8 @@ type Common = {
   extras: ClinicalExtras;
   myDisciplines: { id: string; name: string }[];
   disciplineNames: Record<string, string>;
+  /** Aberto a partir da marcação: o documento já escolhido (inaptidão a começar em `from`). */
+  startDocument?: { kind: "unfitness" | "session_request"; from: string };
 };
 
 function DisciplineEpisode({
@@ -309,34 +322,85 @@ function Questionnaires(p: Common & { canWrite: boolean }) {
 
 function Documents(p: Common & { canWrite: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<DocumentKind>("report");
-  const [discipline, setDiscipline] = useState(p.myDisciplines[0]?.id ?? "");
+  // Tipos que esta pessoa pode emitir (o pedido de sessões só na Fisioterapia).
+  const kinds = (Object.keys(DOCUMENT_KIND_LABEL) as DocumentKind[]).filter(
+    (k) => {
+      const only = DOCUMENT_KIND_DISCIPLINE[k];
+      return !only || p.myDisciplines.some((d) => d.id === only);
+    },
+  );
+  const startDoc =
+    p.canWrite && p.startDocument && kinds.includes(p.startDocument.kind)
+      ? p.startDocument
+      : undefined;
+  const firstKind: DocumentKind = startDoc?.kind ?? "report";
+  const [open, setOpen] = useState(Boolean(startDoc));
+  const [kind, setKind] = useState<DocumentKind>(firstKind);
+  const [discipline, setDiscipline] = useState(
+    DOCUMENT_KIND_DISCIPLINE[firstKind] ?? p.myDisciplines[0]?.id ?? "",
+  );
   const [episodeId, setEpisodeId] = useState("");
-  const [title, setTitle] = useState(DOCUMENT_KIND_LABEL.report);
-  const [from, setFrom] = useState("");
+  const [title, setTitle] = useState(DOCUMENT_KIND_LABEL[firstKind]);
+  const [from, setFrom] = useState(
+    startDoc?.kind === "unfitness" ? startDoc.from : "",
+  );
+  // Pedido de sessões: null = segue o plano/diagnóstico atual da ficha.
+  const [sessions, setSessions] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
   const [to, setTo] = useState("");
+  const [duration, setDuration] = useState<UnfitDuration | "">("");
   const [activity, setActivity] = useState("");
   const [body, setBody] = useState("");
+  // Inaptidão e pedido de sessões: o texto escreve-se sozinho até a pessoa o mudar à mão.
+  const [edited, setEdited] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
   const dName = p.disciplineNames[discipline] ?? "";
-
-  function draft() {
-    setBody(
-      kind === "report"
-        ? reportDraft(
-            p.record.episodes.find((e) => e.id === episodeId),
-            p.record.entries.filter((e) => e.discipline_id === discipline),
-            dName,
-          )
-        : unfitnessDraft({
+  const automatic = kind === "unfitness" || kind === "session_request";
+  const current = currentSections(
+    p.record.entries.filter((e) => e.discipline_id === discipline),
+    discipline,
+    episodeId || null,
+  );
+  const sessionsValue =
+    sessions ?? String(current?.plan_sessions || SESSION_REQUEST_DEFAULT);
+  const reasonValue = reason ?? current?.diagnosis_primary ?? "";
+  const text =
+    automatic && !edited
+      ? kind === "unfitness"
+        ? unfitnessDraft({
             clientName: p.clientName,
             disciplineName: dName,
             from,
             to,
             activity,
-          }),
+          })
+        : sessionRequestDraft({
+            clientName: p.clientName,
+            sessions: Number(sessionsValue) || SESSION_REQUEST_DEFAULT,
+            reason: reasonValue,
+          })
+      : body;
+
+  useEffect(() => {
+    if (startDoc)
+      formRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [startDoc]);
+
+  function pickDuration(d: UnfitDuration) {
+    setDuration(d);
+    if (from) setTo(unfitnessUntil(from, d));
+  }
+
+  function draft() {
+    setEdited(true);
+    setBody(
+      reportDraft(
+        p.record.episodes.find((e) => e.id === episodeId),
+        p.record.entries.filter((e) => e.discipline_id === discipline),
+        dName,
+      ),
     );
   }
 
@@ -357,6 +421,7 @@ function Documents(p: Common & { canWrite: boolean }) {
       </div>
       {open ? (
         <form
+          ref={formRef}
           aria-label="Novo documento"
           className="flex flex-col gap-3 rounded-2xl border border-[#083050]/30 bg-white p-4"
           onSubmit={(e) => {
@@ -369,7 +434,7 @@ function Documents(p: Common & { canWrite: boolean }) {
                 disciplineId: discipline,
                 kind,
                 title,
-                body,
+                body: text,
                 periodFrom: from,
                 periodTo: to,
               });
@@ -392,19 +457,30 @@ function Documents(p: Common & { canWrite: boolean }) {
                   setKind(k);
                   setTitle(DOCUMENT_KIND_LABEL[k]);
                   setBody("");
+                  setEdited(false);
+                  const only = DOCUMENT_KIND_DISCIPLINE[k];
+                  if (only && only !== discipline) {
+                    setDiscipline(only);
+                    setEpisodeId("");
+                  }
                 }}
               >
-                {(Object.keys(DOCUMENT_KIND_LABEL) as DocumentKind[]).map(
-                  (k) => (
-                    <option key={k} value={k}>
-                      {DOCUMENT_KIND_LABEL[k]}
-                    </option>
-                  ),
-                )}
+                {kinds.map((k) => (
+                  <option key={k} value={k}>
+                    {DOCUMENT_KIND_LABEL[k]}
+                  </option>
+                ))}
               </select>
             </label>
             <DisciplineEpisode
               {...p}
+              myDisciplines={
+                DOCUMENT_KIND_DISCIPLINE[kind]
+                  ? p.myDisciplines.filter(
+                      (d) => d.id === DOCUMENT_KIND_DISCIPLINE[kind],
+                    )
+                  : p.myDisciplines
+              }
               discipline={discipline}
               setDiscipline={setDiscipline}
               episodeId={episodeId}
@@ -419,16 +495,46 @@ function Documents(p: Common & { canWrite: boolean }) {
                   type="date"
                   className={field}
                   value={from}
-                  onChange={(e) => setFrom(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setFrom(v);
+                    if (v && duration) setTo(unfitnessUntil(v, duration));
+                  }}
                 />
               </label>
+              <div
+                role="radiogroup"
+                aria-label="Duração"
+                className="flex flex-wrap gap-1.5"
+              >
+                {UNFIT_DURATIONS.map((d) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={duration === d.key}
+                    disabled={!from}
+                    onClick={() => pickDuration(d.key)}
+                    className={`min-h-11 rounded-xl px-3 text-sm font-semibold ${
+                      duration === d.key
+                        ? "bg-[#083050] text-white"
+                        : "bg-[#f1f4f8] text-[#083050]"
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
               <label className="flex flex-col gap-1 text-sm font-semibold">
                 Até
                 <input
                   type="date"
                   className={field}
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setDuration("");
+                  }}
                 />
               </label>
               <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold">
@@ -440,6 +546,49 @@ function Documents(p: Common & { canWrite: boolean }) {
                   onChange={(e) => setActivity(e.target.value)}
                 />
               </label>
+            </div>
+          ) : null}
+          {kind === "session_request" ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  N.º de sessões
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    className={`${field} w-28`}
+                    value={sessionsValue}
+                    onChange={(e) => setSessions(e.target.value)}
+                  />
+                </label>
+                <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold">
+                  Sintomatologia referente a
+                  <input
+                    className={field}
+                    placeholder="Ex.: um hallux valgus"
+                    value={reasonValue}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="text-sm">
+                <p className="font-semibold">Códigos (vão sempre no pedido)</p>
+                <ul
+                  aria-label="Códigos"
+                  className="mt-1 flex flex-col gap-0.5 text-[#33475a]"
+                >
+                  {SESSION_REQUEST_CODES.map((c) => (
+                    <li key={c.code}>
+                      <span className="font-semibold tabular-nums">
+                        {c.code}
+                      </span>{" "}
+                      — {c.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           ) : null}
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -456,17 +605,32 @@ function Documents(p: Common & { canWrite: boolean }) {
               <label htmlFor="doc-body" className="font-semibold">
                 Texto
               </label>
-              <button type="button" className={btn} onClick={draft}>
-                Preencher com um rascunho
-              </button>
+              {automatic ? (
+                edited ? (
+                  <button
+                    type="button"
+                    className={btn}
+                    onClick={() => setEdited(false)}
+                  >
+                    Repor o texto automático
+                  </button>
+                ) : null
+              ) : (
+                <button type="button" className={btn} onClick={draft}>
+                  Preencher com um rascunho
+                </button>
+              )}
             </div>
             <textarea
               id="doc-body"
               rows={10}
               maxLength={20000}
               className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
+              value={text}
+              onChange={(e) => {
+                setEdited(true);
+                setBody(e.target.value);
+              }}
             />
             {kind === "unfitness" ? (
               <span className="text-muted text-xs">

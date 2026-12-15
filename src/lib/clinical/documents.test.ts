@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { reportDraft, unfitnessDraft } from "./documents";
+import {
+  reportDraft,
+  sessionRequestDraft,
+  unfitnessDraft,
+  unfitnessUntil,
+} from "./documents";
 import type { ClinicalEntry, ClinicalEpisode } from "./types";
 
 const ep: ClinicalEpisode = {
@@ -68,5 +73,36 @@ describe("unfitnessDraft", () => {
     expect(t).toContain("João Silva");
     expect(t).toContain("entre 30/11/2026 e 14/12/2026");
     expect(t).toContain("atividade física / desportiva");
+  });
+});
+
+describe("unfitnessUntil", () => {
+  it("conta o primeiro dia e respeita o fim do mês", () => {
+    expect(unfitnessUntil("2026-12-07", "1w")).toBe("2026-12-13");
+    expect(unfitnessUntil("2026-12-07", "2w")).toBe("2026-12-20");
+    expect(unfitnessUntil("2026-12-07", "1m")).toBe("2027-01-06");
+    expect(unfitnessUntil("2026-01-31", "1m")).toBe("2026-02-28");
+    expect(unfitnessUntil("2026-02-01", "1m")).toBe("2026-02-28");
+    expect(unfitnessUntil("2026-12-07", "3m")).toBe("2027-03-06");
+  });
+});
+
+describe("sessionRequestDraft", () => {
+  it("pedido com o n.º de sessões, o motivo e os cinco códigos", () => {
+    const t = sessionRequestDraft({
+      clientName: "Ana Teste",
+      sessions: 20,
+      reason: "um hallux valgus",
+    });
+    expect(t).toMatch(
+      /^Peço, atenciosamente, 20 sessões de fisioterapia em nome de Ana Teste, por apresentar sintomatologia referente a um hallux valgus,/,
+    );
+    for (const c of ["2380", "2340", "2345", "2338", "2343"])
+      expect(t).toContain(`\n${c} - `);
+  });
+  it("sem motivo deixa o espaço marcado", () => {
+    expect(
+      sessionRequestDraft({ clientName: "A", sessions: 10, reason: " " }),
+    ).toContain("referente a [motivo],");
   });
 });

@@ -1,3 +1,4 @@
+import { addDays, addMonths } from "@/lib/time/lisbon";
 import { currentSections } from "./sections";
 import {
   PROGNOSIS_LABEL,
@@ -72,5 +73,59 @@ export function unfitnessDraft(input: {
     `Para os devidos efeitos, declara-se que ${input.clientName} se encontra em acompanhamento de ${input.disciplineName} na Rclinic.`,
     "",
     `Por motivos clínicos, recomenda-se a suspensão de ${activity} entre ${input.from ? d(input.from) : "[data]"} e ${input.to ? d(input.to) : "[data]"}.`,
+  ].join("\n");
+}
+
+/** Durações rápidas da declaração de inaptidão (o último dia conta). */
+export const UNFIT_DURATIONS = [
+  { key: "1w", label: "1 semana" },
+  { key: "2w", label: "2 semanas" },
+  { key: "1m", label: "1 mês" },
+  { key: "3m", label: "3 meses" },
+] as const;
+export type UnfitDuration = (typeof UNFIT_DURATIONS)[number]["key"];
+
+/** Último dia da inaptidão a partir do 1.º dia (ex.: 1 semana desde 2.ª → domingo). */
+export function unfitnessUntil(from: string, duration: UnfitDuration): string {
+  switch (duration) {
+    case "1w":
+      return addDays(from, 6);
+    case "2w":
+      return addDays(from, 13);
+    case "1m":
+      return monthsLater(from, 1);
+    case "3m":
+      return monthsLater(from, 3);
+  }
+}
+
+/** Véspera do mesmo dia n meses depois; se esse dia não existe (31 → fev.), o último dia do mês. */
+function monthsLater(from: string, n: number): string {
+  const same = addMonths(from, n);
+  return same.slice(8) < from.slice(8) ? same : addDays(same, -1);
+}
+
+/** Códigos dos atos de fisioterapia que vão sempre no pedido de sessões (pedido do Rodrigo). */
+export const SESSION_REQUEST_CODES = [
+  { code: "2380", label: "Treino em Atividade de Vida Diária" },
+  { code: "2340", label: "Fortalecimento Muscular de + 1 Membro ou Geral" },
+  { code: "2345", label: "Mobilização Articular Passiva" },
+  { code: "2338", label: "Cinesiterapia Vertebral" },
+  { code: "2343", label: "Massagem Manual de mais de uma região" },
+] as const;
+
+export const SESSION_REQUEST_DEFAULT = 20;
+
+/** Texto do pedido de sessões de fisioterapia, com os códigos. */
+export function sessionRequestDraft(input: {
+  clientName: string;
+  sessions: number;
+  reason: string;
+}): string {
+  const reason = input.reason.trim() || "[motivo]";
+  return [
+    `Peço, atenciosamente, ${input.sessions} sessões de fisioterapia em nome de ${input.clientName}, por apresentar sintomatologia referente a ${reason}, sendo por isso necessária alguma intervenção fisioterapêutica, com os seguintes códigos:`,
+    "",
+    ...SESSION_REQUEST_CODES.map((c) => `${c.code} - ${c.label}`),
   ].join("\n");
 }

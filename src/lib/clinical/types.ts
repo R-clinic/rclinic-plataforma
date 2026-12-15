@@ -114,10 +114,15 @@ export type Template = {
   forPortal: boolean;
 };
 
-export type DocumentKind = "report" | "unfitness";
+export type DocumentKind = "report" | "unfitness" | "session_request";
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   report: "Relatório clínico",
   unfitness: "Declaração de inaptidão temporária",
+  session_request: "Pedido de sessões de fisioterapia",
+};
+/** Tipos de documento que só existem numa especialidade (garantido também na BD). */
+export const DOCUMENT_KIND_DISCIPLINE: Partial<Record<DocumentKind, string>> = {
+  session_request: "physio",
 };
 
 export type ConsentRelation = "self" | "guardian" | "representative";

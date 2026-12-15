@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Letterhead } from "@/components/print/Letterhead";
+import type { DocumentKind } from "@/lib/clinical/types";
 import { PrintButton } from "@/components/print/PrintButton";
 import { getStaffSession } from "@/lib/auth/staff";
 import { isUuid } from "@/lib/agenda/booking";
@@ -17,7 +18,7 @@ const day = (d: string) =>
 
 type Doc = {
   id: string;
-  kind: "report" | "unfitness";
+  kind: DocumentKind;
   title: string;
   body: string;
   period_from: string | null;

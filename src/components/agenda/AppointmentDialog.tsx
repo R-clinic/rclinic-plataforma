@@ -145,6 +145,7 @@ export function AppointmentDialog({
     });
   }
 
+  const attended = appt.status === "arrived" || appt.status === "completed";
   const price =
     appt.priceCents != null
       ? formatEuros(appt.priceCents - appt.discountCents)
@@ -199,14 +200,53 @@ export function AppointmentDialog({
                 Ficha clínica / registo da sessão
               </Link>
             ) : null}
-            {canViewClient &&
-            (appt.status === "arrived" || appt.status === "completed") ? (
-              <Link
-                href={`/agenda/declaracao/${appt.id}`}
-                className="mt-2 ml-4 inline-block text-sm font-semibold text-[#083050] underline"
+            {canViewClient || canViewClinical ? (
+              <div
+                role="group"
+                aria-label="Declarações"
+                className="mt-3 flex flex-wrap items-center gap-2"
               >
-                Declaração de presença
-              </Link>
+                {canViewClient ? (
+                  attended ? (
+                    <Link
+                      href={`/agenda/declaracao/${appt.id}`}
+                      className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
+                    >
+                      Declaração de presença
+                    </Link>
+                  ) : (
+                    <span
+                      aria-disabled="true"
+                      title="Só depois de marcar «Chegou» ou «Concluída»."
+                      className="inline-flex min-h-10 items-center rounded-xl bg-[#f6f5f1] px-3 text-sm font-semibold text-[#5b6b7a]"
+                    >
+                      Declaração de presença
+                    </span>
+                  )
+                ) : null}
+                {canViewClinical ? (
+                  <Link
+                    href={`/clientes/${appt.clientId}/clinica?documento=inaptidao&data=${appt.dateKey}`}
+                    className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
+                  >
+                    Declaração de inaptidão
+                  </Link>
+                ) : null}
+                {canViewClinical ? (
+                  <Link
+                    href={`/clientes/${appt.clientId}/clinica?documento=pedido-sessoes`}
+                    className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
+                  >
+                    Pedido de sessões
+                  </Link>
+                ) : null}
+                {canViewClient && !attended ? (
+                  <span className="text-xs text-[#5b6b7a]">
+                    A declaração de presença fica disponível depois de marcar
+                    «Chegou» ou «Concluída».
+                  </span>
+                ) : null}
+              </div>
             ) : null}
           </div>
           <button
