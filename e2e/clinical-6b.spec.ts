@@ -227,7 +227,7 @@ test("pedido de sessões de fisioterapia a partir da marcação, com os códigos
 test("consentimento assinado no tablet pela receção", async ({ page }) => {
   const user = await signInAsNewStaff(page, "reception");
   users.push(user);
-  await page.goto(`/clientes/${clientId}`);
+  await page.goto(`/clientes/${clientId}?separador=comunicacoes`);
   await page
     .getByRole("link", { name: "Recolher assinatura (tablet)" })
     .click();
@@ -255,6 +255,7 @@ test("consentimento assinado no tablet pela receção", async ({ page }) => {
   ).toBeVisible();
 
   await page.getByRole("link", { name: `← ${fx.clientName}` }).click();
+  await page.getByRole("link", { name: "Consentimentos e mensagens" }).click();
   await expect(
     page.getByRole("list", { name: "Consentimentos assinados" }),
   ).toContainText("v1");

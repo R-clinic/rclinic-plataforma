@@ -100,7 +100,7 @@ test("ficha do cliente: comunicações registadas pela receção", async ({
   });
 
   user = await signInAsNewStaff(page, "reception");
-  await page.goto(`/clientes/${c!.id}`);
+  await page.goto(`/clientes/${c!.id}?separador=comunicacoes`);
   const panel = page.getByRole("region", { name: "Comunicações" });
   await expect(panel.getByTestId("consent-reminders")).toHaveText("Sim");
   await expect(panel.getByTestId("consent-marketing_sms")).toHaveText("Não");

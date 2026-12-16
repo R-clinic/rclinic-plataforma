@@ -49,6 +49,19 @@ describe("parseClientForm", () => {
     });
   });
 
+  it("sexo e profissão", () => {
+    const r = parseClientForm(
+      { ...base(), sex: "female", profession: "  Professora  primária " },
+      TODAY,
+    );
+    expect(r.ok && r.row).toMatchObject({
+      sex: "female",
+      profession: "Professora primária",
+    });
+    const bad = parseClientForm({ ...base(), sex: "x" }, TODAY);
+    expect(bad.ok ? null : bad.errors.sex).toBe("Escolhe uma opção da lista.");
+  });
+
   it("junta todos os erros de uma vez", () => {
     const r = parseClientForm(
       {

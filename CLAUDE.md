@@ -366,6 +366,11 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   A agenda sugere quem chamar (`slotCandidates`: profissional faz o serviço/especialidade, sem marcação nesse dia)
   na janela da marcação e depois de cancelar; marcar com `waitlistId` fecha a entrada (`closeWaitlist`).
   **Nada é enviado aos clientes** (decisão do Rodrigo). Nota da lista: disponibilidade, nada clínico.
+- **Ficha do cliente em separadores** (`/clientes/[id]?separador=`): `resumo` (dados + 5 próximas marcações),
+  `marcacoes` (até 100), `conta` (`payments.manage`), `pilates`, `comunicacoes` (consentimentos, comunicações,
+  mensagens); cada separador só carrega o que mostra. Campos `clients.sex` (`female`/`male`, só para os textos dos
+  documentos: o pedido de sessões diz «da utente»/«do utente») e `clients.profession`; "Como nos conheceu" com
+  sugestões (`SOURCE_SUGGESTIONS`). **N.º do Cartão de Cidadão não se guarda** até o jurista confirmar (dúvida 16).
 - **Menu rápido da marcação** (`AppointmentQuickMenu`, como no Zappy): carregar numa marcação abre um menu junto dela
   (Abrir marcação, Chegou/Concluída/Faltou, Ver ficha do cliente, Copiar, Cortar, Cancelar marcação…); só mostra o que a
   pessoa pode fazer. "Cancelar…" abre a janela já na confirmação (foco em «Não»). Testes: `openAppointment(page)`

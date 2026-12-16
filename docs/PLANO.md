@@ -169,7 +169,9 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Lista de clientes: idade, aniversário, última/próxima marcação (dias), estado (ativo/perdido/potencial),
       filtro A–Z, exportar; **juntar fichas duplicadas**.
 - [ ] Feriados nacionais automáticos nos encerramentos.
-- [ ] Ficha do cliente: sexo, n.º do Cartão de Cidadão, origem, profissão, separadores (marcações, pagamentos).
+- [x] Ficha do cliente: sexo, profissão, "como nos conheceu" com sugestões, separadores (Resumo, Marcações, Conta e
+      pagamentos, Pilates, Consentimentos e mensagens).
+- [ ] N.º do Cartão de Cidadão na ficha: só depois de o jurista confirmar (dúvida n.º 16).
 - [ ] Formulário: vários serviços seguidos, "Guardar e criar nova", desconto.
 - [x] Fase 4: consentimentos RGPD por finalidade (lembretes, marketing, inquéritos, fotografias) + relatório (2026-12-02).
 - [x] Fase 3B: packs de fisioterapia (ex.: 20 sessões, pressoterapia), dívida, recebimentos (2026-11-30).

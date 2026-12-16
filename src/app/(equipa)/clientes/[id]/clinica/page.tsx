@@ -129,6 +129,7 @@ export default async function ClinicalPage({
           <ClinicalExtrasView
             clientId={id}
             clientName={client.full_name}
+            clientSex={client.sex}
             record={record}
             extras={extras}
             myDisciplines={myDisciplines}
