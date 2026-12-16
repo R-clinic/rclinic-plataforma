@@ -49,6 +49,7 @@ function Note({ msg, testId }: { msg: Msg; testId?: string }) {
 type Common = {
   clientId: string;
   clientName: string;
+  clientSex?: "female" | "male" | null;
   record: ClinicalRecord;
   extras: ClinicalExtras;
   myDisciplines: { id: string; name: string }[];
@@ -378,6 +379,7 @@ function Documents(p: Common & { canWrite: boolean }) {
           })
         : sessionRequestDraft({
             clientName: p.clientName,
+            clientSex: p.clientSex,
             sessions: Number(sessionsValue) || SESSION_REQUEST_DEFAULT,
             reason: reasonValue,
           })

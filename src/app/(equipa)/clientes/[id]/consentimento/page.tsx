@@ -32,7 +32,7 @@ export default async function ConsentSignPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
       <Link
-        href={`/clientes/${id}`}
+        href={`/clientes/${id}?separador=comunicacoes`}
         className="text-sm font-semibold underline"
       >
         ← {client.full_name}

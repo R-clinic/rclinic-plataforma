@@ -76,7 +76,7 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
     .select(
       `id, full_name, nif, birth_date, legacy_ref,
        preferred_staff_id, agenda_note, billing_name, billing_address, postal_code,
-       city, source, discount_id, is_active, created_at, updated_at,
+       city, source, discount_id, sex, profession, is_active, created_at, updated_at,
        discount:discounts(name),
        preferred:staff_members(display_name)`,
     )
@@ -87,6 +87,7 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
   const c = (await loadContacts(supabase, [id])).get(id);
   return {
     ...row,
+    sex: row.sex === "female" || row.sex === "male" ? row.sex : null,
     phone_e164: c?.phone ?? null,
     phone_alt_e164: c?.phoneAlt ?? null,
     email: c?.email ?? null,
@@ -107,6 +108,7 @@ export type ClientAppointment = {
 /** Marcações do cliente que a pessoa pode ver (o RLS decide). */
 export async function clientAppointments(
   id: string,
+  limit = 20,
 ): Promise<{ upcoming: ClientAppointment[]; past: ClientAppointment[] }> {
   const supabase = await createClient();
   const now = new Date().toISOString();
@@ -120,14 +122,14 @@ export async function clientAppointments(
       .eq("client_id", id)
       .gte("starts_at", now)
       .order("starts_at")
-      .limit(20),
+      .limit(limit),
     supabase
       .from("appointments")
       .select(sel)
       .eq("client_id", id)
       .lt("starts_at", now)
       .order("starts_at", { ascending: false })
-      .limit(20),
+      .limit(limit),
   ]);
   const map = (rows: typeof up.data) =>
     (rows ?? []).map((a) => ({

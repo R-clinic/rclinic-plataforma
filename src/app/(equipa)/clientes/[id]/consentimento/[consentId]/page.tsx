@@ -57,7 +57,7 @@ export default async function ConsentPage({
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
-          href={`/clientes/${id}`}
+          href={`/clientes/${id}?separador=comunicacoes`}
           className="text-sm font-semibold underline"
         >
           ← {c.client_name}

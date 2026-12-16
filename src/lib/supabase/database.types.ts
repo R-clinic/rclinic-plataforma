@@ -829,6 +829,8 @@ export type Database = {
           phone_e164: string | null;
           postal_code: string | null;
           preferred_staff_id: string | null;
+          profession: string | null;
+          sex: string | null;
           source: string | null;
           updated_at: string;
           user_id: string | null;
@@ -852,6 +854,8 @@ export type Database = {
           phone_e164?: string | null;
           postal_code?: string | null;
           preferred_staff_id?: string | null;
+          profession?: string | null;
+          sex?: string | null;
           source?: string | null;
           updated_at?: string;
           user_id?: string | null;
@@ -874,6 +878,8 @@ export type Database = {
           phone_e164?: string | null;
           postal_code?: string | null;
           preferred_staff_id?: string | null;
+          profession?: string | null;
+          sex?: string | null;
           source?: string | null;
           updated_at?: string;
           user_id?: string | null;

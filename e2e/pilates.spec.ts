@@ -427,7 +427,7 @@ test("vários meses: pagar de uma vez, dívida na ficha e na Caixa", async ({
   await expect(linha.getByText("Em dívida")).toHaveCount(0);
 
   // O mês mais antigo (fora da vista) continua em dívida: aparece na ficha.
-  await page.goto(`/clientes/${id}`);
+  await page.goto(`/clientes/${id}?separador=conta`);
   await expect(page.getByTestId("client-debt")).toContainText("Em dívida");
   const lista = page.getByRole("list", { name: "Mensalidades em dívida" });
   await expect(lista.getByRole("listitem")).toHaveCount(1);

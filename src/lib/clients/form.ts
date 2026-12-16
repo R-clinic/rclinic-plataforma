@@ -19,6 +19,9 @@ export type ClientFormInput = {
   source: string;
   /** Desconto habitual (Estudante, Família…). */
   discountId: string;
+  /** "female" | "male" | "" (não indicado). */
+  sex: string;
+  profession: string;
 };
 
 export const CLIENT_FIELDS = [
@@ -37,6 +40,8 @@ export const CLIENT_FIELDS = [
   "city",
   "source",
   "discountId",
+  "sex",
+  "profession",
 ] as const satisfies readonly (keyof ClientFormInput)[];
 
 /** Valores prontos a gravar (colunas de public.clients). */
@@ -56,7 +61,27 @@ export type ClientRow = {
   city: string | null;
   source: string | null;
   discount_id: string | null;
+  sex: ClientSex | null;
+  profession: string | null;
 };
+
+export type ClientSex = "female" | "male";
+
+export const SEX_LABELS: Record<ClientSex, string> = {
+  female: "Feminino",
+  male: "Masculino",
+};
+
+/** Sugestões para "Como nos conheceu" (pode escrever-se outra coisa). */
+export const SOURCE_SUGGESTIONS = [
+  "Recomendação de um cliente",
+  "Recomendação médica",
+  "Internet / Google",
+  "Redes sociais",
+  "Passou pela clínica",
+  "Seguro / convenção",
+  "Já era cliente",
+] as const;
 
 export type ClientFormErrors = Partial<Record<keyof ClientFormInput, string>>;
 
@@ -141,6 +166,11 @@ export function parseClientForm(
   if (discountId && !UUID.test(discountId))
     errors.discountId = "Escolhe um desconto da lista.";
 
+  const sexRaw = input.sex.trim();
+  const sex: ClientSex | null =
+    sexRaw === "female" || sexRaw === "male" ? sexRaw : null;
+  if (sexRaw && !sex) errors.sex = "Escolhe uma opção da lista.";
+
   const row: ClientRow = {
     full_name: fullName,
     phone_e164: phoneE164,
@@ -157,6 +187,8 @@ export function parseClientForm(
     city: text(input.city, 80, "city"),
     source: text(input.source, 60, "source"),
     discount_id: discountId,
+    sex,
+    profession: text(input.profession, 80, "profession"),
   };
 
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, row };
@@ -180,6 +212,8 @@ export function clientFormFromRow(r: ClientRow): ClientFormInput {
     city: r.city ?? "",
     source: r.source ?? "",
     discountId: r.discount_id ?? "",
+    sex: r.sex ?? "",
+    profession: r.profession ?? "",
   };
 }
 

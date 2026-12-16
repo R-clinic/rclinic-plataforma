@@ -7,7 +7,12 @@ import {
   saveClient,
   type ClientDuplicate,
 } from "@/app/(equipa)/clientes/actions";
-import type { ClientFormErrors, ClientFormInput } from "@/lib/clients/form";
+import {
+  SEX_LABELS,
+  SOURCE_SUGGESTIONS,
+  type ClientFormErrors,
+  type ClientFormInput,
+} from "@/lib/clients/form";
 
 const input =
   "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9] px-3 outline-none focus:border-[#083050] focus:ring-4 focus:ring-[#083050]/20 aria-[invalid=true]:border-[#9b1c1c]";
@@ -20,6 +25,8 @@ type FieldProps = {
   inputMode?: "tel" | "email" | "numeric" | "text";
   autoComplete?: string;
   className?: string;
+  /** Sugestões (datalist); pode escrever-se outra coisa. */
+  suggestions?: readonly string[];
 };
 
 export function ClientForm({
@@ -71,6 +78,7 @@ export function ClientForm({
     inputMode,
     autoComplete = "off",
     className,
+    suggestions,
   }: FieldProps) {
     const err = errors[name];
     const fid = `${uid}client-${name}`;
@@ -91,7 +99,15 @@ export function ClientForm({
           onChange={(e) => set(name, e.target.value)}
           aria-invalid={err ? true : undefined}
           aria-describedby={desc}
+          list={suggestions ? `${fid}-list` : undefined}
         />
+        {suggestions ? (
+          <datalist id={`${fid}-list`}>
+            {suggestions.map((o) => (
+              <option key={o} value={o} />
+            ))}
+          </datalist>
+        ) : null}
         {err ? (
           <span id={`${fid}-err`} className="text-[#8a1c1c]">
             {err}
@@ -152,6 +168,35 @@ export function ClientForm({
           label: "Data de nascimento",
           type: "date",
           hint: "Opcional",
+        })}
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor={`${uid}client-sex`} className="font-semibold">
+            Sexo
+          </label>
+          <select
+            id={`${uid}client-sex`}
+            name="sex"
+            className={input}
+            value={values.sex}
+            onChange={(e) => set("sex", e.target.value)}
+            aria-describedby={`${uid}client-sex-hint`}
+          >
+            <option value="">— não indicado —</option>
+            {Object.entries(SEX_LABELS).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <span id={`${uid}client-sex-hint`} className="text-muted">
+            Para os documentos dizerem «da utente» ou «do utente».
+          </span>
+        </div>
+        {Field({
+          name: "profession",
+          label: "Profissão",
+          hint: "Opcional",
+          autoComplete: "organization-title",
         })}
       </div>
 
@@ -246,7 +291,8 @@ export function ClientForm({
         {Field({
           name: "source",
           label: "Como nos conheceu",
-          hint: "Opcional (ex.: recomendação, Instagram)",
+          hint: "Escolhe da lista ou escreve outra coisa",
+          suggestions: SOURCE_SUGGESTIONS,
         })}
         {Field({
           name: "legacyRef",

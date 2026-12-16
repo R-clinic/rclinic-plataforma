@@ -100,6 +100,18 @@ describe("sessionRequestDraft", () => {
     for (const c of ["2380", "2340", "2345", "2338", "2343"])
       expect(t).toContain(`\n${c} - `);
   });
+  it("com o sexo da ficha diz «da utente» / «do utente»", () => {
+    const base = { clientName: "Ana Teste", sessions: 10, reason: "x" };
+    expect(sessionRequestDraft({ ...base, clientSex: "female" })).toContain(
+      "sessões de fisioterapia da utente Ana Teste,",
+    );
+    expect(sessionRequestDraft({ ...base, clientSex: "male" })).toContain(
+      "sessões de fisioterapia do utente Ana Teste,",
+    );
+    expect(sessionRequestDraft({ ...base, clientSex: null })).toContain(
+      "em nome de Ana Teste,",
+    );
+  });
   it("sem motivo deixa o espaço marcado", () => {
     expect(
       sessionRequestDraft({ clientName: "A", sessions: 10, reason: " " }),

@@ -106,7 +106,8 @@ test("editar, desativar e reativar a ficha; marcações aparecem na ficha", asyn
   await expect(
     page.getByRole("heading", { name: fx.clientName }),
   ).toBeVisible();
-  // As duas marcações do fixture (hoje às 10:00 e 14:00)
+  // As duas marcações do fixture (hoje às 10:00 e 14:00), no separador Marcações
+  await page.getByRole("link", { name: "Marcações", exact: true }).click();
   const all = page
     .getByRole("region", { name: "Próximas marcações" })
     .or(page.getByRole("region", { name: "Últimas marcações" }));
@@ -115,6 +116,8 @@ test("editar, desativar e reativar a ficha; marcações aparecem na ficha", asyn
   await page.getByRole("link", { name: "Editar" }).click();
   await box(page, "Localidade").fill("Ílhavo");
   await box(page, "Observação na agenda").fill("Prefere de manhã");
+  await page.getByRole("combobox", { name: "Sexo" }).selectOption("female");
+  await box(page, "Profissão").fill("Professora");
   await page.getByRole("button", { name: "Guardar alterações" }).click();
   await expect(page.getByRole("status")).toHaveText("Ficha guardada.");
   await expect(
@@ -123,6 +126,12 @@ test("editar, desativar e reativar a ficha; marcações aparecem na ficha", asyn
   await expect(
     page.getByRole("region", { name: "Dados da ficha" }),
   ).toContainText("Observação na agendaPrefere de manhã");
+  await expect(
+    page.getByRole("region", { name: "Dados da ficha" }),
+  ).toContainText("SexoFeminino");
+  await expect(
+    page.getByRole("region", { name: "Dados da ficha" }),
+  ).toContainText("ProfissãoProfessora");
 
   await page.getByRole("button", { name: "Desativar ficha" }).click();
   await page.getByRole("button", { name: "Sim, desativar" }).click();

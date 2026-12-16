@@ -119,12 +119,20 @@ export const SESSION_REQUEST_DEFAULT = 20;
 /** Texto do pedido de sessões de fisioterapia, com os códigos. */
 export function sessionRequestDraft(input: {
   clientName: string;
+  /** Sexo da ficha: «da utente» / «do utente»; sem ele, «em nome de». */
+  clientSex?: "female" | "male" | null;
   sessions: number;
   reason: string;
 }): string {
   const reason = input.reason.trim() || "[motivo]";
+  const who =
+    input.clientSex === "female"
+      ? `da utente ${input.clientName}`
+      : input.clientSex === "male"
+        ? `do utente ${input.clientName}`
+        : `em nome de ${input.clientName}`;
   return [
-    `Peço, atenciosamente, ${input.sessions} sessões de fisioterapia em nome de ${input.clientName}, por apresentar sintomatologia referente a ${reason}, sendo por isso necessária alguma intervenção fisioterapêutica, com os seguintes códigos:`,
+    `Peço, atenciosamente, ${input.sessions} sessões de fisioterapia ${who}, por apresentar sintomatologia referente a ${reason}, sendo por isso necessária alguma intervenção fisioterapêutica, com os seguintes códigos:`,
     "",
     ...SESSION_REQUEST_CODES.map((c) => `${c.code} - ${c.label}`),
   ].join("\n");

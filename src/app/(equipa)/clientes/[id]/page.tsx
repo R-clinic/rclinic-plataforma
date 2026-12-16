@@ -14,7 +14,7 @@ import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates, loadPlanSuggestion } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { STATUS_LABELS } from "@/lib/agenda/types";
-import { ageOn } from "@/lib/clients/form";
+import { ageOn, SEX_LABELS } from "@/lib/clients/form";
 import {
   clientAppointments,
   getClient,
@@ -82,6 +82,53 @@ function ApptList({
   );
 }
 
+/** Separadores da ficha (como no Zappy); cada um só carrega o que mostra. */
+const TABS = {
+  resumo: "Resumo",
+  marcacoes: "Marcações",
+  conta: "Conta e pagamentos",
+  pilates: "Pilates",
+  comunicacoes: "Consentimentos e mensagens",
+} as const;
+type Tab = keyof typeof TABS;
+
+function TabBar({
+  id,
+  tabs,
+  current,
+}: {
+  id: string;
+  tabs: Tab[];
+  current: Tab;
+}) {
+  return (
+    <nav
+      aria-label="Separadores da ficha"
+      className="flex gap-1 overflow-x-auto border-b border-[#ece9e2]"
+    >
+      {tabs.map((t) => (
+        <Link
+          key={t}
+          href={
+            t === "resumo"
+              ? `/clientes/${id}`
+              : `/clientes/${id}?separador=${t}`
+          }
+          aria-current={t === current ? "page" : undefined}
+          scroll={false}
+          className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap ${
+            t === current
+              ? "border-[#c89d56] text-[#083050]"
+              : "border-transparent text-[#5b6b7a] hover:text-[#083050]"
+          }`}
+        >
+          {TABS[t]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default async function ClientPage({
   params,
   searchParams,
@@ -97,40 +144,60 @@ export default async function ClientPage({
   ]);
   if (!client) notFound(); // sem permissão o RLS também não devolve nada
   await logClientView(id);
-  const appts = await clientAppointments(id);
-  const saved = (await searchParams).guardado === "1";
+  const sp = await searchParams;
+  const saved = sp.guardado === "1";
   const canManage = perms.has("clients.manage");
   const canCollect = canManage || perms.has("clinical.access");
-  const supabaseConsents = await createClient();
   const canWaitlist =
     perms.has("agenda.manage") || perms.has("agenda.manage_own");
-  const [consentsRes, commsRes, sentRes, waitRes] = await Promise.all([
-    supabaseConsents.rpc("consents_list", { p_client: id }),
-    supabaseConsents.rpc("client_consent_state", { p_client: id }),
-    supabaseConsents.rpc("message_log", { p_limit: 10, p_client: id }),
-    canWaitlist
-      ? supabaseConsents
+  const canPilates =
+    perms.has("pilates.attendance") || perms.has("pilates.manage");
+  const tabs: Tab[] = [
+    "resumo",
+    "marcacoes",
+    ...(perms.has("payments.manage") ? (["conta"] as const) : []),
+    ...(canPilates ? (["pilates"] as const) : []),
+    "comunicacoes",
+  ];
+  const tab: Tab = tabs.includes(sp.separador as Tab)
+    ? (sp.separador as Tab)
+    : "resumo";
+  const today = dateKeyOf(new Date());
+  const supabase = await createClient();
+
+  const waiting = canWaitlist
+    ? ((
+        await supabase
           .from("booking_waitlist")
           .select("id, urgency, discipline:disciplines(name)")
           .eq("client_id", id)
           .eq("status", "open")
-      : Promise.resolve({ data: [] as never[] }),
-  ]);
-  const waiting = waitRes.data ?? [];
-  const consents = consentsRes.data ?? [];
-  const today = dateKeyOf(new Date());
-  const pilates =
-    perms.has("pilates.attendance") || perms.has("pilates.manage")
-      ? await loadClientPilates(id, today)
+      ).data ?? [])
+    : [];
+  const appts =
+    tab === "resumo" || tab === "marcacoes"
+      ? await clientAppointments(id, tab === "resumo" ? 5 : 100)
       : null;
+  const [consentsRes, commsRes, sentRes] =
+    tab === "comunicacoes"
+      ? await Promise.all([
+          supabase.rpc("consents_list", { p_client: id }),
+          supabase.rpc("client_consent_state", { p_client: id }),
+          supabase.rpc("message_log", { p_limit: 10, p_client: id }),
+        ])
+      : [null, null, null];
+  const consents = consentsRes?.data ?? [];
+  const pilates =
+    tab === "pilates" && canPilates ? await loadClientPilates(id, today) : null;
   // Mensalidade que não bate certo com os lugares fixos (só quem gere o Pilates/pagamentos).
   const planSuggestion =
     pilates && (perms.has("pilates.manage") || perms.has("payments.manage"))
       ? await loadPlanSuggestion(id)
       : null;
-  const [account, packTypes] = perms.has("payments.manage")
-    ? await Promise.all([loadClientAccountServer(id), listPackTypes()])
-    : [null, []];
+  const [account, packTypes] =
+    tab === "conta" && perms.has("payments.manage")
+      ? await Promise.all([loadClientAccountServer(id), listPackTypes()])
+      : [null, []];
 
   const address = [
     client.billing_address,
@@ -152,6 +219,7 @@ export default async function ClientPage({
             {client.birth_date
               ? `${ageOn(client.birth_date, today)} anos · `
               : ""}
+            {client.profession ? `${client.profession} · ` : ""}
             Ficha criada a {formatDate(client.created_at)}
             {client.legacy_ref ? ` · Zappy n.º ${client.legacy_ref}` : ""}
           </p>
@@ -215,43 +283,85 @@ export default async function ClientPage({
         </p>
       ) : null}
 
-      <section
-        aria-label="Dados da ficha"
-        className="shadow-card rounded-2xl bg-white p-5"
-      >
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {client.contactsHidden ? (
-            <Item label="Contactos" value="Sem acesso" />
-          ) : (
-            <>
-              <Item label="Telemóvel" value={client.phone_e164} />
-              <Item label="Outro telefone" value={client.phone_alt_e164} />
-              <Item label="Email" value={client.email} />
-            </>
-          )}
-          <Item
-            label="Data de nascimento"
-            value={client.birth_date ? formatDateKey(client.birth_date) : null}
+      <TabBar id={id} tabs={tabs} current={tab} />
+
+      {tab === "resumo" ? (
+        <>
+          <section
+            aria-label="Dados da ficha"
+            className="shadow-card rounded-2xl bg-white p-5"
+          >
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {client.contactsHidden ? (
+                <Item label="Contactos" value="Sem acesso" />
+              ) : (
+                <>
+                  <Item label="Telemóvel" value={client.phone_e164} />
+                  <Item label="Outro telefone" value={client.phone_alt_e164} />
+                  <Item label="Email" value={client.email} />
+                </>
+              )}
+              <Item
+                label="Data de nascimento"
+                value={
+                  client.birth_date ? formatDateKey(client.birth_date) : null
+                }
+              />
+              <Item
+                label="Sexo"
+                value={client.sex ? SEX_LABELS[client.sex] : null}
+              />
+              <Item label="Profissão" value={client.profession} />
+              <Item label="NIF" value={client.nif} />
+              <Item label="Nome na fatura" value={client.billing_name} />
+              <Item label="Morada" value={address} />
+              <Item
+                label="Profissional habitual"
+                value={client.preferredStaffName}
+              />
+              <Item label="Desconto habitual" value={client.discountName} />
+              <Item label="Como nos conheceu" value={client.source} />
+            </dl>
+            {client.agenda_note ? (
+              <p className="mt-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
+                <span className="block text-xs text-[#5c4415]">
+                  Observação na agenda
+                </span>
+                {client.agenda_note}
+              </p>
+            ) : null}
+          </section>
+
+          <ApptList
+            title="Próximas marcações"
+            items={appts?.upcoming ?? []}
+            empty="Sem marcações futuras."
           />
-          <Item label="NIF" value={client.nif} />
-          <Item label="Nome na fatura" value={client.billing_name} />
-          <Item label="Morada" value={address} />
-          <Item
-            label="Profissional habitual"
-            value={client.preferredStaffName}
+          {appts && (appts.upcoming.length || appts.past.length) ? (
+            <Link
+              href={`/clientes/${id}?separador=marcacoes`}
+              className="text-sm font-semibold underline"
+            >
+              Ver todas as marcações
+            </Link>
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === "marcacoes" ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <ApptList
+            title="Próximas marcações"
+            items={appts?.upcoming ?? []}
+            empty="Sem marcações futuras."
           />
-          <Item label="Desconto habitual" value={client.discountName} />
-          <Item label="Como nos conheceu" value={client.source} />
-        </dl>
-        {client.agenda_note ? (
-          <p className="mt-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
-            <span className="block text-xs text-[#5c4415]">
-              Observação na agenda
-            </span>
-            {client.agenda_note}
-          </p>
-        ) : null}
-      </section>
+          <ApptList
+            title="Últimas marcações"
+            items={appts?.past ?? []}
+            empty="Ainda não teve marcações."
+          />
+        </div>
+      ) : null}
 
       {account ? (
         <ClientAccountPanel
@@ -272,83 +382,80 @@ export default async function ClientPage({
         />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <ApptList
-          title="Próximas marcações"
-          items={appts.upcoming}
-          empty="Sem marcações futuras."
-        />
-        <ApptList
-          title="Últimas marcações"
-          items={appts.past}
-          empty="Ainda não teve marcações."
-        />
-      </div>
-
-      <section aria-labelledby="consents-title" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="consents-title" className="text-lg font-semibold">
-            Consentimentos
-          </h2>
-          {canCollect ? (
-            <Link
-              href={`/clientes/${id}/consentimento`}
-              className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
-            >
-              Recolher assinatura (tablet)
-            </Link>
-          ) : null}
-        </div>
-        {consents.length ? (
-          <ul
-            aria-label="Consentimentos assinados"
-            className="shadow-card divide-y divide-[#ece9e2] rounded-2xl bg-white"
+      {tab === "comunicacoes" ? (
+        <>
+          <section
+            aria-labelledby="consents-title"
+            className="flex flex-col gap-2"
           >
-            {consents.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm"
-              >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="consents-title" className="text-lg font-semibold">
+                Consentimentos
+              </h2>
+              {canCollect ? (
                 <Link
-                  href={`/clientes/${id}/consentimento/${c.id}`}
-                  className="font-semibold underline"
+                  href={`/clientes/${id}/consentimento`}
+                  className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050]"
                 >
-                  {c.title}
+                  Recolher assinatura (tablet)
                 </Link>
-                <span className="text-muted">
-                  v{c.version} · {c.signer_name} ·{" "}
-                  {whenFmt.format(new Date(c.signed_at))}
-                  {c.revoked_at ? " · revogado" : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted text-sm">
-            Ainda não assinou consentimentos.
-          </p>
-        )}
-      </section>
+              ) : null}
+            </div>
+            {consents.length ? (
+              <ul
+                aria-label="Consentimentos assinados"
+                className="shadow-card divide-y divide-[#ece9e2] rounded-2xl bg-white"
+              >
+                {consents.map((c) => (
+                  <li
+                    key={c.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm"
+                  >
+                    <Link
+                      href={`/clientes/${id}/consentimento/${c.id}`}
+                      className="font-semibold underline"
+                    >
+                      {c.title}
+                    </Link>
+                    <span className="text-muted">
+                      v{c.version} · {c.signer_name} ·{" "}
+                      {whenFmt.format(new Date(c.signed_at))}
+                      {c.revoked_at ? " · revogado" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted text-sm">
+                Ainda não assinou consentimentos.
+              </p>
+            )}
+          </section>
 
-      {commsRes.data ? (
-        <ClientConsentsPanel
-          clientId={id}
-          states={commsRes.data}
-          canManage={canManage}
-        />
-      ) : null}
+          {commsRes?.data ? (
+            <ClientConsentsPanel
+              clientId={id}
+              states={commsRes.data}
+              canManage={canManage}
+            />
+          ) : null}
 
-      {sentRes.data?.length ? (
-        <section aria-labelledby="sent-title" className="flex flex-col gap-2">
-          <h2 id="sent-title" className="text-lg font-semibold">
-            Mensagens enviadas
-          </h2>
-          <MessageLog
-            rows={sentRes.data}
-            showClient={false}
-            label="Mensagens enviadas"
-          />
-        </section>
+          {sentRes?.data?.length ? (
+            <section
+              aria-labelledby="sent-title"
+              className="flex flex-col gap-2"
+            >
+              <h2 id="sent-title" className="text-lg font-semibold">
+                Mensagens enviadas
+              </h2>
+              <MessageLog
+                rows={sentRes.data}
+                showClient={false}
+                label="Mensagens enviadas"
+              />
+            </section>
+          ) : null}
+        </>
       ) : null}
 
       <p className="text-muted text-xs">

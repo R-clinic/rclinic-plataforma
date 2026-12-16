@@ -66,6 +66,7 @@ test("pack vendido e pago, sessão descontada na marcação, consulta paga e fat
   // Ficha do cliente: vender o pack e registar o pagamento.
   await page.goto(`/clientes?q=${encodeURIComponent(fx.clientName)}`);
   await page.getByRole("link", { name: new RegExp(fx.clientName) }).click();
+  await page.getByRole("link", { name: "Conta e pagamentos" }).click();
   const account = page.getByRole("region", { name: "Conta do cliente" });
   await account.getByRole("button", { name: "Vender pack" }).click();
   const packSelect = account.getByRole("combobox", { name: "Pack" });
