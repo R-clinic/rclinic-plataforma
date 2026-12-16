@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
 import { AppointmentQuickMenu } from "./AppointmentQuickMenu";
+import { SlotMenu } from "./SlotMenu";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { BookingDialog, type BookingMode } from "./BookingDialog";
 import { MonthGrid } from "./MonthGrid";
@@ -112,16 +113,25 @@ export function AgendaBoard({
     appt: AgendaAppointment;
   } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Menu do espaço vazio: coluna, minuto e onde se carregou.
+  const [slot, setSlot] = useState<{
+    col: GridColumn;
+    minute: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const closeSlot = useCallback(() => setSlot(null), []);
   const picking = pickWaitlistId
     ? data.waitlist.entries.find((e) => e.id === pickWaitlistId)
     : undefined;
 
   useEffect(() => {
-    if (!clip) return;
+    // Com um menu aberto, o Esc fecha o menu (a marcação continua na mão).
+    if (!clip || slot || quick) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setClip(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [clip]);
+  }, [clip, slot, quick]);
 
   // Preferência de cada pessoa neste computador: que colaboradores esconder.
   useEffect(() => {
@@ -317,6 +327,61 @@ export function AgendaBoard({
   const quickAppt = quick
     ? data.appointments.find((a) => a.id === quick.id)
     : undefined;
+
+  // Espaço vazio → colar a marcação "na mão" ou abrir uma nova, já com o dia,
+  // a hora e o profissional (ou a sala) da coluna.
+  function bookSlot(col: GridColumn, minute: number, action: "new" | "paste") {
+    const isStaffCol = data.view === "dia" && columnsMode === "profissional";
+    const isRoomCol = data.view === "dia" && columnsMode === "sala";
+    const time = minutesToTime(minute);
+    if (action === "paste" && clip?.mode === "copy") {
+      setBooking({
+        kind: "new",
+        dateKey: col.dateKey,
+        time,
+        staffId: isStaffCol ? col.key : clip.appt.staffId,
+        copyOf: clip.appt,
+      });
+      return;
+    }
+    if (action === "paste" && clip?.mode === "cut") {
+      setBooking({
+        kind: "edit",
+        appt: clip.appt,
+        moveTo: {
+          dateKey: col.dateKey,
+          time,
+          staffId: isStaffCol ? col.key : undefined,
+        },
+      });
+      return;
+    }
+    setBooking({
+      kind: "new",
+      dateKey: col.dateKey,
+      time,
+      staffId: isStaffCol
+        ? col.key
+        : picking
+          ? undefined
+          : staffById.has(data.myStaffId)
+            ? data.myStaffId
+            : undefined,
+      resourceId: isRoomCol ? col.key : undefined,
+      fromWaitlist: picking,
+    });
+  }
+
+  // Lista de espera a partir de um espaço vazio: profissional e dia/hora na nota.
+  function waitlistHref(col: GridColumn, minute: number) {
+    const q = new URLSearchParams({
+      novo: "1",
+      quando: `${col.dateKey}T${minutesToTime(minute)}`,
+    });
+    if (data.view === "dia" && columnsMode === "profissional")
+      q.set("profissional", col.key);
+    return `/agenda/espera?${q.toString()}`;
+  }
   // Marcação cancelada que ainda não passou: quem da lista de espera pode vir?
   const freedSlotWaiting =
     canBook &&
@@ -637,8 +702,8 @@ export function AgendaBoard({
               <strong>{clip.mode === "copy" ? "Copiada" : "Cortada"}:</strong>{" "}
               {clip.appt.clientName} · {clip.appt.serviceName}.{" "}
               {clip.mode === "copy"
-                ? "Clica numa hora para colar (podes colar várias vezes)."
-                : "Clica na nova hora."}
+                ? "Carrega num espaço livre e escolhe «Colar aqui» (podes colar várias vezes)."
+                : "Carrega no espaço livre da nova hora e escolhe «Colar aqui»."}
             </span>
             <button
               type="button"
@@ -680,56 +745,13 @@ export function AgendaBoard({
             })}
             onSlotClick={
               canBook
-                ? (col, minute) => {
-                    const isStaffCol =
-                      data.view === "dia" && columnsMode === "profissional";
-                    const isRoomCol =
-                      data.view === "dia" && columnsMode === "sala";
-                    const time = minutesToTime(minute);
-                    if (clip?.mode === "copy") {
-                      setBooking({
-                        kind: "new",
-                        dateKey: col.dateKey,
-                        time,
-                        staffId: isStaffCol ? col.key : clip.appt.staffId,
-                        copyOf: clip.appt,
-                      });
-                      return;
-                    }
-                    if (clip?.mode === "cut") {
-                      setBooking({
-                        kind: "edit",
-                        appt: clip.appt,
-                        moveTo: {
-                          dateKey: col.dateKey,
-                          time,
-                          staffId: isStaffCol ? col.key : undefined,
-                        },
-                      });
-                      return;
-                    }
+                ? (col, minute, at) => {
+                    // A escolher hora para alguém da lista de espera: marca logo.
                     if (picking) {
-                      setBooking({
-                        kind: "new",
-                        dateKey: col.dateKey,
-                        time,
-                        staffId: isStaffCol ? col.key : undefined,
-                        resourceId: isRoomCol ? col.key : undefined,
-                        fromWaitlist: picking,
-                      });
+                      bookSlot(col, minute, "new");
                       return;
                     }
-                    setBooking({
-                      kind: "new",
-                      dateKey: col.dateKey,
-                      time,
-                      staffId: isStaffCol
-                        ? col.key
-                        : staffById.has(data.myStaffId)
-                          ? data.myStaffId
-                          : undefined,
-                      resourceId: isRoomCol ? col.key : undefined,
-                    });
+                    setSlot({ col, minute, x: at.x, y: at.y });
                   }
                 : undefined
             }
@@ -764,6 +786,28 @@ export function AgendaBoard({
         </div>
       </section>
 
+      {slot ? (
+        <SlotMenu
+          key={`${slot.col.key}-${slot.col.dateKey}-${slot.minute}-${slot.x}-${slot.y}`}
+          anchor={{ left: slot.x, top: slot.y, bottom: slot.y }}
+          dateKey={slot.col.dateKey}
+          minute={slot.minute}
+          who={data.view === "dia" ? slot.col.title : undefined}
+          clip={
+            clip ? { mode: clip.mode, clientName: clip.appt.clientName } : null
+          }
+          waitlistHref={waitlistHref(slot.col, slot.minute)}
+          onPaste={() => {
+            setSlot(null);
+            bookSlot(slot.col, slot.minute, "paste");
+          }}
+          onNew={() => {
+            setSlot(null);
+            bookSlot(slot.col, slot.minute, "new");
+          }}
+          onClose={closeSlot}
+        />
+      ) : null}
       {quickAppt && quick ? (
         <AppointmentQuickMenu
           key={quickAppt.id}

@@ -176,3 +176,14 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
 export async function openAppointment(page: Page) {
   await page.getByRole("menuitem", { name: "Abrir marcação" }).click();
 }
+
+/** Depois de carregar num espaço vazio da agenda: escolhe uma opção do menu. */
+export async function slotAction(
+  page: Page,
+  name: "Nova marcação" | "Colar aqui" | "Pôr na lista de espera",
+) {
+  await page
+    .getByTestId("slot-menu")
+    .getByRole("menuitem", { name: new RegExp(`^${name}`) })
+    .click();
+}

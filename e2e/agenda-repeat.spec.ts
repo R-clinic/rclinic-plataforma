@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   createAgendaFixture,
   openAppointment,
+  slotAction,
   type AgendaFixture,
 } from "./helpers/agenda";
 import { admin } from "./helpers/portal";
@@ -149,6 +150,7 @@ test("copiar e colar (várias vezes) e cortar e colar", async ({ page }) => {
     .click();
   await expect(page.getByTestId("clipboard")).toContainText("Copiada");
   await grid.click({ position: { x: 20, y: 2 * (await slotPx(grid)) + 5 } });
+  await slotAction(page, "Colar aqui");
   const paste = page.getByRole("dialog", { name: "Colar marcação" });
   await expect(paste.getByTestId("picked-client")).toHaveText(fx.clientName);
   await expect(paste.getByLabel("Hora de início")).toHaveValue("08:00");
@@ -177,6 +179,7 @@ test("copiar e colar (várias vezes) e cortar e colar", async ({ page }) => {
     .getByRole("button", { name: "Cortar" })
     .click();
   await grid.click({ position: { x: 20, y: 5 } });
+  await slotAction(page, "Colar aqui");
   const move = page.getByRole("dialog", { name: "Mudar marcação" });
   await expect(move.getByLabel("Hora de início")).toHaveValue("07:00");
   await move.getByRole("button", { name: "Guardar novo horário" }).click();
