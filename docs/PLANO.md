@@ -164,7 +164,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 Feito: repetir marcações (frequência + "até"), copiar/cortar e colar, arrastar; serviços do Zappy no staging.
 Por fazer (por ordem de utilidade para a receção):
 
-- [ ] Menu rápido ao clicar numa marcação (Chegou, Faltou, Concluída, Cancelar, Ver ficha, Copiar, Cortar).
+- [x] Menu rápido ao clicar numa marcação (Chegou, Faltou, Concluída, Cancelar, Ver ficha, Copiar, Cortar).
 - [ ] Semana com uma coluna por profissional dentro de cada dia; intervalo de 5 min.
 - [ ] Lista de clientes: idade, aniversário, última/próxima marcação (dias), estado (ativo/perdido/potencial),
       filtro A–Z, exportar; **juntar fichas duplicadas**.

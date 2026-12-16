@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { hasSupabase, type TestUser } from "./helpers/supabase";
@@ -120,6 +124,7 @@ test("pack vendido e pago, sessão descontada na marcação, consulta paga e fat
     .getByRole("region", { name: fx.staffName })
     .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   let dialog = page.getByRole("dialog");
   const pay = dialog.getByRole("region", { name: "Pagamento" });
   await expect(pay.getByTestId("appt-payment-status")).toHaveText(
@@ -140,6 +145,7 @@ test("pack vendido e pago, sessão descontada na marcação, consulta paga e fat
     .getByRole("region", { name: fx.staffName })
     .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Concluída" }).click();
   await expect(dialog.getByTestId("appt-status")).toHaveText("Concluída");

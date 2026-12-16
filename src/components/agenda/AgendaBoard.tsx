@@ -4,6 +4,7 @@ import { discountUsable } from "@/lib/settings/discounts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
+import { AppointmentQuickMenu } from "./AppointmentQuickMenu";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { BookingDialog, type BookingMode } from "./BookingDialog";
 import { MonthGrid } from "./MonthGrid";
@@ -97,6 +98,12 @@ export function AgendaBoard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openCancel, setOpenCancel] = useState(false);
+  // Menu rápido: a marcação e onde ela está no ecrã.
+  const [quick, setQuick] = useState<{ id: string; rect: DOMRect } | null>(
+    null,
+  );
+  const closeQuick = useCallback(() => setQuick(null), []);
   const [selling, setSelling] = useState(false);
   const [booking, setBooking] = useState<BookingMode | null>(null);
   // Copiar/cortar e colar: a marcação fica "na mão" até se clicar numa hora.
@@ -306,6 +313,9 @@ export function AgendaBoard({
 
   const opened = openId
     ? data.appointments.find((a) => a.id === openId)
+    : undefined;
+  const quickAppt = quick
+    ? data.appointments.find((a) => a.id === quick.id)
     : undefined;
   // Marcação cancelada que ainda não passou: quem da lista de espera pode vir?
   const freedSlotWaiting =
@@ -672,7 +682,7 @@ export function AgendaBoard({
             step={step}
             minColWidth={minColWidth}
             styleFor={styleFor(cardMeta)}
-            onOpen={(a) => setOpenId(a.id)}
+            onOpen={(a, rect) => setQuick({ id: a.id, rect })}
             hoverInfo={(a) => ({
               staffName: staffById.get(a.staffId)?.name,
               roomName: a.resourceId
@@ -765,8 +775,39 @@ export function AgendaBoard({
         </div>
       </section>
 
+      {quickAppt && quick ? (
+        <AppointmentQuickMenu
+          key={quickAppt.id}
+          appt={quickAppt}
+          anchor={quick.rect}
+          canManage={canManage(quickAppt)}
+          canViewClient={data.permissions.includes("clients.view")}
+          onOpen={() => {
+            setQuick(null);
+            setOpenCancel(false);
+            setOpenId(quickAppt.id);
+          }}
+          onCancel={() => {
+            setQuick(null);
+            setOpenCancel(true);
+            setOpenId(quickAppt.id);
+          }}
+          onCopy={() => {
+            setQuick(null);
+            setClip({ mode: "copy", appt: quickAppt });
+          }}
+          onCut={() => {
+            setQuick(null);
+            setClip({ mode: "cut", appt: quickAppt });
+          }}
+          onClose={closeQuick}
+          onChanged={() => router.refresh()}
+        />
+      ) : null}
       {opened ? (
         <AppointmentDialog
+          key={`${opened.id}-${openCancel}`}
+          startCancel={openCancel}
           appt={opened}
           staff={staffById.get(opened.staffId)}
           resource={

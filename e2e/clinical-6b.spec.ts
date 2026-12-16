@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { hasSupabase, type TestUser } from "./helpers/supabase";
@@ -143,6 +147,7 @@ test("declaração de inaptidão a partir da marcação, com duração rápida",
     .getByRole("region", { name: user.name })
     .getByRole("button", { name: new RegExp(fx.clientName) })
     .click();
+  await openAppointment(page);
   const appt = page.getByRole("dialog", { name: fx.clientName, exact: true });
   await appt
     .getByRole("group", { name: "Declarações" })
@@ -184,6 +189,7 @@ test("pedido de sessões de fisioterapia a partir da marcação, com os códigos
     .getByRole("region", { name: user.name })
     .getByRole("button", { name: new RegExp(fx.clientName) })
     .click();
+  await openAppointment(page);
   await page
     .getByRole("dialog", { name: fx.clientName, exact: true })
     .getByRole("group", { name: "Declarações" })
@@ -348,6 +354,7 @@ test("declaração de presença: só depois de o utente chegar, sem especialidad
   await region
     .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const decl = page
     .getByRole("dialog", { name: fx.clientName, exact: true })
     .getByRole("group", { name: "Declarações" });
@@ -366,6 +373,7 @@ test("declaração de presença: só depois de o utente chegar, sem especialidad
   await region
     .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   await expect(
     decl.getByRole("link", { name: "Declaração de presença" }),
   ).toHaveAttribute("href", `/agenda/declaracao/${id}`);

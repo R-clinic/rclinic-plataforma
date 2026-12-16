@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   createAgendaFixture,
   lisbon,
+  openAppointment,
   type AgendaFixture,
 } from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
@@ -178,6 +179,7 @@ test("receção: ao cancelar, a agenda diz quem da lista pode vir", async ({
   await column
     .getByRole("button", { name: new RegExp(`15:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Cancelar marcação" }).click();
   await dialog.getByRole("button", { name: "Sim, cancelar" }).click();

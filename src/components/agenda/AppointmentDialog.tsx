@@ -46,6 +46,7 @@ export function AppointmentDialog({
   onCut,
   freedSlotWaiting = 0,
   onFillSlot,
+  startCancel = false,
 }: {
   appt: AgendaAppointment;
   staff?: AgendaStaff;
@@ -68,16 +69,19 @@ export function AppointmentDialog({
   /** Cancelada e ainda por acontecer: quantas pessoas da lista de espera podem vir. */
   freedSlotWaiting?: number;
   onFillSlot?: () => void;
+  /** Aberta pelo menu rápido em "Cancelar marcação…": já com a confirmação à vista. */
+  startCancel?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [note, setNote] = useState(appt.internalNote ?? "");
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(Boolean(startCancel));
   const [notifyCancel, setNotifyCancel] = useState(true);
   const [selling, setSelling] = useState(false);
   const [paidTick, setPaidTick] = useState(0);
   const [pending, startTransition] = useTransition();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Com a Caixa aberta por cima, o Escape fecha só a Caixa.
@@ -87,6 +91,15 @@ export function AppointmentDialog({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, selling]);
+
+  // Vinda do menu rápido ("Cancelar marcação…"): a confirmação fica à vista e com o foco.
+  useEffect(() => {
+    if (!startCancel) return;
+    cancelRef.current?.scrollIntoView({ block: "center" });
+    // Foco no "Não": um Enter sem querer não cancela nada.
+    const buttons = cancelRef.current?.querySelectorAll("button");
+    buttons?.[buttons.length - 1]?.focus();
+  }, [startCancel]);
 
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
@@ -438,7 +451,11 @@ export function AppointmentDialog({
             ) : null}
             {canManage && !cancelled ? (
               confirmCancel ? (
-                <div className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">
+                <div
+                  ref={cancelRef}
+                  data-testid="cancel-confirm"
+                  className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm"
+                >
                   <span>Cancelar esta marcação? A hora fica livre.</span>
                   <label className="flex items-center gap-2">
                     <input

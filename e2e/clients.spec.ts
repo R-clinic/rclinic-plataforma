@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -161,6 +165,7 @@ test("da marcação na agenda para a ficha do cliente", async ({ page }) => {
     .getByRole("region", { name: fx.staffName })
     .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   await page.getByRole("link", { name: "Abrir ficha do cliente" }).click();
   await expect(page).toHaveURL(/\/clientes\/[0-9a-f-]{36}$/);
   await expect(

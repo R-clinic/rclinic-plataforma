@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import type { Page } from "@playwright/test";
 
 /**
  * Dados de teste da agenda no Supabase LOCAL: um profissional (com cor e
@@ -169,4 +170,9 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
       await sb.from("clients").delete().ilike("full_name", `%${suffix}%`);
     },
   };
+}
+
+/** Depois de carregar numa marcação: no menu rápido, abre a janela completa. */
+export async function openAppointment(page: Page) {
+  await page.getByRole("menuitem", { name: "Abrir marcação" }).click();
 }

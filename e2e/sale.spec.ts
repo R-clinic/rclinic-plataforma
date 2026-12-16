@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { hasSupabase, type TestUser } from "./helpers/supabase";
@@ -48,6 +52,7 @@ test("Caixa na marcação: paga a consulta e junta outra coisa na mesma venda", 
     .getByRole("region", { name: fx.staffName })
     .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const appt = page.getByRole("dialog", { name: fx.clientName, exact: true });
   const pay = appt.getByRole("region", { name: "Pagamento" });
   await expect(pay.getByTestId("appt-payment-status")).toHaveText(
