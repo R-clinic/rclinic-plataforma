@@ -5,6 +5,8 @@
  *   Perdido — a última vinda foi há mais de 6 meses e não tem nada marcado.
  */
 
+import { ageOn as ageFrom } from "./form";
+
 export const CLIENT_STATUSES = ["active", "lost", "potential"] as const;
 export type ClientStatus = (typeof CLIENT_STATUSES)[number];
 
@@ -84,11 +86,8 @@ export function clientListHref(
 /** Idade em anos completos num dia (`AAAA-MM-DD`); null sem data de nascimento. */
 export function ageOn(birthDate: string | null, today: string): number | null {
   if (!birthDate) return null;
-  const [by, bm, bd] = birthDate.split("-").map(Number);
-  const [ty, tm, td] = today.split("-").map(Number);
-  if (!by || !ty) return null;
-  const age = ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
-  return age >= 0 ? age : null;
+  const age = ageFrom(birthDate, today);
+  return Number.isFinite(age) && age >= 0 ? age : null;
 }
 
 /** Faz anos hoje? (29 de fevereiro conta a 28 nos anos comuns.) */

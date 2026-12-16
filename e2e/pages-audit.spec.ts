@@ -140,6 +140,7 @@ for (const role of ROLES) {
       `/clientes/${client!.id}?separador=pilates`,
       `/clientes/${client!.id}?separador=comunicacoes`,
       `/clientes/${client!.id}/editar`,
+      `/clientes/${client!.id}/juntar`,
       `/clientes/${client!.id}/clinica`,
       `/clientes/${client!.id}/consentimento`,
       `/definicoes/equipa/${fx.staffId}`,

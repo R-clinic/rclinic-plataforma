@@ -378,6 +378,15 @@ limite, início)` (SECURITY INVOKER: quem só vê a própria agenda só conta as
 potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/clientes/exportar`, CSV com `;`) só com
   `clients.export` (administrador e gerente), contactos só com `clients.contacts`, cada exportação registada
   (`log_clients_export`).
+- **Juntar fichas** (`/clientes/[id]/juntar`, `src/lib/clients/merge.ts`, permissão `clients.merge`: administrador e
+  gerente): `client_merge(fica, repetida)` muda `client_id` em todas as tabelas de `private.client_merge_tables()`
+  (marcações, pagamentos, packs, faturas, Pilates, listas de espera, consentimentos, mensagens, ficha clínica),
+  preenche os campos vazios da que fica (o outro telemóvel vai para o alternativo; a conta da área de cliente passa) e
+  desativa a repetida com `clients.merged_into`; fica em `client_merges` (ids e colunas, nunca valores). As regras
+  "só de acrescentar"/"não muda" deixam passar **só a mudança de cliente** durante a junção (flag de transação
+  `rclinic.client_merge` + `private.client_merge_move`). Tabela nova com `client_id` → acrescentar a
+  `client_merge_tables`. Recusa (hint) `merge_two_accounts` (duas contas do portal) e `merge_pilates` (Pilates em
+  simultâneo); `client_merge_preview` mostra só números. Fichas juntas não contam como duplicadas.
 - **Menu rápido da marcação** (`AppointmentQuickMenu`, como no Zappy): carregar numa marcação abre um menu junto dela
   (Abrir marcação, Chegou/Concluída/Faltou, Ver ficha do cliente, Copiar, Cortar, Cancelar marcação…); só mostra o que a
   pessoa pode fazer. "Cancelar…" abre a janela já na confirmação (foco em «Não»). Testes: `openAppointment(page)`

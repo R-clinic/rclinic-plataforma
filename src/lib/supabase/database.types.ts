@@ -686,6 +686,59 @@ export type Database = {
           },
         ];
       };
+      client_merges: {
+        Row: {
+          filled: string[];
+          id: string;
+          kept_client_id: string;
+          merged_at: string;
+          merged_by: string | null;
+          merged_client_id: string;
+          moved: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          filled?: string[];
+          id?: string;
+          kept_client_id: string;
+          merged_at?: string;
+          merged_by?: string | null;
+          merged_client_id: string;
+          moved?: NonNullable<Json>;
+        };
+        Update: {
+          filled?: string[];
+          id?: string;
+          kept_client_id?: string;
+          merged_at?: string;
+          merged_by?: string | null;
+          merged_client_id?: string;
+          moved?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_merges_kept_client_id_fkey";
+            columns: ["kept_client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_merges_merged_by_fkey";
+            columns: ["merged_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_merges_merged_client_id_fkey";
+            columns: ["merged_client_id"];
+            isOneToOne: true;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       client_pack_changes: {
         Row: {
           created_at: string;
@@ -824,6 +877,8 @@ export type Database = {
           id: string;
           is_active: boolean;
           legacy_ref: string | null;
+          merged_at: string | null;
+          merged_into: string | null;
           nif: string | null;
           phone_alt_e164: string | null;
           phone_e164: string | null;
@@ -849,6 +904,8 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           legacy_ref?: string | null;
+          merged_at?: string | null;
+          merged_into?: string | null;
           nif?: string | null;
           phone_alt_e164?: string | null;
           phone_e164?: string | null;
@@ -873,6 +930,8 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           legacy_ref?: string | null;
+          merged_at?: string | null;
+          merged_into?: string | null;
           nif?: string | null;
           phone_alt_e164?: string | null;
           phone_e164?: string | null;
@@ -890,6 +949,13 @@ export type Database = {
             columns: ["discount_id"];
             isOneToOne: false;
             referencedRelation: "discounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clients_merged_into_fkey";
+            columns: ["merged_into"];
+            isOneToOne: false;
+            referencedRelation: "clients";
             referencedColumns: ["id"];
           },
           {
@@ -3057,6 +3123,14 @@ export type Database = {
       client_ids_by_contact: {
         Args: { p_email?: string; p_phone?: string };
         Returns: string[];
+      };
+      client_merge: {
+        Args: { p_keep: string; p_merge: string };
+        Returns: string;
+      };
+      client_merge_preview: {
+        Args: { p_keep: string; p_merge: string };
+        Returns: Json;
       };
       clients_overview: {
         Args: {

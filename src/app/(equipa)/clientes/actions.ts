@@ -10,6 +10,7 @@ import {
 } from "@/lib/clients/form";
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { loadContacts } from "@/lib/clients/contacts";
+import { mergeErrorMessage } from "@/lib/clients/merge";
 
 const MATCH_LABEL: Record<string, string> = {
   phone: "telemóvel",
@@ -166,6 +167,39 @@ export async function setClientActive(
   if (error) return { ok: false, message: "Não foi possível guardar." };
   if (!data?.length)
     return { ok: false, message: "Não tens permissão para alterar fichas." };
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Juntar a ficha `merge` à ficha `keep` (a BD faz tudo numa transação e
+ * confirma a permissão `clients.merge`).
+ */
+export async function mergeClients(
+  keep: string,
+  merge: string,
+  confirmed: boolean,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!UUID.test(keep) || !UUID.test(merge))
+    return { ok: false, message: "Pedido inválido." };
+  if (!confirmed)
+    return {
+      ok: false,
+      message: "Confirma que as duas fichas são da mesma pessoa.",
+    };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("client_merge", {
+    p_keep: keep,
+    p_merge: merge,
+  });
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "42501"
+          ? "Não tens permissão para juntar fichas."
+          : mergeErrorMessage(error.hint),
+    };
   refresh();
   return { ok: true };
 }

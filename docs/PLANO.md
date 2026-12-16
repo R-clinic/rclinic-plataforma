@@ -168,7 +168,7 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Semana com uma coluna por profissional dentro de cada dia; intervalo de 5 min.
 - [x] Lista de clientes: idade, aniversário, última/próxima marcação, estado (ativo/perdido/potencial),
       filtro A–Z, exportar (administrador e gerente).
-- [ ] **Juntar fichas duplicadas**.
+- [x] **Juntar fichas duplicadas** (administrador e gerente; tudo passa para a ficha que fica, a outra fica desativada).
 - [ ] Feriados nacionais automáticos nos encerramentos.
 - [x] Ficha do cliente: sexo, profissão, "como nos conheceu" com sugestões, separadores (Resumo, Marcações, Conta e
       pagamentos, Pilates, Consentimentos e mensagens).
