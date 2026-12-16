@@ -2,7 +2,11 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { AppointmentStatus } from "@/lib/agenda/types";
 import { idsByContact, loadContacts } from "./contacts";
-import { clientSearchFilter } from "./search";
+import {
+  CLIENT_STATUSES,
+  type ClientListFilters,
+  type ClientStatus,
+} from "./list";
 import type { ClientRow } from "./form";
 
 export const PAGE_SIZE = 50;
@@ -15,38 +19,42 @@ export type ClientListItem = {
   nif: string | null;
   legacyRef: string | null;
   isActive: boolean;
+  birthDate: string | null;
+  status: ClientStatus;
+  lastVisit: string | null;
+  nextVisit: string | null;
 };
 
-export async function listClients(opts: {
-  q: string;
-  inactive: boolean;
-  page: number;
-}): Promise<{ rows: ClientListItem[]; total: number }> {
+/**
+ * Lista de clientes com última vinda, próxima marcação e estado
+ * (`clients_overview`; o RLS decide o que cada pessoa conta).
+ */
+export async function listClients(
+  f: ClientListFilters,
+  opts: { limit?: number; offset?: number } = {},
+): Promise<{ rows: ClientListItem[]; total: number }> {
   const supabase = await createClient();
-  let query = supabase
-    .from("clients")
-    .select("id, full_name, nif, legacy_ref, is_active", {
-      count: "exact",
-    })
-    .eq("is_active", !opts.inactive);
-  const filter = clientSearchFilter(
-    opts.q,
-    await idsByContact(supabase, opts.q),
-  );
-  if (filter) query = query.or(filter);
-  const from = (opts.page - 1) * PAGE_SIZE;
-  const { data, count, error } = await query
-    .order("full_name")
-    .order("id")
-    .range(from, from + PAGE_SIZE - 1);
+  const contactIds = await idsByContact(supabase, f.q);
+  const limit = opts.limit ?? PAGE_SIZE;
+  const { data, error } = await supabase.rpc("clients_overview", {
+    p_q: f.q || undefined,
+    p_contact_ids: contactIds.length ? contactIds : undefined,
+    p_letter: f.letter ?? undefined,
+    p_status: f.inactive ? undefined : (f.status ?? undefined),
+    p_birthdays: f.birthdays,
+    p_inactive: f.inactive,
+    p_limit: limit,
+    p_offset: opts.offset ?? (f.page - 1) * limit,
+  });
   if (error) throw new Error(`Erro ao ler clientes: ${error.code ?? ""}`);
+  const list = data ?? [];
   const contacts = await loadContacts(
     supabase,
-    (data ?? []).map((c) => c.id),
+    list.map((c) => c.id),
   );
   return {
-    total: count ?? 0,
-    rows: (data ?? []).map((c) => ({
+    total: Number(list[0]?.total ?? 0),
+    rows: list.map((c) => ({
       id: c.id,
       name: c.full_name,
       phone: contacts.get(c.id)?.phone ?? null,
@@ -54,6 +62,12 @@ export async function listClients(opts: {
       nif: c.nif,
       legacyRef: c.legacy_ref,
       isActive: c.is_active,
+      birthDate: c.birth_date,
+      status: (CLIENT_STATUSES as readonly string[]).includes(c.status)
+        ? (c.status as ClientStatus)
+        : "potential",
+      lastVisit: c.last_visit,
+      nextVisit: c.next_visit,
     })),
   };
 }

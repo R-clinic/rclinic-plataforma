@@ -4,6 +4,7 @@ import {
   openAppointment,
   type AgendaFixture,
 } from "./helpers/agenda";
+import { createClient } from "@supabase/supabase-js";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -138,9 +139,14 @@ test("editar, desativar e reativar a ficha; marcações aparecem na ficha", asyn
   await expect(page.getByText("Ficha desativada")).toBeVisible();
 
   await page.goto(`/clientes?q=${encodeURIComponent(fx.clientName)}`);
-  await expect(page.getByText("Nenhum cliente encontrado.")).toBeVisible();
+  await expect(
+    page.getByText("Nenhum cliente com estes filtros."),
+  ).toBeVisible();
   // A troca para "desativados" mantém a pesquisa
-  await page.getByRole("link", { name: "Ver clientes desativados" }).click();
+  await page
+    .getByRole("navigation", { name: "Filtros" })
+    .getByRole("link", { name: "Desativados" })
+    .click();
   await expect(page).toHaveURL(/estado=inativos/);
   await expect(
     page.getByRole("searchbox", { name: "Procurar clientes" }),
@@ -180,4 +186,99 @@ test("da marcação na agenda para a ficha do cliente", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: fx.clientName }),
   ).toBeVisible();
+});
+
+test("lista de clientes: estado, idade, aniversário, filtros e exportar", async ({
+  page,
+}) => {
+  const sb = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Lisbon",
+  }).format(new Date());
+  const lost = `Lista Perdido ${fx.suffix}`;
+  const potential = `Lista Potencial ${fx.suffix}`;
+  const { data: cs, error } = await sb
+    .from("clients")
+    .insert([
+      { full_name: lost, phone_e164: "+351919000111" },
+      { full_name: potential, birth_date: `2000-${today.slice(5)}` },
+    ])
+    .select("id, full_name");
+  if (error) throw error;
+  // Veio há um ano (e não tem nada marcado): perdido.
+  const lostId = cs.find((c) => c.full_name === lost)!.id;
+  const yearAgo = new Date(Date.now() - 365 * 86400_000);
+  yearAgo.setUTCHours(10, 0, 0, 0);
+  const { error: e2 } = await sb.from("appointments").insert({
+    client_id: lostId,
+    service_id: fx.serviceId,
+    staff_id: fx.staffId,
+    starts_at: yearAgo.toISOString(),
+    ends_at: new Date(yearAgo.getTime() + 45 * 60_000).toISOString(),
+    status: "completed",
+    allow_outside_hours: true,
+    allow_overlap: true,
+  });
+  if (e2) throw e2;
+
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto(`/clientes?q=${fx.suffix}`);
+  const list = page.getByRole("list", { name: "Lista de clientes" });
+  const lostRow = list.getByRole("link", { name: new RegExp(lost) });
+  const potRow = list.getByRole("link", { name: new RegExp(potential) });
+  await expect(lostRow).toContainText("Perdido");
+  await expect(lostRow).toContainText("+351919000111");
+  await expect(potRow).toContainText("Potencial");
+  await expect(potRow).toContainText(
+    `${Number(today.slice(0, 4)) - 2000} anos`,
+  );
+  await expect(potRow).toContainText("Faz anos hoje");
+
+  const filters = page.getByRole("navigation", { name: "Filtros" });
+  await filters.getByRole("link", { name: "Perdidos" }).click();
+  await expect(page).toHaveURL(/estado=perdidos/);
+  await expect(lostRow).toBeVisible();
+  await expect(list.getByTestId("client-row")).toHaveCount(1);
+  await expect(page.getByText("não vem há mais de 6 meses")).toBeVisible();
+  await filters.getByRole("link", { name: "Todos" }).click();
+  await expect(page).not.toHaveURL(/estado=/);
+  await filters.getByRole("link", { name: "Fazem anos este mês" }).click();
+  await expect(page).toHaveURL(/anos=1/);
+  await expect(list.getByTestId("client-row")).toHaveCount(1);
+  await expect(potRow).toBeVisible();
+  await filters.getByRole("link", { name: "Fazem anos este mês" }).click();
+  await expect(page).not.toHaveURL(/anos=1/);
+  await page.getByRole("link", { name: "Letra L" }).click();
+  await expect(page).toHaveURL(/letra=L/);
+  await expect(list.getByTestId("client-row")).toHaveCount(2);
+
+  // Exportar: as duas fichas da letra L, com os contactos.
+  const href = await page
+    .getByRole("link", { name: "Exportar (Excel)" })
+    .getAttribute("href");
+  const res = await page.request.get(href!);
+  expect(res.status()).toBe(200);
+  const csv = await res.text();
+  expect(csv).toContain("Telemóvel");
+  expect(csv).toContain(`${lost};`);
+  expect(csv).toContain("+351 919 000 111");
+  expect(csv).toContain(`${potential};`);
+  expect(csv).not.toContain(fx.clientName);
+});
+
+test("a receção não exporta a lista de clientes", async ({ page }) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/clientes?q=${fx.suffix}`);
+  await expect(
+    page.getByRole("list", { name: "Lista de clientes" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Exportar (Excel)" }),
+  ).toHaveCount(0);
+  const res = await page.request.get("/clientes/exportar");
+  expect(res.status()).toBe(403);
 });

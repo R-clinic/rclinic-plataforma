@@ -28,6 +28,7 @@ export const PERMISSION_GROUPS: {
       { code: "clients.view", label: "Ver as fichas dos clientes" },
       { code: "clients.contacts", label: "Ver o telefone e o email" },
       { code: "clients.manage", label: "Criar e editar fichas" },
+      { code: "clients.export", label: "Exportar a lista de clientes (Excel)" },
       {
         code: "clinical.access",
         label: "Fichas clínicas dos utentes que acompanha",

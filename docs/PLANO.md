@@ -166,8 +166,9 @@ Por fazer (por ordem de utilidade para a receção):
 
 - [x] Menu rápido ao clicar numa marcação (Chegou, Faltou, Concluída, Cancelar, Ver ficha, Copiar, Cortar).
 - [ ] Semana com uma coluna por profissional dentro de cada dia; intervalo de 5 min.
-- [ ] Lista de clientes: idade, aniversário, última/próxima marcação (dias), estado (ativo/perdido/potencial),
-      filtro A–Z, exportar; **juntar fichas duplicadas**.
+- [x] Lista de clientes: idade, aniversário, última/próxima marcação, estado (ativo/perdido/potencial),
+      filtro A–Z, exportar (administrador e gerente).
+- [ ] **Juntar fichas duplicadas**.
 - [ ] Feriados nacionais automáticos nos encerramentos.
 - [x] Ficha do cliente: sexo, profissão, "como nos conheceu" com sugestões, separadores (Resumo, Marcações, Conta e
       pagamentos, Pilates, Consentimentos e mensagens).
