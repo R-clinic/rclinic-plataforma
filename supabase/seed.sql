@@ -3,6 +3,10 @@
 -- Fictícios. Nunca são aplicados ao staging nem à produção.
 -- =============================================================================
 
+-- Feriados: localmente não se fecham sozinhos (os testes marcam para "hoje", que pode ser feriado).
+update public.closure_settings set auto_national_holidays = false;
+delete from public.clinic_closures where holiday;
+
 -- Equipa (sem conta de acesso; as contas criam-se pelos convites)
 insert into public.staff_members (id, full_name, display_name, email, role_id, calendar_color, has_agenda, agenda_sort) values
   ('00000000-0000-4000-a000-000000000001', 'Rodrigo Paiva',   'Rodrigo', 'rodrigo@exemplo.pt', 'admin',              '#1f5fa8', true,  1),

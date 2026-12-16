@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ClosuresManager } from "@/components/settings/ClosuresManager";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
-import { listClosures } from "@/lib/settings/queries";
+import { listClosures, loadAutoHolidays } from "@/lib/settings/queries";
 import { dateKeyOf } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "Encerramentos" };
@@ -20,7 +20,11 @@ export default async function ClosuresPage() {
       <h2 id="clos-title" className="text-xl font-semibold">
         Dias em que a clínica fecha
       </h2>
-      <ClosuresManager items={await listClosures(today)} today={today} />
+      <ClosuresManager
+        items={await listClosures(today)}
+        today={today}
+        autoHolidays={await loadAutoHolidays()}
+      />
     </section>
   );
 }
