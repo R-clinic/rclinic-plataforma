@@ -1,4 +1,5 @@
 import "server-only";
+import { BLOCK_KIND_LABELS, isBlockKind } from "./blocks";
 import { createClient } from "@/lib/supabase/server";
 import { tint } from "@/lib/color";
 import { loadContacts } from "@/lib/clients/contacts";
@@ -41,6 +42,7 @@ export async function loadAgenda(
     prefRes,
     whRes,
     discRes,
+    blockRes,
     classRes,
   ] = await Promise.all([
     supabase.rpc("my_permissions"),
@@ -101,6 +103,11 @@ export async function loadAgenda(
       .eq("is_active", true)
       .order("sort")
       .order("name"),
+    // Tempo bloqueado (reunião, tempo pessoal…); a nota vem à parte (privada).
+    supabase
+      .from("agenda_blocks")
+      .select("id, staff_id, period, kind, series_id")
+      .overlaps("period", `[${fromIso},${toIso})`),
     // Aulas de Pilates: só para o bloco cinzento de quem também tem agenda própria.
     supabase
       .from("class_sessions")
@@ -122,6 +129,7 @@ export async function loadAgenda(
     prefRes,
     whRes,
     discRes,
+    blockRes,
     classRes,
   ]) {
     if (r.error) throw new Error(`Erro ao ler a agenda: ${r.error.code ?? ""}`);
@@ -254,6 +262,39 @@ export async function loadAgenda(
         reason: t.reason,
       });
     }
+  }
+
+  // Tempo bloqueado: um bloco por bloqueio (nunca passa da meia-noite), com a nota
+  // só para o próprio e o administrador (a BD decide em agenda_block_notes).
+  const timeBlocks = blockRes.data ?? [];
+  const notes = new Map<string, string>();
+  if (timeBlocks.length) {
+    const { data } = await supabase.rpc("agenda_block_notes", {
+      p_ids: timeBlocks.map((b) => b.id),
+    });
+    for (const n of data ?? []) notes.set(n.id, n.note);
+  }
+  for (const b of timeBlocks) {
+    const period = parseTstzRange(String(b.period));
+    if (!period || !isBlockKind(b.kind)) continue;
+    const startMin = Math.max(localMinutes(period.start), DAY_START_MIN);
+    const endMin = Math.min(localMinutes(period.end) || 24 * 60, DAY_END_MIN);
+    if (endMin <= startMin) continue;
+    blocks.push({
+      id: b.id,
+      staffId: b.staff_id,
+      resourceId: null,
+      dateKey: dateKeyOf(period.start),
+      startMin,
+      endMin,
+      reason: BLOCK_KIND_LABELS[b.kind],
+      kind: "timeblock",
+      blockKind: b.kind,
+      note: notes.get(b.id) ?? null,
+      seriesId: b.series_id,
+      realStartMin: localMinutes(period.start),
+      realEndMin: localMinutes(period.end) || 24 * 60,
+    });
   }
 
   // Aulas de Pilates de quem tem coluna na agenda: bloco discreto "Pilates" (sem alunos).

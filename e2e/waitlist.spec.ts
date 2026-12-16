@@ -206,6 +206,7 @@ test("espaço vazio da agenda: menu com nova marcação e lista de espera (já c
   await expect(menu.getByRole("menuitem")).toHaveText([
     "Nova marcação",
     "Pôr na lista de espera",
+    "Bloquear tempo",
   ]);
   // Esc fecha o menu.
   await page.keyboard.press("Escape");

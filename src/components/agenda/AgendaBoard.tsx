@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
 import { AppointmentQuickMenu } from "./AppointmentQuickMenu";
 import { SlotMenu } from "./SlotMenu";
+import { BlockDialog, type BlockDialogMode } from "./BlockDialog";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { BookingDialog, type BookingMode } from "./BookingDialog";
 import { MonthGrid } from "./MonthGrid";
@@ -16,7 +17,11 @@ import {
   type AgendaView,
   shiftDate,
 } from "@/lib/agenda/range";
-import type { AgendaAppointment, AgendaData } from "@/lib/agenda/types";
+import type {
+  AgendaAppointment,
+  AgendaBlock,
+  AgendaData,
+} from "@/lib/agenda/types";
 import {
   entryState,
   slotCandidates,
@@ -119,7 +124,10 @@ export function AgendaBoard({
     minute: number;
     x: number;
     y: number;
+    /** Carregou-se num tempo bloqueado. */
+    block?: AgendaBlock;
   } | null>(null);
+  const [blockDialog, setBlockDialog] = useState<BlockDialogMode | null>(null);
   const closeSlot = useCallback(() => setSlot(null), []);
   const picking = pickWaitlistId
     ? data.waitlist.entries.find((e) => e.id === pickWaitlistId)
@@ -231,6 +239,16 @@ export function AgendaBoard({
     (data.permissions.includes("agenda.manage_own") &&
       staffById.has(data.myStaffId));
 
+  // Agendas onde esta pessoa pode bloquear tempo (todas, ou só a sua).
+  const blockStaff = data.staff
+    .filter(
+      (m) =>
+        data.permissions.includes("agenda.manage") ||
+        (data.permissions.includes("agenda.manage_own") &&
+          m.id === data.myStaffId),
+    )
+    .map((m) => ({ id: m.id, name: m.name }));
+
   const canManage = (a: AgendaAppointment) =>
     data.permissions.includes("agenda.manage") ||
     (data.permissions.includes("agenda.manage_own") &&
@@ -330,7 +348,12 @@ export function AgendaBoard({
 
   // Espaço vazio → colar a marcação "na mão" ou abrir uma nova, já com o dia,
   // a hora e o profissional (ou a sala) da coluna.
-  function bookSlot(col: GridColumn, minute: number, action: "new" | "paste") {
+  function bookSlot(
+    col: GridColumn,
+    minute: number,
+    action: "new" | "paste",
+    staffOverride?: string | null,
+  ) {
     const isStaffCol = data.view === "dia" && columnsMode === "profissional";
     const isRoomCol = data.view === "dia" && columnsMode === "sala";
     const time = minutesToTime(minute);
@@ -360,13 +383,15 @@ export function AgendaBoard({
       kind: "new",
       dateKey: col.dateKey,
       time,
-      staffId: isStaffCol
-        ? col.key
-        : picking
-          ? undefined
-          : staffById.has(data.myStaffId)
-            ? data.myStaffId
-            : undefined,
+      staffId: staffOverride
+        ? staffOverride
+        : isStaffCol
+          ? col.key
+          : picking
+            ? undefined
+            : staffById.has(data.myStaffId)
+              ? data.myStaffId
+              : undefined,
       resourceId: isRoomCol ? col.key : undefined,
       fromWaitlist: picking,
     });
@@ -755,6 +780,12 @@ export function AgendaBoard({
                   }
                 : undefined
             }
+            onBlockClick={
+              canBook
+                ? (block, col, minute, at) =>
+                    setSlot({ col, minute, x: at.x, y: at.y, block })
+                : undefined
+            }
             onMove={(id, col, minute) => {
               const appt = data.appointments.find((a) => a.id === id);
               if (!appt || !canManage(appt)) return;
@@ -803,9 +834,46 @@ export function AgendaBoard({
           }}
           onNew={() => {
             setSlot(null);
-            bookSlot(slot.col, slot.minute, "new");
+            bookSlot(slot.col, slot.minute, "new", slot.block?.staffId);
           }}
+          block={slot.block}
+          onBlockTime={
+            blockStaff.length
+              ? () => {
+                  setSlot(null);
+                  setBlockDialog({
+                    kind: "new",
+                    dateKey: slot.col.dateKey,
+                    time: minutesToTime(slot.minute),
+                    staffId:
+                      data.view === "dia" && columnsMode === "profissional"
+                        ? slot.col.key
+                        : data.myStaffId,
+                  });
+                }
+              : undefined
+          }
+          onEditBlock={
+            slot.block && blockStaff.some((s) => s.id === slot.block?.staffId)
+              ? () => {
+                  setSlot(null);
+                  setBlockDialog({ kind: "edit", block: slot.block! });
+                }
+              : undefined
+          }
           onClose={closeSlot}
+        />
+      ) : null}
+      {blockDialog ? (
+        <BlockDialog
+          key={blockDialog.kind === "edit" ? blockDialog.block.id : "new"}
+          mode={blockDialog}
+          staff={blockStaff}
+          onClose={() => setBlockDialog(null)}
+          onSaved={() => {
+            setBlockDialog(null);
+            router.refresh();
+          }}
         />
       ) : null}
       {quickAppt && quick ? (

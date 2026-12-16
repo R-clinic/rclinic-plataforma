@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { AgendaBlock } from "@/lib/agenda/types";
 import { formatDateKey } from "@/lib/time/format";
 import { minutesToTime } from "@/lib/time/lisbon";
 import {
@@ -22,8 +23,11 @@ export function SlotMenu({
   who,
   clip,
   waitlistHref,
+  block,
   onPaste,
   onNew,
+  onBlockTime,
+  onEditBlock,
   onClose,
 }: {
   anchor: MenuAnchor;
@@ -34,8 +38,13 @@ export function SlotMenu({
   /** Marcação "na mão" (copiada ou cortada), se houver. */
   clip: { mode: "copy" | "cut"; clientName: string } | null;
   waitlistHref: string;
+  /** Carregou-se num tempo bloqueado: marcar por cima ou mudar o bloqueio. */
+  block?: AgendaBlock;
   onPaste: () => void;
   onNew: () => void;
+  /** Abre «Bloquear tempo» (só se esta pessoa puder bloquear esta agenda). */
+  onBlockTime?: () => void;
+  onEditBlock?: () => void;
   onClose: () => void;
 }) {
   const { ref, style, onKeyDown } = useFloatingMenu(anchor, WIDTH, onClose);
@@ -44,7 +53,9 @@ export function SlotMenu({
     <div
       ref={ref}
       role="menu"
-      aria-label={`Espaço livre às ${time}`}
+      aria-label={
+        block ? `Tempo bloqueado às ${time}` : `Espaço livre às ${time}`
+      }
       data-testid="slot-menu"
       onKeyDown={onKeyDown}
       className="shadow-card fixed z-[60] flex flex-col rounded-2xl bg-white p-1.5"
@@ -54,6 +65,16 @@ export function SlotMenu({
         {formatDateKey(dateKey)} · {time}
         {who ? ` · ${who}` : ""}
       </p>
+      {block ? (
+        <p className="mx-1.5 mb-1 rounded-lg bg-[#eceef1] px-2.5 py-1.5 text-xs text-[#3d4b59]">
+          <span className="font-semibold">Bloqueado: {block.reason}</span>{" "}
+          {minutesToTime(block.realStartMin ?? block.startMin)}–
+          {minutesToTime(block.realEndMin ?? block.endMin)}
+          {block.note ? (
+            <span className="block truncate">{block.note}</span>
+          ) : null}
+        </p>
+      ) : null}
       {clip ? (
         <>
           <button
@@ -80,16 +101,43 @@ export function SlotMenu({
         onClick={onNew}
       >
         <PlusIcon />
-        Nova marcação
+        {block ? "Nova marcação por cima" : "Nova marcação"}
       </button>
-      <Link
-        href={waitlistHref}
-        role="menuitem"
-        className={`${menuItemClass} no-underline`}
-      >
-        <ListIcon />
-        Pôr na lista de espera
-      </Link>
+      {block ? (
+        onEditBlock ? (
+          <button
+            type="button"
+            role="menuitem"
+            className={menuItemClass}
+            onClick={onEditBlock}
+          >
+            <BlockIcon />
+            Mudar ou apagar bloqueio
+          </button>
+        ) : null
+      ) : (
+        <>
+          <Link
+            href={waitlistHref}
+            role="menuitem"
+            className={`${menuItemClass} no-underline`}
+          >
+            <ListIcon />
+            Pôr na lista de espera
+          </Link>
+          {onBlockTime ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={menuItemClass}
+              onClick={onBlockTime}
+            >
+              <BlockIcon />
+              Bloquear tempo
+            </button>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -126,6 +174,23 @@ function PlusIcon() {
       strokeLinecap="round"
     >
       <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function BlockIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={icon}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6l12.8 12.8" />
     </svg>
   );
 }
