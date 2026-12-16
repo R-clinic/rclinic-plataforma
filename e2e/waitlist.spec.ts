@@ -4,6 +4,7 @@ import {
   createAgendaFixture,
   lisbon,
   openAppointment,
+  slotAction,
   type AgendaFixture,
 } from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
@@ -78,6 +79,7 @@ test("receção: põe na lista de espera, a agenda sugere-o e marcar tira-o da l
   // Hora livre do profissional: a janela sugere o cliente da lista.
   const column = page.getByRole("region", { name: fx.staffName });
   await column.click({ position: { x: 40, y: 300 } });
+  await slotAction(page, "Nova marcação");
   const dialog = page.getByRole("dialog");
   const suggestions = dialog.getByTestId("waitlist-suggestions");
   await expect(suggestions).toContainText(fx.clientName);
@@ -189,4 +191,33 @@ test("receção: ao cancelar, a agenda diz quem da lista pode vir", async ({
   await expect(
     page.getByRole("dialog").getByTestId("waitlist-suggestions"),
   ).toContainText(`Espera ${fx.suffix}`);
+});
+
+test("espaço vazio da agenda: menu com nova marcação e lista de espera (já com o profissional)", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}&intervalo=30`);
+  const column = page.getByRole("region", { name: fx.staffName });
+  await column.getByTestId("grid-column").click({ position: { x: 40, y: 5 } });
+  const menu = page.getByTestId("slot-menu");
+  await expect(menu).toContainText("07:00");
+  // Sem nada copiado não há «Colar».
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Nova marcação",
+    "Pôr na lista de espera",
+  ]);
+  // Esc fecha o menu.
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  await column.getByTestId("grid-column").click({ position: { x: 40, y: 5 } });
+  await slotAction(page, "Pôr na lista de espera");
+  await expect(page).toHaveURL(/\/agenda\/espera\?novo=1/);
+  await expect(
+    page.getByRole("checkbox", { name: fx.staffName }),
+  ).toBeChecked();
+  await expect(page.getByRole("textbox", { name: /^Nota/ })).toHaveValue(
+    /^Pode vir .* às 07:00$/,
+  );
 });

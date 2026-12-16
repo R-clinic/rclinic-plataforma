@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   createAgendaFixture,
   openAppointment,
+  slotAction,
   type AgendaFixture,
 } from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
@@ -88,6 +89,7 @@ test("carregar num espaço vazio da agenda preenche o dia, a hora e o profission
   const grid = column(page).getByTestId("grid-column");
   // 08:00 = 1 hora abaixo do início da grelha (07:00); 30 min = 28 px.
   await grid.click({ position: { x: 20, y: 2 * (await slotPx(grid)) + 5 } });
+  await slotAction(page, "Nova marcação");
   const dialog = page.getByRole("dialog", { name: "Nova marcação" });
   await expect(dialog.getByLabel("Hora de início")).toHaveValue("08:00");
   await expect(dialog.getByLabel("Dia")).toHaveValue(fx.day);

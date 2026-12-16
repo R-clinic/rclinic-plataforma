@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { slotAction } from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
@@ -183,6 +184,7 @@ test("a agenda explica quando um colaborador ainda não tem serviços", async ({
   await page.locator("[data-ready=true]").first().waitFor();
   const px = Number(await grid.first().getAttribute("data-slot-px"));
   await grid.click({ position: { x: 20, y: 4 * px + 5 } });
+  await slotAction(page, "Nova marcação");
   await expect(page.getByTestId("booking-setup-hint")).toContainText(
     "ainda não tem serviços",
   );

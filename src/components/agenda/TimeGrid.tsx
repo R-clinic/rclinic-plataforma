@@ -65,7 +65,12 @@ export function TimeGrid({
   /** Carregar numa marcação: `rect` é onde ela está no ecrã (para o menu rápido). */
   onOpen: (a: AgendaAppointment, rect: DOMRect) => void;
   /** Clique num espaço vazio da coluna (minutos desde a meia-noite, já arredondados). */
-  onSlotClick?: (col: GridColumn, minute: number) => void;
+  /** Carregar num espaço vazio: coluna, minuto e onde (no ecrã) se carregou. */
+  onSlotClick?: (
+    col: GridColumn,
+    minute: number,
+    at: { x: number; y: number },
+  ) => void;
   /** Arrastar uma marcação para outra hora (no computador). */
   onMove?: (appointmentId: string, col: GridColumn, minute: number) => void;
   canMove?: (a: AgendaAppointment) => boolean;
@@ -243,7 +248,10 @@ export function TimeGrid({
                   const rect = e.currentTarget.getBoundingClientRect();
                   const minute =
                     DAY_START_MIN + (e.clientY - rect.top) / pxPerMin;
-                  onSlotClick(col, snapMinutes(minute, step));
+                  onSlotClick(col, snapMinutes(minute, step), {
+                    x: e.clientX,
+                    y: e.clientY,
+                  });
                 }}
                 onDragOver={(e) => {
                   if (onMove && e.dataTransfer.types.includes(DRAG_TYPE))
@@ -263,7 +271,7 @@ export function TimeGrid({
                   onMove(id, col, snapMinutes(minute + step / 2, step));
                 }}
                 style={{
-                  cursor: onSlotClick ? "copy" : undefined,
+                  cursor: onSlotClick ? "pointer" : undefined,
                   height,
                   backgroundColor: col.today
                     ? "#fffdf8"

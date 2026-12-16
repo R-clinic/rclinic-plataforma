@@ -6,6 +6,7 @@ import { loadWaitlist } from "@/lib/agenda/waitlist-data";
 import { isUuid } from "@/lib/agenda/booking";
 import { createClient } from "@/lib/supabase/server";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { formatDateKey } from "@/lib/time/format";
 
 export const metadata: Metadata = { title: "Lista de espera" };
 export const instant = false;
@@ -59,6 +60,19 @@ export default async function WaitlistPage({
   for (const r of ssRes.data ?? [])
     (staffServices[r.staff_id] ??= []).push(r.service_id);
 
+  // "Pôr na lista de espera" a partir de um espaço vazio da agenda.
+  const startStaff =
+    typeof sp.profissional === "string" && isUuid(sp.profissional)
+      ? [sp.profissional]
+      : undefined;
+  const when =
+    typeof sp.quando === "string"
+      ? /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(sp.quando)
+      : null;
+  const startNote = when
+    ? `Pode vir ${formatDateKey(when[1])} às ${when[2]}`
+    : undefined;
+
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
       <WaitlistBoard
@@ -83,6 +97,9 @@ export default async function WaitlistPage({
         canCreateClient={perms.has("clients.manage")}
         canViewClient={perms.has("clients.view")}
         canEditDeadlines={perms.has("catalog.manage")}
+        startOpen={sp.novo === "1"}
+        startStaffIds={startStaff}
+        startNote={startNote}
         startClient={
           clientRes.data
             ? {

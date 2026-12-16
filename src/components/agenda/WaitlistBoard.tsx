@@ -61,6 +61,9 @@ export function WaitlistBoard({
   canViewClient,
   canEditDeadlines,
   startClient,
+  startOpen = false,
+  startStaffIds,
+  startNote,
   ...ctx
 }: Ctx & {
   entries: WaitlistEntry[];
@@ -70,8 +73,12 @@ export function WaitlistBoard({
   canViewClient: boolean;
   canEditDeadlines: boolean;
   startClient: ClientHit | null;
+  /** Abrir logo o formulário (vindo da agenda), já com profissional e nota. */
+  startOpen?: boolean;
+  startStaffIds?: string[];
+  startNote?: string;
 }) {
-  const [adding, setAdding] = useState(Boolean(startClient));
+  const [adding, setAdding] = useState(Boolean(startClient) || startOpen);
   const [filter, setFilter] = useState<Filter>("all");
   const [discipline, setDiscipline] = useState("");
 
@@ -149,6 +156,8 @@ export function WaitlistBoard({
             ctx={ctx}
             canCreateClient={canCreateClient}
             startClient={startClient}
+            startStaffIds={startStaffIds}
+            startNote={startNote}
             onDone={() => setAdding(false)}
           />
         </section>
@@ -416,12 +425,16 @@ function WaitlistForm({
   entry,
   canCreateClient = false,
   startClient = null,
+  startStaffIds,
+  startNote,
   onDone,
 }: {
   ctx: Ctx;
   entry?: WaitlistEntry;
   canCreateClient?: boolean;
   startClient?: ClientHit | null;
+  startStaffIds?: string[];
+  startNote?: string;
   onDone: () => void;
 }) {
   const uid = useId();
@@ -429,13 +442,14 @@ function WaitlistForm({
   const [disciplineId, setDisciplineId] = useState(entry?.disciplineId ?? "");
   const [serviceId, setServiceId] = useState(entry?.serviceId ?? "");
   const [staffIds, setStaffIds] = useState<string[]>(
-    entry?.staffIds ?? (ctx.manageAll ? [] : [ctx.myStaffId]),
+    entry?.staffIds ??
+      (ctx.manageAll ? (startStaffIds ?? []) : [ctx.myStaffId]),
   );
   const [urgency, setUrgency] = useState<WaitlistUrgency>(
     entry?.urgency ?? "normal",
   );
   const [remindOn, setRemindOn] = useState(entry?.remindOn ?? "");
-  const [note, setNote] = useState(entry?.note ?? "");
+  const [note, setNote] = useState(entry?.note ?? startNote ?? "");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
