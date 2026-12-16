@@ -3058,6 +3058,32 @@ export type Database = {
         Args: { p_email?: string; p_phone?: string };
         Returns: string[];
       };
+      clients_overview: {
+        Args: {
+          p_birthdays?: boolean;
+          p_contact_ids?: string[];
+          p_inactive?: boolean;
+          p_letter?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_q?: string;
+          p_status?: string;
+        };
+        Returns: {
+          birth_date: string;
+          created_at: string;
+          full_name: string;
+          id: string;
+          is_active: boolean;
+          last_visit: string;
+          legacy_ref: string;
+          next_visit: string;
+          nif: string;
+          sex: string;
+          status: string;
+          total: number;
+        }[];
+      };
       clinical_access: { Args: { p_client: string }; Returns: Json };
       clinical_add_addendum: {
         Args: { p_body: string; p_entry: string };
@@ -3325,6 +3351,10 @@ export type Database = {
       };
       link_staff_account: { Args: { p_staff_id: string }; Returns: string };
       log_client_view: { Args: { p_client_id: string }; Returns: undefined };
+      log_clients_export: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       login_locked_until: { Args: { p_email_hash: string }; Returns: string };
       login_register_attempt: {
         Args: { p_email_hash: string; p_success: boolean };

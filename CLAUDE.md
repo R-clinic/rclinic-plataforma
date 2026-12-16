@@ -371,6 +371,13 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   mensagens); cada separador só carrega o que mostra. Campos `clients.sex` (`female`/`male`, só para os textos dos
   documentos: o pedido de sessões diz «da utente»/«do utente») e `clients.profession`; "Como nos conheceu" com
   sugestões (`SOURCE_SUGGESTIONS`). **N.º do Cartão de Cidadão não se guarda** até o jurista confirmar (dúvida 16).
+- **Lista de clientes** (`/clientes`, `src/lib/clients/list.ts`): `clients_overview(q, ids, letra, estado, anos, inativos,
+limite, início)` (SECURITY INVOKER: quem só vê a própria agenda só conta as suas marcações) dá última vinda
+  (consulta "Chegou"/"Concluída" ou aula com presença), próxima marcação e estado: **Potencial** nunca veio, **Ativo**
+  veio nos últimos 6 meses ou tem algo marcado, **Perdido** o resto. Filtros no endereço (`estado=ativos|perdidos|
+potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/clientes/exportar`, CSV com `;`) só com
+  `clients.export` (administrador e gerente), contactos só com `clients.contacts`, cada exportação registada
+  (`log_clients_export`).
 - **Menu rápido da marcação** (`AppointmentQuickMenu`, como no Zappy): carregar numa marcação abre um menu junto dela
   (Abrir marcação, Chegou/Concluída/Faltou, Ver ficha do cliente, Copiar, Cortar, Cancelar marcação…); só mostra o que a
   pessoa pode fazer. "Cancelar…" abre a janela já na confirmação (foco em «Não»). Testes: `openAppointment(page)`
