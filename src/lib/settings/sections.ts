@@ -1,5 +1,5 @@
 /**
- * Definições organizadas por áreas (como a "Personalização à medida" do Zappy).
+ * Definições arrumadas por assuntos (lista compacta com pesquisa em /definicoes).
  * Cada entrada pede uma permissão; as que ainda não existem mostram a fase em
  * que chegam (`soon`) e não abrem.
  */
@@ -17,15 +17,8 @@ export type SettingsArea = { title: string; items: SettingsItem[] };
 
 export const SETTINGS_AREAS: SettingsArea[] = [
   {
-    title: "Clínica",
+    title: "Agenda e equipa",
     items: [
-      {
-        label: "Dados da clínica e site",
-        description:
-          "Contactos, morada, horário, dados legais e quem aparece na equipa do site.",
-        href: "/definicoes/site",
-        perm: "site.manage",
-      },
       {
         label: "Equipa e acessos",
         description:
@@ -40,6 +33,104 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         href: "/definicoes/salas",
         perm: "catalog.manage",
       },
+      {
+        label: "Encerramentos",
+        description: "Feriados e dias em que a clínica fecha.",
+        href: "/definicoes/encerramentos",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Lista de espera",
+        description:
+          "Prazos por urgência (muito urgente, urgente, normal, pouco urgente).",
+        href: "/definicoes/lista-espera",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Ponto e férias",
+        description:
+          "Como se pica o ponto (rede, localização) e regras de férias.",
+        href: "/definicoes/ponto",
+        perm: "hr.manage",
+      },
+    ],
+  },
+  {
+    title: "Preços e faturação",
+    items: [
+      {
+        label: "Serviços e especialidades",
+        description: "Serviços, durações, preços, salas e especialidades.",
+        href: "/definicoes/servicos",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Packs",
+        description: "Conjuntos de sessões (ex.: 10 sessões de fisioterapia).",
+        href: "/definicoes/packs",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Descontos",
+        description:
+          "Percentagem ou valor, com datas (promoção) e desconto habitual do cliente.",
+        href: "/definicoes/descontos",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Faturação (Moloni)",
+        description:
+          "Fatura-recibo automática no Moloni, série, formas de pagamento e isenção (Art. 9.º CIVA).",
+        href: "/definicoes/faturacao",
+        perm: "billing.manage",
+      },
+      {
+        label: "Produtos",
+        description: "Artigos vendidos na receção.",
+        soon: "Depois da Moloni",
+      },
+    ],
+  },
+  {
+    title: "Pilates",
+    items: [
+      {
+        label: "Preços do Pilates",
+        description:
+          "Mensalidades (1×, 2×, 3× por semana), aula avulsa, experimental e acerto anual.",
+        href: "/definicoes/precos-pilates",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Regras do Pilates",
+        description:
+          "Lotação, reposições, lista de espera e aula experimental.",
+        href: "/definicoes/pilates",
+        perm: "catalog.manage",
+      },
+    ],
+  },
+  {
+    title: "Clientes online",
+    items: [
+      {
+        label: "Portal do cliente",
+        description:
+          "Abrir o portal, antecedência para marcar e cancelar, serviços online.",
+        href: "/definicoes/portal",
+        perm: "catalog.manage",
+      },
+      {
+        label: "Simulador da área de cliente",
+        description: "Ver o portal como um cliente o vê, sem marcar a sério.",
+        href: "/definicoes/simulador",
+        perm: "catalog.manage",
+      },
+    ],
+  },
+  {
+    title: "Ficha clínica",
+    items: [
       {
         label: "Modelos da ficha clínica",
         description:
@@ -60,79 +151,11 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         href: "/definicoes/consentimentos",
         perm: "catalog.manage",
       },
-      {
-        label: "Lista de espera",
-        description:
-          "Prazos por urgência (muito urgente, urgente, normal, pouco urgente).",
-        href: "/definicoes/lista-espera",
-        perm: "catalog.manage",
-      },
-      {
-        label: "Encerramentos",
-        description: "Feriados e dias em que a clínica fecha.",
-        href: "/definicoes/encerramentos",
-        perm: "catalog.manage",
-      },
-      {
-        label: "Ponto e férias",
-        description:
-          "Como se pica o ponto (rede, localização) e regras de férias.",
-        href: "/definicoes/ponto",
-        perm: "hr.manage",
-      },
     ],
   },
   {
-    title: "Preçário",
+    title: "Mensagens e site",
     items: [
-      {
-        label: "Serviços e especialidades",
-        description: "Serviços, durações, preços, salas e especialidades.",
-        href: "/definicoes/servicos",
-        perm: "catalog.manage",
-      },
-      {
-        label: "Packs",
-        description: "Conjuntos de sessões (ex.: 10 sessões de fisioterapia).",
-        href: "/definicoes/packs",
-        perm: "catalog.manage",
-      },
-      {
-        label: "Pilates",
-        description:
-          "Mensalidades (1×, 2×, 3× por semana), aula avulsa, experimental e acerto anual.",
-        href: "/definicoes/precos-pilates",
-        perm: "catalog.manage",
-      },
-      {
-        label: "Produtos",
-        description: "Artigos vendidos na receção.",
-        soon: "Depois da Moloni",
-      },
-      {
-        label: "Importar dados",
-        description: "Clientes, marcações e fichas vindos do Zappy.",
-        soon: "Fase 7",
-      },
-    ],
-  },
-  {
-    title: "Clientes online",
-    items: [
-      {
-        label: "Portal do cliente",
-        description:
-          "Abrir o portal, antecedência para marcar e cancelar, serviços online.",
-        href: "/definicoes/portal",
-        perm: "catalog.manage",
-      },
-      {
-        label: "Regras do Pilates",
-        description:
-          "Lotação, reposições, lista de espera e aula experimental.",
-        href: "/definicoes/pilates",
-        perm: "catalog.manage",
-      },
       {
         label: "Mensagens e lembretes",
         description:
@@ -141,47 +164,34 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "messages.manage",
       },
       {
-        label: "Simulador da área de cliente",
-        description: "Ver o portal como um cliente o vê, sem marcar a sério.",
-        href: "/definicoes/simulador",
-        perm: "catalog.manage",
-      },
-    ],
-  },
-  {
-    title: "Marketing e fidelização",
-    items: [
-      {
-        label: "Promoções e novidades",
-        description: "O que aparece em destaque no site, com datas.",
-        href: "/definicoes/promocoes",
-        perm: "site.manage",
-      },
-      {
-        label: "Descontos",
-        description:
-          "Percentagem ou valor, com datas (promoção) e desconto habitual do cliente.",
-        href: "/definicoes/descontos",
-        perm: "catalog.manage",
-      },
-      {
         label: "Campanhas de mensagens",
         description:
           "Email e SMS de promoções e novidades, só para quem autorizou.",
         href: "/definicoes/campanhas",
         perm: "messages.manage",
       },
+      {
+        label: "Dados da clínica e site",
+        description:
+          "Contactos, morada, horário, dados legais e quem aparece na equipa do site.",
+        href: "/definicoes/site",
+        perm: "site.manage",
+      },
+      {
+        label: "Promoções e novidades",
+        description: "O que aparece em destaque no site, com datas.",
+        href: "/definicoes/promocoes",
+        perm: "site.manage",
+      },
     ],
   },
   {
-    title: "Faturação",
+    title: "Dados",
     items: [
       {
-        label: "Moloni e isenção de IVA",
-        description:
-          "Fatura-recibo automática no Moloni, série, formas de pagamento e isenção (Art. 9.º CIVA).",
-        href: "/definicoes/faturacao",
-        perm: "billing.manage",
+        label: "Importar dados",
+        description: "Clientes, marcações e fichas vindos do Zappy.",
+        soon: "Fase 7",
       },
     ],
   },
