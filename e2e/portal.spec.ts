@@ -62,7 +62,7 @@ async function signInClient(page: Page) {
     page.getByRole("heading", { name: "Falta só um passo" }),
   ).toBeVisible();
   await expect(box(page, "Nome completo")).toHaveValue(`Cliente ${fx.suffix}`);
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Olá, Cliente" }),
   ).toBeVisible();
@@ -138,7 +138,7 @@ test("criar conta: confirmar o email e concluir a ficha", async ({
   await expect(page.getByRole("textbox", { name: "Telemóvel" })).toHaveValue(
     "+351913000222",
   );
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Olá, Maria" })).toBeVisible();
   await expect(page.getByText("Não tens marcações futuras.")).toBeVisible();
 });

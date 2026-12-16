@@ -5,7 +5,8 @@ import { safeNext } from "@/lib/auth/routes";
 import { markSession } from "@/lib/auth/session-marks";
 
 /**
- * Destino dos links enviados por email (convite e recuperação de palavra-passe).
+ * Destino dos links enviados por email (convite e recuperação de palavra-passe)
+ * e do regresso de «Continuar com Google/Apple» (`?code=…&via=oauth`).
  * O Supabase pode mandar o link de três formas:
  *  - `?token_hash=…&type=…` (os nossos modelos de email);
  *  - `?code=…` (email padrão, pedido feito neste navegador);
@@ -49,9 +50,25 @@ export async function GET(request: NextRequest) {
   }
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) await markSession(kind);
-    return NextResponse.redirect(error ? fail : done);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) return NextResponse.redirect(fail);
+    // Google/Apple só para clientes: uma conta da equipa não entra assim
+    // (a equipa entra sempre com palavra-passe e bloqueio de tentativas).
+    if (params.get("via") === "oauth") {
+      const { data: staff } = await supabase
+        .from("staff_members")
+        .select("id")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+      if (staff) {
+        await supabase.auth.signOut({ scope: "local" });
+        return NextResponse.redirect(
+          new URL("/cliente/entrar?erro=equipa", request.url),
+        );
+      }
+    }
+    await markSession(kind);
+    return NextResponse.redirect(done);
   }
 
   if (params.get("error_description") || params.get("error")) {
