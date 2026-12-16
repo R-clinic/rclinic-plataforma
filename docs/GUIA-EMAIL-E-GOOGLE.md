@@ -19,6 +19,8 @@ A solução é ligar um servidor de email próprio (SMTP). Escolhemos a **Brevo*
 2. **Senders, Domains & Dedicated IPs → Domains → Add a domain**: `rclinicvagos.pt`.
 3. A Brevo mostra 3–4 registos (TXT/CNAME: código Brevo, DKIM, DMARC). Copiá-los para a
    **Dominios.pt → Gestão de DNS** de `rclinicvagos.pt`. Esperar até a Brevo dizer «Authenticated».
+   Com o Google Workspace já ligado: **um só** registo SPF com os dois
+   (`v=spf1 include:_spf.google.com include:spf.brevo.com ~all`) e **um só** DMARC — ver `GUIA-EMAIL-EQUIPA.md`.
 4. **Senders → Add a sender**: `geral@rclinicvagos.pt` (ou outro do domínio), nome «Rclinic».
 
 ## 2. Ligar a Brevo ao Supabase (emails de entrada)
