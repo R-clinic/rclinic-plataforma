@@ -180,7 +180,13 @@ export async function openAppointment(page: Page) {
 /** Depois de carregar num espaço vazio da agenda: escolhe uma opção do menu. */
 export async function slotAction(
   page: Page,
-  name: "Nova marcação" | "Colar aqui" | "Pôr na lista de espera",
+  name:
+    | "Nova marcação"
+    | "Nova marcação por cima"
+    | "Colar aqui"
+    | "Pôr na lista de espera"
+    | "Bloquear tempo"
+    | "Mudar ou apagar bloqueio",
 ) {
   await page
     .getByTestId("slot-menu")

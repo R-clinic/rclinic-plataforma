@@ -39,4 +39,9 @@ describe("agendaError", () => {
     expect(e.kind).toBe("unknown");
     expect(e.message).not.toMatch(/internal/);
   });
+  it("tempo bloqueado: aviso próprio, mas pode marcar-se na mesma", () => {
+    const e = agendaError({ code: "23P01", hint: "conflict_block" });
+    expect(e.kind).toBe("conflict_staff");
+    expect(e.message).toContain("bloqueado");
+  });
 });

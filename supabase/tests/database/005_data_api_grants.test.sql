@@ -9,7 +9,8 @@ select is_empty(
       where n.nspname = 'public' and c.relkind in ('r', 'p')
         and not has_table_privilege('authenticated', c.oid, 'select')
         -- clients: leitura por colunas (telefone/email só por funções, ver 115).
-        and not (c.relname = 'clients'
+        -- agenda_blocks: a nota só por agenda_block_notes (ver 230).
+        and not (c.relname in ('clients', 'agenda_blocks')
                  and has_any_column_privilege('authenticated', c.oid, 'select')) $$,
   'authenticated pode ler (SELECT) todas as tabelas de public — o RLS filtra as linhas'
 );

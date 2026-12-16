@@ -53,6 +53,7 @@ export function TimeGrid({
   styleFor,
   onOpen,
   onSlotClick,
+  onBlockClick,
   onMove,
   canMove,
   hours,
@@ -67,6 +68,13 @@ export function TimeGrid({
   /** Clique num espaço vazio da coluna (minutos desde a meia-noite, já arredondados). */
   /** Carregar num espaço vazio: coluna, minuto e onde (no ecrã) se carregou. */
   onSlotClick?: (
+    col: GridColumn,
+    minute: number,
+    at: { x: number; y: number },
+  ) => void;
+  /** Carregar num tempo bloqueado (reunião, tempo pessoal…). */
+  onBlockClick?: (
+    block: AgendaBlock,
     col: GridColumn,
     minute: number,
     at: { x: number; y: number },
@@ -289,33 +297,79 @@ export function TimeGrid({
                     Clínica fechada — {col.closedReason}
                   </div>
                 ) : null}
-                {col.blocks.map((b) => (
-                  <div
-                    key={b.id}
-                    data-testid={
-                      b.kind === "pilates" ? "pilates-block" : "absence-block"
-                    }
-                    className="absolute right-1 left-1 rounded-md p-1.5 text-xs text-[#4a5b6b]"
-                    style={{
-                      top: y(b.startMin) + 1,
-                      height: Math.max(
-                        (b.endMin - b.startMin) * pxPerMin - 2,
-                        16,
-                      ),
-                      background:
-                        b.kind === "pilates"
-                          ? "#eceef1"
-                          : "repeating-linear-gradient(135deg, #f3f0ea 0 8px, #e2e7ec 8px 16px)",
-                    }}
-                  >
-                    {b.kind === "pilates" ? (
-                      <span className="font-semibold">Pilates</span>
-                    ) : (
-                      <>Ausência — {b.reason}</>
-                    )}
-                  </div>
-                ))}
+                {col.blocks.map((b) =>
+                  b.kind === "timeblock" ? (
+                    <button
+                      key={b.id}
+                      type="button"
+                      aria-haspopup="menu"
+                      data-testid="time-block"
+                      title={b.note ?? undefined}
+                      disabled={!onBlockClick}
+                      onClick={(e) => {
+                        if (!onBlockClick) return;
+                        const rect =
+                          e.currentTarget.parentElement!.getBoundingClientRect();
+                        const minute =
+                          DAY_START_MIN + (e.clientY - rect.top) / pxPerMin;
+                        onBlockClick(b, col, snapMinutes(minute, step), {
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      }}
+                      className="absolute right-1 left-1 overflow-hidden rounded-md border-l-[3px] border-[#8a98a6] bg-[#eceef1] px-1.5 py-1 text-left text-xs leading-tight text-[#3d4b59] hover:bg-[#e3e7ec] disabled:cursor-default"
+                      style={{
+                        top: y(b.startMin) + 1,
+                        height: Math.max(
+                          (b.endMin - b.startMin) * pxPerMin - 2,
+                          16,
+                        ),
+                      }}
+                    >
+                      <span className="font-semibold">{b.reason}</span>{" "}
+                      <span className="text-[#5b6b7a]">
+                        {minutesToTime(b.realStartMin ?? b.startMin)}–
+                        {minutesToTime(b.realEndMin ?? b.endMin)}
+                      </span>
+                      {b.note ? (
+                        <span className="block truncate">{b.note}</span>
+                      ) : null}
+                    </button>
+                  ) : (
+                    <div
+                      key={b.id}
+                      data-testid={
+                        b.kind === "pilates" ? "pilates-block" : "absence-block"
+                      }
+                      className="absolute right-1 left-1 rounded-md p-1.5 text-xs text-[#4a5b6b]"
+                      style={{
+                        top: y(b.startMin) + 1,
+                        height: Math.max(
+                          (b.endMin - b.startMin) * pxPerMin - 2,
+                          16,
+                        ),
+                        background:
+                          b.kind === "pilates"
+                            ? "#eceef1"
+                            : "repeating-linear-gradient(135deg, #f3f0ea 0 8px, #e2e7ec 8px 16px)",
+                      }}
+                    >
+                      {b.kind === "pilates" ? (
+                        <span className="font-semibold">Pilates</span>
+                      ) : (
+                        <>Ausência — {b.reason}</>
+                      )}
+                    </div>
+                  ),
+                )}
                 {visible.map((a) => {
+                  const overBlock = (x: typeof a) =>
+                    col.blocks.some(
+                      (b) =>
+                        b.kind === "timeblock" &&
+                        b.startMin < x.endMin &&
+                        x.startMin < b.endMin,
+                    );
                   const lane = lanes.get(a.id) ?? { lane: 0, lanes: 1 };
                   const w = 100 / lane.lanes;
                   const s = styleFor(a);
@@ -374,7 +428,9 @@ export function TimeGrid({
                         top: top + 1,
                         height: h - 1,
                         left: `calc(${lane.lane * w}% + 3px)`,
-                        width: `calc(${w}% - 6px)`,
+                        // Por cima de um tempo bloqueado, deixa uma faixa à
+                        // direita para se poder carregar no bloqueio.
+                        width: `calc(${w}% - ${overBlock(a) && lane.lane === lane.lanes - 1 ? 26 : 6}px)`,
                         background: a.status === "pending" ? "#ffffff" : s.bg,
                         border:
                           a.status === "pending"

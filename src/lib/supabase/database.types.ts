@@ -9,6 +9,58 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agenda_blocks: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          note: string | null;
+          period: unknown;
+          series_id: string | null;
+          staff_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          period: unknown;
+          series_id?: string | null;
+          staff_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          period?: unknown;
+          series_id?: string | null;
+          staff_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agenda_blocks_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agenda_blocks_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments: {
         Row: {
           allow_outside_hours: boolean;
@@ -3063,6 +3115,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      agenda_block_notes: {
+        Args: { p_ids: string[] };
+        Returns: {
+          id: string;
+          note: string;
+        }[];
+      };
       appointment_billing: { Args: { p_appt: string }; Returns: Json };
       appointment_reminders: {
         Args: { p_ids: string[] };

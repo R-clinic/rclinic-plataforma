@@ -39,6 +39,14 @@ export function agendaError(error: DbErrorLike): {
         message: "A sala já está ocupada (ou cheia) a essa hora.",
       };
     }
+    // Só um bloqueio (reunião, tempo pessoal…): a equipa pode marcar na mesma.
+    if (error.hint === "conflict_block") {
+      return {
+        kind: "conflict_staff",
+        message:
+          "Este horário está bloqueado na agenda do profissional (reunião, tempo pessoal…).",
+      };
+    }
     return {
       kind: "conflict_staff",
       message: "O profissional já tem uma marcação a essa hora.",

@@ -1,4 +1,5 @@
 import type { Database } from "@/lib/supabase/database.types";
+import type { BlockKind } from "./blocks";
 import type { AgendaView } from "./range";
 
 export type AppointmentStatus =
@@ -107,8 +108,19 @@ export type AgendaBlock = {
   startMin: number;
   endMin: number;
   reason: string;
-  /** "pilates" = aula de Pilates do profissional (bloco cinzento, sem alunos). */
-  kind?: "absence" | "pilates";
+  /**
+   * "pilates" = aula de Pilates do profissional (bloco cinzento, sem alunos);
+   * "timeblock" = tempo bloqueado (reunião, tempo pessoal…), que se pode mudar/apagar.
+   */
+  kind?: "absence" | "pilates" | "timeblock";
+  /** Só em "timeblock". */
+  blockKind?: BlockKind;
+  /** Nota privada (só o próprio e o administrador; senão null). */
+  note?: string | null;
+  seriesId?: string | null;
+  /** Horas verdadeiras (sem cortar às horas visíveis), para editar. */
+  realStartMin?: number;
+  realEndMin?: number;
 };
 
 export type AgendaData = {
