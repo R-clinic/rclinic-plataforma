@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -124,6 +128,7 @@ test("reagendar uma marcação para outra hora", async ({ page }) => {
   await column(page)
     .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Reagendar" })

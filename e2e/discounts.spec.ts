@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
@@ -90,6 +94,7 @@ test("desconto habitual do cliente aparece ao marcar e muda-se na marcação", a
     .getByRole("region", { name: fx.staffName })
     .getByRole("button", { name: new RegExp(`12:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const appt = page.getByRole("dialog");
   await expect(appt.getByTestId("appt-price")).toContainText("36,00");
   await appt

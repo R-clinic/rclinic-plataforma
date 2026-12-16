@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -37,6 +41,7 @@ test("receção: vê o dia, abre a marcação e marca que o cliente chegou", asy
   await expect(card).toBeVisible();
 
   await card.click();
+  await openAppointment(page);
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: fx.clientName }),
@@ -57,6 +62,61 @@ test("receção: vê o dia, abre a marcação e marca que o cliente chegou", asy
   await expect(
     column.getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) }),
   ).toContainText("✓");
+});
+
+test("menu rápido ao carregar numa marcação: estado, copiar, cancelar e ficha", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  const card = page
+    .getByRole("region", { name: fx.staffName })
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) });
+  const menu = page.getByRole("menu", {
+    name: `Marcação de ${fx.clientName}`,
+  });
+
+  // Chegou num clique, sem abrir a janela.
+  await card.click();
+  await expect(
+    menu.getByRole("menuitem", { name: "Abrir marcação" }),
+  ).toBeFocused();
+  await menu.getByRole("menuitem", { name: "Chegou" }).click();
+  await expect(menu).toBeHidden();
+  await expect(card).toContainText("✓");
+
+  // O estado atual fica marcado e não se escolhe outra vez; Escape fecha.
+  await card.click();
+  await expect(menu.getByRole("menuitem", { name: "Chegou" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  // Faltou.
+  await card.click();
+  await menu.getByRole("menuitem", { name: "Faltou" }).click();
+  await expect(card).toContainText("✕");
+
+  // Copiar: a marcação fica "na mão" para colar noutra hora.
+  await card.click();
+  await menu.getByRole("menuitem", { name: "Copiar" }).click();
+  await expect(page.getByTestId("clipboard")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("clipboard")).toBeHidden();
+
+  // Cancelar abre a janela já na confirmação (o foco fica no "Não").
+  await card.click();
+  await menu.getByRole("menuitem", { name: "Cancelar marcação…" }).click();
+  const dialog = page.getByRole("dialog", { name: fx.clientName, exact: true });
+  await expect(dialog.getByTestId("cancel-confirm")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Não" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Não" }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // Ver a ficha do cliente.
+  await card.click();
+  await menu.getByRole("menuitem", { name: "Ver ficha do cliente" }).click();
+  await expect(page).toHaveURL(/\/clientes\/[0-9a-f-]{36}$/);
 });
 
 test("receção: resumo ao passar o rato e linha da hora em todos os dias", async ({
@@ -102,6 +162,7 @@ test("receção: cancelar liberta a hora (a marcação sai da agenda)", async ({
   await column
     .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("appt-status")).toHaveText("Por confirmar");
   await dialog.getByRole("button", { name: "Cancelar marcação" }).click();

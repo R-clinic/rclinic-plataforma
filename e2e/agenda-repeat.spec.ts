@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
@@ -84,6 +88,7 @@ test("repetir todas as semanas e cancelar esta e as seguintes", async ({
   await column(page)
     .getByRole("button", { name: new RegExp(`12:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const appt = page.getByRole("dialog");
   await appt.getByRole("button", { name: "Cancelar marcação" }).click();
   await appt.getByRole("button", { name: "Esta e as seguintes" }).click();
@@ -137,6 +142,7 @@ test("copiar e colar (várias vezes) e cortar e colar", async ({ page }) => {
   await column(page)
     .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Copiar" })
@@ -165,6 +171,7 @@ test("copiar e colar (várias vezes) e cortar e colar", async ({ page }) => {
   await column(page)
     .getByRole("button", { name: new RegExp(`14:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Cortar" })

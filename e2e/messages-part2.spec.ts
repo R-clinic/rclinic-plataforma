@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  openAppointment,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
@@ -90,6 +94,7 @@ test('agenda: "Avisar o cliente" manda um email; sem o visto, não', async ({
     .getByRole("region", { name: fx.staffName })
     .getByRole("button", { name: new RegExp(`11:00.*${fx.clientName}`) })
     .click();
+  await openAppointment(page);
   const appt = page.getByRole("dialog");
   await appt.getByRole("button", { name: "Cancelar marcação" }).click();
   await expect(

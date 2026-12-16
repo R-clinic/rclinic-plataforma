@@ -62,7 +62,8 @@ export function TimeGrid({
   step: AgendaStep;
   minColWidth: number;
   styleFor: (a: AgendaAppointment) => CardStyle;
-  onOpen: (a: AgendaAppointment) => void;
+  /** Carregar numa marcação: `rect` é onde ela está no ecrã (para o menu rápido). */
+  onOpen: (a: AgendaAppointment, rect: DOMRect) => void;
   /** Clique num espaço vazio da coluna (minutos desde a meia-noite, já arredondados). */
   onSlotClick?: (col: GridColumn, minute: number) => void;
   /** Arrastar uma marcação para outra hora (no computador). */
@@ -322,9 +323,10 @@ export function TimeGrid({
                     <button
                       key={a.id}
                       type="button"
-                      onClick={() => {
+                      aria-haspopup="menu"
+                      onClick={(e) => {
                         clearHover();
-                        onOpen(a);
+                        onOpen(a, e.currentTarget.getBoundingClientRect());
                       }}
                       onMouseEnter={(e) => {
                         if (
