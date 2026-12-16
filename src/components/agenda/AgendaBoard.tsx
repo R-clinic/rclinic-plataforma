@@ -344,6 +344,20 @@ export function AgendaBoard({
       : 0;
   const hiddenCount = data.staff.length - visibleStaff.length;
 
+  // Nova marcação a começar na próxima hora livre (de 15 em 15 min) do dia aberto.
+  function startNewBooking() {
+    const now = new Date();
+    const today = dateKeyOf(now);
+    const day = data.view === "dia" ? data.dateKey : today;
+    const next = Math.ceil((localMinutes(now) + 1) / 15) * 15;
+    setBooking({
+      kind: "new",
+      dateKey: day,
+      time: day === today && next < 20 * 60 ? minutesToTime(next) : "09:00",
+      staffId: staffById.has(data.myStaffId) ? data.myStaffId : undefined,
+    });
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <section
@@ -550,14 +564,30 @@ export function AgendaBoard({
             <Link
               href="/agenda/espera"
               data-testid="waitlist-link"
-              className="flex h-8 items-center gap-1.5 rounded-[10px] bg-[#f1f4f8] px-3 text-[13px] font-semibold text-[#083050]"
+              className="flex h-8 items-center gap-1.5 rounded-[10px] bg-[#f1f4f8] px-2.5 text-[13px] font-semibold text-[#083050] sm:px-3"
               title={
                 waitingAttention
                   ? `${waitingAttention} a precisar de atenção hoje`
                   : undefined
               }
             >
-              Lista de espera
+              {/* No telemóvel só o ícone, para caber na linha de cima. */}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="sm:hidden"
+              >
+                <circle cx="9" cy="7" r="3.5" />
+                <path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5M15 12h6.5M15 16h6.5M15 20h6.5" />
+              </svg>
+              <span className="sr-only sm:not-sr-only">Lista de espera</span>
               {waitingCount ? (
                 <span
                   data-testid="waitlist-badge"
@@ -574,47 +604,6 @@ export function AgendaBoard({
                 </span>
               ) : null}
             </Link>
-          ) : null}
-          {canBook ? (
-            <button
-              type="button"
-              onClick={() => {
-                const now = new Date();
-                const today = dateKeyOf(now);
-                const day = data.view === "dia" ? data.dateKey : today;
-                const next = Math.ceil((localMinutes(now) + 1) / 15) * 15;
-                setBooking({
-                  kind: "new",
-                  dateKey: day,
-                  time:
-                    day === today && next < 20 * 60
-                      ? minutesToTime(next)
-                      : "09:00",
-                  staffId: staffById.has(data.myStaffId)
-                    ? data.myStaffId
-                    : undefined,
-                });
-              }}
-              className="flex h-8 items-center gap-2 rounded-[10px] bg-[#083050] pr-3 pl-2 text-[13px] font-semibold text-white shadow-[0_4px_10px_rgba(8,48,80,0.2)]"
-            >
-              <span
-                aria-hidden="true"
-                className="flex size-[18px] items-center justify-center rounded-full bg-[#c89d56] text-[#083050]"
-              >
-                <svg
-                  width="11"
-                  height="11"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3.4"
-                  strokeLinecap="round"
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </span>
-              Nova marcação
-            </button>
           ) : null}
         </div>
         {picking ? (
@@ -850,6 +839,30 @@ export function AgendaBoard({
             });
           }}
         />
+      ) : null}
+      {canBook ? (
+        // "Nova marcação" é um botão redondo no canto (não ocupa uma linha da agenda).
+        <button
+          type="button"
+          aria-label="Nova marcação"
+          title="Nova marcação"
+          data-testid="new-booking-fab"
+          onClick={startNewBooking}
+          className={`fixed right-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#c89d56] text-[#083050] shadow-[0_12px_28px_rgba(8,48,80,0.3)] hover:bg-[#d4ad6c] focus-visible:ring-4 focus-visible:ring-[#083050]/30 ${data.permissions.includes("payments.manage") ? "bottom-[92px]" : "bottom-5"}`}
+        >
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
       ) : null}
       {data.permissions.includes("payments.manage") ? (
         <button

@@ -370,6 +370,8 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   (Abrir marcação, Chegou/Concluída/Faltou, Ver ficha do cliente, Copiar, Cortar, Cancelar marcação…); só mostra o que a
   pessoa pode fazer. "Cancelar…" abre a janela já na confirmação (foco em «Não»). Testes: `openAppointment(page)`
   (`e2e/helpers/agenda.ts`) depois de carregar no cartão.
+  **Nova marcação** é um botão redondo dourado no canto (`new-booking-fab`, por cima do da Caixa) para não ocupar
+  uma linha da barra; no telemóvel a "Lista de espera" mostra só o ícone.
 - **Resumo ao passar o rato** (`AppointmentHoverCard`, só com rato): cliente, contactos (só com `clients.contacts`),
   serviço, hora, estado, notas e estado do lembrete por `appointment_reminders(ids)` (a fila de mensagens continua
   fechada a quem não tem `messages.manage`).
