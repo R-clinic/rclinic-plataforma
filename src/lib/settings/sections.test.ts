@@ -14,8 +14,9 @@ describe("definições por áreas", () => {
   });
 
   it("descobre a área da página", () => {
-    expect(areaOf("/definicoes/equipa/123")).toBe("Clínica");
-    expect(areaOf("/definicoes/servicos")).toBe("Preçário");
+    expect(areaOf("/definicoes/equipa/123")).toBe("Agenda e equipa");
+    expect(areaOf("/definicoes/servicos")).toBe("Preços e faturação");
+    expect(areaOf("/definicoes/pilates")).toBe("Pilates");
     expect(areaOf("/definicoes")).toBeNull();
   });
 

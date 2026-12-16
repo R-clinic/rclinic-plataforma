@@ -55,10 +55,16 @@ test("adicionar pessoa, enviar convite e a pessoa define a palavra-passe", async
 }) => {
   user = await signInAsNewStaff(page, "admin");
   await page.getByRole("link", { name: "Definições" }).click();
-  // Início das definições: arrumado por áreas.
+  // Início das definições: lista compacta por assuntos, com pesquisa.
   await expect(
-    page.getByRole("heading", { name: "Preçário", level: 2 }),
+    page.getByRole("heading", { name: "Preços e faturação", level: 2 }),
   ).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "Procurar definição" })
+    .fill("acessos");
+  await expect(
+    page.getByRole("link", { name: /Serviços e especialidades/ }),
+  ).toHaveCount(0);
   await page.getByRole("link", { name: /Equipa e acessos/ }).click();
   await expect(
     page.getByRole("heading", { name: "Equipa", level: 2 }),
@@ -346,5 +352,8 @@ test("gerente: vê as definições por áreas, mas não a equipa", async ({
   await nav.getByRole("link", { name: "← Todas as definições" }).click();
   await expect(
     page.getByRole("heading", { name: "Clientes online", level: 2 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Pilates", level: 2 }),
   ).toBeVisible();
 });
