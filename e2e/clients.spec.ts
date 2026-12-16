@@ -282,3 +282,97 @@ test("a receção não exporta a lista de clientes", async ({ page }) => {
   const res = await page.request.get("/clientes/exportar");
   expect(res.status()).toBe(403);
 });
+
+test("juntar fichas repetidas: tudo passa para a que fica", async ({
+  page,
+}) => {
+  const sb = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  // Ficha repetida: mesmo telemóvel, com NIF e uma consulta já feita.
+  const dupName = `Repetida ${fx.suffix}`;
+  const { data: dup, error } = await sb
+    .from("clients")
+    .insert({
+      full_name: dupName,
+      phone_e164: `+351${fx.clientPhone}`,
+      nif: "123456789",
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const past = new Date(Date.now() - 20 * 86400_000);
+  past.setUTCHours(10, 0, 0, 0);
+  const { error: e2 } = await sb.from("appointments").insert({
+    client_id: dup.id,
+    service_id: fx.serviceId,
+    staff_id: fx.staffId,
+    starts_at: past.toISOString(),
+    ends_at: new Date(past.getTime() + 45 * 60_000).toISOString(),
+    status: "completed",
+    allow_outside_hours: true,
+    allow_overlap: true,
+  });
+  if (e2) throw e2;
+
+  try {
+    user = await signInAsNewStaff(page, "admin");
+    await page.goto(`/clientes/${fx.clientId}`);
+    await page.getByRole("link", { name: "Juntar fichas" }).click();
+    await page
+      .getByRole("region", { name: "Fichas parecidas" })
+      .getByRole("link", { name: new RegExp(dupName) })
+      .click();
+    await expect(page.getByRole("region", { name: dupName })).toContainText(
+      "Marcações: 1",
+    );
+    await expect(
+      page.getByRole("region", { name: fx.clientName }),
+    ).toContainText("Marcações: 2");
+    const juntar = page.getByRole("button", { name: "Juntar fichas" });
+    await expect(juntar).toBeDisabled();
+    await page.getByRole("checkbox", { name: /mesma pessoa/ }).check();
+    await juntar.click();
+
+    await expect(page).toHaveURL(
+      new RegExp(`/clientes/${fx.clientId}\\?juntou=1`),
+    );
+    await expect(page.getByRole("status")).toContainText("Fichas juntas");
+    await expect(
+      page.getByRole("region", { name: "Dados da ficha" }),
+    ).toContainText("123456789");
+    await page.getByRole("link", { name: "Marcações", exact: true }).click();
+    const all = page
+      .getByRole("region", { name: "Próximas marcações" })
+      .or(page.getByRole("region", { name: "Últimas marcações" }));
+    await expect(all.getByRole("listitem")).toHaveCount(3);
+
+    // A ficha repetida fica desativada e aponta para a que ficou.
+    await page.goto(`/clientes/${dup.id}`);
+    await expect(page.getByText("Ficha junta a outra")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Juntar fichas" })).toHaveCount(
+      0,
+    );
+  } finally {
+    // Limpar: o registo da junção e a ligação entre fichas (antes do cleanup).
+    await sb.from("client_merges").delete().eq("merged_client_id", dup.id);
+    await sb.from("clients").update({ merged_into: null }).eq("id", dup.id);
+  }
+});
+
+test("a receção não junta fichas", async ({ page }) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/clientes/${fx.clientId}`);
+  await expect(
+    page.getByRole("heading", { name: fx.clientName }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Juntar fichas" })).toHaveCount(
+    0,
+  );
+  await page.goto(`/clientes/${fx.clientId}/juntar`);
+  await expect(
+    page.getByText("Não tens permissão para juntar fichas."),
+  ).toBeVisible();
+});

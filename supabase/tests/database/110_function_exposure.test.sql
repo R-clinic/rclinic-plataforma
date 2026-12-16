@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(66);
+select plan(68);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -97,6 +97,8 @@ select is_empty($$ select * from public.leave_documents_list(gen_random_uuid()) 
 select is_empty($$ select * from public.appointment_reminders(array[gen_random_uuid()]) $$, 'appointment_reminders vazio');
 select is_empty($$ select * from public.clients_overview() $$, 'clients_overview vazio');
 select throws_ok($$ select public.log_clients_export() $$, '42501', null, 'log_clients_export');
+select throws_ok($$ select public.client_merge(gen_random_uuid(), gen_random_uuid()) $$, '42501', null, 'client_merge');
+select throws_ok($$ select public.client_merge_preview(gen_random_uuid(), gen_random_uuid()) $$, '42501', null, 'client_merge_preview');
 select is((select public.leave_working_days(gen_random_uuid(), current_date, current_date + 7)), 0,
   'leave_working_days não revela horários');
 reset role;

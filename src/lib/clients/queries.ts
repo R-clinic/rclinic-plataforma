@@ -77,6 +77,8 @@ export type ClientDetail = ClientRow & {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  /** Ficha repetida que foi junta a outra. */
+  merged_into: string | null;
   preferredStaffName: string | null;
   discountName: string | null;
   /** Quem não tem `clients.contacts` não recebe telefone nem email. */
@@ -90,7 +92,7 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
     .select(
       `id, full_name, nif, birth_date, legacy_ref,
        preferred_staff_id, agenda_note, billing_name, billing_address, postal_code,
-       city, source, discount_id, sex, profession, is_active, created_at, updated_at,
+       city, source, discount_id, sex, profession, is_active, created_at, updated_at, merged_into,
        discount:discounts(name),
        preferred:staff_members(display_name)`,
     )

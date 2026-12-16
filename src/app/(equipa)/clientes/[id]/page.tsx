@@ -146,6 +146,7 @@ export default async function ClientPage({
   await logClientView(id);
   const sp = await searchParams;
   const saved = sp.guardado === "1";
+  const merged = sp.juntou === "1";
   const canManage = perms.has("clients.manage");
   const canCollect = canManage || perms.has("clinical.access");
   const canWaitlist =
@@ -223,7 +224,17 @@ export default async function ClientPage({
             Ficha criada a {formatDate(client.created_at)}
             {client.legacy_ref ? ` · Zappy n.º ${client.legacy_ref}` : ""}
           </p>
-          {!client.is_active ? (
+          {client.merged_into ? (
+            <p className="mt-2 rounded-lg bg-[#f1f3f6] px-2 py-1 text-sm font-semibold">
+              Ficha junta a outra (repetida).{" "}
+              <Link
+                href={`/clientes/${client.merged_into}`}
+                className="underline"
+              >
+                Abrir a ficha que ficou
+              </Link>
+            </p>
+          ) : !client.is_active ? (
             <p className="mt-2 inline-block rounded-lg bg-[#f1f3f6] px-2 py-1 text-sm font-semibold">
               Ficha desativada
             </p>
@@ -267,13 +278,29 @@ export default async function ClientPage({
                 Editar
               </Link>
             ) : null}
-            {canManage ? (
+            {canManage && !client.merged_into ? (
               <ActiveToggle id={id} active={client.is_active} />
+            ) : null}
+            {canManage && perms.has("clients.merge") && !client.merged_into ? (
+              <Link
+                href={`/clientes/${id}/juntar`}
+                className="flex h-11 items-center rounded-xl bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
+              >
+                Juntar fichas
+              </Link>
             ) : null}
           </div>
         ) : null}
       </div>
 
+      {merged ? (
+        <p
+          role="status"
+          className="rounded-xl bg-[#e8f4ee] p-3 text-sm text-[#1f5139]"
+        >
+          Fichas juntas: tudo o que estava na ficha repetida está agora aqui.
+        </p>
+      ) : null}
       {saved ? (
         <p
           role="status"
