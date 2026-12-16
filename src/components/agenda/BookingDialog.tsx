@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import {
   createAppointment,
+  createAppointmentChain,
   createAppointmentSeries,
   rescheduleAppointment,
   type BookingResult,
@@ -10,6 +11,7 @@ import {
 } from "@/app/(equipa)/agenda/actions";
 import { ClientPicker } from "./ClientPicker";
 import {
+  chainStarts,
   endTimeLabel,
   hoursCheck,
   isTime,
@@ -73,16 +75,22 @@ function toMin(t: string) {
   return h * 60 + m;
 }
 
+/** Serviço seguido de outro (mesmo cliente e dia; começa quando o anterior acaba). */
+type Extra = { key: number; serviceId: string; staffId: string };
+
 export function BookingDialog({
   mode,
   data,
   onClose,
   onSaved,
+  onSavedKeepOpen,
 }: {
   mode: BookingMode;
   data: AgendaData;
   onClose: () => void;
   onSaved: () => void;
+  /** «Guardar e criar nova»: a marcação ficou feita e o formulário continua aberto. */
+  onSavedKeepOpen?: () => void;
 }) {
   const editing = mode.kind === "edit" ? mode.appt : null;
   const moveTo = mode.kind === "edit" ? mode.moveTo : undefined;
@@ -164,9 +172,15 @@ export function BookingDialog({
     addDays(mode.kind === "new" ? mode.dateKey : (editing?.dateKey ?? ""), 63),
   );
   const [seriesDone, setSeriesDone] = useState<{
+    kind: "series" | "chain";
     created: number;
-    skipped: { dateKey: string; message: string }[];
+    skipped: { dateKey: string; message: string; label?: string }[];
   } | null>(null);
+  const [extras, setExtras] = useState<Extra[]>([]);
+  // «Guardar e criar nova»: depois de guardar, o formulário limpa o cliente e continua.
+  const [keepOpen, setKeepOpen] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   const [result, setResult] = useState<Extract<
     BookingResult,
     { ok: false }
@@ -208,12 +222,9 @@ export function BookingDialog({
     allowedRoomIds.includes(r.id),
   );
 
-  // Salas cheias nesse horário (com o que a agenda tem carregado; o servidor confirma).
-  const busyRooms = useMemo(() => {
+  // Salas cheias num horário (com o que a agenda tem carregado; o servidor confirma).
+  function roomsBusyAt(s: number, e: number) {
     const busy = new Set<string>();
-    if (!service || !isTime(time)) return busy;
-    const s = toMin(time);
-    const e = s + service.durationMin;
     const counts = new Map<string, number>();
     for (const a of data.appointments) {
       if (a.id === editing?.id || !a.resourceId || a.dateKey !== dateKey)
@@ -226,7 +237,15 @@ export function BookingDialog({
     for (const r of data.resources)
       if ((counts.get(r.id) ?? 0) >= r.capacity) busy.add(r.id);
     return busy;
-  }, [data.appointments, data.resources, dateKey, time, service, editing?.id]);
+  }
+  const busyRooms = useMemo(
+    () =>
+      service && isTime(time)
+        ? roomsBusyAt(toMin(time), toMin(time) + service.durationMin)
+        : new Set<string>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.appointments, data.resources, dateKey, time, service, editing?.id],
+  );
 
   // Sala sugerida automaticamente até a pessoa escolher outra.
   const suggested = useMemo(
@@ -283,8 +302,91 @@ export function BookingDialog({
     setWaitlistId(e.id);
   }
 
-  function submit(force?: "overlap" | "outside_hours") {
+  // Serviços seguidos: hora de cada um e sala sugerida.
+  const chainOn = !editing && !repeat && extras.length > 0;
+  const extraServices = extras.map((x) =>
+    catalog.services.find((sv) => sv.id === x.serviceId),
+  );
+  const starts =
+    service && extraServices.every(Boolean)
+      ? chainStarts(time, [
+          service.durationMin,
+          ...extraServices.map((sv) => sv!.durationMin),
+        ])
+      : null;
+  const extraPlan = extras.map((x, i) => {
+    const sv = extraServices[i];
+    const start = starts?.[i + 1] ?? null;
+    const roomIds = sv ? (catalog.serviceRooms[sv.id] ?? []) : [];
+    const room =
+      sv && start && roomIds.length
+        ? suggestResource({
+            allowed: data.resources
+              .filter((r) => roomIds.includes(r.id))
+              .map((r) => ({
+                id: r.id,
+                autoAssign: r.autoAssign,
+                sort: r.sort,
+              })),
+            preferences: catalog.roomPrefs[x.staffId] ?? [],
+            busy: roomsBusyAt(toMin(start), toMin(start) + sv.durationMin),
+          })
+        : null;
+    const disc =
+      chosenDiscount && sv
+        ? discountUsable(chosenDiscount, dateKey, sv.disciplineId ?? null)
+        : false;
+    return {
+      start,
+      end: sv && start ? endTimeLabel(start, sv.durationMin) : null,
+      needsRoom: roomIds.length > 0,
+      roomId: room ?? "",
+      roomName: data.resources.find((r) => r.id === room)?.name ?? null,
+      discountId: disc && chosenDiscount ? chosenDiscount.id : "",
+    };
+  });
+  const extrasReady = extras.every(
+    (x, i) => x.serviceId && x.staffId && extraPlan[i].start,
+  );
+
+  function addExtra() {
+    setExtras((xs) => [
+      ...xs,
+      {
+        key: Date.now() + xs.length,
+        serviceId: "",
+        staffId: staffId || (manageAll ? "" : data.myStaffId) || "",
+      },
+    ]);
+  }
+  function updateExtra(key: number, patch: Partial<Extra>) {
+    setExtras((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+  }
+
+  /** «Guardar e criar nova»: limpa o cliente e começa à hora em que esta acaba. */
+  function startNext(lastEnd: string | null, who: string) {
+    setSavedMsg(
+      `Marcação de ${who} guardada. Preenche a seguinte${lastEnd ? ` (começa às ${lastEnd})` : ""}.`,
+    );
+    setClient(null);
+    setNote("");
+    setDiscountId("");
+    setWaitlistId("");
+    setExtras([]);
+    setRepeat(false);
+    setRoomTouched(false);
+    if (lastEnd) setTime(lastEnd);
+    setRound((r) => r + 1);
+    onSavedKeepOpen?.();
+  }
+
+  function submit(
+    force?: "overlap" | "outside_hours",
+    stay: boolean = keepOpen,
+  ) {
     setResult(null);
+    setSavedMsg(null);
+    setKeepOpen(stay);
     const payload = {
       clientId: client?.id,
       serviceId,
@@ -304,16 +406,43 @@ export function BookingDialog({
         ? await rescheduleAppointment(editing.id, payload)
         : repeat
           ? await createAppointmentSeries(payload, { frequency, until })
-          : await createAppointment(payload);
+          : chainOn
+            ? await createAppointmentChain(
+                payload,
+                extras.map((x, i) => ({
+                  serviceId: x.serviceId,
+                  staffId: x.staffId,
+                  resourceId: extraPlan[i].roomId,
+                  discountId: extraPlan[i].discountId,
+                })),
+              )
+            : await createAppointment(payload);
       if (!r.ok) setResult(r);
       else if (r.skipped?.length)
-        setSeriesDone({ created: r.created ?? 1, skipped: r.skipped });
-      else onSaved();
+        setSeriesDone({
+          kind: chainOn ? "chain" : "series",
+          created: r.created ?? 1,
+          skipped: r.skipped,
+        });
+      else if (stay && !editing) {
+        const last = chainOn
+          ? extraPlan[extraPlan.length - 1].end
+          : service && isTime(time)
+            ? endTimeLabel(time, service.durationMin)
+            : null;
+        startNext(last && last > time ? last : null, client?.name ?? "cliente");
+      } else onSaved();
     });
   }
 
   const repeatDates =
     repeat && dateKey ? seriesDates(dateKey, frequency, until) : [];
+  const canSave =
+    !pending &&
+    Boolean(client && serviceId && staffId && dateKey) &&
+    isTime(time) &&
+    !(repeat && repeatDates.length < 2) &&
+    !(chainOn && !extrasReady);
 
   const staffName =
     data.staff.find((s) => s.id === staffId)?.name ?? "O profissional";
@@ -387,20 +516,33 @@ export function BookingDialog({
               role="status"
               className="rounded-xl bg-[#e8f4ee] p-3 text-sm text-[#1f5139]"
             >
-              Ficaram marcadas {seriesDone.created} sessões.
+              {seriesDone.kind === "chain"
+                ? `Ficaram marcados ${seriesDone.created} ${seriesDone.created === 1 ? "serviço" : "serviços"}.`
+                : `Ficaram marcadas ${seriesDone.created} sessões.`}
             </p>
             <p className="text-sm font-semibold">
               Não foi possível marcar{" "}
-              {seriesDone.skipped.length === 1 ? "este dia" : "estes dias"}{" "}
+              {seriesDone.kind === "chain"
+                ? seriesDone.skipped.length === 1
+                  ? "este serviço"
+                  : "estes serviços"
+                : seriesDone.skipped.length === 1
+                  ? "este dia"
+                  : "estes dias"}{" "}
               (marca-os à mão):
             </p>
             <ul
               className="flex flex-col gap-1 text-sm"
-              aria-label="Dias que não deu"
+              aria-label={
+                seriesDone.kind === "chain"
+                  ? "Serviços que não deu"
+                  : "Dias que não deu"
+              }
             >
               {seriesDone.skipped.map((s) => (
-                <li key={s.dateKey}>
-                  <strong>{formatDateKey(s.dateKey)}</strong> — {s.message}
+                <li key={s.label ?? s.dateKey}>
+                  <strong>{s.label ?? formatDateKey(s.dateKey)}</strong> —{" "}
+                  {s.message}
                 </li>
               ))}
             </ul>
@@ -422,6 +564,16 @@ export function BookingDialog({
                 </p>
               ) : null}
 
+              {savedMsg ? (
+                <p
+                  role="status"
+                  data-testid="booking-saved"
+                  className="rounded-xl bg-[#e8f4ee] p-3 text-sm text-[#1f5139]"
+                >
+                  {savedMsg}
+                </p>
+              ) : null}
+
               <div className={label}>
                 <span>Cliente</span>
                 {editing ? (
@@ -430,6 +582,7 @@ export function BookingDialog({
                   </div>
                 ) : (
                   <ClientPicker
+                    key={round}
                     value={client}
                     onChange={(c) => {
                       setClient(c);
@@ -693,6 +846,130 @@ export function BookingDialog({
                 )
               ) : null}
 
+              {!editing && !repeat && service ? (
+                <div className="flex flex-col gap-3" data-testid="chain">
+                  {extras.map((x, i) => {
+                    const n = i + 2;
+                    const plan = extraPlan[i];
+                    const sv = extraServices[i];
+                    const xStaffOptions = data.staff.filter(
+                      (m) =>
+                        (manageAll || m.id === data.myStaffId) &&
+                        (!x.serviceId ||
+                          (catalog.staffServices[m.id] ?? []).includes(
+                            x.serviceId,
+                          )),
+                    );
+                    const xServiceOptions = catalog.services.filter(
+                      (sv2) =>
+                        !x.staffId ||
+                        (catalog.staffServices[x.staffId] ?? []).includes(
+                          sv2.id,
+                        ),
+                    );
+                    return (
+                      <div
+                        key={x.key}
+                        data-testid="chain-extra"
+                        className="grid grid-cols-1 gap-3 rounded-xl bg-[#f6f5f1] p-3 sm:grid-cols-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 sm:col-span-2">
+                          <p className="text-sm font-semibold">
+                            {n}.º serviço
+                            {plan.start
+                              ? ` · ${plan.start}–${plan.end}`
+                              : sv && !starts
+                                ? " · passa da meia-noite"
+                                : ""}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExtras((xs) =>
+                                xs.filter((y) => y.key !== x.key),
+                              )
+                            }
+                            className="h-9 rounded-lg bg-white px-3 text-sm font-semibold text-[#083050]"
+                            aria-label={`Tirar o ${n}.º serviço`}
+                          >
+                            Tirar
+                          </button>
+                        </div>
+                        <label className={label}>
+                          Serviço
+                          <select
+                            className={field}
+                            aria-label={`${n}.º serviço`}
+                            value={x.serviceId}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              updateExtra(x.key, {
+                                serviceId: next,
+                                staffId:
+                                  next &&
+                                  x.staffId &&
+                                  !(
+                                    catalog.staffServices[x.staffId] ?? []
+                                  ).includes(next)
+                                    ? ""
+                                    : x.staffId,
+                              });
+                            }}
+                          >
+                            <option value="">Escolher…</option>
+                            {xServiceOptions.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.specLabel ? `${o.specLabel} · ` : ""}
+                                {o.name} ({o.durationMin} min)
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className={label}>
+                          Profissional
+                          <select
+                            className={field}
+                            aria-label={`Profissional do ${n}.º serviço`}
+                            value={x.staffId}
+                            onChange={(e) =>
+                              updateExtra(x.key, { staffId: e.target.value })
+                            }
+                          >
+                            <option value="">Escolher…</option>
+                            {xStaffOptions.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {sv ? (
+                          <p className="text-muted text-xs sm:col-span-2">
+                            {formatEuros(sv.priceCents)}
+                            {plan.needsRoom
+                              ? plan.roomName
+                                ? ` · Sala: ${plan.roomName} (sugerida)`
+                                : " · Sem sala livre a essa hora"
+                              : ""}
+                            {plan.discountId ? " · com o mesmo desconto" : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                  {extras.length < 5 ? (
+                    <button
+                      type="button"
+                      onClick={addExtra}
+                      data-testid="add-chain-service"
+                      className="h-10 self-start rounded-lg bg-[#f1f4f8] px-4 text-sm font-semibold text-[#083050]"
+                    >
+                      + Outro serviço a seguir
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
               {!editing ? (
                 <div className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-3">
                   <label className="flex items-center gap-2 text-sm font-semibold">
@@ -700,10 +977,17 @@ export function BookingDialog({
                       type="checkbox"
                       className="size-5"
                       checked={repeat}
+                      disabled={extras.length > 0}
                       onChange={(e) => setRepeat(e.target.checked)}
                     />
                     Repetir
                   </label>
+                  {extras.length > 0 ? (
+                    <p className="text-muted text-sm">
+                      Com vários serviços seguidos não dá para repetir: marca
+                      primeiro e repete cada um depois.
+                    </p>
+                  ) : null}
                   {repeat ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <label className={label}>
@@ -804,7 +1088,7 @@ export function BookingDialog({
                       <button
                         type="button"
                         disabled={pending}
-                        onClick={() => submit("overlap")}
+                        onClick={() => submit("overlap", keepOpen)}
                         className="h-10 self-start rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
                       >
                         Marcar na mesma
@@ -822,7 +1106,7 @@ export function BookingDialog({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() => submit("outside_hours")}
+                          onClick={() => submit("outside_hours", keepOpen)}
                           className="h-10 rounded-lg bg-[#9b1c1c] px-4 font-semibold text-white"
                         >
                           Sim, marcar fora do horário
@@ -841,26 +1125,28 @@ export function BookingDialog({
               ) : null}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-[#ece9e2] px-6 py-4">
+            <div className="flex flex-wrap justify-end gap-2 border-t border-[#ece9e2] px-6 py-4">
               <button
                 type="button"
                 onClick={onClose}
                 className="h-11 rounded-[10px] bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
               >
-                Cancelar
+                {savedMsg ? "Fechar" : "Cancelar"}
               </button>
+              {!editing && onSavedKeepOpen ? (
+                <button
+                  type="button"
+                  disabled={!canSave}
+                  onClick={() => submit(undefined, true)}
+                  className="h-11 rounded-xl bg-[#f1f4f8] px-4 font-semibold text-[#083050] disabled:opacity-50"
+                >
+                  Guardar e criar nova
+                </button>
+              ) : null}
               <button
                 type="button"
-                disabled={
-                  pending ||
-                  !client ||
-                  !serviceId ||
-                  !staffId ||
-                  !dateKey ||
-                  !isTime(time) ||
-                  (repeat && repeatDates.length < 2)
-                }
-                onClick={() => submit()}
+                disabled={!canSave}
+                onClick={() => submit(undefined, false)}
                 className="h-11 rounded-xl bg-[#083050] px-5 font-semibold text-white disabled:opacity-50"
               >
                 {pending
@@ -869,7 +1155,9 @@ export function BookingDialog({
                     ? "Guardar novo horário"
                     : repeat && repeatDates.length > 1
                       ? `Marcar ${repeatDates.length} sessões`
-                      : "Marcar"}
+                      : chainOn
+                        ? `Marcar ${extras.length + 1} serviços`
+                        : "Marcar"}
               </button>
             </div>
           </>

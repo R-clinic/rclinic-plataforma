@@ -1022,6 +1022,11 @@ export function AgendaBoard({
             if (booking.kind === "new" && booking.fromWaitlist) stopPicking();
             else router.refresh();
           }}
+          onSavedKeepOpen={
+            booking.kind === "new" && !booking.fromWaitlist
+              ? () => router.refresh()
+              : undefined
+          }
         />
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bookingTimes,
+  chainStarts,
   endTimeLabel,
   hoursCheck,
   isTime,
@@ -153,5 +154,23 @@ describe("hoursCheck", () => {
       inside: false,
       today: [],
     });
+  });
+});
+
+describe("chainStarts", () => {
+  it("cada serviço começa quando o anterior acaba", () => {
+    expect(chainStarts("10:00", [45, 30, 60])).toEqual([
+      "10:00",
+      "10:45",
+      "11:15",
+    ]);
+  });
+  it("não passa da meia-noite", () => {
+    expect(chainStarts("23:00", [45, 30])).toBeNull();
+    expect(chainStarts("23:00", [60])).toEqual(["23:00"]);
+  });
+  it("recusa horas e durações inválidas", () => {
+    expect(chainStarts("25:00", [30])).toBeNull();
+    expect(chainStarts("10:00", [0])).toBeNull();
   });
 });
