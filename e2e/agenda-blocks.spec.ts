@@ -150,8 +150,9 @@ test("administrador: tempo pessoal na vista da semana aparece na agenda", async 
   const idx = (new Date(`${fx.day}T12:00:00Z`).getUTCDay() + 6) % 7;
   const day = page.getByTestId("grid-column").nth(idx);
   const px = Number(await day.getAttribute("data-slot-px"));
-  // 16:30 (07:00 é o topo; as marcações da agenda de teste são de manhã).
-  await day.click({ position: { x: 10, y: 19 * px + 5 } });
+  // 20:00 (07:00 é o topo): ao fim do dia não há marcações dos outros testes.
+  await day.scrollIntoViewIfNeeded();
+  await day.click({ position: { x: 4, y: 26 * px + 5 } });
   await slotAction(page, "Bloquear tempo");
   const dialog = page.getByRole("dialog", { name: "Bloquear tempo" });
   await dialog
@@ -165,5 +166,5 @@ test("administrador: tempo pessoal na vista da semana aparece na agenda", async 
     day
       .getByTestId("time-block")
       .filter({ hasText: `Tempo pessoal · ${fx.staffName}` }),
-  ).toContainText("16:30–17:30");
+  ).toContainText("20:00–21:00");
 });
