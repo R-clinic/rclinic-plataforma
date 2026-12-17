@@ -431,7 +431,8 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   ficar por cima de marcações. Todos veem o tipo; a **nota** só o próprio e o administrador (`staff.manage`), por
   `agenda_block_notes(ids)` (a coluna `note` não se lê pela tabela). Cria/muda/apaga quem tem `agenda.manage` ou o
   próprio (`agenda.manage_own`). Na agenda é um bloco cinzento (`time-block`); carregar nele abre o menu («Nova
-  marcação por cima», «Mudar ou apagar bloqueio»); as marcações por cima deixam uma faixa à direita para o alcançar.
+  marcação por cima», «Mudar ou apagar bloqueio»); as marcações por cima deixam uma faixa à direita para o alcançar. Na **semana** com várias pessoas à vista mostra os bloqueios de todas («Tempo pessoal · nome», lado a lado se
+  coincidirem) e o bloqueio novo vai para a pessoa à vista (ou a própria; `blockStaffFor`).
   **Nova marcação** é um botão redondo dourado no canto (`new-booking-fab`, por cima do da Caixa) para não ocupar
   uma linha da barra; no telemóvel a "Lista de espera" mostra só o ícone.
 - **Feriados nacionais** (`20261218090000_national_holidays.sql`): `pt_national_holidays(ano)` dá os 13 obrigatórios
