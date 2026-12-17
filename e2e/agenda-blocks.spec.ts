@@ -139,3 +139,32 @@ test("receção: bloquear o almoço todas as semanas", async ({ page }) => {
   await expect(edit).toBeHidden();
   await expect(column(page).getByTestId("time-block")).toHaveCount(0);
 });
+
+test("administrador: tempo pessoal na vista da semana aparece na agenda", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto(`/agenda?vista=semana&data=${fx.day}&intervalo=30`);
+  await page.locator("[data-ready=true]").first().waitFor();
+  // Na semana, as colunas são os dias (segunda = 0).
+  const idx = (new Date(`${fx.day}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const day = page.getByTestId("grid-column").nth(idx);
+  const px = Number(await day.getAttribute("data-slot-px"));
+  // 20:00 (07:00 é o topo): ao fim do dia não há marcações dos outros testes.
+  await day.scrollIntoViewIfNeeded();
+  await day.click({ position: { x: 4, y: 26 * px + 5 } });
+  await slotAction(page, "Bloquear tempo");
+  const dialog = page.getByRole("dialog", { name: "Bloquear tempo" });
+  await dialog
+    .getByRole("combobox", { name: "Profissional" })
+    .selectOption(fx.staffId);
+  await dialog.getByRole("radio", { name: "Tempo pessoal" }).check();
+  await dialog.getByRole("button", { name: "Bloquear", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  // Com várias pessoas à vista, o bloco leva o nome de quem é.
+  await expect(
+    day
+      .getByTestId("time-block")
+      .filter({ hasText: `Tempo pessoal · ${fx.staffName}` }),
+  ).toContainText("20:00–21:00");
+});

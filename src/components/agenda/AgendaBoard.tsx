@@ -249,6 +249,17 @@ export function AgendaBoard({
     )
     .map((m) => ({ id: m.id, name: m.name }));
 
+  // Para quem é o bloqueio novo: a coluna (vista do dia), a pessoa à vista na semana,
+  // a própria (se estiver à vista) ou a primeira à vista onde se pode bloquear.
+  function blockStaffFor(col: GridColumn): string {
+    if (data.view === "dia" && columnsMode === "profissional") return col.key;
+    const can = new Set(blockStaff.map((s) => s.id));
+    const seen = visibleStaff.filter((s) => can.has(s.id));
+    if (seen.length === 1) return seen[0].id;
+    if (seen.some((s) => s.id === data.myStaffId)) return data.myStaffId;
+    return seen[0]?.id ?? blockStaff[0]?.id ?? data.myStaffId;
+  }
+
   const canManage = (a: AgendaAppointment) =>
     data.permissions.includes("agenda.manage") ||
     (data.permissions.includes("agenda.manage_own") &&
@@ -322,13 +333,25 @@ export function AgendaBoard({
       closedReason: closures.get(day),
       items: shown.filter((a) => a.dateKey === day),
       // Com uma só pessoa à vista (a própria agenda, ou escolhida em "Colaboradores"),
-      // a semana mostra as ausências e as aulas de Pilates dela.
+      // a semana mostra as ausências e as aulas de Pilates dela. Com várias, mostra só o
+      // tempo bloqueado (reunião, tempo pessoal…) de cada uma, com o nome.
       blocks:
         visibleStaff.length === 1
           ? data.blocks.filter(
               (b) => b.staffId === visibleStaff[0].id && b.dateKey === day,
             )
-          : [],
+          : data.blocks
+              .filter(
+                (b) =>
+                  b.kind === "timeblock" &&
+                  b.dateKey === day &&
+                  b.staffId !== null &&
+                  visibleIds.has(b.staffId),
+              )
+              .map((b) => ({
+                ...b,
+                reason: `${b.reason} · ${staffById.get(b.staffId!)?.name ?? ""}`,
+              })),
     }));
   }
 
@@ -845,10 +868,7 @@ export function AgendaBoard({
                     kind: "new",
                     dateKey: slot.col.dateKey,
                     time: minutesToTime(slot.minute),
-                    staffId:
-                      data.view === "dia" && columnsMode === "profissional"
-                        ? slot.col.key
-                        : data.myStaffId,
+                    staffId: blockStaffFor(slot.col),
                   });
                 }
               : undefined

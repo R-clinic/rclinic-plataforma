@@ -297,8 +297,17 @@ export function TimeGrid({
                     Clínica fechada — {col.closedReason}
                   </div>
                 ) : null}
-                {col.blocks.map((b) =>
-                  b.kind === "timeblock" ? (
+                {col.blocks.map((b) => {
+                  // Bloqueios ao mesmo tempo (várias pessoas na semana) ficam lado a lado.
+                  const same = col.blocks.filter(
+                    (o) =>
+                      o.kind === "timeblock" &&
+                      o.startMin < b.endMin &&
+                      b.startMin < o.endMin,
+                  );
+                  const share = Math.max(same.length, 1);
+                  const at = Math.max(same.indexOf(b), 0);
+                  return b.kind === "timeblock" ? (
                     <button
                       key={b.id}
                       type="button"
@@ -317,8 +326,10 @@ export function TimeGrid({
                           y: e.clientY,
                         });
                       }}
-                      className="absolute right-1 left-1 overflow-hidden rounded-md border-l-[3px] border-[#8a98a6] bg-[#eceef1] px-1.5 py-1 text-left text-xs leading-tight text-[#3d4b59] hover:bg-[#e3e7ec] disabled:cursor-default"
+                      className="absolute overflow-hidden rounded-md border-l-[3px] border-[#8a98a6] bg-[#eceef1] px-1.5 py-1 text-left text-xs leading-tight text-[#3d4b59] hover:bg-[#e3e7ec] disabled:cursor-default"
                       style={{
+                        left: `calc(${(100 / share) * at}% + 4px)`,
+                        width: `calc(${100 / share}% - 8px)`,
                         top: y(b.startMin) + 1,
                         height: Math.max(
                           (b.endMin - b.startMin) * pxPerMin - 2,
@@ -360,8 +371,8 @@ export function TimeGrid({
                         <>Ausência — {b.reason}</>
                       )}
                     </div>
-                  ),
-                )}
+                  );
+                })}
                 {visible.map((a) => {
                   const overBlock = (x: typeof a) =>
                     col.blocks.some(
