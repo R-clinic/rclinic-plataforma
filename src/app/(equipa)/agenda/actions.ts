@@ -5,6 +5,7 @@ import { agendaError, type AgendaErrorKind } from "@/lib/agenda/errors";
 import { STATUS_LABELS, type AppointmentStatus } from "@/lib/agenda/types";
 import {
   bookingTimes,
+  chainStarts,
   isUuid,
   parseBookingInput,
   type BookingInput,
@@ -190,7 +191,7 @@ export type BookingResult =
       id: string;
       /** Só nas séries ("Repetir"): quantas ficaram marcadas e os dias que não deu. */
       created?: number;
-      skipped?: { dateKey: string; message: string }[];
+      skipped?: { dateKey: string; message: string; label?: string }[];
     }
   | {
       ok: false;
@@ -391,6 +392,115 @@ export async function createAppointmentSeries(
     else ids.push(r.data.id);
   }
   // Um só aviso com a lista das datas.
+  await notifyClient(supabase, raw, ids, "created");
+  await closeWaitlist(supabase, raw, first.data.id);
+  return { ok: true, id: first.data.id, created: ids.length, skipped };
+}
+
+export type ChainExtra = {
+  serviceId: string;
+  staffId: string;
+  resourceId: string;
+  discountId: string;
+};
+
+/**
+ * Vários serviços seguidos (ex.: fisioterapia e depois massagem): cada um é uma
+ * marcação normal que começa quando a anterior acaba. A primeira tem de dar; as
+ * seguintes que não derem ficam numa lista (como no "Repetir").
+ */
+export async function createAppointmentChain(
+  raw: Record<string, unknown>,
+  extras: ChainExtra[],
+): Promise<BookingResult> {
+  const parsed = parseBookingInput(raw);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      kind: "invalid",
+      message: Object.values(parsed.errors)[0] ?? "Pedido inválido.",
+    };
+  }
+  const list = Array.isArray(extras) ? extras.slice(0, 5) : [];
+  if (
+    !list.length ||
+    list.some(
+      (e) =>
+        !isUuid(e?.serviceId) ||
+        !isUuid(e?.staffId) ||
+        (e.resourceId && !isUuid(e.resourceId)) ||
+        (e.discountId && !isUuid(e.discountId)),
+    )
+  )
+    return {
+      ok: false,
+      kind: "invalid",
+      message: "Escolhe o serviço e o profissional de cada serviço a seguir.",
+    };
+
+  const b = parsed.value;
+  const supabase = await createClient();
+  const [{ data: services }, { data: perms }] = await Promise.all([
+    supabase
+      .from("services")
+      .select("id, name, duration_min, price_cents, is_active")
+      .in("id", [b.serviceId, ...list.map((e) => e.serviceId)]),
+    supabase.rpc("my_permissions"),
+  ]);
+  const byId = new Map((services ?? []).map((s) => [s.id, s]));
+  const steps = [
+    { ...b },
+    ...list.map((e) => ({
+      ...b,
+      serviceId: e.serviceId,
+      staffId: e.staffId,
+      resourceId: e.resourceId || null,
+      discountId: e.discountId || null,
+      // A sobreposição/fora do horário confirmada vale só para a primeira.
+      allowOverlap: false,
+      allowOutsideHours: false,
+    })),
+  ];
+  if (steps.some((st) => !byId.get(st.serviceId)?.is_active))
+    return {
+      ok: false,
+      kind: "rule",
+      message: "Um dos serviços está desativado.",
+    };
+  const starts = chainStarts(
+    b.time,
+    steps.map((st) => byId.get(st.serviceId)!.duration_min),
+  );
+  if (!starts)
+    return {
+      ok: false,
+      kind: "invalid",
+      message: "Os serviços seguidos passam da meia-noite.",
+    };
+
+  const first = await insertAppointment(
+    supabase,
+    b,
+    byId.get(b.serviceId)!,
+    b.dateKey,
+    null,
+  );
+  if (first.error || !first.data) return failure(first.error, perms ?? []);
+  const ids = [first.data.id];
+  const skipped: { dateKey: string; message: string; label: string }[] = [];
+  for (let i = 1; i < steps.length; i++) {
+    const st = { ...steps[i], time: starts[i] };
+    const service = byId.get(st.serviceId)!;
+    const r = await insertAppointment(supabase, st, service, b.dateKey, null);
+    if (r.error || !r.data)
+      skipped.push({
+        dateKey: b.dateKey,
+        label: `${starts[i]} · ${service.name}`,
+        message: agendaError(r.error).message,
+      });
+    else ids.push(r.data.id);
+  }
+  // Um só aviso ao cliente com todas as marcações.
   await notifyClient(supabase, raw, ids, "created");
   await closeWaitlist(supabase, raw, first.data.id);
   return { ok: true, id: first.data.id, created: ids.length, skipped };

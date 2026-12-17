@@ -288,3 +288,48 @@ test("profissional marca fora do horário na própria agenda, depois de confirma
     await sb.from("appointments").delete().eq("staff_id", staffId);
   }
 });
+
+test("vários serviços seguidos e «Guardar e criar nova»", async ({ page }) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByRole("button", { name: "Nova marcação" }).click();
+  const dialog = await fillBooking(page, { time: "11:00" });
+
+  // 2.º serviço: começa quando o primeiro acaba, com o mesmo profissional.
+  await dialog.getByTestId("add-chain-service").click();
+  const extra = dialog.getByTestId("chain-extra");
+  await extra
+    .getByRole("combobox", { name: "2.º serviço", exact: true })
+    .selectOption(fx.serviceId);
+  await expect(
+    extra.getByRole("combobox", { name: "Profissional do 2.º serviço" }),
+  ).toHaveValue(fx.staffId);
+  await expect(extra).toContainText("2.º serviço · 11:45–12:30");
+  await expect(
+    dialog.getByRole("checkbox", { name: "Repetir" }),
+  ).toBeDisabled();
+  await expect(
+    dialog.getByRole("button", { name: "Marcar 2 serviços" }),
+  ).toBeVisible();
+
+  // Guardar e criar nova: fica aberto, sem cliente, a começar às 12:30.
+  await dialog.getByRole("button", { name: "Guardar e criar nova" }).click();
+  await expect(dialog.getByTestId("booking-saved")).toContainText(
+    "começa às 12:30",
+  );
+  await expect(dialog.getByLabel("Hora de início")).toHaveValue("12:30");
+  await expect(dialog.getByTestId("chain-extra")).toHaveCount(0);
+  await dialog
+    .getByRole("textbox", { name: "Procurar cliente" })
+    .fill(fx.clientName);
+  await dialog.getByRole("button", { name: new RegExp(fx.clientName) }).click();
+  await dialog.getByRole("button", { name: "Marcar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  for (const t of ["11:00", "11:45", "12:30"])
+    await expect(
+      column(page).getByRole("button", {
+        name: new RegExp(`${t}.*${fx.clientName}`),
+      }),
+    ).toBeVisible();
+});

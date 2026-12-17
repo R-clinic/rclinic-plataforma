@@ -84,6 +84,29 @@ export function bookingTimes(
   return { startsAt: start.toISOString(), endsAt: end.toISOString() };
 }
 
+/**
+ * Vários serviços seguidos: cada um começa quando o anterior acaba.
+ * Devolve a hora de início de cada um ("HH:MM"), ou `null` se passar da meia-noite.
+ */
+export function chainStarts(
+  time: string,
+  durations: number[],
+): string[] | null {
+  if (!isTime(time)) return null;
+  const [h, m] = time.split(":").map(Number);
+  let min = h * 60 + m;
+  const out: string[] = [];
+  for (const d of durations) {
+    if (!Number.isInteger(d) || d <= 0) return null;
+    if (min + d > 24 * 60) return null;
+    out.push(
+      `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`,
+    );
+    min += d;
+  }
+  return out;
+}
+
 /** Hora de fim para mostrar no formulário ("10:45"). */
 export function endTimeLabel(time: string, durationMin: number): string {
   if (!isTime(time)) return "";
