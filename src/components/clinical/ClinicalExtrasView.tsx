@@ -50,6 +50,8 @@ type Common = {
   clientId: string;
   clientName: string;
   clientSex?: "female" | "male" | null;
+  /** Seguros em vigor (para o pedido de sessões). */
+  insurances?: { name: string; memberNumber: string | null }[];
   record: ClinicalRecord;
   extras: ClinicalExtras;
   myDisciplines: { id: string; name: string }[];
@@ -348,6 +350,12 @@ function Documents(p: Common & { canWrite: boolean }) {
   // Pedido de sessões: null = segue o plano/diagnóstico atual da ficha.
   const [sessions, setSessions] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  // Seguro no pedido de sessões: índice em p.insurances, "" = nenhum (por omissão o 1.º).
+  const [insuranceIdx, setInsuranceIdx] = useState(
+    p.insurances?.length ? "0" : "",
+  );
+  const insurance =
+    insuranceIdx === "" ? null : (p.insurances?.[Number(insuranceIdx)] ?? null);
   const [to, setTo] = useState("");
   const [duration, setDuration] = useState<UnfitDuration | "">("");
   const [activity, setActivity] = useState("");
@@ -382,6 +390,7 @@ function Documents(p: Common & { canWrite: boolean }) {
             clientSex: p.clientSex,
             sessions: Number(sessionsValue) || SESSION_REQUEST_DEFAULT,
             reason: reasonValue,
+            insurance,
           })
       : body;
 
@@ -575,6 +584,24 @@ function Documents(p: Common & { canWrite: boolean }) {
                   />
                 </label>
               </div>
+              {p.insurances?.length ? (
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  Seguro ou subsistema
+                  <select
+                    className={field}
+                    value={insuranceIdx}
+                    onChange={(e) => setInsuranceIdx(e.target.value)}
+                  >
+                    <option value="">Nenhum (não pôr no pedido)</option>
+                    {p.insurances.map((i, n) => (
+                      <option key={n} value={String(n)}>
+                        {i.name}
+                        {i.memberNumber ? ` — n.º ${i.memberNumber}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <div className="text-sm">
                 <p className="font-semibold">Códigos (vão sempre no pedido)</p>
                 <ul

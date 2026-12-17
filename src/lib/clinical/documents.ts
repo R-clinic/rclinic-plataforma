@@ -123,6 +123,8 @@ export function sessionRequestDraft(input: {
   clientSex?: "female" | "male" | null;
   sessions: number;
   reason: string;
+  /** Seguro/subsistema escolhido (opcional): vai numa linha no fim. */
+  insurance?: { name: string; memberNumber: string | null } | null;
 }): string {
   const reason = input.reason.trim() || "[motivo]";
   const who =
@@ -135,5 +137,15 @@ export function sessionRequestDraft(input: {
     `Peço, atenciosamente, ${input.sessions} sessões de fisioterapia ${who}, por apresentar sintomatologia referente a ${reason}, sendo por isso necessária alguma intervenção fisioterapêutica, com os seguintes códigos:`,
     "",
     ...SESSION_REQUEST_CODES.map((c) => `${c.code} - ${c.label}`),
+    ...(input.insurance
+      ? [
+          "",
+          `Entidade: ${input.insurance.name}${
+            input.insurance.memberNumber
+              ? ` (n.º de beneficiário ${input.insurance.memberNumber})`
+              : ""
+          }.`,
+        ]
+      : []),
   ].join("\n");
 }

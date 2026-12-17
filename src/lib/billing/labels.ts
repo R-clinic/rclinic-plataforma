@@ -21,6 +21,10 @@ export const PAYMENT_KIND_LABEL: Record<string, string> = {
 
 /** Erros da base de dados (hint) → mensagem para a receção. */
 export const BILLING_HINTS: Record<string, string> = {
+  invoice_codes_sessions: "O n.º de sessões vai de 1 a 200.",
+  invoice_codes_split:
+    "O total não se divide certo pelo n.º de sessões: confirma as sessões ou os pagamentos escolhidos.",
+  invoice_credential: "Escolhe uma credencial ativa deste cliente.",
   pack_client: "Este pack não é deste cliente.",
   pack_cancelled: "Este pack foi cancelado.",
   pack_service: "Este pack não inclui este serviço.",

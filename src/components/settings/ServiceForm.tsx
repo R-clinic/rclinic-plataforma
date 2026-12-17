@@ -63,7 +63,13 @@ export function ServiceForm({
   };
 
   const text = (
-    name: "name" | "durationMin" | "bufferMin" | "price" | "maxParallel",
+    name:
+      | "name"
+      | "durationMin"
+      | "bufferMin"
+      | "price"
+      | "maxParallel"
+      | "insuranceCode",
     label: string,
     hint?: string,
     inputMode?: "numeric" | "decimal",
@@ -79,7 +85,7 @@ export function ServiceForm({
           id={fid}
           inputMode={inputMode}
           className={`${inputCls} w-full`}
-          value={v[name]}
+          value={v[name] ?? ""}
           onChange={(e) => set(name, e.target.value)}
           aria-invalid={err ? true : undefined}
           aria-describedby={err || hint ? `${fid}-d` : undefined}
@@ -204,6 +210,11 @@ export function ServiceForm({
           "Utentes ao mesmo tempo",
           "1 = exclusivo. Mais de 1 = o profissional pode acompanhar vários em paralelo.",
           "numeric",
+        )}
+        {text(
+          "insuranceCode",
+          "Código para os seguros",
+          "Opcional. Vai na declaração para reembolso (ex.: 2340).",
         )}
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor={`${uid}svc-online`} className="font-semibold">

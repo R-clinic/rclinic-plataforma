@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { loadClientInsurances } from "@/lib/insurance/queries";
+import { currentInsurances } from "@/lib/insurance/insurance";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClinicalExtrasView } from "@/components/clinical/ClinicalExtrasView";
@@ -70,6 +72,7 @@ export default async function ClinicalPage({
     { disciplines },
     plans,
     library,
+    insurances,
   ] = await Promise.all([
     loadClinicalAccess(id),
     loadClinicalExtras(id),
@@ -79,6 +82,7 @@ export default async function ClinicalPage({
     rolesAndDisciplines(),
     loadExercisePlans(id),
     loadExerciseLibrary(),
+    loadClientInsurances(id),
   ]);
   const names = Object.fromEntries(disciplines.map((d) => [d.id, d.name]));
   const myDisciplines = access.my_disciplines
@@ -130,6 +134,13 @@ export default async function ClinicalPage({
             clientId={id}
             clientName={client.full_name}
             clientSex={client.sex}
+            insurances={currentInsurances(
+              insurances,
+              dateKeyOf(new Date()),
+            ).map((i) => ({
+              name: i.insurerName,
+              memberNumber: i.memberNumber,
+            }))}
             record={record}
             extras={extras}
             myDisciplines={myDisciplines}

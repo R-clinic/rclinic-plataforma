@@ -59,6 +59,7 @@ export default async function ServicePage({
           maxParallel: String(svc.maxParallel),
           onlineBooking: svc.onlineBooking,
           requiresConfirmation: svc.requiresConfirmation,
+          insuranceCode: svc.insuranceCode ?? "",
           isActive: svc.isActive,
         }}
         initialRooms={svc.rooms}

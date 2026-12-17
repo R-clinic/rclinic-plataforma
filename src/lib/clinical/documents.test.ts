@@ -100,6 +100,22 @@ describe("sessionRequestDraft", () => {
     for (const c of ["2380", "2340", "2345", "2338", "2343"])
       expect(t).toContain(`\n${c} - `);
   });
+  it("com seguro: linha da entidade e do n.º de beneficiário no fim", () => {
+    const base = { clientName: "Ana Teste", sessions: 10, reason: "x" };
+    expect(
+      sessionRequestDraft({
+        ...base,
+        insurance: { name: "Médis", memberNumber: "123456" },
+      }),
+    ).toMatch(/\n\nEntidade: Médis \(n\.º de beneficiário 123456\)\.$/);
+    expect(
+      sessionRequestDraft({
+        ...base,
+        insurance: { name: "ADSE", memberNumber: null },
+      }),
+    ).toMatch(/\nEntidade: ADSE\.$/);
+    expect(sessionRequestDraft(base)).not.toContain("Entidade");
+  });
   it("com o sexo da ficha diz «da utente» / «do utente»", () => {
     const base = { clientName: "Ana Teste", sessions: 10, reason: "x" };
     expect(sessionRequestDraft({ ...base, clientSex: "female" })).toContain(

@@ -362,6 +362,15 @@ export function AppointmentDialog({
                 onCheckout={() => setSelling(true)}
               />
             ) : null}
+            {appt.insurance ? (
+              <p
+                data-testid="appt-insurance"
+                className="rounded-xl bg-[#eef3f8] p-3 text-sm text-[#083050]"
+              >
+                {appt.insurance}. Paga a sessão; o reembolso é pedido pelo
+                cliente.
+              </p>
+            ) : null}
             {appt.agendaNote ? (
               <p className="rounded-xl bg-[#fbf6ec] p-3 text-sm">
                 <span className="block text-xs text-[#5c4415]">

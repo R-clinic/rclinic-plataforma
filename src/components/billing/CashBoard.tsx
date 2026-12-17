@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import {
   changeInvoiceNif,
+  loadInvoiceCredentials,
+  requestMoloniCodesInvoice,
   requestMoloniInvoice,
   retryInvoiceJob,
   setPaymentsInvoice,
@@ -22,6 +24,8 @@ import {
   PAYMENT_KIND_LABEL,
 } from "@/lib/billing/labels";
 import type { BillingPayment, CashSummary } from "@/lib/billing/queries";
+import { splitByCodes } from "@/lib/insurance/codes";
+import type { ClientCredential } from "@/lib/insurance/insurance";
 import { paymentItemLabel } from "@/lib/pilates/products";
 import { formatEuros } from "@/lib/money";
 import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
@@ -313,6 +317,205 @@ function MoloniForm({
   );
 }
 
+/**
+ * Fatura para o seguro: uma linha por código da credencial, quantidade = n.º de sessões.
+ * Emite-se caso a caso (todas as sessões no fim, no início, ou só as feitas).
+ */
+function CodesForm({
+  payments,
+  live,
+  onDone,
+  onCancel,
+}: {
+  payments: BillingPayment[];
+  live: boolean;
+  onDone: (r: { ok: boolean; message: string }) => void;
+  onCancel: () => void;
+}) {
+  const uid = useId();
+  const total = payments.reduce((s, p) => s + p.amount_cents, 0);
+  const defaultNif = payments[0].client_nif ?? null;
+  const [creds, setCreds] = useState<ClientCredential[] | null>(null);
+  const [credId, setCredId] = useState("");
+  const [sessions, setSessions] = useState(String(payments.length));
+  const [final, setFinal] = useState(!defaultNif);
+  const [nif, setNif] = useState(defaultNif ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const clientId = payments[0].client_id;
+
+  useEffect(() => {
+    let alive = true;
+    loadInvoiceCredentials(clientId).then((list) => {
+      if (!alive) return;
+      setCreds(list);
+      if (list[0]) {
+        setCredId(list[0].id);
+        // Um só pagamento (ex.: pack pago de uma vez) → as sessões da credencial.
+        if (payments.length === 1 && list[0].sessions)
+          setSessions(String(list[0].sessions));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [clientId, payments.length]);
+
+  const cred = creds?.find((c) => c.id === credId);
+  const n = Number(sessions);
+  const preview = cred ? splitByCodes(total, n, cred.codes) : null;
+
+  return (
+    <form
+      aria-label="Emitir com os códigos do seguro"
+      className="flex flex-col gap-3 rounded-2xl bg-[#fbfaf7] p-4 shadow-[inset_0_0_0_1px_#efebe4]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!cred || !preview?.ok) return;
+        setError(null);
+        start(async () => {
+          const r = await requestMoloniCodesInvoice({
+            paymentIds: payments.map((p) => p.id),
+            nif: final ? "" : nif,
+            credentialId: cred.id,
+            sessions: n,
+          });
+          if (!r.ok && !r.message.startsWith("O Moloni"))
+            return setError(r.message);
+          onDone(r);
+        });
+      }}
+    >
+      <p className="text-sm font-bold">
+        Fatura para o seguro · {payments[0].client_name} · {formatEuros(total)}
+        {payments.length > 1 ? ` (${payments.length} pagamentos)` : ""}
+      </p>
+      {!live ? (
+        <p className="rounded-xl bg-[#fbf3e2] px-3 py-2 text-xs text-[#5c3a00]">
+          Modo de teste: ainda faltam as chaves do Moloni, por isso nada é
+          emitido e o pagamento continua «Por faturar».
+        </p>
+      ) : null}
+      {creds === null ? (
+        <p className="text-sm text-[#5b6b7a]">A carregar as credenciais…</p>
+      ) : !creds.length ? (
+        <p role="alert" className="text-sm text-[#8a1c1c]">
+          Este cliente não tem nenhuma credencial. Acrescenta-a na ficha do
+          cliente (Seguros e subsistemas → Acrescentar credencial).
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs font-bold text-[#33475a]">
+              Credencial
+              <select
+                className={`${field} min-w-[14rem]`}
+                value={credId}
+                onChange={(e) => setCredId(e.target.value)}
+              >
+                {creds.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.insurerName}
+                    {c.number ? ` · n.º ${c.number}` : ""}
+                    {c.sessions ? ` · ${c.sessions} sessões` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-bold text-[#33475a]">
+              N.º de sessões na fatura
+              <input
+                className={`${field} w-24`}
+                inputMode="numeric"
+                value={sessions}
+                onChange={(e) => setSessions(e.target.value)}
+              />
+            </label>
+          </div>
+          {preview?.ok ? (
+            <ul
+              data-testid="codes-preview"
+              className="rounded-xl bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_#efebe4]"
+            >
+              {preview.lines.map((l) => (
+                <li key={l.code} className="flex justify-between gap-3 py-0.5">
+                  <span>
+                    {l.code} - {l.label}
+                  </span>
+                  <span className="tabular-nums">
+                    {l.qty} × {formatEuros(l.unitCents)} ={" "}
+                    {formatEuros(l.qty * l.unitCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : preview ? (
+            <p role="alert" className="text-sm text-[#8a1c1c]">
+              {preview.message}
+            </p>
+          ) : null}
+          <fieldset className="flex flex-wrap items-center gap-2">
+            <legend className="mb-1.5 text-xs font-bold text-[#33475a]">
+              Na fatura
+            </legend>
+            <label
+              className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${!final ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
+            >
+              <input
+                type="radio"
+                name={`${uid}-f`}
+                checked={!final}
+                onChange={() => setFinal(false)}
+                className="accent-[#083050]"
+              />
+              Com NIF
+            </label>
+            {!final ? (
+              <input
+                aria-label="NIF"
+                className={`${field} w-32`}
+                inputMode="numeric"
+                maxLength={9}
+                value={nif}
+                onChange={(e) => setNif(e.target.value)}
+              />
+            ) : null}
+            <label
+              className={`flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm ${final ? "bg-[#f1f4f8] font-semibold shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1]"}`}
+            >
+              <input
+                type="radio"
+                name={`${uid}-f`}
+                checked={final}
+                onChange={() => setFinal(true)}
+                className="accent-[#083050]"
+              />
+              Consumidor final (sem NIF)
+            </label>
+          </fieldset>
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={pending || !preview?.ok}
+          className="h-10 rounded-[10px] bg-[#083050] px-4 text-sm font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-60"
+        >
+          {pending ? "A emitir…" : "Emitir com os códigos"}
+        </button>
+        <button type="button" className={ghost} onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm text-[#8a1c1c]">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 const REASONS = [
   "Enganei-me no número",
   "Enganei-me no NIF",
@@ -513,6 +716,8 @@ export function CashBoard({
   const [changing, setChanging] = useState<BillingPayment | null>(null);
   // Emitir no Moloni (o número vem do Moloni); `invoicing` = registar à mão.
   const [emitting, setEmitting] = useState<string[] | null>(null);
+  // Fatura com os códigos da credencial do seguro (só pagamentos do mesmo cliente).
+  const [coding, setCoding] = useState<string[] | null>(null);
   const [retrying, startRetry] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
   const [undoing, startUndo] = useTransition();
@@ -554,6 +759,10 @@ export function CashBoard({
   );
   const invoiceTarget = invoicing?.map((id) => byId.get(id)!).filter(Boolean);
   const emitTarget = emitting?.map((id) => byId.get(id)!).filter(Boolean);
+  const codeTarget = coding?.map((id) => byId.get(id)!).filter(Boolean);
+  const oneClient =
+    selectedList.length > 0 &&
+    new Set(selectedList.map((id) => byId.get(id)?.client_id)).size === 1;
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "pending", label: "Por faturar", count: data.pending.length },
@@ -702,6 +911,7 @@ export function CashBoard({
                   disabled={!selectedList.length}
                   onClick={() => {
                     setInvoicing(null);
+                    setCoding(null);
                     setEmitting(selectedList);
                   }}
                   className="h-9 rounded-[10px] bg-[#083050] px-3.5 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)] disabled:opacity-40 disabled:shadow-none"
@@ -710,12 +920,32 @@ export function CashBoard({
                   {selectedList.length ? `(${selectedList.length})` : ""}
                 </button>
               ) : null}
+              {tab === "pending" && !readOnly && moloni?.enabled ? (
+                <button
+                  type="button"
+                  disabled={!oneClient}
+                  title={
+                    oneClient
+                      ? undefined
+                      : "Escolhe pagamentos de um só cliente"
+                  }
+                  onClick={() => {
+                    setInvoicing(null);
+                    setEmitting(null);
+                    setCoding(selectedList);
+                  }}
+                  className={`${soft} h-9 disabled:opacity-40`}
+                >
+                  Com os códigos do seguro
+                </button>
+              ) : null}
               {tab === "pending" && !readOnly ? (
                 <button
                   type="button"
                   disabled={!selectedList.length}
                   onClick={() => {
                     setEmitting(null);
+                    setCoding(null);
                     setInvoicing(selectedList);
                   }}
                   className={
@@ -732,6 +962,22 @@ export function CashBoard({
             </>
           ) : null}
         </div>
+
+        {codeTarget?.length ? (
+          <div className="p-4">
+            <CodesForm
+              key={coding!.join()}
+              payments={codeTarget}
+              live={Boolean(moloni?.live)}
+              onCancel={() => setCoding(null)}
+              onDone={(r) => {
+                setCoding(null);
+                setSelected(new Set());
+                setMsg({ ok: r.ok, text: r.message });
+              }}
+            />
+          </div>
+        ) : null}
 
         {emitTarget?.length ? (
           <div className="p-4">

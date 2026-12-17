@@ -11,6 +11,12 @@ import {
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { loadContacts } from "@/lib/clients/contacts";
 import { mergeErrorMessage } from "@/lib/clients/merge";
+import {
+  parseClientInsurance,
+  parseCredential,
+  type ClientInsuranceInput,
+  type CredentialInput,
+} from "@/lib/insurance/insurance";
 
 const MATCH_LABEL: Record<string, string> = {
   phone: "telemóvel",
@@ -202,4 +208,117 @@ export async function mergeClients(
     };
   refresh();
   return { ok: true };
+}
+
+/** Seguro ou subsistema do cliente (entidade + n.º de beneficiário + validade). */
+export async function addClientInsurance(
+  clientId: string,
+  values: ClientInsuranceInput,
+): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(clientId)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data: insurers } = await supabase
+    .from("insurers")
+    .select("id")
+    .eq("is_active", true);
+  const parsed = parseClientInsurance(
+    {
+      insurerId: String(values?.insurerId ?? ""),
+      memberNumber: String(values?.memberNumber ?? ""),
+      validUntil: String(values?.validUntil ?? ""),
+    },
+    (insurers ?? []).map((i) => i.id),
+  );
+  if (!parsed.ok) return parsed;
+  const { data, error } = await supabase
+    .from("client_insurances")
+    .insert({ ...parsed.row, client_id: clientId })
+    .select("id");
+  if (error || !data?.length)
+    return {
+      ok: false,
+      message:
+        error && error.code !== "42501"
+          ? "Não foi possível guardar o seguro."
+          : "Não tens permissão para alterar fichas.",
+    };
+  refresh();
+  return { ok: true, message: "Seguro acrescentado." };
+}
+
+/** Deixa de ter este seguro (fica no histórico; nada se apaga). */
+export async function endClientInsurance(
+  id: string,
+): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("client_insurances")
+    .update({ is_active: false })
+    .eq("id", id)
+    .select("id");
+  if (error || !data?.length)
+    return { ok: false, message: "Não tens permissão para alterar fichas." };
+  refresh();
+  return { ok: true, message: "Seguro terminado." };
+}
+
+/** Credencial do seguro (n.º, data, sessões e códigos dos atos). */
+export async function addClientCredential(
+  clientId: string,
+  values: CredentialInput,
+): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(clientId)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const [{ data: ins }, { data: codes }] = await Promise.all([
+    supabase
+      .from("client_insurances")
+      .select("id")
+      .eq("client_id", clientId)
+      .eq("is_active", true),
+    supabase.from("insurance_act_codes").select("code").eq("is_active", true),
+  ]);
+  const parsed = parseCredential(
+    {
+      insuranceId: String(values?.insuranceId ?? ""),
+      number: String(values?.number ?? ""),
+      issuedOn: String(values?.issuedOn ?? ""),
+      sessions: String(values?.sessions ?? ""),
+      codes: Array.isArray(values?.codes) ? values.codes.map(String) : [],
+    },
+    (ins ?? []).map((i) => i.id),
+    (codes ?? []).map((c) => c.code),
+  );
+  if (!parsed.ok) return parsed;
+  const { data, error } = await supabase
+    .from("client_credentials")
+    .insert({ ...parsed.row, client_id: clientId })
+    .select("id");
+  if (error || !data?.length)
+    return {
+      ok: false,
+      message:
+        error && error.code !== "42501"
+          ? "Não foi possível guardar a credencial."
+          : "Não tens permissão para alterar fichas.",
+    };
+  refresh();
+  return { ok: true, message: "Credencial guardada." };
+}
+
+/** Credencial terminada (fica no histórico; nada se apaga). */
+export async function endClientCredential(
+  id: string,
+): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("client_credentials")
+    .update({ is_active: false })
+    .eq("id", id)
+    .select("id");
+  if (error || !data?.length)
+    return { ok: false, message: "Não tens permissão para alterar fichas." };
+  refresh();
+  return { ok: true, message: "Credencial terminada." };
 }

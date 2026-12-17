@@ -28,10 +28,22 @@ describe("parseServiceForm", () => {
       buffer_min: 0,
       price_cents: 3550,
       max_parallel: 1,
+      insurance_code: null,
       online_booking: "staff_only",
       requires_confirmation: false,
       is_active: true,
     });
+  });
+
+  it("código para os seguros: opcional, até 20 caracteres", () => {
+    const ok = parseServiceForm({ ...svc(), insuranceCode: " 2340 " }, [
+      "physio",
+    ]);
+    expect(ok.ok && ok.row.insurance_code).toBe("2340");
+    const bad = parseServiceForm({ ...svc(), insuranceCode: "x".repeat(21) }, [
+      "physio",
+    ]);
+    expect(!bad.ok && bad.errors.insuranceCode).toBe("Até 20 caracteres.");
   });
 
   it("preço vazio = 0 (ex.: aula experimental grátis)", () => {

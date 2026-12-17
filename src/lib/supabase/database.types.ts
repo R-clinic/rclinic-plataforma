@@ -738,6 +738,130 @@ export type Database = {
           },
         ];
       };
+      client_credentials: {
+        Row: {
+          client_id: string;
+          client_insurance_id: string;
+          codes: string[];
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          issued_on: string | null;
+          number: string | null;
+          sessions: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          client_insurance_id: string;
+          codes: string[];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          issued_on?: string | null;
+          number?: string | null;
+          sessions?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          client_insurance_id?: string;
+          codes?: string[];
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          issued_on?: string | null;
+          number?: string | null;
+          sessions?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_credentials_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_credentials_client_insurance_id_fkey";
+            columns: ["client_insurance_id"];
+            isOneToOne: false;
+            referencedRelation: "client_insurances";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_credentials_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_insurances: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          insurer_id: string;
+          is_active: boolean;
+          member_number: string | null;
+          updated_at: string;
+          valid_until: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          insurer_id: string;
+          is_active?: boolean;
+          member_number?: string | null;
+          updated_at?: string;
+          valid_until?: string | null;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          insurer_id?: string;
+          is_active?: boolean;
+          member_number?: string | null;
+          updated_at?: string;
+          valid_until?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_insurances_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_insurances_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_insurances_insurer_id_fkey";
+            columns: ["insurer_id"];
+            isOneToOne: false;
+            referencedRelation: "insurers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       client_merges: {
         Row: {
           filled: string[];
@@ -1384,6 +1508,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      insurance_act_codes: {
+        Row: {
+          code: string;
+          created_at: string;
+          is_active: boolean;
+          label: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          is_active?: boolean;
+          label: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          is_active?: boolean;
+          label?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      insurers: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       invoice_job_payments: {
         Row: {
           active: boolean;
@@ -1423,8 +1603,10 @@ export type Database = {
           attempts: number;
           cancel_reason: string | null;
           client_id: string;
+          code_lines: Json | null;
           created_at: string;
           created_by: string | null;
+          credential_id: string | null;
           delivery: string | null;
           email_error: string | null;
           emailed_at: string | null;
@@ -1446,8 +1628,10 @@ export type Database = {
           attempts?: number;
           cancel_reason?: string | null;
           client_id: string;
+          code_lines?: Json | null;
           created_at?: string;
           created_by?: string | null;
+          credential_id?: string | null;
           delivery?: string | null;
           email_error?: string | null;
           emailed_at?: string | null;
@@ -1468,8 +1652,10 @@ export type Database = {
           attempts?: number;
           cancel_reason?: string | null;
           client_id?: string;
+          code_lines?: Json | null;
           created_at?: string;
           created_by?: string | null;
+          credential_id?: string | null;
           delivery?: string | null;
           email_error?: string | null;
           emailed_at?: string | null;
@@ -1499,6 +1685,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_jobs_credential_id_fkey";
+            columns: ["credential_id"];
+            isOneToOne: false;
+            referencedRelation: "client_credentials";
             referencedColumns: ["id"];
           },
         ];
@@ -2550,6 +2743,7 @@ export type Database = {
           discipline_id: string;
           duration_min: number;
           id: string;
+          insurance_code: string | null;
           is_active: boolean;
           max_parallel: number;
           name: string;
@@ -2565,6 +2759,7 @@ export type Database = {
           discipline_id: string;
           duration_min: number;
           id?: string;
+          insurance_code?: string | null;
           is_active?: boolean;
           max_parallel?: number;
           name: string;
@@ -2579,6 +2774,7 @@ export type Database = {
           discipline_id?: string;
           duration_min?: number;
           id?: string;
+          insurance_code?: string | null;
           is_active?: boolean;
           max_parallel?: number;
           name?: string;
@@ -3459,6 +3655,15 @@ export type Database = {
       };
       invoice_request: {
         Args: { p_nif: string; p_payments: string[] };
+        Returns: string;
+      };
+      invoice_request_codes: {
+        Args: {
+          p_credential: string;
+          p_nif: string;
+          p_payments: string[];
+          p_sessions: number;
+        };
         Returns: string;
       };
       leave_affected_appointments: {

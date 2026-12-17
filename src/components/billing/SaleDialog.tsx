@@ -187,6 +187,14 @@ export function SaleDialog({
                 NIF {ctx.client.nif}
               </p>
             ) : null}
+            {ctx?.insurance ? (
+              <p
+                data-testid="sale-insurance"
+                className="mt-0.5 text-sm text-[#083050]"
+              >
+                {ctx.insurance}
+              </p>
+            ) : null}
           </div>
           <button
             ref={closeRef}

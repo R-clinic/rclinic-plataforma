@@ -79,6 +79,8 @@ export type AgendaAppointment = {
   /** Estado do lembrete (SMS/email) desta marcação; vazio = ainda não há. */
   reminders: AppointmentReminder[];
   agendaNote: string | null;
+  /** «Tem seguro: Médis» (seguros em vigor no dia da marcação); vazio = nenhum. */
+  insurance: string;
   serviceId: string;
   serviceName: string;
   specLabel: string;

@@ -69,7 +69,7 @@ reset role;
 select pg_temp.act_as('a2200000-0000-0000-0000-000000000001');
 set local role authenticated;
 select is(public.client_merge_preview('c2200000-0000-0000-0000-00000000000a', 'c2200000-0000-0000-0000-00000000000b'),
-  '{"counts": {"appointments": 1, "payments": 1, "packs": 0, "pilates": 0, "waitlist": 0, "messages": 1, "clinical": 2}, "conflict": null}'::jsonb,
+  '{"counts": {"appointments": 1, "payments": 1, "packs": 0, "pilates": 0, "waitlist": 0, "messages": 1, "insurances": 0, "clinical": 2}, "conflict": null}'::jsonb,
   'pré-visualização: o que muda de ficha');
 select is((public.client_merge_preview('c2200000-0000-0000-0000-00000000000c', 'c2200000-0000-0000-0000-00000000000d')) ->> 'conflict',
   'merge_two_accounts', 'duas contas da área de cliente: não');
