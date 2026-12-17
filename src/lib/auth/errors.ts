@@ -24,6 +24,9 @@ const MESSAGES: Record<string, string> = {
   insufficient_aal:
     "Por segurança, confirma primeiro o código da app de autenticação.",
   otp_expired: "O link expirou ou já foi usado. Pede um novo.",
+  // O envio de emails ainda não está ligado (Supabase sem servidor de email próprio).
+  email_address_not_authorized:
+    "Não conseguimos enviar o email agora. Entra com a palavra-passe ou liga para a clínica.",
 };
 
 export const GENERIC_AUTH_ERROR = "Não foi possível concluir. Tenta de novo.";
@@ -32,5 +35,8 @@ export function authErrorMessage(error: AuthErrorLike): string {
   if (!error) return GENERIC_AUTH_ERROR;
   if (error.code && MESSAGES[error.code]) return MESSAGES[error.code];
   if (error.status === 429) return MESSAGES.over_request_rate_limit;
+  // Falha ao enviar o email (servidor de email em baixo ou mal configurado).
+  if (error.status === 500 && /email/i.test(error.message ?? ""))
+    return MESSAGES.email_address_not_authorized;
   return GENERIC_AUTH_ERROR;
 }

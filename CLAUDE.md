@@ -187,7 +187,10 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
 - **Portal: entrar com código por email** (`clientSendCodeAction`/`clientVerifyCodeAction`, OTP do Supabase,
   6–8 algarismos; conta criada na 1.ª vez se o portal estiver aberto); palavra-passe como alternativa.
   Emails da equipa nunca recebem código. Modelos `confirmation.html`/`magic_link.html` (PT, com código e link)
-  — no Supabase gratuito sem SMTP chega o email padrão em inglês (só link) e só 2 emails/hora.
+  — no Supabase gratuito sem SMTP chega o email padrão em inglês (só link), **só para emails da equipa do projeto
+  Supabase** e só 2 emails/hora (por isso «o código nunca chega»: falta o SMTP da Brevo, `docs/GUIA-EMAIL-E-GOOGLE.md`).
+  **Google/Apple** (`clientOAuthAction`, `OAuthButtons`, `src/lib/auth/oauth.ts`): só os de `CLIENT_OAUTH_PROVIDERS` e só
+  com o portal aberto; regressam a `/auth/confirm?via=oauth`, que recusa contas da equipa (`?erro=equipa`).
 - Links de email (convite/recuperação) passam todos por `/auth/confirm`, que aceita
   `?token_hash=…&type=…` (os nossos modelos, `supabase/templates/`), `?code=…` e, sem nada,
   segue para `/auth/continuar`, que lê `#access_token` no navegador (email padrão do
@@ -510,6 +513,8 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-11 | **Caixa da agenda: escolher a fatura na própria janela** (pedido do Rodrigo): «Emitir fatura-recibo agora» (sai logo, sem ir à Caixa) ou «Só registar o pagamento (faturar mais tarde)», quando o cliente prefere a fatura depois. A emissão verdadeira precisa da conta Moloni; até lá, modo de teste.                                                                                                                                                                                                                                                                  |
 | 2026-12-16 | **Feriados nacionais fechados sozinhos** (pedido do Rodrigo): os 13 obrigatórios, este ano e o próximo, com interruptor em Definições → Encerramentos; um feriado reaberto não volta a fechar; Carnaval e feriado municipal à mão.                                                                                                                                                                                                                                                                                                                                       |
 | 2026-12-16 | **Vários serviços seguidos e «Guardar e criar nova»** (falha do Zappy n.º 5): na mesma marcação juntam-se mais serviços, cada um logo a seguir ao anterior e com o profissional escolhido; «Guardar e criar nova» deixa a janela aberta para a marcação seguinte, a começar quando a anterior acaba.                                                                                                                                                                                                                                                                     |
+| 2026-12-16 | **Entrada dos clientes** (o código não chegava): o envio precisa do SMTP da Brevo no Supabase (guia `docs/GUIA-EMAIL-E-GOOGLE.md`); a app passa a explicar quando o email não sai. **«Continuar com Google»** (e Apple, que exige conta Apple Developer paga) preparado, ligado por variável quando o Rodrigo configurar.                                                                                                                                                                                                                                                |
+| 2026-12-16 | **Emails da equipa no Google Workspace** (Business Starter, `@rclinicvagos.pt`, começando do zero): caixas por pessoa e endereços partilhados por grupos; convive com a Brevo (um só SPF/DMARC). Guia: `docs/GUIA-EMAIL-EQUIPA.md`.                                                                                                                                                                                                                                                                                                                                      |
 | 2026-12-16 | **Definições em lista compacta** (o Rodrigo achava os cartões confusos): uma página com linhas curtas agrupadas por assunto (o Pilates junto, os preços juntos) e uma caixa para procurar.                                                                                                                                                                                                                                                                                                                                                                               |
 | 2026-12-16 | **Menu no espaço vazio da agenda** (pedido do Rodrigo: copiava e não encontrava onde colar): carregar numa hora livre mostra «Colar aqui», «Nova marcação», «Pôr na lista de espera» e «Bloquear tempo» (reunião, tempo pessoal, almoço, formação, outro; repetir; nota só para o próprio e o administrador; o portal não usa essas horas e a equipa marca por cima depois de confirmar).                                                                                                                                                                                |
 | 2026-12-16 | **Falhas do Zappy, por partes** (escolha do Rodrigo antes dos pagamentos online): 1) menu rápido ao carregar numa marcação; 2) ficha do cliente mais completa; 3) lista de clientes e juntar duplicados; 4) feriados nacionais; 5) vários serviços seguidos e «Guardar e criar nova».                                                                                                                                                                                                                                                                                    |
@@ -519,9 +524,14 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 
 ## Pendentes (precisam do Rodrigo)
 
+- Emails da equipa: criar o **Google Workspace** seguindo `docs/GUIA-EMAIL-EQUIPA.md` (DNS na Dominios.pt,
+  verificação em 2 passos imposta, aceitar o DPA na consola).
+
 - Mensagens: escolher o **fornecedor de SMS** e criar a conta **Brevo**; pôr as chaves na Vercel (nunca no chat).
-- Emails em PT: criar conta **Brevo**, juntar os registos do domínio na Dominios.pt e pôr o
-  SMTP no Supabase (o Rodrigo, no painel; a chave nunca passa pelo chat).
+- Emails em PT (**sem isto os clientes não recebem o código nem a confirmação**): criar conta **Brevo**, juntar os
+  registos do domínio na Dominios.pt e pôr o SMTP no Supabase (o Rodrigo, no painel; a chave nunca passa pelo chat).
+  Passo a passo: `docs/GUIA-EMAIL-E-GOOGLE.md`.
+- Google (e, se quiser, Apple): criar as credenciais, ligá-las no Supabase e pôr `CLIENT_OAUTH_PROVIDERS` na Vercel.
 - Faturação (Fase 3B): **Moloni Flex** decidido e a ligação está feita (modo de teste). Falta: criar a conta Moloni
   (o Rodrigo), pôr `MOLONI_CLIENT_ID/SECRET/USERNAME/PASSWORD` na Vercel (nunca no chat), criar os artigos
   CONSULTA/PACK/PILATES/OUTRO e o cliente "Consumidor final" (999999990) no Moloni, escolher série e formas de

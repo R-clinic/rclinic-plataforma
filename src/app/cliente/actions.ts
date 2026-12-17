@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/supabase/env";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { isOAuthProvider, parseOAuthProviders } from "@/lib/auth/oauth";
 import { clearSessionMarks, markSession } from "@/lib/auth/session-marks";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -353,4 +354,30 @@ export async function clientVerifyCodeAction(
   }
   await markSession("client");
   redirect("/cliente");
+}
+
+/**
+ * Entrar ou criar conta com Google/Apple: segue para o fornecedor e volta a
+ * /auth/confirm (`via=oauth`), que recusa contas da equipa.
+ */
+export async function clientOAuthAction(
+  provider: string,
+): Promise<SimpleState> {
+  if (
+    !isOAuthProvider(provider) ||
+    !parseOAuthProviders(process.env.CLIENT_OAUTH_PROVIDERS).includes(provider)
+  )
+    return { error: "Esta forma de entrar não está disponível." };
+  const supabase = await createClient({ kind: "client" });
+  const { data: open } = await supabase.rpc("portal_is_open");
+  if (open !== true)
+    return { error: "As marcações online ainda não estão abertas." };
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: `${siteUrl()}/auth/confirm?next=/cliente&via=oauth`,
+    },
+  });
+  if (error || !data.url) return { error: authErrorMessage(error) };
+  redirect(data.url);
 }

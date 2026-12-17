@@ -471,7 +471,7 @@ test("área de cliente: a minha mensalidade", async ({ page }) => {
     await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
     await page.locator("input[name=password]:visible").fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: /Olá, Aluna/ }),
     ).toBeVisible();

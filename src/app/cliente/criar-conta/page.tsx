@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { SignUpForm } from "@/components/portal/AccountForms";
+import { OAuthButtons, SignUpForm } from "@/components/portal/AccountForms";
+import { parseOAuthProviders } from "@/lib/auth/oauth";
 import { getPortalSession, portalIsOpen } from "@/lib/portal/session";
 
 export const metadata: Metadata = { title: "Criar conta" };
@@ -34,6 +35,9 @@ export default async function SignUpPage() {
       title="Criar conta"
       subtitle="Para marcares online na Rclinic."
     >
+      <OAuthButtons
+        providers={parseOAuthProviders(process.env.CLIENT_OAUTH_PROVIDERS)}
+      />
       <SignUpForm />
     </AuthShell>
   );

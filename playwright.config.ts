@@ -53,5 +53,12 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     timeout: 120_000,
+    // Botão «Continuar com Google» visível nos testes (o Supabase local não o tem ligado).
+    env: {
+      ...(Object.fromEntries(
+        Object.entries(process.env).filter(([, v]) => v !== undefined),
+      ) as Record<string, string>),
+      CLIENT_OAUTH_PROVIDERS: "google",
+    },
   },
 });
