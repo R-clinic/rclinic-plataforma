@@ -61,7 +61,7 @@ jobs:
           fetch-depth: 0
       - name: Procurar chaves e palavras-passe (gitleaks)
         run: |
-          docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.28.0 \
+          docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.28.0 \
             git /repo --config /repo/.gitleaks.toml --redact --verbose --exit-code 1
 
   app:

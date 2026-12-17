@@ -258,6 +258,54 @@ export async function removeClosure(
   return { ok: true, message: "Dia reaberto." };
 }
 
+/** Ligar/desligar o fecho automático dos feriados nacionais. */
+export async function setAutoHolidays(
+  on: boolean,
+): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("closure_settings")
+    .update({ auto_national_holidays: on === true })
+    .eq("id", true)
+    .select("id");
+  if (error || !data?.length)
+    return {
+      ok: false,
+      message: error
+        ? message(error, "Não foi possível guardar.")
+        : NO_PERMISSION,
+    };
+  refresh();
+  return {
+    ok: true,
+    message: on
+      ? "Os feriados nacionais passam a fechar sozinhos."
+      : "Os feriados deixam de fechar sozinhos (os já fechados mantêm-se).",
+  };
+}
+
+/** Fecha já os feriados nacionais do ano atual e do seguinte (também os reabertos). */
+export async function addNationalHolidays(): Promise<{
+  ok: boolean;
+  message: string;
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("closures_add_national_holidays");
+  if (error)
+    return {
+      ok: false,
+      message: message(error, "Não foi possível fechar os feriados."),
+    };
+  refresh();
+  const n = data ?? 0;
+  return {
+    ok: true,
+    message: n
+      ? `${n} ${n === 1 ? "feriado fechado" : "feriados fechados"}.`
+      : "Os feriados já estavam todos fechados.",
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Portal do cliente
 // ---------------------------------------------------------------------------

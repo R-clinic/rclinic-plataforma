@@ -11,7 +11,7 @@ try {
 const PORT = 3100;
 const isCI = !!process.env.CI;
 
-const GLOBAL_SPECS = /(moloni|settings-site)\.spec\.ts$/;
+const GLOBAL_SPECS = /(moloni|settings-site|settings-holidays)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",

@@ -357,14 +357,24 @@ export async function listRooms(): Promise<RoomItem[]> {
 
 export async function listClosures(
   fromDay: string,
-): Promise<{ day: string; reason: string }[]> {
+): Promise<{ day: string; reason: string; holiday: boolean }[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clinic_closures")
-    .select("day, reason")
+    .select("day, reason, holiday")
     .gte("day", fromDay)
     .order("day");
   return data ?? [];
+}
+
+/** Fechar sozinho nos feriados nacionais? */
+export async function loadAutoHolidays(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("closure_settings")
+    .select("auto_national_holidays")
+    .maybeSingle();
+  return data?.auto_national_holidays ?? false;
 }
 
 /** Todos os descontos (ativos primeiro). */

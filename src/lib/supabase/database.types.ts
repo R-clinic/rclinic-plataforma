@@ -1022,15 +1022,18 @@ export type Database = {
       clinic_closures: {
         Row: {
           day: string;
+          holiday: boolean;
           reason: string;
         };
         ComputedFields: never;
         Insert: {
           day: string;
+          holiday?: boolean;
           reason: string;
         };
         Update: {
           day?: string;
+          holiday?: boolean;
           reason?: string;
         };
         Relationships: [];
@@ -1082,6 +1085,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      closure_settings: {
+        Row: {
+          auto_national_holidays: boolean;
+          id: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auto_national_holidays?: boolean;
+          id?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          auto_national_holidays?: boolean;
+          id?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       consent_templates: {
         Row: {
@@ -3369,6 +3391,10 @@ export type Database = {
         Args: { p_event: string; p_reason: string };
         Returns: undefined;
       };
+      closures_add_national_holidays: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       consent_get: { Args: { p_id: string }; Returns: Json };
       consent_revoke: {
         Args: { p_id: string; p_reason: string };
@@ -3952,6 +3978,13 @@ export type Database = {
           p_purpose: Database["public"]["Enums"]["consent_purpose"];
         };
         Returns: undefined;
+      };
+      pt_national_holidays: {
+        Args: { p_year: number };
+        Returns: {
+          day: string;
+          name: string;
+        }[];
       };
       push_send_test: { Args: Record<PropertyKey, never>; Returns: number };
       push_subscribe: {
