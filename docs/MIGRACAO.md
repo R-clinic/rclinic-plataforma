@@ -1,5 +1,20 @@
 # Migração a partir do Zappy (Fase 7)
 
+## Estado
+
+- **Parte 1 feita (2026-12-17): lista de clientes.** Definições → Importar do Zappy
+  (`/definicoes/importar`, só o administrador, permissão `clients.import`). O ficheiro
+  (.xlsx ou .csv) é lido **no navegador** e nunca é enviado nem guardado; só seguem as fichas
+  validadas, aos bocados de 500 (`clients_import`). Antes de importar mostra o resumo, os
+  campos inválidos (ficam vazios), as linhas sem nome (não entram) e os possíveis
+  repetidos (entram todos; juntam-se com «Juntar fichas»). N.º do Zappy repetido é saltado,
+  por isso repetir a importação não cria fichas a dobrar. «Última Marcação (dias)» vira
+  `clients.legacy_last_visit` (conta para Ativo/Perdido na lista).
+- **Dados reais só em produção** (Pro), nunca no staging: no staging experimenta-se com um
+  ficheiro fictício com as mesmas colunas.
+- Por fazer: marcações futuras, packs/saldos, dívidas e fichas de tratamento (precisam das
+  exportações correspondentes do Zappy).
+
 ## Situação
 
 - Programa atual: **Zappy** (agenda + faturação via Vendus, acesso só pelo Zappy).
@@ -12,18 +27,18 @@ Tiradas de uma captura de ecrã da lista "Todos os Clientes" (2026-11-25). O fic
 exportado pode ter mais colunas (ex.: NIF, que aparece na pesquisa) — confirmar com a
 primeira linha do ficheiro exportado, **sem dados de clientes**.
 
-| Coluna Zappy            | Destino na plataforma                            | Notas                                                |
-| ----------------------- | ------------------------------------------------ | ---------------------------------------------------- |
-| Nº                      | `clients.legacy_ref` (referência antiga)         | Para a receção encontrar fichas pelo número antigo.  |
-| Nome                    | `clients.full_name`                              |                                                      |
-| Email                   | `clients.email`                                  | Minúsculas, sem espaços; detetar duplicados.         |
-| Telemóvel               | `clients.phone` (E.164)                          | Normalizar com `normalizePhone`; detetar duplicados. |
-| Aniv.                   | `clients.birth_date`                             | Confirmar formato (pode vir só dia/mês).             |
-| App                     | não migrar                                       | Indica uso da app do Zappy.                          |
-| Idade                   | não migrar (calcula-se da data de nascimento)    |                                                      |
-| Última Marcação (dias)  | usar para marcar **ativo/inativo**               | Ex.: ativo se < 12 meses (a decidir).                |
-| Próxima Marcação (dias) | usar para identificar marcações futuras a migrar |                                                      |
-| Segmento                | `client_tags` (a confirmar o que significa)      |                                                      |
+| Coluna Zappy            | Destino na plataforma                                  | Notas                                                |
+| ----------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| Nº                      | `clients.legacy_ref` (referência antiga)               | Para a receção encontrar fichas pelo número antigo.  |
+| Nome                    | `clients.full_name`                                    |                                                      |
+| Email                   | `clients.email`                                        | Minúsculas, sem espaços; detetar duplicados.         |
+| Telemóvel               | `clients.phone` (E.164)                                | Normalizar com `normalizePhone`; detetar duplicados. |
+| Aniv.                   | `clients.birth_date`                                   | Confirmar formato (pode vir só dia/mês).             |
+| App                     | não migrar                                             | Indica uso da app do Zappy.                          |
+| Idade                   | não migrar (calcula-se da data de nascimento)          |                                                      |
+| Última Marcação (dias)  | `clients.legacy_last_visit` (dia da exportação − dias) | Conta para Ativo/Perdido (6 meses) na lista.         |
+| Próxima Marcação (dias) | usar para identificar marcações futuras a migrar       |                                                      |
+| Segmento                | não migrar por agora                                   | A confirmar o que significa.                         |
 
 ## A pedir ao Rodrigo / ao Zappy
 

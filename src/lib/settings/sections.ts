@@ -196,9 +196,11 @@ export const SETTINGS_AREAS: SettingsArea[] = [
     title: "Dados",
     items: [
       {
-        label: "Importar dados",
-        description: "Clientes, marcações e fichas vindos do Zappy.",
-        soon: "Fase 7",
+        label: "Importar do Zappy",
+        description:
+          "Lista de clientes exportada do Zappy (Excel ou CSV); marcações e fichas a seguir.",
+        href: "/definicoes/importar",
+        perm: "clients.import",
       },
     ],
   },

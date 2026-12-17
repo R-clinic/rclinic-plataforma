@@ -803,6 +803,39 @@ export type Database = {
           },
         ];
       };
+      client_imports: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          source: string;
+          total_rows: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          source?: string;
+          total_rows: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          source?: string;
+          total_rows?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_imports_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       client_insurances: {
         Row: {
           client_id: string;
@@ -1051,7 +1084,9 @@ export type Database = {
           email: string | null;
           full_name: string;
           id: string;
+          import_id: string | null;
           is_active: boolean;
+          legacy_last_visit: string | null;
           legacy_ref: string | null;
           merged_at: string | null;
           merged_into: string | null;
@@ -1078,7 +1113,9 @@ export type Database = {
           email?: string | null;
           full_name: string;
           id?: string;
+          import_id?: string | null;
           is_active?: boolean;
+          legacy_last_visit?: string | null;
           legacy_ref?: string | null;
           merged_at?: string | null;
           merged_into?: string | null;
@@ -1104,7 +1141,9 @@ export type Database = {
           email?: string | null;
           full_name?: string;
           id?: string;
+          import_id?: string | null;
           is_active?: boolean;
+          legacy_last_visit?: string | null;
           legacy_ref?: string | null;
           merged_at?: string | null;
           merged_into?: string | null;
@@ -1125,6 +1164,13 @@ export type Database = {
             columns: ["discount_id"];
             isOneToOne: false;
             referencedRelation: "discounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clients_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "client_imports";
             referencedColumns: ["id"];
           },
           {
@@ -3401,12 +3447,17 @@ export type Database = {
         Args: { p_email?: string; p_phone?: string };
         Returns: string[];
       };
+      client_import_start: { Args: { p_total: number }; Returns: string };
       client_merge: {
         Args: { p_keep: string; p_merge: string };
         Returns: string;
       };
       client_merge_preview: {
         Args: { p_keep: string; p_merge: string };
+        Returns: Json;
+      };
+      clients_import: {
+        Args: { p_import: string; p_rows: Json };
         Returns: Json;
       };
       clients_overview: {
