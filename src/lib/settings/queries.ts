@@ -295,6 +295,7 @@ export type ServiceDetail = {
   maxParallel: number;
   onlineBooking: string;
   requiresConfirmation: boolean;
+  insuranceCode: string | null;
   isActive: boolean;
   rooms: string[];
   staff: string[];
@@ -305,7 +306,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
   const { data } = await supabase
     .from("services")
     .select(
-      "id, discipline_id, name, duration_min, buffer_min, price_cents, max_parallel, online_booking, requires_confirmation, is_active, service_resources(resource_id), staff_services(staff_id)",
+      "id, discipline_id, name, duration_min, buffer_min, price_cents, max_parallel, online_booking, requires_confirmation, insurance_code, is_active, service_resources(resource_id), staff_services(staff_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -320,6 +321,7 @@ export async function getService(id: string): Promise<ServiceDetail | null> {
     maxParallel: data.max_parallel,
     onlineBooking: data.online_booking,
     requiresConfirmation: data.requires_confirmation,
+    insuranceCode: data.insurance_code,
     isActive: data.is_active,
     rooms: data.service_resources.map((r) => r.resource_id),
     staff: data.staff_services.map((s) => s.staff_id),

@@ -34,6 +34,7 @@ export default async function NewServicePage() {
           maxParallel: "1",
           onlineBooking: "staff_only",
           requiresConfirmation: false,
+          insuranceCode: "",
           isActive: true,
         }}
         initialRooms={[]}

@@ -15,6 +15,8 @@ export type SaleContext = {
     invoice_nif: string | null;
     has_email: boolean;
   };
+  /** «Tem seguro: Médis» (lido à parte pela app; vazio = nenhum). */
+  insurance?: string;
   due: {
     id: string;
     starts_at: string;

@@ -3,6 +3,7 @@ import { BLOCK_KIND_LABELS, isBlockKind } from "./blocks";
 import { createClient } from "@/lib/supabase/server";
 import { tint } from "@/lib/color";
 import { loadContacts } from "@/lib/clients/contacts";
+import { insuranceHint } from "@/lib/insurance/insurance";
 import { dateKeyOf, fromLocal, localMinutes } from "@/lib/time/lisbon";
 import { parseTstzRange } from "@/lib/time/pgrange";
 import { type AgendaView, viewRange } from "./range";
@@ -64,7 +65,8 @@ export async function loadAgenda(
       .select(
         `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap, series_id,
          price_cents, discount_cents, discount_id, source, created_at, updated_at,
-         client:clients(id, full_name, agenda_note),
+         client:clients(id, full_name, agenda_note,
+           client_insurances(is_active, valid_until, insurer:insurers(name))),
          service:services(id, name, discipline:disciplines(short_label))`,
       )
       .gte("starts_at", fromIso)
@@ -204,6 +206,17 @@ export async function loadAgenda(
       clientEmail: contacts.get(a.client?.id ?? "")?.email ?? null,
       reminders: reminders.get(a.id) ?? [],
       agendaNote: a.client?.agenda_note ?? null,
+      insurance: insuranceHint(
+        (a.client?.client_insurances ?? []).map((i) => ({
+          id: "",
+          insurerId: "",
+          insurerName: i.insurer?.name ?? "",
+          memberNumber: null,
+          validUntil: i.valid_until,
+          isActive: i.is_active,
+        })),
+        dateKeyOf(start),
+      ),
       serviceId: a.service?.id ?? "",
       serviceName: a.service?.name ?? "—",
       specLabel: a.service?.discipline?.short_label ?? "",

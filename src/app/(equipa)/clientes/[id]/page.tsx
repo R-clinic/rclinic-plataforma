@@ -10,6 +10,8 @@ import { ClientPilatesPanel } from "@/components/pilates/ClientPilatesPanel";
 import { ClientAccountPanel } from "@/components/billing/ClientAccountPanel";
 import { ClientConsentsPanel } from "@/components/messages/ClientConsentsPanel";
 import { MessageLog } from "@/components/messages/MessageLog";
+import { ClientInsurancesPanel } from "@/components/clients/ClientInsurancesPanel";
+import { listInsurers, loadClientInsurances } from "@/lib/insurance/queries";
 import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates, loadPlanSuggestion } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
@@ -175,6 +177,13 @@ export default async function ClientPage({
           .eq("status", "open")
       ).data ?? [])
     : [];
+  const [insurances, insurers] =
+    tab === "resumo"
+      ? await Promise.all([
+          loadClientInsurances(id),
+          canManage ? listInsurers() : Promise.resolve([]),
+        ])
+      : [[], []];
   const appts =
     tab === "resumo" || tab === "marcacoes"
       ? await clientAppointments(id, tab === "resumo" ? 5 : 100)
@@ -358,6 +367,17 @@ export default async function ClientPage({
               </p>
             ) : null}
           </section>
+
+          <ClientInsurancesPanel
+            clientId={id}
+            insurances={insurances}
+            insurers={insurers
+              .filter((i) => i.isActive)
+              .map((i) => ({ id: i.id, name: i.name }))}
+            today={today}
+            canManage={canManage && !client.merged_into}
+            canReimburse={perms.has("payments.manage")}
+          />
 
           <ApptList
             title="Próximas marcações"

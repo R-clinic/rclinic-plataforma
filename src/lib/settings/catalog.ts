@@ -24,6 +24,8 @@ export type ServiceFormInput = {
   bufferMin: string;
   price: string;
   maxParallel: string;
+  /** Código do serviço para os seguros (opcional; vai na declaração para reembolso). */
+  insuranceCode?: string;
   onlineBooking: string;
   requiresConfirmation: boolean;
   isActive: boolean;
@@ -36,6 +38,7 @@ export type ServiceRow = {
   buffer_min: number;
   price_cents: number;
   max_parallel: number;
+  insurance_code: string | null;
   online_booking: OnlineBooking;
   requires_confirmation: boolean;
   is_active: boolean;
@@ -73,6 +76,9 @@ export function parseServiceForm(
   const parallel = int(input.maxParallel);
   if (!(parallel >= 1 && parallel <= 10)) e.maxParallel = "Entre 1 e 10.";
 
+  const code = (input.insuranceCode ?? "").trim().replace(/\s+/g, " ");
+  if (code.length > 20) e.insuranceCode = "Até 20 caracteres.";
+
   if (!(input.onlineBooking in ONLINE_BOOKING))
     e.onlineBooking = "Escolhe uma opção.";
 
@@ -86,6 +92,7 @@ export function parseServiceForm(
       buffer_min: buffer,
       price_cents: price!,
       max_parallel: parallel,
+      insurance_code: code || null,
       online_booking: input.onlineBooking as OnlineBooking,
       requires_confirmation: input.requiresConfirmation,
       is_active: input.isActive,

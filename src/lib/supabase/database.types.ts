@@ -738,6 +738,65 @@ export type Database = {
           },
         ];
       };
+      client_insurances: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          insurer_id: string;
+          is_active: boolean;
+          member_number: string | null;
+          updated_at: string;
+          valid_until: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          insurer_id: string;
+          is_active?: boolean;
+          member_number?: string | null;
+          updated_at?: string;
+          valid_until?: string | null;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          insurer_id?: string;
+          is_active?: boolean;
+          member_number?: string | null;
+          updated_at?: string;
+          valid_until?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_insurances_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_insurances_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_insurances_insurer_id_fkey";
+            columns: ["insurer_id"];
+            isOneToOne: false;
+            referencedRelation: "insurers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       client_merges: {
         Row: {
           filled: string[];
@@ -1380,6 +1439,37 @@ export type Database = {
           radius_m?: number;
           require_location?: boolean;
           require_network?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      insurers: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name?: string;
+          sort?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -2550,6 +2640,7 @@ export type Database = {
           discipline_id: string;
           duration_min: number;
           id: string;
+          insurance_code: string | null;
           is_active: boolean;
           max_parallel: number;
           name: string;
@@ -2565,6 +2656,7 @@ export type Database = {
           discipline_id: string;
           duration_min: number;
           id?: string;
+          insurance_code?: string | null;
           is_active?: boolean;
           max_parallel?: number;
           name: string;
@@ -2579,6 +2671,7 @@ export type Database = {
           discipline_id?: string;
           duration_min?: number;
           id?: string;
+          insurance_code?: string | null;
           is_active?: boolean;
           max_parallel?: number;
           name?: string;

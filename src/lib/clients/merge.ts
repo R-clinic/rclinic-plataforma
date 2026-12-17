@@ -10,6 +10,7 @@ export const MERGE_GROUPS = [
   ["pilates", "Pilates (lugares, aulas, mensalidades, reposições)"],
   ["waitlist", "Lista de espera das consultas"],
   ["messages", "Consentimentos e mensagens"],
+  ["insurances", "Seguros e subsistemas"],
   ["clinical", "Registos da ficha clínica"],
 ] as const;
 

@@ -16,6 +16,7 @@ import {
   type SaleMethod,
 } from "@/lib/billing/sale";
 import { formatEuros, parseEurosToCents } from "@/lib/money";
+import { insuranceHint } from "@/lib/insurance/insurance";
 import type { Json } from "@/lib/supabase/database.types";
 import { addDays, dateKeyOf, fromLocal, isDateKey } from "@/lib/time/lisbon";
 import { createClient } from "@/lib/supabase/server";
@@ -418,7 +419,24 @@ export async function loadSaleContext(
     p_appt: appointmentId || NULL,
   });
   if (error || !data) return null;
-  return data as unknown as SaleContext;
+  const { data: ins } = await supabase
+    .from("client_insurances")
+    .select("is_active, valid_until, insurer:insurers(name)")
+    .eq("client_id", clientId);
+  return {
+    ...(data as unknown as SaleContext),
+    insurance: insuranceHint(
+      (ins ?? []).map((i) => ({
+        id: "",
+        insurerId: "",
+        insurerName: i.insurer?.name ?? "",
+        memberNumber: null,
+        validUntil: i.valid_until,
+        isActive: i.is_active,
+      })),
+      dateKeyOf(new Date()),
+    ),
+  };
 }
 
 export type SaleResult = {

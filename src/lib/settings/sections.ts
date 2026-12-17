@@ -71,6 +71,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "catalog.manage",
       },
       {
+        label: "Seguros e subsistemas",
+        description:
+          "Médis, Multicare, ADSE…: entidades para a ficha do cliente e o reembolso.",
+        href: "/definicoes/seguros",
+        perm: "catalog.manage",
+      },
+      {
         label: "Descontos",
         description:
           "Percentagem ou valor, com datas (promoção) e desconto habitual do cliente.",

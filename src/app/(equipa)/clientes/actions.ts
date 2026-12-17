@@ -11,6 +11,10 @@ import {
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { loadContacts } from "@/lib/clients/contacts";
 import { mergeErrorMessage } from "@/lib/clients/merge";
+import {
+  parseClientInsurance,
+  type ClientInsuranceInput,
+} from "@/lib/insurance/insurance";
 
 const MATCH_LABEL: Record<string, string> = {
   phone: "telemóvel",
@@ -202,4 +206,57 @@ export async function mergeClients(
     };
   refresh();
   return { ok: true };
+}
+
+/** Seguro ou subsistema do cliente (entidade + n.º de beneficiário + validade). */
+export async function addClientInsurance(
+  clientId: string,
+  values: ClientInsuranceInput,
+): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(clientId)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data: insurers } = await supabase
+    .from("insurers")
+    .select("id")
+    .eq("is_active", true);
+  const parsed = parseClientInsurance(
+    {
+      insurerId: String(values?.insurerId ?? ""),
+      memberNumber: String(values?.memberNumber ?? ""),
+      validUntil: String(values?.validUntil ?? ""),
+    },
+    (insurers ?? []).map((i) => i.id),
+  );
+  if (!parsed.ok) return parsed;
+  const { data, error } = await supabase
+    .from("client_insurances")
+    .insert({ ...parsed.row, client_id: clientId })
+    .select("id");
+  if (error || !data?.length)
+    return {
+      ok: false,
+      message:
+        error && error.code !== "42501"
+          ? "Não foi possível guardar o seguro."
+          : "Não tens permissão para alterar fichas.",
+    };
+  refresh();
+  return { ok: true, message: "Seguro acrescentado." };
+}
+
+/** Deixa de ter este seguro (fica no histórico; nada se apaga). */
+export async function endClientInsurance(
+  id: string,
+): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("client_insurances")
+    .update({ is_active: false })
+    .eq("id", id)
+    .select("id");
+  if (error || !data?.length)
+    return { ok: false, message: "Não tens permissão para alterar fichas." };
+  refresh();
+  return { ok: true, message: "Seguro terminado." };
 }
