@@ -70,6 +70,7 @@ src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts), meses (months.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
+src/lib/migration/   migração do Zappy: ler CSV/XLSX no navegador (table.ts), colunas e validação (zappy.ts), leituras (queries.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts),
                      venda rápida da agenda (sale.ts),
                      Moloni: API (moloni.ts), montar a fatura (invoice-build.ts), emitir (invoice-issue.ts), fila (invoicing.ts)
@@ -444,6 +445,15 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 - **Resumo ao passar o rato** (`AppointmentHoverCard`, só com rato): cliente, contactos (só com `clients.contacts`),
   serviço, hora, estado, notas e estado do lembrete por `appointment_reminders(ids)` (a fila de mensagens continua
   fechada a quem não tem `messages.manage`).
+- **Migração do Zappy, parte 1** (`/definicoes/importar`, permissão `clients.import`, só o administrador): o ficheiro
+  (.xlsx 1.ª folha ou .csv com `;`/`,`/tab) é lido **no navegador** (`parseXlsx`/`parseCsv`, sem bibliotecas; nunca é
+  enviado nem guardado). `guessMapping` adivinha as colunas pelos nomes do Zappy (corrigíveis), `buildImport` valida
+  com `parseClientForm` (campo inválido → vazio + problema; sem nome → não entra; «Aniv.» só dia/mês → fica vazio;
+  datas do Excel em n.º de série). Duplicados só se mostram. `client_import_start(total)` + `clients_import(id, linhas)`
+  (≤ 500, SECURITY INVOKER; salta `legacy_ref` que já exista ou repetido) → `clients.import_id`; `client_imports` só
+  números. `clients.legacy_last_visit` (dia da exportação − «Última Marcação (dias)») entra na última vinda de
+  `clients_overview`; ao juntar fichas fica a mais recente (trigger `clients_merged_last_visit`). **Dados reais só em
+  produção**, nunca no staging.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -541,6 +551,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-16 | **Falhas do Zappy, por partes** (escolha do Rodrigo antes dos pagamentos online): 1) menu rápido ao carregar numa marcação; 2) ficha do cliente mais completa; 3) lista de clientes e juntar duplicados; 4) feriados nacionais; 5) vários serviços seguidos e «Guardar e criar nova».                                                                                                                                                                                                                                                                                    |
 | 2026-12-17 | **Seguros sem convenção** (pedido do Rodrigo, partes 1 e 2): lista de seguros e subsistemas nas Definições, seguro e n.º de beneficiário na ficha do cliente, aviso na agenda e na Caixa, código por serviço, entidade no pedido de sessões e **declaração para reembolso** (sessões, código, valor pago e fatura-recibo; sem diagnóstico). Convenção direta só quando houver acordo.                                                                                                                                                                                    |
 | 2026-12-17 | **Fatura com os códigos da credencial** (pedido do Rodrigo, com uma fatura de exemplo): credenciais na ficha (n.º, data, sessões, códigos) e, na Caixa, fatura-recibo com uma linha por código e o preço da sessão dividido em partes iguais pelos códigos; emite-se caso a caso (no fim das sessões, no início ou só as feitas).                                                                                                                                                                                                                                        |
+| 2026-12-17 | **Migração do Zappy, parte 1 — clientes** (pedido do Rodrigo): Definições → Importar do Zappy lê o ficheiro exportado (Excel ou CSV) no próprio computador, mostra o que vai entrar e os problemas, e cria as fichas; repetir não cria fichas a dobrar; repetidos juntam-se depois com «Juntar fichas». Marcações, packs e fichas de tratamento a seguir.                                                                                                                                                                                                                |
 | 2026-12-12 | **Declarações a partir da marcação** (pedido do Rodrigo): botões "Declaração de presença" e "Declaração de inaptidão" na janela da marcação; a inaptidão abre já preenchida, com duração rápida (1 ou 2 semanas, 1 ou 3 meses) e texto automático. Linha de cada hora mais grossa na agenda. **Pedido de sessões de fisioterapia** com os códigos 2380, 2340, 2345, 2338 e 2343 (sempre os mesmos), n.º de sessões e motivo; **logótipo em todas as declarações**.                                                                                                       |
 | 2026-12-11 | **Fatura da Caixa mais simples** (pedido do Rodrigo): leva sempre o NIF da ficha (sem NIF, consumidor final) e escolhe-se só **imprimir** (o PDF abre logo) ou **enviar por email** (segue sozinha para o email da ficha).                                                                                                                                                                                                                                                                                                                                               |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
@@ -559,6 +570,8 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   (o Rodrigo), pôr `MOLONI_CLIENT_ID/SECRET/USERNAME/PASSWORD` na Vercel (nunca no chat), criar os artigos
   CONSULTA/PACK/PILATES/OUTRO e o cliente "Consumidor final" (999999990) no Moloni, escolher série e formas de
   pagamento em Definições → Faturação, acompanhar a 1.ª emissão verdadeira; dúvidas n.º 19 e 31 com o contabilista.
+- Migração do Zappy: ver se o Zappy exporta também as **marcações**, os **packs/saldos** e as **fichas de tratamento**
+  (e mandar só os **cabeçalhos**, sem dados de clientes). A importação real faz-se só em produção (Pro).
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:
   ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection"), confirmar as cópias de segurança diárias
   e copiar os modelos de email (`supabase/templates/`) para Authentication → Email Templates.

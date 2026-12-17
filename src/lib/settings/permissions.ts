@@ -30,6 +30,7 @@ export const PERMISSION_GROUPS: {
       { code: "clients.manage", label: "Criar e editar fichas" },
       { code: "clients.export", label: "Exportar a lista de clientes (Excel)" },
       { code: "clients.merge", label: "Juntar fichas repetidas" },
+      { code: "clients.import", label: "Importar fichas do Zappy" },
       {
         code: "clinical.access",
         label: "Fichas clínicas dos utentes que acompanha",
