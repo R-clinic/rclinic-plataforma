@@ -33,6 +33,18 @@ export type InvoiceJob = {
     email: string | null;
   };
   lines: InvoiceLine[];
+  /**
+   * Fatura para o seguro: uma linha por código da credencial (quantidade = sessões),
+   * calculada na BD (`invoice_request_codes`). Vazio/null = uma linha por pagamento.
+   */
+  code_lines?: CodeLine[] | null;
+};
+
+export type CodeLine = {
+  code: string;
+  label: string;
+  qty: number;
+  unit_cents: number;
 };
 
 export type InvoicingSettings = {
@@ -120,24 +132,54 @@ export function buildInvoiceReceipt(input: {
   if (!job.lines.length)
     throw new InvoiceConfigError("A emissão não tem pagamentos.");
 
-  const products = job.lines.map((l, i) => {
-    const group = productGroup(l.kind);
-    const productId = productIds[group];
-    if (!productId)
+  const codeLines = job.code_lines ?? [];
+  if (codeLines.length) {
+    const sum = codeLines.reduce((t, c) => t + c.qty * c.unit_cents, 0);
+    const paid = job.lines.reduce((t, l) => t + l.amount_cents, 0);
+    if (sum !== paid)
       throw new InvoiceConfigError(
-        `Falta o artigo de «${PRODUCT_GROUP_LABEL[group]}» no Moloni (referência ${settings.product_refs[group] ?? "?"}).`,
+        "As linhas dos códigos não dão o total pago: volta a pedir a fatura.",
       );
-    return {
-      product_id: productId,
-      name: lineName(l),
-      qty: 1,
-      price: euros(l.amount_cents),
-      discount: 0,
-      order: i + 1,
-      exemption_reason: settings.exemption_reason,
-      taxes: [] as never[],
-    };
-  });
+  }
+  const codeGroup = productIds.appointment
+    ? "appointment"
+    : productGroup(job.lines[0].kind);
+  const products = codeLines.length
+    ? codeLines.map((c, i) => {
+        const productId = productIds[codeGroup];
+        if (!productId)
+          throw new InvoiceConfigError(
+            `Falta o artigo de «${PRODUCT_GROUP_LABEL[codeGroup]}» no Moloni (referência ${settings.product_refs[codeGroup] ?? "?"}).`,
+          );
+        return {
+          product_id: productId,
+          name: `${c.code} - ${c.label}`.slice(0, 200),
+          qty: c.qty,
+          price: euros(c.unit_cents),
+          discount: 0,
+          order: i + 1,
+          exemption_reason: settings.exemption_reason,
+          taxes: [] as never[],
+        };
+      })
+    : job.lines.map((l, i) => {
+        const group = productGroup(l.kind);
+        const productId = productIds[group];
+        if (!productId)
+          throw new InvoiceConfigError(
+            `Falta o artigo de «${PRODUCT_GROUP_LABEL[group]}» no Moloni (referência ${settings.product_refs[group] ?? "?"}).`,
+          );
+        return {
+          product_id: productId,
+          name: lineName(l),
+          qty: 1,
+          price: euros(l.amount_cents),
+          discount: 0,
+          order: i + 1,
+          exemption_reason: settings.exemption_reason,
+          taxes: [] as never[],
+        };
+      });
 
   const byMethod = new Map<string, { cents: number; date: string }>();
   for (const l of job.lines) {

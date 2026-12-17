@@ -11,7 +11,12 @@ import { ClientAccountPanel } from "@/components/billing/ClientAccountPanel";
 import { ClientConsentsPanel } from "@/components/messages/ClientConsentsPanel";
 import { MessageLog } from "@/components/messages/MessageLog";
 import { ClientInsurancesPanel } from "@/components/clients/ClientInsurancesPanel";
-import { listInsurers, loadClientInsurances } from "@/lib/insurance/queries";
+import {
+  listActCodes,
+  listInsurers,
+  loadClientCredentials,
+  loadClientInsurances,
+} from "@/lib/insurance/queries";
 import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates, loadPlanSuggestion } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
@@ -177,13 +182,15 @@ export default async function ClientPage({
           .eq("status", "open")
       ).data ?? [])
     : [];
-  const [insurances, insurers] =
+  const [insurances, insurers, credentials, actCodes] =
     tab === "resumo"
       ? await Promise.all([
           loadClientInsurances(id),
           canManage ? listInsurers() : Promise.resolve([]),
+          loadClientCredentials(id),
+          canManage ? listActCodes() : Promise.resolve([]),
         ])
-      : [[], []];
+      : [[], [], [], []];
   const appts =
     tab === "resumo" || tab === "marcacoes"
       ? await clientAppointments(id, tab === "resumo" ? 5 : 100)
@@ -374,6 +381,10 @@ export default async function ClientPage({
             insurers={insurers
               .filter((i) => i.isActive)
               .map((i) => ({ id: i.id, name: i.name }))}
+            credentials={credentials}
+            actCodes={actCodes
+              .filter((c) => c.isActive)
+              .map((c) => ({ code: c.code, label: c.label }))}
             today={today}
             canManage={canManage && !client.merged_into}
             canReimburse={perms.has("payments.manage")}

@@ -16,7 +16,11 @@ import {
   type SaleMethod,
 } from "@/lib/billing/sale";
 import { formatEuros, parseEurosToCents } from "@/lib/money";
-import { insuranceHint } from "@/lib/insurance/insurance";
+import {
+  insuranceHint,
+  type ClientCredential,
+} from "@/lib/insurance/insurance";
+import { loadClientCredentials } from "@/lib/insurance/queries";
 import type { Json } from "@/lib/supabase/database.types";
 import { addDays, dateKeyOf, fromLocal, isDateKey } from "@/lib/time/lisbon";
 import { createClient } from "@/lib/supabase/server";
@@ -370,6 +374,59 @@ export async function requestMoloniInvoice(input: {
     ok,
     message:
       note ?? "Pedido enviado: a fatura-recibo vai ser emitida no Moloni.",
+  };
+}
+
+/** Credenciais ativas de um cliente, para a fatura com os códigos (Caixa). */
+export async function loadInvoiceCredentials(
+  clientId: string,
+): Promise<ClientCredential[]> {
+  if (!isUuid(clientId)) return [];
+  return (await loadClientCredentials(clientId)).filter((c) => c.isActive);
+}
+
+/**
+ * Fatura-recibo com os códigos da credencial (para o reembolso do seguro): uma linha por
+ * código, quantidade = n.º de sessões; o valor de cada sessão divide-se pelos códigos.
+ */
+export async function requestMoloniCodesInvoice(input: {
+  paymentIds: string[];
+  nif?: string;
+  credentialId: string;
+  sessions: number;
+}): Promise<R> {
+  const ids = Array.isArray(input?.paymentIds) ? input.paymentIds : [];
+  if (
+    !ids.length ||
+    ids.length > 50 ||
+    !ids.every(isUuid) ||
+    !isUuid(input?.credentialId) ||
+    !Number.isInteger(input?.sessions)
+  )
+    return BAD;
+  const supabase = await createClient();
+  const { data: job, error } = await supabase.rpc("invoice_request_codes", {
+    p_payments: ids,
+    p_nif: String(input.nif ?? "").trim() || NULL,
+    p_credential: input.credentialId,
+    p_sessions: input.sessions,
+  });
+  if (error) return { ok: false, message: billingError(error) };
+  let note: string | null = null;
+  let ok = true;
+  try {
+    const r = await processInvoiceJobs({ jobId: job as unknown as string });
+    note = invoiceResultNote(r);
+    ok = !r || r.failed === 0;
+  } catch {
+    note = null;
+  }
+  refresh();
+  return {
+    ok,
+    message:
+      note ??
+      "Pedido enviado: a fatura-recibo com os códigos vai ser emitida no Moloni.",
   };
 }
 

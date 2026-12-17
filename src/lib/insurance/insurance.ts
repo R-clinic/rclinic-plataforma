@@ -110,3 +110,86 @@ export function insuranceHint(list: ClientInsurance[], today: string): string {
   ];
   return names.length ? `Tem seguro: ${names.join(", ")}` : "";
 }
+
+export type ClientCredential = {
+  id: string;
+  insuranceId: string;
+  insurerName: string;
+  number: string | null;
+  issuedOn: string | null;
+  sessions: number | null;
+  codes: { code: string; label: string }[];
+  isActive: boolean;
+};
+
+export type CredentialInput = {
+  insuranceId: string;
+  number: string;
+  issuedOn: string;
+  sessions: string;
+  codes: string[];
+};
+
+export type CredentialRow = {
+  client_insurance_id: string;
+  number: string | null;
+  issued_on: string | null;
+  sessions: number | null;
+  codes: string[];
+};
+
+export function parseCredential(
+  input: CredentialInput,
+  insuranceIds: string[],
+  validCodes: string[],
+): { ok: true; row: CredentialRow } | { ok: false; message: string } {
+  if (!insuranceIds.includes(input.insuranceId))
+    return { ok: false, message: "Escolhe o seguro da credencial." };
+  const number = input.number.trim().replace(/\s+/g, " ");
+  if (number.length > 40)
+    return { ok: false, message: "O n.º da credencial tem até 40 caracteres." };
+  const issued = input.issuedOn.trim();
+  if (issued && !isDateKey(issued))
+    return { ok: false, message: "A data da credencial não é válida." };
+  const s = input.sessions.trim();
+  const sessions = s === "" ? null : Number(s);
+  if (
+    sessions !== null &&
+    (!Number.isInteger(sessions) || sessions < 1 || sessions > 200)
+  )
+    return { ok: false, message: "O n.º de sessões vai de 1 a 200." };
+  const codes = [...new Set(input.codes)];
+  if (!codes.length || codes.length > 12)
+    return { ok: false, message: "Escolhe entre 1 e 12 códigos." };
+  if (!codes.every((c) => validCodes.includes(c)))
+    return { ok: false, message: "Há um código que não está na lista." };
+  return {
+    ok: true,
+    row: {
+      client_insurance_id: input.insuranceId,
+      number: number || null,
+      issued_on: issued || null,
+      sessions,
+      codes,
+    },
+  };
+}
+
+export type ActCodeInput = { code: string; label: string; isActive: boolean };
+
+export function parseActCode(
+  input: ActCodeInput,
+):
+  | { ok: true; row: { code: string; label: string; is_active: boolean } }
+  | { ok: false; message: string } {
+  const code = input.code.trim();
+  if (!/^[0-9A-Za-z.-]{1,12}$/.test(code))
+    return {
+      ok: false,
+      message: "O código tem até 12 letras ou algarismos (ex.: 2273).",
+    };
+  const label = input.label.trim().replace(/\s+/g, " ");
+  if (label.length < 1 || label.length > 120)
+    return { ok: false, message: "A descrição tem entre 1 e 120 caracteres." };
+  return { ok: true, row: { code, label, is_active: input.isActive } };
+}

@@ -127,9 +127,9 @@ export function InsurersEditor({ insurers }: { insurers: Insurer[] }) {
       <p className="text-muted text-sm">
         Seguros de saúde e subsistemas dos utentes. A clínica não tem convenção:
         o utente paga a sessão e pede o reembolso. Aqui escolhe-se a entidade na
-        ficha do cliente, para aparecer no pedido de sessões e na declaração
-        para reembolso. O código de cada serviço fica em Serviços. Uma entidade
-        que já não se use desativa-se (não se apaga).
+        ficha do cliente (com as credenciais), para aparecer no pedido de
+        sessões, na fatura com os códigos e na declaração para reembolso. Uma
+        entidade que já não se use desativa-se (não se apaga).
       </p>
       {insurers.length ? (
         <ul className="flex flex-col divide-y divide-[#ece9e2]">

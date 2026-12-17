@@ -3,10 +3,13 @@ import {
   currentInsurances,
   insuranceHint,
   parseClientInsurance,
+  parseActCode,
+  parseCredential,
   parseInsurer,
   type ClientInsurance,
 } from "./insurance";
 import { buildReimbursement } from "./reimbursement";
+import { splitByCodes } from "./codes";
 
 describe("parseInsurer", () => {
   it("normaliza o nome e valida o tipo e a ordem", () => {
@@ -156,5 +159,118 @@ describe("buildReimbursement", () => {
     ]);
     expect(r.totalCents).toBe(37000);
     expect(r.unpaid).toBe(1);
+  });
+});
+
+describe("splitByCodes", () => {
+  const five = ["2273", "2292", "2343", "2345", "2348"].map((code) => ({
+    code,
+    label: code,
+  }));
+  it("15 sessões de 30 € com 5 códigos = 6 € cada (como a fatura de exemplo)", () => {
+    const r = splitByCodes(45000, 15, five);
+    expect(r.ok && r.lines.map((l) => [l.code, l.qty, l.unitCents])).toEqual([
+      ["2273", 15, 600],
+      ["2292", 15, 600],
+      ["2343", 15, 600],
+      ["2345", 15, 600],
+      ["2348", 15, 600],
+    ]);
+  });
+  it("sem divisão certa ao cêntimo: o primeiro código leva o que sobra", () => {
+    const r = splitByCodes(4000, 1, five.slice(0, 3));
+    expect(r.ok && r.lines.map((l) => l.unitCents)).toEqual([1334, 1333, 1333]);
+  });
+  it("o total tem de se dividir certo pelas sessões", () => {
+    expect(splitByCodes(10000, 3, five).ok).toBe(false);
+    expect(splitByCodes(10000, 0, five).ok).toBe(false);
+    expect(splitByCodes(10000, 1, []).ok).toBe(false);
+  });
+});
+
+describe("credenciais e códigos", () => {
+  it("credencial: seguro do cliente, códigos da lista, sessões opcionais", () => {
+    expect(
+      parseCredential(
+        {
+          insuranceId: "i",
+          number: " A1 ",
+          issuedOn: "2026-12-01",
+          sessions: "20",
+          codes: ["2273", "2273", "2345"],
+        },
+        ["i"],
+        ["2273", "2345"],
+      ),
+    ).toEqual({
+      ok: true,
+      row: {
+        client_insurance_id: "i",
+        number: "A1",
+        issued_on: "2026-12-01",
+        sessions: 20,
+        codes: ["2273", "2345"],
+      },
+    });
+    expect(
+      parseCredential(
+        {
+          insuranceId: "x",
+          number: "",
+          issuedOn: "",
+          sessions: "",
+          codes: ["2273"],
+        },
+        ["i"],
+        ["2273"],
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseCredential(
+        { insuranceId: "i", number: "", issuedOn: "", sessions: "", codes: [] },
+        ["i"],
+        ["2273"],
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseCredential(
+        {
+          insuranceId: "i",
+          number: "",
+          issuedOn: "",
+          sessions: "0",
+          codes: ["2273"],
+        },
+        ["i"],
+        ["2273"],
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseCredential(
+        {
+          insuranceId: "i",
+          number: "",
+          issuedOn: "",
+          sessions: "",
+          codes: ["9999"],
+        },
+        ["i"],
+        ["2273"],
+      ).ok,
+    ).toBe(false);
+  });
+  it("código do ato", () => {
+    expect(
+      parseActCode({ code: " 2273 ", label: " Ultra-sons ", isActive: true }),
+    ).toEqual({
+      ok: true,
+      row: { code: "2273", label: "Ultra-sons", is_active: true },
+    });
+    expect(parseActCode({ code: "22 73", label: "x", isActive: true }).ok).toBe(
+      false,
+    );
+    expect(parseActCode({ code: "2273", label: "", isActive: true }).ok).toBe(
+      false,
+    );
   });
 });

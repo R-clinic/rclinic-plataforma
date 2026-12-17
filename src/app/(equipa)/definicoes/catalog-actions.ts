@@ -23,7 +23,12 @@ import {
   type RoomFormInput,
   type ServiceFormInput,
 } from "@/lib/settings/catalog";
-import { parseInsurer, type InsurerInput } from "@/lib/insurance/insurance";
+import {
+  parseActCode,
+  parseInsurer,
+  type ActCodeInput,
+  type InsurerInput,
+} from "@/lib/insurance/insurance";
 import {
   parsePortalSettings,
   type PortalSettingsInput,
@@ -689,4 +694,40 @@ export async function saveInsurer(input: {
   if (!data?.length) return { ok: false, message: NO_PERMISSION };
   refresh();
   return { ok: true, message: `${parsed.row.name} guardado.` };
+}
+
+/** Código de um ato (novo, ou mudar a descrição / ativo de um que já existe). */
+export async function saveActCode(input: {
+  existing?: boolean;
+  values: ActCodeInput;
+}): Promise<{ ok: boolean; message: string }> {
+  const v = input.values;
+  const parsed = parseActCode({
+    code: String(v?.code ?? ""),
+    label: String(v?.label ?? ""),
+    isActive: v?.isActive !== false,
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = input.existing
+    ? await supabase
+        .from("insurance_act_codes")
+        .update({ label: parsed.row.label, is_active: parsed.row.is_active })
+        .eq("code", parsed.row.code)
+        .select("code")
+    : await supabase
+        .from("insurance_act_codes")
+        .insert(parsed.row)
+        .select("code");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "23505"
+          ? "Esse código já existe."
+          : message(error, "Não foi possível guardar o código."),
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  refresh();
+  return { ok: true, message: `Código ${parsed.row.code} guardado.` };
 }

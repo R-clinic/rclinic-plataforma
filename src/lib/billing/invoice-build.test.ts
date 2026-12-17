@@ -53,6 +53,49 @@ describe("fatura-recibo do Moloni", () => {
     ]);
   });
 
+  it("fatura para o seguro: uma linha por código, quantidade = sessões", () => {
+    const b = buildInvoiceReceipt({
+      job: {
+        ...job,
+        code_lines: [
+          { code: "2273", label: "Ultra-sons", qty: 2, unit_cents: 2000 },
+          {
+            code: "2345",
+            label: "Mobilização Articular Passiva",
+            qty: 2,
+            unit_cents: 3000,
+          },
+        ],
+      },
+      settings,
+      customerId: 99,
+      productIds: ids,
+      today: "2026-12-04",
+    });
+    expect(
+      b.products.map((p) => [p.product_id, p.name, p.qty, p.price]),
+    ).toEqual([
+      [11, "2273 - Ultra-sons", 2, 20],
+      [11, "2345 - Mobilização Articular Passiva", 2, 30],
+    ]);
+    // Os recebimentos continuam iguais (o total não muda).
+    expect(b.payments.reduce((t, p) => t + p.value, 0)).toBe(100);
+    expect(() =>
+      buildInvoiceReceipt({
+        job: {
+          ...job,
+          code_lines: [
+            { code: "2273", label: "Ultra-sons", qty: 1, unit_cents: 1 },
+          ],
+        },
+        settings,
+        customerId: 99,
+        productIds: ids,
+        today: "2026-12-04",
+      }),
+    ).toThrow(InvoiceConfigError);
+  });
+
   it("falta de configuração não se repete sozinha", () => {
     expect(() =>
       buildInvoiceReceipt({

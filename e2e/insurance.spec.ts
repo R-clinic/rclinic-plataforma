@@ -26,6 +26,7 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   const sb = admin();
   await sb.from("client_insurances").delete().eq("client_id", fx.clientId);
+  await sb.from("insurance_act_codes").delete().eq("code", `X${fx.suffix}`);
   await sb.from("insurers").delete().eq("name", insurerName);
   await fx.cleanup();
   if (user) await deleteTestUser(user);
@@ -45,6 +46,21 @@ test("seguro na ficha, aviso na marcação e declaração para reembolso", async
   await page.getByRole("button", { name: "Acrescentar entidade" }).click();
   await expect(page.getByTestId("insurer-result")).toHaveText(
     `${insurerName} guardado.`,
+  );
+  // Códigos dos atos (para as faturas com os códigos da credencial).
+  const codes = page.getByRole("region", { name: "Códigos dos atos" });
+  await expect(
+    codes.getByRole("listitem", { name: "Código 2273" }),
+  ).toBeVisible();
+  await codes
+    .getByRole("textbox", { name: "Código", exact: true })
+    .fill(`X${fx.suffix}`);
+  await codes
+    .getByRole("textbox", { name: "Descrição", exact: true })
+    .fill("Ato de teste");
+  await codes.getByRole("button", { name: "Acrescentar código" }).click();
+  await expect(page.getByTestId("act-code-result")).toHaveText(
+    `Código X${fx.suffix} guardado.`,
   );
 
   // 2) Código do serviço (como em Definições → Serviços) e sessão feita.

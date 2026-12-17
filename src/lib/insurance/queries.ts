@@ -1,6 +1,10 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { ClientInsurance, InsurerKind } from "./insurance";
+import type {
+  ClientCredential,
+  ClientInsurance,
+  InsurerKind,
+} from "./insurance";
 
 export type Insurer = {
   id: string;
@@ -47,5 +51,50 @@ export async function loadClientInsurances(
     memberNumber: r.member_number,
     validUntil: r.valid_until,
     isActive: r.is_active,
+  }));
+}
+
+export type ActCode = { code: string; label: string; isActive: boolean };
+
+/** Códigos dos atos (Definições → Seguros e subsistemas). */
+export async function listActCodes(): Promise<ActCode[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("insurance_act_codes")
+    .select("code, label, is_active")
+    .order("code");
+  return (data ?? []).map((c) => ({
+    code: c.code,
+    label: c.label,
+    isActive: c.is_active,
+  }));
+}
+
+/** Credenciais de um cliente (as ativas primeiro), com o nome de cada código. */
+export async function loadClientCredentials(
+  clientId: string,
+): Promise<ClientCredential[]> {
+  const supabase = await createClient();
+  const [{ data }, codes] = await Promise.all([
+    supabase
+      .from("client_credentials")
+      .select(
+        "id, client_insurance_id, number, issued_on, sessions, codes, is_active, insurance:client_insurances(insurer:insurers(name))",
+      )
+      .eq("client_id", clientId)
+      .order("is_active", { ascending: false })
+      .order("created_at", { ascending: false }),
+    listActCodes(),
+  ]);
+  const label = new Map(codes.map((c) => [c.code, c.label]));
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    insuranceId: c.client_insurance_id,
+    insurerName: c.insurance?.insurer?.name ?? "—",
+    number: c.number,
+    issuedOn: c.issued_on,
+    sessions: c.sessions,
+    codes: c.codes.map((code) => ({ code, label: label.get(code) ?? "" })),
+    isActive: c.is_active,
   }));
 }

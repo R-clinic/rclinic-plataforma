@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { InsurersEditor } from "@/components/settings/InsurersEditor";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
-import { listInsurers } from "@/lib/insurance/queries";
+import { listActCodes, listInsurers } from "@/lib/insurance/queries";
+import { ActCodesEditor } from "@/components/settings/ActCodesEditor";
 
 export const metadata: Metadata = { title: "Seguros e subsistemas" };
 export const instant = false;
@@ -19,6 +20,7 @@ export default async function InsurersPage() {
         Seguros e subsistemas
       </h2>
       <InsurersEditor insurers={await listInsurers()} />
+      <ActCodesEditor codes={await listActCodes()} />
     </section>
   );
 }

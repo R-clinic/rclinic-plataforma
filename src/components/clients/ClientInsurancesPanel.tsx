@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import {
+  addClientCredential,
   addClientInsurance,
+  endClientCredential,
   endClientInsurance,
 } from "@/app/(equipa)/clientes/actions";
 import {
@@ -13,14 +15,123 @@ import {
   SaveMessage,
   useSave,
 } from "@/components/settings/useSave";
-import type { ClientInsurance } from "@/lib/insurance/insurance";
+import type {
+  ClientCredential,
+  ClientInsurance,
+} from "@/lib/insurance/insurance";
 import { formatDateKey } from "@/lib/time/format";
 
-/** Seguros e subsistemas na ficha do cliente (resumo). */
+/** Credencial nova de um seguro: n.º, data, sessões e os códigos dos atos. */
+function CredentialForm({
+  clientId,
+  insuranceId,
+  actCodes,
+  onDone,
+}: {
+  clientId: string;
+  insuranceId: string;
+  actCodes: { code: string; label: string }[];
+  onDone: () => void;
+}) {
+  const [number, setNumber] = useState("");
+  const [issuedOn, setIssuedOn] = useState("");
+  const [sessions, setSessions] = useState("");
+  const [codes, setCodes] = useState<string[]>([]);
+  const { msg, pending, run } = useSave();
+  return (
+    <form
+      aria-label="Nova credencial"
+      className="flex flex-col gap-3 rounded-xl bg-[#f6f5f1] p-4 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          const r = await addClientCredential(clientId, {
+            insuranceId,
+            number,
+            issuedOn,
+            sessions,
+            codes,
+          });
+          if (r.ok) onDone();
+          return r;
+        });
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-[9rem] flex-1 flex-col gap-1 font-semibold">
+          N.º da credencial
+          <input
+            className={inputCls}
+            maxLength={40}
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-semibold">
+          Data
+          <input
+            type="date"
+            className={inputCls}
+            value={issuedOn}
+            onChange={(e) => setIssuedOn(e.target.value)}
+          />
+        </label>
+        <label className="flex w-28 flex-col gap-1 font-semibold">
+          Sessões
+          <input
+            className={inputCls}
+            inputMode="numeric"
+            value={sessions}
+            onChange={(e) => setSessions(e.target.value)}
+          />
+        </label>
+      </div>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 font-semibold">Códigos da credencial</legend>
+        {actCodes.length ? (
+          actCodes.map((c) => (
+            <label key={c.code} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={codes.includes(c.code)}
+                onChange={(e) =>
+                  setCodes((cs) =>
+                    e.target.checked
+                      ? [...cs, c.code]
+                      : cs.filter((x) => x !== c.code),
+                  )
+                }
+              />
+              <span className="tabular-nums">{c.code}</span> — {c.label}
+            </label>
+          ))
+        ) : (
+          <p>
+            Ainda não há códigos: acrescenta-os em Definições → Seguros e
+            subsistemas.
+          </p>
+        )}
+      </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={btnPrimary} disabled={pending}>
+          Guardar credencial
+        </button>
+        <button type="button" className={btnSecondary} onClick={onDone}>
+          Cancelar
+        </button>
+      </div>
+      <SaveMessage msg={msg} testId="credential-result" />
+    </form>
+  );
+}
+
+/** Seguros e subsistemas na ficha do cliente (resumo), com as credenciais. */
 export function ClientInsurancesPanel({
   clientId,
   insurances,
   insurers,
+  credentials = [],
+  actCodes = [],
   today,
   canManage,
   canReimburse,
@@ -28,10 +139,13 @@ export function ClientInsurancesPanel({
   clientId: string;
   insurances: ClientInsurance[];
   insurers: { id: string; name: string }[];
+  credentials?: ClientCredential[];
+  actCodes?: { code: string; label: string }[];
   today: string;
   canManage: boolean;
   canReimburse: boolean;
 }) {
+  const [credFor, setCredFor] = useState<string | null>(null);
   const uid = useId();
   const [adding, setAdding] = useState(false);
   const [insurerId, setInsurerId] = useState("");
@@ -81,28 +195,80 @@ export function ClientInsurancesPanel({
               <li
                 key={i.id}
                 aria-label={i.insurerName}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
+                className="flex flex-col gap-2 py-2"
               >
-                <span>
-                  <span className="font-semibold">{i.insurerName}</span>
-                  {i.memberNumber ? ` · N.º ${i.memberNumber}` : ""}
-                  {i.validUntil ? (
-                    <span className={expired ? "text-[#8a1c1c]" : "text-muted"}>
-                      {" "}
-                      · {expired ? "Caducou a" : "Válido até"}{" "}
-                      {formatDateKey(i.validUntil)}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-semibold">{i.insurerName}</span>
+                    {i.memberNumber ? ` · N.º ${i.memberNumber}` : ""}
+                    {i.validUntil ? (
+                      <span
+                        className={expired ? "text-[#8a1c1c]" : "text-muted"}
+                      >
+                        {" "}
+                        · {expired ? "Caducou a" : "Válido até"}{" "}
+                        {formatDateKey(i.validUntil)}
+                      </span>
+                    ) : null}
+                  </span>
+                  {canManage ? (
+                    <span className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={btnSecondary}
+                        onClick={() => setCredFor(i.id)}
+                      >
+                        Acrescentar credencial
+                      </button>
+                      <button
+                        type="button"
+                        className={btnSecondary}
+                        disabled={pending}
+                        onClick={() => run(() => endClientInsurance(i.id))}
+                      >
+                        Já não tem
+                      </button>
                     </span>
                   ) : null}
-                </span>
-                {canManage ? (
-                  <button
-                    type="button"
-                    className={btnSecondary}
-                    disabled={pending}
-                    onClick={() => run(() => endClientInsurance(i.id))}
-                  >
-                    Já não tem
-                  </button>
+                </div>
+                {credentials
+                  .filter((c) => c.insuranceId === i.id && c.isActive)
+                  .map((c) => (
+                    <div
+                      key={c.id}
+                      data-testid="credential"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f6f5f1] px-3 py-2"
+                    >
+                      <span>
+                        Credencial
+                        {c.number ? ` n.º ${c.number}` : ""}
+                        {c.issuedOn ? ` de ${formatDateKey(c.issuedOn)}` : ""}
+                        {c.sessions ? ` · ${c.sessions} sessões` : ""}
+                        <span className="block text-xs text-[#5b6b7a]">
+                          {c.codes
+                            .map((x) => `${x.code} ${x.label}`.trim())
+                            .join(" · ")}
+                        </span>
+                      </span>
+                      {canManage ? (
+                        <button
+                          type="button"
+                          className={btnSecondary}
+                          disabled={pending}
+                          onClick={() => run(() => endClientCredential(c.id))}
+                        >
+                          Terminar credencial
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                {credFor === i.id ? (
+                  <CredentialForm
+                    clientId={clientId}
+                    insuranceId={i.id}
+                    actCodes={actCodes}
+                    onDone={() => setCredFor(null)}
+                  />
                 ) : null}
               </li>
             );
