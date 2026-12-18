@@ -418,7 +418,8 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   `private.invoice_code_lines`, pré-visualização `splitByCodes`). Emite-se **caso a caso** (todas no fim, no início com
   o compromisso, ou só as feitas). `buildInvoiceReceipt` usa essas linhas (artigo das consultas, nome «código - ato»).
 - **Menu rápido da marcação** (`AppointmentQuickMenu`, como no Zappy): carregar numa marcação abre um menu junto dela
-  (Abrir marcação, Chegou/Concluída/Faltou, Ver ficha do cliente, Copiar, Cortar, Cancelar marcação…); só mostra o que a
+  (Abrir marcação, Chegou/Concluída/Faltou, Ficha clínica — só com `clinical.access`, abre
+  `/clientes/[id]/clinica?marcacao=…` —, Ver ficha do cliente, Copiar, Cortar, Cancelar marcação…); só mostra o que a
   pessoa pode fazer. "Cancelar…" abre a janela já na confirmação (foco em «Não»). Testes: `openAppointment(page)`
   (`e2e/helpers/agenda.ts`) depois de carregar no cartão.
   **Espaço vazio** (`SlotMenu`, `useFloatingMenu` partilhado): carregar numa hora livre abre um menu com «Colar aqui»

@@ -903,6 +903,7 @@ export function AgendaBoard({
           anchor={quick.rect}
           canManage={canManage(quickAppt)}
           canViewClient={data.permissions.includes("clients.view")}
+          canViewClinical={data.permissions.includes("clinical.access")}
           onOpen={() => {
             setQuick(null);
             setOpenCancel(false);
