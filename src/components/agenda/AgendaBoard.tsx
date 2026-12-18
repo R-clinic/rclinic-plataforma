@@ -9,6 +9,7 @@ import { SlotMenu } from "./SlotMenu";
 import { BlockDialog, type BlockDialogMode } from "./BlockDialog";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { BookingDialog, type BookingMode } from "./BookingDialog";
+import type { ClientHit } from "@/app/(equipa)/agenda/actions";
 import { MonthGrid } from "./MonthGrid";
 import { type CardStyle, type GridColumn, TimeGrid } from "./TimeGrid";
 import {
@@ -91,12 +92,15 @@ export function AgendaBoard({
   step,
   columnsMode,
   pickWaitlistId,
+  bookFor,
 }: {
   data: AgendaData;
   step: AgendaStep;
   columnsMode: AgendaColumns;
   /** "Marcar" na lista de espera: escolher uma hora livre para esta pessoa. */
   pickWaitlistId?: string;
+  /** «Nova marcação» na ficha do cliente: escolher a hora para este cliente. */
+  bookFor?: ClientHit;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -193,9 +197,19 @@ export function AgendaBoard({
       });
       for (const [k, v] of Object.entries(patch)) q.set(k, String(v));
       if (picking) q.set("espera", picking.id);
+      if (bookFor) q.set("cliente", bookFor.id);
       router.push(`${pathname}?${q.toString()}`);
     },
-    [data.view, data.dateKey, step, columnsMode, pathname, router, picking],
+    [
+      data.view,
+      data.dateKey,
+      step,
+      columnsMode,
+      pathname,
+      router,
+      picking,
+      bookFor,
+    ],
   );
 
   const stopPicking = () => {
@@ -417,6 +431,7 @@ export function AgendaBoard({
               : undefined,
       resourceId: isRoomCol ? col.key : undefined,
       fromWaitlist: picking,
+      client: picking ? undefined : bookFor,
     });
   }
 
@@ -740,6 +755,25 @@ export function AgendaBoard({
             </button>
           </div>
         ) : null}
+        {bookFor && !picking ? (
+          <div
+            role="status"
+            data-testid="booking-for-client"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece9e2] bg-[#fbf6ec] px-4 py-2.5 text-sm text-[#5c4415]"
+          >
+            <span>
+              <strong>Nova marcação para {bookFor.name}.</strong> Carrega numa
+              hora livre para marcar.
+            </span>
+            <button
+              type="button"
+              onClick={stopPicking}
+              className="h-9 rounded-lg border border-[#d9b86a] bg-white px-3 font-semibold"
+            >
+              Cancelar
+            </button>
+          </div>
+        ) : null}
         {clip ? (
           <div
             role="status"
@@ -794,8 +828,9 @@ export function AgendaBoard({
             onSlotClick={
               canBook
                 ? (col, minute, at) => {
-                    // A escolher hora para alguém da lista de espera: marca logo.
-                    if (picking) {
+                    // A escolher hora para alguém da lista de espera (ou para
+                    // o cliente vindo da ficha): marca logo.
+                    if (picking || bookFor) {
                       bookSlot(col, minute, "new");
                       return;
                     }
@@ -1040,11 +1075,15 @@ export function AgendaBoard({
             // Cortar e colar: depois de mudar, a marcação sai da "mão".
             if (booking.kind === "edit" && clip?.mode === "cut") setClip(null);
             setBooking(null);
-            if (booking.kind === "new" && booking.fromWaitlist) stopPicking();
+            if (
+              booking.kind === "new" &&
+              (booking.fromWaitlist || booking.client)
+            )
+              stopPicking();
             else router.refresh();
           }}
           onSavedKeepOpen={
-            booking.kind === "new" && !booking.fromWaitlist
+            booking.kind === "new" && !booking.fromWaitlist && !booking.client
               ? () => router.refresh()
               : undefined
           }

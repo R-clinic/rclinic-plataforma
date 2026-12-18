@@ -10,6 +10,9 @@ import {
 } from "@/lib/agenda/range";
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/agenda/booking";
+import { loadContacts } from "@/lib/clients/contacts";
+import type { ClientHit } from "./actions";
 
 export const metadata: Metadata = { title: "Agenda" };
 export const instant = false;
@@ -34,6 +37,27 @@ export default async function AgendaPage({
     .eq("status", "pending")
     .gte("starts_at", new Date().toISOString());
 
+  // «Nova marcação» na ficha do cliente: a agenda abre já com o cliente escolhido.
+  let bookFor: ClientHit | undefined;
+  if (typeof sp.cliente === "string" && isUuid(sp.cliente)) {
+    const { data: c } = await supabase
+      .from("clients")
+      .select("id, full_name, discount_id")
+      .eq("id", sp.cliente)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (c) {
+      const contacts = (await loadContacts(supabase, [c.id])).get(c.id);
+      bookFor = {
+        id: c.id,
+        name: c.full_name,
+        phone: contacts?.phone ?? null,
+        email: contacts?.email ?? null,
+        discountId: c.discount_id,
+      };
+    }
+  }
+
   return (
     <main className="flex-1 px-3 py-2 sm:px-4">
       {pendingOnline ? (
@@ -53,6 +77,7 @@ export default async function AgendaPage({
         step={parseStep(sp.intervalo)}
         columnsMode={parseColumns(sp.colunas)}
         pickWaitlistId={typeof sp.espera === "string" ? sp.espera : undefined}
+        bookFor={bookFor}
       />
     </main>
   );

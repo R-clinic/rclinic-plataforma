@@ -9,6 +9,7 @@ import {
   latestEmailHtml,
   type TestUser,
 } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase) {
   throw new Error("Testes das definições precisam do Supabase local.");
@@ -54,7 +55,7 @@ test("adicionar pessoa, enviar convite e a pessoa define a palavra-passe", async
   baseURL,
 }) => {
   user = await signInAsNewStaff(page, "admin");
-  await page.getByRole("link", { name: "Definições" }).click();
+  await (await mainNav(page)).getByRole("link", { name: "Definições" }).click();
   // Início das definições: lista compacta por assuntos, com pesquisa.
   await expect(
     page.getByRole("heading", { name: "Preços e faturação", level: 2 }),
@@ -266,7 +267,9 @@ test("horário, ausências, serviços e permissões de um profissional", async (
 
 test("receção não vê as definições", async ({ page }) => {
   user = await signInAsNewStaff(page, "reception");
-  await expect(page.getByRole("link", { name: "Definições" })).toHaveCount(0);
+  await expect(
+    (await mainNav(page)).getByRole("link", { name: "Definições" }),
+  ).toHaveCount(0);
   await page.goto("/definicoes/equipa");
   await expect(page.getByText("Não tens acesso às definições.")).toBeVisible();
 });
@@ -337,7 +340,7 @@ test("gerente: vê as definições por áreas, mas não a equipa", async ({
   page,
 }) => {
   user = await signInAsNewStaff(page, "manager");
-  await page.getByRole("link", { name: "Definições" }).click();
+  await (await mainNav(page)).getByRole("link", { name: "Definições" }).click();
   await expect(
     page.getByRole("link", { name: /Serviços e especialidades/ }),
   ).toBeVisible();

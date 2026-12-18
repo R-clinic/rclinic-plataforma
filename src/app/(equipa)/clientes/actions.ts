@@ -9,6 +9,8 @@ import {
   type ClientFormInput,
 } from "@/lib/clients/form";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { listClients } from "@/lib/clients/queries";
+import { ageOn, type ClientStatus } from "@/lib/clients/list";
 import { loadContacts } from "@/lib/clients/contacts";
 import { mergeErrorMessage } from "@/lib/clients/merge";
 import {
@@ -321,4 +323,45 @@ export async function endClientCredential(
     return { ok: false, message: "Não tens permissão para alterar fichas." };
   refresh();
   return { ok: true, message: "Credencial terminada." };
+}
+
+export type QuickClientHit = {
+  id: string;
+  name: string;
+  phone: string | null;
+  age: number | null;
+  status: ClientStatus;
+};
+
+/**
+ * Procurar cliente no topo de todas as páginas (nome, telemóvel, NIF ou n.º do
+ * Zappy). O RLS decide: sem `clients.view` não volta nada; sem
+ * `clients.contacts` não procura nem mostra o telemóvel.
+ */
+export async function quickSearchClients(
+  query: string,
+): Promise<QuickClientHit[]> {
+  const q = String(query ?? "")
+    .trim()
+    .slice(0, 60);
+  if (q.length < 2) return [];
+  const { rows } = await listClients(
+    {
+      q,
+      inactive: false,
+      status: null,
+      letter: null,
+      birthdays: false,
+      page: 1,
+    },
+    { limit: 6 },
+  );
+  const today = dateKeyOf(new Date());
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    phone: c.phone,
+    age: ageOn(c.birthDate, today),
+    status: c.status,
+  }));
 }

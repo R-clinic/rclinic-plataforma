@@ -8,6 +8,7 @@ import {
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase) {
   throw new Error("Testes das mensagens precisam do Supabase local.");
@@ -192,6 +193,7 @@ test("campanhas: escrever, contar, enviar e deixar de receber", async ({
 test("a minha conta: notificações neste aparelho", async ({ page }) => {
   user = await signInAsNewStaff(page, "clinician");
   await page.goto("/agenda");
+  await mainNav(page);
   await page.getByRole("link", { name: "A minha conta" }).click();
   await expect(
     page.getByRole("heading", { name: "A minha conta" }),

@@ -7,24 +7,18 @@ import {
   ageOn,
   CLIENT_STATUS_HINTS,
   CLIENT_STATUS_LABELS,
+  CLIENT_STATUS_STYLE,
   clientListHref,
   isBirthday,
   LETTERS,
   parseClientFilters,
   type ClientListFilters,
-  type ClientStatus,
 } from "@/lib/clients/list";
 import { formatDate, formatShortDateTime } from "@/lib/time/format";
 import { dateKeyOf } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "Clientes" };
 export const instant = false;
-
-const STATUS_STYLE: Record<ClientStatus, string> = {
-  active: "bg-[#e7f3ec] text-[#1d5b3a]",
-  lost: "bg-[#fbecea] text-[#8a2a1f]",
-  potential: "bg-[#f1f4f8] text-[#083050]",
-};
 
 export default async function ClientsPage({
   searchParams,
@@ -222,7 +216,7 @@ export default async function ClientsPage({
                       </span>
                     </span>
                     <span
-                      className={`row-span-2 self-start justify-self-end rounded-full px-2.5 py-0.5 text-xs font-semibold md:order-last md:row-span-1 md:self-center md:justify-self-start ${STATUS_STYLE[c.status]}`}
+                      className={`row-span-2 self-start justify-self-end rounded-full px-2.5 py-0.5 text-xs font-semibold md:order-last md:row-span-1 md:self-center md:justify-self-start ${CLIENT_STATUS_STYLE[c.status]}`}
                     >
                       {CLIENT_STATUS_LABELS[c.status]}
                     </span>

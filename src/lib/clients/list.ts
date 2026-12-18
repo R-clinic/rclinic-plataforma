@@ -16,6 +16,13 @@ export const CLIENT_STATUS_LABELS: Record<ClientStatus, string> = {
   potential: "Potencial",
 };
 
+/** Cores da etiqueta do estado (lista, ficha e pesquisa do topo). */
+export const CLIENT_STATUS_STYLE: Record<ClientStatus, string> = {
+  active: "bg-[#e7f3ec] text-[#1d5b3a]",
+  lost: "bg-[#fbecea] text-[#8a2a1f]",
+  potential: "bg-[#f1f4f8] text-[#083050]",
+};
+
 /** Explicação curta de cada estado (aparece por baixo dos filtros). */
 export const CLIENT_STATUS_HINTS: Record<ClientStatus, string> = {
   active: "veio nos últimos 6 meses ou tem alguma coisa marcada",
@@ -156,4 +163,19 @@ export function clientsCsv(
     r.nextVisit,
   ]);
   return [head, ...lines].map((l) => l.map(csvCell).join(";")).join("\r\n");
+}
+
+/** Há quanto tempo veio ("hoje", "ontem", "há 6 dias", "há 3 meses", "há 2 anos"). */
+export function sinceLabel(dayKey: string, today: string): string {
+  const ms = (k: string) => {
+    const [y, m, d] = k.slice(0, 10).split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  const days = Math.round((ms(today) - ms(dayKey)) / 86_400_000);
+  if (days <= 0) return "hoje";
+  if (days === 1) return "ontem";
+  if (days < 60) return `há ${days} dias`;
+  const months = Math.floor(days / 30.44);
+  if (months < 24) return `há ${months} meses`;
+  return `há ${Math.floor(days / 365.25)} anos`;
 }

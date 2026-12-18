@@ -58,6 +58,8 @@ export type BookingMode =
       copyOf?: AgendaAppointment;
       /** Marcar alguém da lista de espera (a entrada fecha com a marcação). */
       fromWaitlist?: WaitlistEntry;
+      /** «Nova marcação» na ficha do cliente: o cliente já vem escolhido. */
+      client?: ClientHit;
     }
   | {
       kind: "edit";
@@ -117,7 +119,9 @@ export function BookingDialog({
             phone: fromWaitlist.clientPhone,
             email: null,
           }
-        : null,
+        : mode.kind === "new"
+          ? (mode.client ?? null)
+          : null,
   );
   const [staffId, setStaffId] = useState(
     moveTo?.staffId ??
@@ -162,7 +166,10 @@ export function BookingDialog({
     Boolean((editing && !moveTo) || (mode.kind === "new" && mode.resourceId)),
   );
   const [note, setNote] = useState(copyOf?.internalNote ?? "");
-  const [discountId, setDiscountId] = useState(copyOf?.discountId ?? "");
+  const [discountId, setDiscountId] = useState(
+    copyOf?.discountId ??
+      (mode.kind === "new" ? (mode.client?.discountId ?? "") : ""),
+  );
   const [repeat, setRepeat] = useState(false);
   // Aviso por email ao cliente (e na app, se ligou as notificações). Ligado por omissão.
   const [notify, setNotify] = useState(true);
