@@ -113,10 +113,32 @@ test("menu rápido ao carregar numa marcação: estado, copiar, cancelar e ficha
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  // Ver a ficha do cliente.
+  // Ver a ficha do cliente (a receção não tem a ficha clínica).
   await card.click();
+  await expect(
+    menu.getByRole("menuitem", { name: "Ficha clínica" }),
+  ).toHaveCount(0);
   await menu.getByRole("menuitem", { name: "Ver ficha do cliente" }).click();
   await expect(page).toHaveURL(/\/clientes\/[0-9a-f-]{36}$/);
+});
+
+test("menu rápido: ficha clínica do utente num clique", async ({ page }) => {
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: fx.staffName })
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
+    .click();
+  await page
+    .getByRole("menu", { name: `Marcação de ${fx.clientName}` })
+    .getByRole("menuitem", { name: "Ficha clínica" })
+    .click();
+  await expect(page).toHaveURL(
+    /\/clientes\/[0-9a-f-]{36}\/clinica\?marcacao=[0-9a-f-]{36}$/,
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    fx.clientName,
+  );
 });
 
 test("receção: resumo ao passar o rato e linha da hora em todos os dias", async ({

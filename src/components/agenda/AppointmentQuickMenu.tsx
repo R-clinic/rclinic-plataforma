@@ -16,13 +16,14 @@ const WIDTH = 240;
 
 /**
  * Menu rápido ao carregar numa marcação (como no Zappy): mudar o estado,
- * ver a ficha, copiar/cortar e cancelar sem abrir a janela toda.
+ * abrir a ficha clínica ou a do cliente, copiar/cortar e cancelar sem abrir a janela toda.
  */
 export function AppointmentQuickMenu({
   appt,
   anchor,
   canManage,
   canViewClient,
+  canViewClinical,
   onOpen,
   onCancel,
   onCopy,
@@ -35,6 +36,8 @@ export function AppointmentQuickMenu({
   anchor: DOMRect;
   canManage: boolean;
   canViewClient: boolean;
+  /** Tem acesso à ficha clínica (`clinical.access`; quem pode ver/escrever decide a BD). */
+  canViewClinical: boolean;
   onOpen: () => void;
   /** Abre a janela da marcação já na confirmação do cancelamento. */
   onCancel: () => void;
@@ -98,17 +101,26 @@ export function AppointmentQuickMenu({
           ))}
         </>
       ) : null}
+      {canViewClinical || canViewClient ? (
+        <hr className="my-1 border-[#ece9e2]" />
+      ) : null}
+      {canViewClinical ? (
+        <Link
+          href={`/clientes/${appt.clientId}/clinica?marcacao=${appt.id}`}
+          role="menuitem"
+          className={`${item} no-underline`}
+        >
+          Ficha clínica
+        </Link>
+      ) : null}
       {canViewClient ? (
-        <>
-          <hr className="my-1 border-[#ece9e2]" />
-          <Link
-            href={`/clientes/${appt.clientId}`}
-            role="menuitem"
-            className={`${item} no-underline`}
-          >
-            Ver ficha do cliente
-          </Link>
-        </>
+        <Link
+          href={`/clientes/${appt.clientId}`}
+          role="menuitem"
+          className={`${item} no-underline`}
+        >
+          Ver ficha do cliente
+        </Link>
       ) : null}
       {canManage ? (
         <>
