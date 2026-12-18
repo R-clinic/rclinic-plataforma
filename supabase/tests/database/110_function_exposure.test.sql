@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(71);
+select plan(72);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -77,6 +77,7 @@ select throws_ok($$ select public.invoice_request(array[gen_random_uuid()], null
 select throws_ok($$ select public.invoice_request_codes(array[gen_random_uuid()], null, gen_random_uuid(), 1) $$, '42501', null, 'invoice_request_codes');
 select throws_ok($$ select public.client_import_start(1) $$, '42501', null, 'client_import_start');
 select throws_ok($$ select public.clients_import(gen_random_uuid(), '[]') $$, '42501', null, 'clients_import');
+select throws_ok($$ select public.cron_secret_valid('x') $$, '42501', null, 'cron_secret_valid (só o servidor)');
 select throws_ok($$ select public.invoice_job_retry(gen_random_uuid()) $$, '42501', null, 'invoice_job_retry');
 select throws_ok($$ select public.sale_context(gen_random_uuid(), null) $$, '42501', null, 'sale_context');
 select throws_ok($$ select public.sale_checkout(gen_random_uuid(), '[]', 'cash', null, false, null) $$, '42501', null, 'sale_checkout');

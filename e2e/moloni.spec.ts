@@ -11,6 +11,10 @@ test.skip(!hasSupabase, "Supabase local não configurado (.env.local)");
 
 // A definição «faturação ligada» é da clínica toda: corre no projeto "global" (depois dos
 // outros testes, ver playwright.config.ts) e volta a desligar no fim. Sem as chaves do Moloni (local e CI) a app está em modo de teste.
+// Os dois testes ligam e desligam a faturação da clínica toda: um de cada vez (senão o fim
+// de um desliga-a a meio do outro).
+test.describe.configure({ mode: "default" });
+
 let fx: AgendaFixture;
 let user: TestUser | undefined;
 

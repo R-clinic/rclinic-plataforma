@@ -678,6 +678,10 @@ export function ClientAccountPanel({
               preselected={pilatesDue.map((m) => m.month)}
               today={today}
               onClose={() => setPayPilates(false)}
+              onDone={(m) => {
+                setPayPilates(false);
+                setMsg({ ok: true, text: m });
+              }}
             />
           ) : null}
         </div>

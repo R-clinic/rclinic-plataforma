@@ -34,6 +34,7 @@ export function PayMonthsForm({
   preselected,
   today,
   onClose,
+  onDone,
 }: {
   clientId: string;
   clientName?: string;
@@ -41,6 +42,8 @@ export function PayMonthsForm({
   preselected: string[];
   today: string;
   onClose?: () => void;
+  /** Depois de pagar (a lista de dívidas pode desaparecer): a mensagem passa para quem abriu. */
+  onDone?: (message: string) => void;
 }) {
   const uid = useId();
   const { msg, pending, run } = useSave();
@@ -70,7 +73,10 @@ export function PayMonthsForm({
             paidOn,
             note,
           });
-          if (r.ok) setDone(true);
+          if (r.ok) {
+            setDone(true);
+            onDone?.(r.message);
+          }
           return r;
         });
       }}

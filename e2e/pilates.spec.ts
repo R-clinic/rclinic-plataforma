@@ -436,9 +436,8 @@ test("vários meses: pagar de uma vez, dívida na ficha e na Caixa", async ({
     .getByRole("form", { name: "Pagar mensalidades" })
     .getByRole("button", { name: /^Registar 1 mês/ })
     .click();
-  await expect(page.getByTestId("pay-months-result")).toContainText(
-    "1 mês pago",
-  );
+  // Sem dívidas o bloco desaparece: a confirmação fica no topo da conta.
+  await expect(page.getByTestId("account-result")).toContainText("1 mês pago");
   await expect(page.getByTestId("client-debt")).toContainText("Sem dívida");
 
   // Na Caixa: um recebimento por mês, com o nome e o mês, por faturar.

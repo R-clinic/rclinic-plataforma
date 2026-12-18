@@ -63,3 +63,13 @@ export function routeByHost(
   }
   return null;
 }
+
+/** Endereço público do site (https://rclinicvagos.pt), ou o da app se não houver "agenda.". */
+export function publicSiteUrl(appUrl: string | undefined): string {
+  const hosts = hostsFrom(appUrl);
+  if (hosts) return `https://${hosts.site[0]}`;
+  return (appUrl ?? "http://localhost:3000").replace(/\/$/, "");
+}
+
+/** Páginas que os motores de busca podem ver (o resto é a plataforma: não se indexa). */
+export const INDEXABLE_PATHS = [...SITE_PATHS, "/privacidade"] as const;
