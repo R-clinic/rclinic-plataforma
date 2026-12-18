@@ -284,7 +284,8 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   da consulta: modelos com `for_portal`; `portal_questionnaire*` (só o próprio cliente, só respostas a perguntas
   do modelo, muda até ser revisto); `clinical_questionnaire_review` cria a anamnese. Declaração de presença
   (`/agenda/declaracao/[id]`): só com "Chegou"/"Concluída", **sem especialidade por omissão** (dúvida 27).
-  **Janela da marcação** (grupo "Declarações"): "Declaração de presença" (apagada até "Chegou"/"Concluída") e
+  **Janela da marcação**: botão azul «Ficha clínica» (`appt-clinical-link`, só `clinical.access`) e «Abrir ficha do cliente»
+  logo por baixo do cliente; grupo "Declarações": "Declaração de presença" (apagada até "Chegou"/"Concluída") e
   "Declaração de inaptidão" (quem tem `clinical.access`) → `/clientes/[id]/clinica?documento=inaptidao&data=…`, que abre
   o documento já escolhido; duração rápida 1/2 semanas, 1/3 meses (`unfitnessUntil`, conta o 1.º dia) e texto
   automático até ser mudado à mão.

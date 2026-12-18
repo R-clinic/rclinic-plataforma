@@ -139,6 +139,24 @@ test("menu rápido: ficha clínica do utente num clique", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     fx.clientName,
   );
+
+  // Também em destaque na janela da marcação.
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: fx.staffName })
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
+    .click();
+  await page
+    .getByRole("menu", { name: `Marcação de ${fx.clientName}` })
+    .getByRole("menuitem", { name: "Abrir marcação" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: fx.clientName, exact: true });
+  await dialog
+    .getByRole("link", { name: "Ficha clínica", exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    /\/clientes\/[0-9a-f-]{36}\/clinica\?marcacao=[0-9a-f-]{36}$/,
+  );
 });
 
 test("receção: resumo ao passar o rato e linha da hora em todos os dias", async ({
