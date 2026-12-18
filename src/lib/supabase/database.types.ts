@@ -3679,6 +3679,7 @@ export type Database = {
           witness: string;
         }[];
       };
+      cron_secret_valid: { Args: { p_secret: string }; Returns: boolean };
       invoice_job_cancel: {
         Args: { p_job: string; p_reason: string };
         Returns: undefined;

@@ -45,3 +45,31 @@ test("cabeçalhos de segurança presentes", async ({ request }) => {
   expect(h["referrer-policy"]).toBe("same-origin");
   expect(h["x-powered-by"]).toBeUndefined();
 });
+
+test("as rotas das tarefas automáticas exigem a chave da BD", async ({
+  request,
+}) => {
+  for (const path of ["/api/mensagens/enviar", "/api/faturas/processar"]) {
+    expect((await request.post(path)).status()).toBe(401);
+    expect(
+      (
+        await request.post(path, { headers: { "x-cron-secret": "errada" } })
+      ).status(),
+    ).toBe(401);
+  }
+});
+
+test("robots.txt e sitemap.xml só mostram as páginas do site", async ({
+  request,
+}) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /");
+  expect(robots).toContain("Allow: /pilates");
+  expect(robots).toContain("/sitemap.xml");
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).toContain("/pilates</loc>");
+  expect(xml).toContain("/contactos</loc>");
+  expect(xml).not.toContain("/cliente");
+});
