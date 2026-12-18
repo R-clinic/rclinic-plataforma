@@ -197,21 +197,40 @@ export function AppointmentDialog({
               {appt.source !== "staff" ? " · marcada online" : ""}
               {appt.allowOverlap ? " · em sobreposição" : ""}
             </p>
-            {canViewClient ? (
-              <Link
-                href={`/clientes/${appt.clientId}`}
-                className="mt-2 inline-block text-sm font-semibold text-[#083050] underline"
-              >
-                Abrir ficha do cliente
-              </Link>
-            ) : null}
-            {canViewClinical ? (
-              <Link
-                href={`/clientes/${appt.clientId}/clinica?marcacao=${appt.id}`}
-                className="mt-2 ml-4 inline-block text-sm font-semibold text-[#083050] underline"
-              >
-                Ficha clínica / registo da sessão
-              </Link>
+            {canViewClinical || canViewClient ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {canViewClinical ? (
+                  <Link
+                    href={`/clientes/${appt.clientId}/clinica?marcacao=${appt.id}`}
+                    data-testid="appt-clinical-link"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#083050] px-4 text-sm font-semibold text-white no-underline hover:bg-[#0b3d66]"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <rect x="5" y="3" width="14" height="18" rx="2" />
+                      <path d="M9 3.5h6M12 9v6M9 12h6" />
+                    </svg>
+                    Ficha clínica
+                  </Link>
+                ) : null}
+                {canViewClient ? (
+                  <Link
+                    href={`/clientes/${appt.clientId}`}
+                    className="inline-flex min-h-11 items-center rounded-xl bg-[#f1f4f8] px-4 text-sm font-semibold text-[#083050] no-underline"
+                  >
+                    Abrir ficha do cliente
+                  </Link>
+                ) : null}
+              </div>
             ) : null}
             {canViewClient || canViewClinical ? (
               <div
