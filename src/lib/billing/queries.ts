@@ -19,6 +19,8 @@ export type BillingPayment = {
   /** Artigo do Pilates (cópia do nome) e mês da mensalidade. */
   item_name?: string | null;
   period_month?: string | null;
+  /** Veio de um pagamento online (MB WAY / referência Multibanco). */
+  online?: boolean;
   voided: boolean;
   void_reason: string | null;
   invoice: {

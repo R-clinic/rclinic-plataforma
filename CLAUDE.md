@@ -70,6 +70,7 @@ src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts), meses (months.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
+src/lib/payments/    pagamentos online: regras/textos (rules.ts), empresa de pagamentos (providers.ts), começar/confirmar (flow.ts), email do pedido (email.ts)
 src/lib/migration/   migração do Zappy: ler CSV/XLSX no navegador (table.ts), colunas e validação (zappy.ts), leituras (queries.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts),
                      venda rápida da agenda (sale.ts),
@@ -357,6 +358,20 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   «Imprimir» / «Enviar por email» (`invoice_jobs.delivery`; email só com email na ficha, por omissão quando existe;
   imprimir abre o PDF num separador aberto no clique; `null` = segue `send_email`; `sendByEmail`). Ao registar, marcações de hoje/antes ainda "Pendente"/"Confirmada"
   passam a "Concluída". Produtos (stock) ainda não existem: usar "+ Outro".
+- **Pagamentos online, parte A** (2026-12-19; `20261222090100_online_payments.sql`): MB WAY ou referência Multibanco
+  (`payment_method` `mb_reference`, só online). Interruptores em `online_payment_settings` (Definições → Pagamentos
+  online, `billing.manage`; **todos desligados por omissão**): `allow_pilates`, `allow_packs`, `allow_debts`,
+  `allow_requests` (as 7 opções em `ONLINE_OPTIONS`; «antes da consulta», «aula avulsa/experimental» e «ao marcar
+  online» chegam nas partes B e C). A BD decide o que se paga: `private.client_payables` (chaves `m:plano:mês` até ao
+  mês seguinte, `p:pack`, `a:marcação`); uma tentativa `online_payments` em curso guarda as suas linhas. Portal
+  `/cliente/pagamentos` (`portal_payables`, `portal_payment_start`); pedido da receção na ficha (Conta →
+  «Pedir pagamento por email», `payment_request_create`; email só com o valor e o link) → `/pagar/<código>` sem entrar
+  (`payment_request_view/start/payment`, anon; **nunca** mostra nome nem o que se paga; o código não se lê pela
+  tabela). Confirmar **só o servidor** (`online_payment_confirm`, idempotente): cria os `manual_payments`
+  (`online_payment_id`, «Online · …» na Caixa) e pede a fatura-recibo (NIF da ficha, por email); linha já paga
+  entretanto → «Outro» + `needs_review` (Caixa → «Pagamentos online» → «Já revi»). Telemóvel MB WAY não se guarda
+  (só 3 algarismos). Empresa por escolher: sem `PAYMENTS_PROVIDER` = **modo de teste** («Simular pagamento
+  recebido»); avisos da empresa em `/api/pagamentos/confirmar`.
 - **Mensagens (Fase 4)**: fila `message_outbox` (escrita só por funções). A BD decide o quê/quando:
   `private.enqueue_reminders` (véspera depois de `message_settings.reminder_send_time`, SMS e/ou email, Pilates se
   `reminder_pilates`; sem lembretes para as especialidades/profissionais em `reminder_skip_disciplines`/`reminder_skip_staff`,
@@ -568,6 +583,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-12 | **Declarações a partir da marcação** (pedido do Rodrigo): botões "Declaração de presença" e "Declaração de inaptidão" na janela da marcação; a inaptidão abre já preenchida, com duração rápida (1 ou 2 semanas, 1 ou 3 meses) e texto automático. Linha de cada hora mais grossa na agenda. **Pedido de sessões de fisioterapia** com os códigos 2380, 2340, 2345, 2338 e 2343 (sempre os mesmos), n.º de sessões e motivo; **logótipo em todas as declarações**.                                                                                                       |
 | 2026-12-11 | **Fatura da Caixa mais simples** (pedido do Rodrigo): leva sempre o NIF da ficha (sem NIF, consumidor final) e escolhe-se só **imprimir** (o PDF abre logo) ou **enviar por email** (segue sozinha para o email da ficha).                                                                                                                                                                                                                                                                                                                                               |
 | 2026-12-18 | **Melhorias das maquetas** (pedido do Rodrigo, «Faz todas»): barra fina com ☰ no telemóvel, procurar cliente no topo de todas as páginas, ficha do cliente com estado/idade/telemóvel ao lado do nome, «Nova marcação» (abre a agenda com o cliente escolhido, `/agenda?cliente=`), «Mais ▾» e só os campos preenchidos; janela da marcação sem o estado repetido nem campos vazios; «+N» quando as marcações não cabem.                                                                                                                                                |
+| 2026-12-19 | **Pagamentos online — as 7 opções** (escolha do Rodrigo, «quero todas, com opção de depois selecionar»): mensalidade do Pilates, packs, consultas em dívida, pedido por email da receção (parte A, feita em modo de teste), pagar antes da consulta e aula avulsa/experimental (parte B), pagar ao marcar online (parte C). Cada uma com interruptor, todas desligadas por omissão. MB WAY e referência Multibanco; empresa a escolher (ifthenpay, Eupago ou easypay).                                                                                                   |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)
@@ -584,6 +600,9 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   (o Rodrigo), pôr `MOLONI_CLIENT_ID/SECRET/USERNAME/PASSWORD` na Vercel (nunca no chat), criar os artigos
   CONSULTA/PACK/PILATES/OUTRO e o cliente "Consumidor final" (999999990) no Moloni, escolher série e formas de
   pagamento em Definições → Faturação, acompanhar a 1.ª emissão verdadeira; dúvidas n.º 19 e 31 com o contabilista.
+- Pagamentos online: pedir propostas à **ifthenpay, Eupago e easypay** (MB WAY + Multibanco), escolher e abrir conta;
+  depois ligar a empresa (`PAYMENTS_PROVIDER` e chaves na Vercel, nunca no chat) e o Moloni com o id da forma
+  «Referência Multibanco».
 - Migração do Zappy: ver se o Zappy exporta também as **marcações**, os **packs/saldos** e as **fichas de tratamento**
   (e mandar só os **cabeçalhos**, sem dados de clientes). A importação real faz-se só em produção (Pro).
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:

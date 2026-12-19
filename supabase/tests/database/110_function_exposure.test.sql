@@ -4,15 +4,17 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(77);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ('public', 'rls', 'private', 'audit')
         and has_function_privilege('anon', p.oid, 'execute') order by 1 $$,
-  $$ values ('messages_unsubscribe_info(text)'), ('messages_unsubscribe(text)'), ('portal_is_open()'),
+  $$ values ('messages_unsubscribe_info(text)'), ('messages_unsubscribe(text)'),
+            ('payment_request_payment(text,uuid)'), ('payment_request_start(text,text,text)'),
+            ('payment_request_view(text)'), ('portal_is_open()'),
             ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()') $$,
-  'anónimos só chamam as funções do site, portal_is_open e "deixar de receber"'
+  'anónimos só chamam as funções do site, portal_is_open, "deixar de receber" e o link do pedido de pagamento'
 );
 
 select is_empty(
@@ -32,6 +34,12 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 
 -- Funções da equipa: recusam.
+-- Pagamentos online: só a equipa com payments.manage.
+select throws_ok($$ select public.client_payables_staff(gen_random_uuid()) $$, '42501', null, 'client_payables_staff');
+select throws_ok($$ select public.payment_request_create(gen_random_uuid(), array['x']) $$, '42501', null, 'payment_request_create');
+select throws_ok($$ select public.payment_request_cancel(gen_random_uuid(), 'motivo') $$, '42501', null, 'payment_request_cancel');
+select throws_ok($$ select public.online_payments_list(current_date, current_date) $$, '42501', null, 'online_payments_list');
+select throws_ok($$ select public.online_payment_reviewed(gen_random_uuid()) $$, '42501', null, 'online_payment_reviewed');
 select throws_ok($$ select public.pilates_enroll(gen_random_uuid(), gen_random_uuid(), 'single') $$, '42501', null, 'pilates_enroll');
 select throws_ok($$ select public.pilates_cancel_enrollment(gen_random_uuid(), false) $$, '42501', null, 'pilates_cancel_enrollment');
 select throws_ok($$ select public.pilates_set_attendance(gen_random_uuid(), 'attended') $$, '42501', null, 'pilates_set_attendance');

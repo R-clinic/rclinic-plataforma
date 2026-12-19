@@ -53,6 +53,7 @@ const STATIC = [
   "/definicoes/mensagens",
   "/definicoes/modelos-clinicos",
   "/definicoes/packs",
+  "/definicoes/pagamentos-online",
   "/definicoes/precos-pilates",
   "/definicoes/pilates",
   "/definicoes/ponto",
@@ -217,6 +218,7 @@ test("site público e área de cliente abrem sem erros", async ({ page }) => {
       "/cliente/marcar",
       "/cliente/pilates",
       "/cliente/exercicios",
+      "/cliente/pagamentos",
       "/cliente/preferencias",
     ]);
   } finally {

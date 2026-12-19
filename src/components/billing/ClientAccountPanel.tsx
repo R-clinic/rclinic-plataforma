@@ -17,7 +17,7 @@ import { paymentItemLabel } from "@/lib/pilates/products";
 import { formatMonth } from "@/lib/time/lisbon";
 import { PayMonthsForm } from "@/components/pilates/PayMonthsForm";
 import { formatEuros } from "@/lib/money";
-import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
+import { paymentMethodLabel } from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
 import { PaymentForm } from "./PaymentForm";
 
@@ -230,8 +230,7 @@ export function PaymentRow({
           {formatEuros(p.amount_cents)}
         </span>
         <span>
-          {day(p.paid_on)} ·{" "}
-          {METHOD_LABEL[p.method as PaymentMethod] ?? p.method} ·{" "}
+          {day(p.paid_on)} · {paymentMethodLabel(p.method, p.online)} ·{" "}
           {paymentItemLabel(p, PAYMENT_KIND_LABEL[p.kind] ?? p.kind)}
           {showClient && p.client_name ? ` · ${p.client_name}` : ""}
           {p.note ? ` · ${p.note}` : ""}
