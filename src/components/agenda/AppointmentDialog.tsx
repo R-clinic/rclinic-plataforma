@@ -20,6 +20,7 @@ import {
 import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { formatEuros } from "@/lib/money";
+import { clientConfirmedText } from "@/lib/agenda/reminder";
 import {
   documentBlockText,
   type AppointmentDocument,
@@ -462,6 +463,14 @@ export function AppointmentDialog({
                 </span>
               </span>
             </span>
+            {clientConfirmedText(appt) ? (
+              <p
+                data-testid="appt-client-confirmed"
+                className="rounded-xl bg-[#e3f1e7] px-3 py-2 text-sm font-semibold text-[#1d6b3a]"
+              >
+                ✓ {clientConfirmedText(appt)}
+              </p>
+            ) : null}
             {STATUS_ORDER.map((s) => {
               const on = appt.status === s;
               return (

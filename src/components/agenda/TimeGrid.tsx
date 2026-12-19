@@ -49,6 +49,25 @@ const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
   no_show: " ✕",
 };
 
+/** Etiqueta «OK»: o cliente confirmou pelo link do lembrete. */
+function ConfirmedBadge({ a }: { a: AgendaAppointment }) {
+  if (
+    !a.clientConfirmedAt ||
+    (a.status !== "pending" && a.status !== "confirmed")
+  )
+    return null;
+  return (
+    <span
+      data-testid="client-confirmed"
+      title="O cliente confirmou pelo lembrete"
+      className="flex-none rounded-[4px] bg-[#e3f1e7] px-1 text-[10px] leading-[14px] font-bold text-[#1d6b3a]"
+    >
+      OK
+      <span className="sr-only"> (o cliente confirmou)</span>
+    </span>
+  );
+}
+
 export function TimeGrid({
   columns,
   step,
@@ -527,6 +546,7 @@ export function TimeGrid({
                             <span className="text-[#33475a]">
                               {STATUS_ICON[a.status] ?? ""}
                             </span>
+                            <ConfirmedBadge a={a} />
                           </span>
                         ) : (
                           <>
@@ -542,6 +562,7 @@ export function TimeGrid({
                                 {a.specLabel}
                               </span>
                               {STATUS_ICON[a.status] ?? ""}
+                              <ConfirmedBadge a={a} />
                             </span>
                             <span className="block truncate text-xs font-semibold">
                               {a.clientName}

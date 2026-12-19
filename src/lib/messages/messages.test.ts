@@ -57,6 +57,42 @@ describe("renderSms", () => {
     expect(t.length).toBeLessThanOrEqual(160);
     expect(t).toMatch(/^[\x20-\x7E]+$/);
   });
+  it("lembrete com o link «Confirme ou desmarque» cabe num SMS", () => {
+    const t = renderSms(
+      {
+        kind: "reminder",
+        channel: "sms",
+        firstName: "Maximiliano",
+        startsAt: tomorrow,
+        offerExpiresAt: null,
+        now,
+        replyUrl: "https://agenda.rclinicvagos.pt/r/0123456789abcdef",
+      },
+      clinic,
+    );
+    expect(t).toBe(
+      "Rclinic: Ola Maximiliano, lembramos a sua consulta amanha (qui 03/12) as 09:30. Confirme ou desmarque: agenda.rclinicvagos.pt/r/0123456789abcdef",
+    );
+    expect(t.length).toBeLessThanOrEqual(160);
+  });
+  it("email do lembrete com botão «Confirmar ou desmarcar»", () => {
+    const url = "https://agenda.rclinicvagos.pt/r/0123456789abcdef";
+    const e = renderEmail(
+      {
+        kind: "reminder",
+        channel: "email",
+        firstName: "Ana",
+        startsAt: tomorrow,
+        offerExpiresAt: null,
+        now,
+        replyUrl: url,
+      },
+      clinic,
+    );
+    expect(e.text).toContain(`Confirme que vem ou desmarque aqui: ${url}`);
+    expect(e.html).toContain(`href="${url}"`);
+    expect(e.html).toContain("Confirmar ou desmarcar");
+  });
   it("nome muito comprido não passa dos 160", () => {
     const t = renderSms(
       {

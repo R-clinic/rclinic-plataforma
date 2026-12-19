@@ -186,6 +186,7 @@ test("site público e área de cliente abrem sem erros", async ({ page }) => {
     "/entrar",
     "/entrar/recuperar",
     "/privacidade",
+    "/r/0123456789abcdef",
     "/pagina-que-nao-existe",
   ]);
 

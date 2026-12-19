@@ -32,6 +32,15 @@ export function reminderLines(a: Pick<AgendaAppointment, "reminders">) {
   });
 }
 
+/** «Confirmou pelo lembrete · 19/12, 18:02» (ou nada). Só enquanto a marcação está por vir. */
+export function clientConfirmedText(
+  a: Pick<AgendaAppointment, "clientConfirmedAt" | "status">,
+): string | null {
+  if (!a.clientConfirmedAt) return null;
+  if (a.status !== "pending" && a.status !== "confirmed") return null;
+  return `Confirmou pelo lembrete · ${formatShortDateTime(a.clientConfirmedAt)}`;
+}
+
 /** Sem lembrete ainda: diz porquê de forma curta (ou nada, se já não faz sentido). */
 export function reminderEmpty(
   a: Pick<AgendaAppointment, "reminders" | "status" | "startsAt">,

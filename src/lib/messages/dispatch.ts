@@ -73,6 +73,10 @@ export async function dispatchMessages(
           ? { subject: r.campaign_subject, body: r.campaign_body }
           : null,
       unsubUrl,
+      replyUrl:
+        r.kind === "reminder" && r.reply_code
+          ? `${base}/r/${r.reply_code}`
+          : null,
     };
     let to: string | null;
     let subject: string | null = null;
