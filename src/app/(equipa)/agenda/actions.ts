@@ -15,6 +15,12 @@ import { idsByContact, loadContacts } from "@/lib/clients/contacts";
 import { clientSearchFilter } from "@/lib/clients/search";
 import { isFrequency, seriesDates, type Frequency } from "@/lib/agenda/series";
 import { isDateKey } from "@/lib/time/lisbon";
+import {
+  documentRoute,
+  parseDocumentAccess,
+  type AppointmentDocument,
+  type DocumentRoute,
+} from "@/lib/clinical/document-access";
 
 export type ActionResult =
   | { ok: true }
@@ -622,4 +628,95 @@ export async function setAppointmentDiscount(
   if (error) return { ok: false, ...agendaError(error) };
   if (!data?.length) return NOT_ALLOWED;
   return { ok: true };
+}
+
+/**
+ * Janela da marcação: para onde levam «Declaração de inaptidão» e «Pedido de
+ * sessões» desta pessoa (ficha clínica, página da marcação ou não dá). Não abre a
+ * ficha clínica nem regista consulta; a BD confirma tudo ao emitir.
+ */
+export async function appointmentDocumentAccess(
+  appointmentId: string,
+): Promise<Record<AppointmentDocument, DocumentRoute> | null> {
+  if (!isUuid(appointmentId)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("appointment_document_access", {
+    p_appointment: appointmentId,
+  });
+  const access = parseDocumentAccess(data);
+  if (!access) return null;
+  return {
+    unfitness: documentRoute("unfitness", access),
+    session_request: documentRoute("session_request", access),
+  };
+}
+
+const APPT_DOC_ERRORS: Record<string, string> = {
+  document_reason: "Indica o motivo (pelo menos 5 letras): fica registado.",
+  not_allowed: "O teu acesso não inclui emitir este documento.",
+  document_physio: "O pedido de sessões é só das marcações de Fisioterapia.",
+  document_cancelled: "A marcação está cancelada.",
+  document_kind: "Pedido inválido.",
+};
+
+/**
+ * Emite a declaração de inaptidão ou o pedido de sessões a partir da marcação
+ * (administrador e receção sempre; quem acompanha; outros com motivo). Assina
+ * quem o faz. A BD decide e regista tudo (`appointment_document_create`).
+ */
+export async function createAppointmentDocument(input: {
+  appointmentId: string;
+  kind: AppointmentDocument;
+  title: string;
+  body: string;
+  periodFrom: string;
+  periodTo: string;
+  reason: string;
+}): Promise<
+  { ok: true; id: string; clientId: string } | { ok: false; message: string }
+> {
+  const title = String(input?.title ?? "").trim();
+  const body = String(input?.body ?? "").trim();
+  if (
+    !isUuid(input?.appointmentId) ||
+    (input.kind !== "unfitness" && input.kind !== "session_request")
+  )
+    return { ok: false, message: "Pedido inválido." };
+  if (title.length < 2 || title.length > 120)
+    return { ok: false, message: "Escreve o título." };
+  if (body.length < 10 || body.length > 20000)
+    return { ok: false, message: "Escreve o texto do documento." };
+  const from = input.kind === "unfitness" ? input.periodFrom : "";
+  const to = input.kind === "unfitness" ? input.periodTo : "";
+  if (
+    input.kind === "unfitness" &&
+    (!isDateKey(from) || !isDateKey(to) || to < from)
+  )
+    return { ok: false, message: "Indica o período (de… até…)." };
+  const reason = String(input.reason ?? "")
+    .trim()
+    .slice(0, 300);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("appointment_document_create", {
+    p_appointment: input.appointmentId,
+    p_kind: input.kind,
+    p_title: title,
+    p_body: body,
+    p_from: (from || null) as string,
+    p_to: (to || null) as string,
+    ...(reason ? { p_reason: reason } : {}),
+  });
+  if (error || !data)
+    return {
+      ok: false,
+      message:
+        APPT_DOC_ERRORS[error?.hint ?? ""] ??
+        "Não foi possível emitir o documento. Tenta outra vez.",
+    };
+  const { data: appt } = await supabase
+    .from("appointments")
+    .select("client_id")
+    .eq("id", input.appointmentId)
+    .maybeSingle();
+  return { ok: true, id: data, clientId: appt?.client_id ?? "" };
 }

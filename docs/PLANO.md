@@ -376,6 +376,8 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] Relatório clínico (rascunho a partir do acompanhamento) e declaração de inaptidão temporária; impressão A4.
 - [x] Declaração de presença (utente ou acompanhante) a partir da marcação.
 - [x] N.º de cédula profissional na ficha da equipa.
+- [x] (2026-12-19) Inaptidão e pedido de sessões a partir da marcação também para o administrador e a receção
+      (sempre) e outros profissionais com motivo; assina quem emite; carimbo da empresa em todas as declarações.
 
 ### Fase 6C — progresso (2026-11-29)
 

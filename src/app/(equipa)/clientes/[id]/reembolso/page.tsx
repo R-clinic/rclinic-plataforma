@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CompanyStamp } from "@/components/print/CompanyStamp";
 import { Letterhead } from "@/components/print/Letterhead";
 import { PrintButton } from "@/components/print/PrintButton";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -295,9 +296,12 @@ export default async function ReimbursementPage({
               {info?.city ? `${info.city}, ` : ""}
               {formatFullDate(new Date())}
             </p>
-            <div className="mt-10 w-72 border-t border-[#0b1f33] pt-1">
-              <p className="font-semibold">{session.staff.fullName}</p>
-              <p>Pela {company}</p>
+            <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
+              <div className="w-72 border-t border-[#0b1f33] pt-1">
+                <p className="font-semibold">{session.staff.fullName}</p>
+                <p>Pela {company}</p>
+              </div>
+              <CompanyStamp info={info} />
             </div>
           </footer>
         </article>

@@ -149,6 +149,8 @@ for (const role of ROLES) {
       `/definicoes/equipa/${fx.staffId}`,
       `/definicoes/servicos/${fx.serviceId}`,
       `/agenda/declaracao/${fx.appointmentIds[0]}`,
+      `/agenda/documento/${fx.appointmentIds[0]}?tipo=inaptidao`,
+      `/agenda/documento/${fx.appointmentIds[0]}?tipo=pedido-sessoes`,
       ...(session ? [`/aulas/aula/${session.id}`] : []),
     ];
 

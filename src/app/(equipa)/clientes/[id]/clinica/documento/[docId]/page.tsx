@@ -2,6 +2,7 @@ import { formatFullDate } from "@/lib/time/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CompanyStamp } from "@/components/print/CompanyStamp";
 import { Letterhead } from "@/components/print/Letterhead";
 import type { DocumentKind } from "@/lib/clinical/types";
 import { PrintButton } from "@/components/print/PrintButton";
@@ -29,6 +30,10 @@ type Doc = {
   discipline: string;
   author: string;
   author_professional_id: string | null;
+  /** Quem assina é da especialidade do documento (a receção não é). */
+  author_in_discipline?: boolean;
+  /** Emitido a partir de uma marcação (quem o fez pode não ver a ficha clínica). */
+  appointment_id?: string | null;
 };
 
 /** Documento emitido (relatório ou declaração), pronto a imprimir. A abertura fica registada. */
@@ -55,12 +60,18 @@ export default async function ClinicalDocumentPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link
-          href={`/clientes/${id}/clinica`}
-          className="text-sm font-semibold underline"
-        >
-          ← Ficha clínica
-        </Link>
+        {doc.appointment_id ? (
+          <Link href="/agenda" className="text-sm font-semibold underline">
+            ← Agenda
+          </Link>
+        ) : (
+          <Link
+            href={`/clientes/${id}/clinica`}
+            className="text-sm font-semibold underline"
+          >
+            ← Ficha clínica
+          </Link>
+        )}
         <PrintButton />
       </div>
       <article
@@ -83,14 +94,19 @@ export default async function ClinicalDocumentPage({
             {info?.city ? `${info.city}, ` : ""}
             {formatFullDate(new Date(doc.created_at))}
           </p>
-          <div className="mt-10 w-72 border-t border-[#0b1f33] pt-1">
-            <p className="font-semibold">{doc.author}</p>
-            <p>
-              {doc.discipline}
-              {doc.author_professional_id
-                ? ` · Cédula profissional n.º ${doc.author_professional_id}`
-                : ""}
-            </p>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
+            <div className="w-72 border-t border-[#0b1f33] pt-1">
+              <p className="font-semibold">{doc.author}</p>
+              <p>
+                {doc.author_in_discipline === false
+                  ? `Pela ${info?.company_name || "Rclinic"}`
+                  : doc.discipline}
+                {doc.author_professional_id
+                  ? ` · Cédula profissional n.º ${doc.author_professional_id}`
+                  : ""}
+              </p>
+            </div>
+            <CompanyStamp info={info} />
           </div>
         </footer>
       </article>
