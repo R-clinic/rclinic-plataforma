@@ -35,6 +35,11 @@ export const PERMISSION_GROUPS: {
         code: "clinical.access",
         label: "Fichas clínicas dos utentes que acompanha",
       },
+      {
+        code: "clinical.documents",
+        label:
+          "Emitir declarações de inaptidão e pedidos de sessões da marcação",
+      },
     ],
   },
   {

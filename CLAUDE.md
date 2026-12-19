@@ -296,6 +296,15 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   "Declaração de inaptidão" (quem tem `clinical.access`) → `/clientes/[id]/clinica?documento=inaptidao&data=…`, que abre
   o documento já escolhido; duração rápida 1/2 semanas, 1/3 meses (`unfitnessUntil`, conta o 1.º dia) e texto
   automático até ser mudado à mão.
+  **Quem emite a partir da marcação** (2026-12-19, decisão do Rodrigo): `appointment_document_access(marcação)` →
+  `documentRoute` (`src/lib/clinical/document-access.ts`): quem acompanha e é da especialidade vai para a ficha
+  clínica (como antes); o administrador e a receção (permissão `clinical.documents`) e outros profissionais com
+  `clinical.access` **com motivo** usam `/agenda/documento/[id]?tipo=inaptidao|pedido-sessoes`
+  (`AppointmentDocumentForm`, sem nada da ficha clínica) → `appointment_document_create` (especialidade da marcação,
+  pedido só em marcações de Fisioterapia; guarda `appointment_id`, `access_basis` follows/permission/reason e
+  `access_reason`). **Assina quem emite**; quem não é da especialidade sai «Pela …» (`author_in_discipline`). Quem
+  emitiu reabre o próprio documento (`clinical_document_get`) sem ver a ficha. **Carimbo da empresa**
+  (`CompanyStamp`, dados de `site_info`) no fim da presença, documentos clínicos e declaração para reembolso.
   **Pedido de sessões** (`session_request`, só Fisioterapia — BD `documents_session_request_physio`): n.º de sessões
   (plano atual ou 20) + "sintomatologia referente a" (diagnóstico atual) + os 5 códigos fixos `SESSION_REQUEST_CODES`
   (2380, 2340, 2345, 2338, 2343); botão "Pedido de sessões" na marcação (`?documento=pedido-sessoes`). Todos os
@@ -584,6 +593,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-11 | **Fatura da Caixa mais simples** (pedido do Rodrigo): leva sempre o NIF da ficha (sem NIF, consumidor final) e escolhe-se só **imprimir** (o PDF abre logo) ou **enviar por email** (segue sozinha para o email da ficha).                                                                                                                                                                                                                                                                                                                                               |
 | 2026-12-18 | **Melhorias das maquetas** (pedido do Rodrigo, «Faz todas»): barra fina com ☰ no telemóvel, procurar cliente no topo de todas as páginas, ficha do cliente com estado/idade/telemóvel ao lado do nome, «Nova marcação» (abre a agenda com o cliente escolhido, `/agenda?cliente=`), «Mais ▾» e só os campos preenchidos; janela da marcação sem o estado repetido nem campos vazios; «+N» quando as marcações não cabem.                                                                                                                                                |
 | 2026-12-19 | **Pagamentos online — as 7 opções** (escolha do Rodrigo, «quero todas, com opção de depois selecionar»): mensalidade do Pilates, packs, consultas em dívida, pedido por email da receção (parte A, feita em modo de teste), pagar antes da consulta e aula avulsa/experimental (parte B), pagar ao marcar online (parte C). Cada uma com interruptor, todas desligadas por omissão. MB WAY e referência Multibanco; empresa a escolher (ifthenpay, Eupago ou easypay).                                                                                                   |
+| 2026-12-19 | **Declarações a partir da marcação para todos os que precisam** (bug do Rodrigo: só a presença funcionava fora da própria agenda): inaptidão e pedido de sessões emitidos pelo **administrador e a receção sempre**, por quem acompanha, e por outros profissionais **com motivo**; tudo registado; **assina quem emite** e todas as declarações levam o **carimbo da empresa** (dúvida 32).                                                                                                                                                                             |
 | 2026-11-28 | **Fora do horário**: todos os que marcam (incluindo profissionais, só na própria agenda) podem marcar fora do horário do colaborador **depois de confirmar o aviso**; o formulário avisa logo. Online nunca. **Especialidades** criadas/editadas em Definições → Serviços (com texto para o site).                                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)

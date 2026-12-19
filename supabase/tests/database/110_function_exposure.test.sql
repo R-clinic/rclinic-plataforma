@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(77);
+select plan(79);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -66,6 +66,8 @@ select throws_ok($$ select * from public.leave_document_get(gen_random_uuid()) $
 select throws_ok($$ select public.report_activity(current_date, current_date) $$, '42501', null, 'report_activity');
 select throws_ok($$ select public.clinical_record('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'clinical_record');
 select throws_ok($$ select public.clinical_extras('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'clinical_extras');
+select throws_ok($$ select public.appointment_document_access(gen_random_uuid()) $$, '42501', null, 'appointment_document_access');
+select throws_ok($$ select public.appointment_document_create(gen_random_uuid(), 'unfitness', 'Titulo', 'Texto do documento', current_date, current_date, 'motivo') $$, '42501', null, 'appointment_document_create');
 select throws_ok($$ select public.consent_sign('c1100000-0000-0000-0000-000000000001', gen_random_uuid(), 'x', 'self', 'eA==') $$, '42501', null, 'consent_sign');
 select is_empty($$ select * from public.consents_list('c1100000-0000-0000-0000-000000000001') $$, 'consents_list vazio');
 select throws_ok($$ select public.clinical_exercise_plans('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'clinical_exercise_plans');

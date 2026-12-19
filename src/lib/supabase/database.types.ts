@@ -3612,6 +3612,22 @@ export type Database = {
         }[];
       };
       appointment_billing: { Args: { p_appt: string }; Returns: Json };
+      appointment_document_access: {
+        Args: { p_appointment: string };
+        Returns: Json;
+      };
+      appointment_document_create: {
+        Args: {
+          p_appointment: string;
+          p_body: string;
+          p_from: string;
+          p_kind: string;
+          p_reason?: string;
+          p_title: string;
+          p_to: string;
+        };
+        Returns: string;
+      };
       appointment_reminders: {
         Args: { p_ids: string[] };
         Returns: {

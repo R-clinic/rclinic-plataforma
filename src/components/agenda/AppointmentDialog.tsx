@@ -4,6 +4,7 @@ import { formatShortDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
+  appointmentDocumentAccess,
   cancelSeriesFrom,
   saveInternalNote,
   setAppointmentDiscount,
@@ -19,6 +20,11 @@ import {
 import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { formatEuros } from "@/lib/money";
+import {
+  documentBlockText,
+  type AppointmentDocument,
+  type DocumentRoute,
+} from "@/lib/clinical/document-access";
 import { discountValueLabel, type Discount } from "@/lib/settings/discounts";
 import { formatLongDate, minutesToTime } from "@/lib/time/lisbon";
 
@@ -80,6 +86,11 @@ export function AppointmentDialog({
   const [selling, setSelling] = useState(false);
   const [paidTick, setPaidTick] = useState(0);
   const [pending, startTransition] = useTransition();
+  // Inaptidão / pedido de sessões: para onde leva cada botão (a BD confirma ao emitir).
+  const [docAccess, setDocAccess] = useState<Record<
+    AppointmentDocument,
+    DocumentRoute
+  > | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLDivElement>(null);
 
@@ -100,6 +111,16 @@ export function AppointmentDialog({
     const buttons = cancelRef.current?.querySelectorAll("button");
     buttons?.[buttons.length - 1]?.focus();
   }, [startCancel]);
+
+  useEffect(() => {
+    let live = true;
+    appointmentDocumentAccess(appt.id)
+      .then((r) => live && setDocAccess(r))
+      .catch(() => live && setDocAccess(null));
+    return () => {
+      live = false;
+    };
+  }, [appt.id]);
 
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
@@ -232,7 +253,7 @@ export function AppointmentDialog({
                 ) : null}
               </div>
             ) : null}
-            {canViewClient || canViewClinical ? (
+            {canViewClient || canViewClinical || docAccess ? (
               <div
                 role="group"
                 aria-label="Declarações"
@@ -256,21 +277,27 @@ export function AppointmentDialog({
                     </span>
                   )
                 ) : null}
-                {canViewClinical ? (
-                  <Link
-                    href={`/clientes/${appt.clientId}/clinica?documento=inaptidao&data=${appt.dateKey}`}
-                    className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
-                  >
-                    Declaração de inaptidão
-                  </Link>
+                {docAccess ? (
+                  <DocumentLink
+                    label="Declaração de inaptidão"
+                    kind="unfitness"
+                    route={docAccess.unfitness}
+                    recordHref={(d) =>
+                      `/clientes/${appt.clientId}/clinica?documento=inaptidao&data=${appt.dateKey}&especialidade=${d}`
+                    }
+                    appointmentHref={`/agenda/documento/${appt.id}?tipo=inaptidao`}
+                  />
                 ) : null}
-                {canViewClinical ? (
-                  <Link
-                    href={`/clientes/${appt.clientId}/clinica?documento=pedido-sessoes`}
-                    className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
-                  >
-                    Pedido de sessões
-                  </Link>
+                {docAccess ? (
+                  <DocumentLink
+                    label="Pedido de sessões"
+                    kind="session_request"
+                    route={docAccess.session_request}
+                    recordHref={() =>
+                      `/clientes/${appt.clientId}/clinica?documento=pedido-sessoes`
+                    }
+                    appointmentHref={`/agenda/documento/${appt.id}?tipo=pedido-sessoes`}
+                  />
                 ) : null}
                 {canViewClient && !attended ? (
                   <span className="text-xs text-[#5b6b7a]">
@@ -610,5 +637,51 @@ export function AppointmentDialog({
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Botão de um documento da marcação: leva à ficha clínica (quem acompanha) ou à
+ * página da marcação (administrador, receção e outros com motivo); sem acesso,
+ * fica apagado com o motivo.
+ */
+function DocumentLink({
+  label,
+  kind,
+  route,
+  recordHref,
+  appointmentHref,
+}: {
+  label: string;
+  kind: AppointmentDocument;
+  route: DocumentRoute;
+  recordHref: (discipline: string) => string;
+  appointmentHref: string;
+}) {
+  if (route.route === "blocked") {
+    const why = documentBlockText(kind, route.reason);
+    return (
+      <span
+        aria-disabled="true"
+        title={why}
+        data-testid={`appt-doc-blocked-${kind}`}
+        className="inline-flex min-h-10 items-center rounded-xl bg-[#f6f5f1] px-3 text-sm font-semibold text-[#5b6b7a]"
+      >
+        {label}
+        <span className="sr-only"> — {why}</span>
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={
+        route.route === "record"
+          ? recordHref(route.discipline)
+          : appointmentHref
+      }
+      className="inline-flex min-h-10 items-center rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline"
+    >
+      {label}
+    </Link>
   );
 }

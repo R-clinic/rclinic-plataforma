@@ -172,6 +172,25 @@ export async function createAgendaFixture(): Promise<AgendaFixture> {
   };
 }
 
+/**
+ * Fim de um teste que não pode apagar o que criou (ficha clínica): cancela as
+ * marcações do cliente do teste e desliga o profissional. As marcações de
+ * profissionais desligados continuam na agenda, e as de hoje às 10:00/14:00 de
+ * muitos testes iam para o «+N» da semana dos outros testes.
+ */
+export async function retireAgendaFixture(fx: AgendaFixture) {
+  const sb = admin();
+  await sb
+    .from("appointments")
+    .update({ status: "cancelled_on_time" })
+    .eq("client_id", fx.clientId)
+    .not("status", "in", "(cancelled_on_time,cancelled_late)");
+  await sb
+    .from("staff_members")
+    .update({ is_active: false })
+    .eq("id", fx.staffId);
+}
+
 /** Depois de carregar numa marcação: no menu rápido, abre a janela completa. */
 export async function openAppointment(page: Page) {
   await page.getByRole("menuitem", { name: "Abrir marcação" }).click();
