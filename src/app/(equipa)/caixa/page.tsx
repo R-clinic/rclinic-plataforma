@@ -5,6 +5,7 @@ import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { moloniConfigured } from "@/lib/billing/invoicing";
 import { loadCash, loadInvoicingEnabled } from "@/lib/billing/queries";
+import { loadOnlinePayments } from "@/lib/payments/queries";
 import { addDays, dateKeyOf, isDateKey } from "@/lib/time/lisbon";
 
 export const metadata: Metadata = { title: "Caixa" };
@@ -73,9 +74,10 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
     pick(sp.de) ?? anchor,
     pick(sp.ate) ?? anchor,
   );
-  const [data, moloniEnabled] = await Promise.all([
+  const [data, moloniEnabled, online] = await Promise.all([
     loadCash(from, to),
     loadInvoicingEnabled(),
+    canEdit ? loadOnlinePayments(from, to) : null,
   ]);
 
   const step = (n: number) => {
@@ -200,6 +202,7 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
           today={today}
           readOnly={!canEdit}
           moloni={{ enabled: moloniEnabled, live: moloniConfigured() }}
+          online={online}
         />
       ) : (
         <p>Não foi possível ler a caixa (período até um ano).</p>

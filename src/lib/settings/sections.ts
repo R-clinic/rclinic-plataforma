@@ -92,6 +92,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "billing.manage",
       },
       {
+        label: "Pagamentos online",
+        description:
+          "MB WAY e referência Multibanco: mensalidades, packs, dívidas e pedidos por email.",
+        href: "/definicoes/pagamentos-online",
+        perm: "billing.manage",
+      },
+      {
         label: "Produtos",
         description: "Artigos vendidos na receção.",
         soon: "Depois da Moloni",
