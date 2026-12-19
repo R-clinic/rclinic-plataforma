@@ -7,6 +7,7 @@ import { BookingWizard } from "@/components/portal/BookingWizard";
 import { getPortalSession, portalIsOpen } from "@/lib/portal/session";
 import { myAppointments, portalServices } from "@/lib/portal/queries";
 import { bookingDays } from "@/lib/portal/rules";
+import { loadBookingPayInfo } from "@/lib/payments/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { dateKeyOf } from "@/lib/time/lisbon";
 
@@ -25,9 +26,10 @@ export default async function BookPage({
     typeof sp.reagendar === "string" && isUuid(sp.reagendar)
       ? sp.reagendar
       : null;
-  const [services, items] = await Promise.all([
+  const [services, items, payInfo] = await Promise.all([
     portalServices(),
     reId ? myAppointments() : [],
+    reId ? null : loadBookingPayInfo(),
   ]);
 
   let reschedule: { id: string; serviceId: string; label: string } | undefined;
@@ -61,6 +63,7 @@ export default async function BookPage({
         services={services}
         days={bookingDays(dateKeyOf(new Date()), 60)}
         reschedule={reschedule}
+        payInfo={payInfo}
       />
     </>
   );

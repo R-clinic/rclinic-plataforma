@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLongDateTime } from "@/lib/time/format";
+import { formatHour, formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { cancelAction } from "@/app/cliente/actions";
@@ -22,11 +22,14 @@ function Item({
   a,
   cutoffHours,
   payCents,
+  holdUntil,
 }: {
   a: PortalAppointment;
   cutoffHours: number;
   /** Pode pagar-se antes, online (valor em falta). */
   payCents?: number;
+  /** Marcada online e à espera do pagamento até esta hora. */
+  holdUntil?: string;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -45,6 +48,15 @@ function Item({
         {a.serviceName} · {a.staffName}
       </span>
       <span className="text-muted text-sm">{STATUS[a.status]}</span>
+      {active && holdUntil ? (
+        <span
+          className="w-fit rounded-full bg-[#fbeee0] px-2 py-0.5 text-sm font-semibold text-[#8a4b12]"
+          data-testid="hold-badge"
+        >
+          Por pagar: pague até às {formatHour(new Date(holdUntil))} ou a hora
+          fica livre
+        </span>
+      ) : null}
       {active && payCents ? (
         <Link
           href={payHref([`a:${a.id}`])}
@@ -120,8 +132,11 @@ export function MyAppointments({
   cutoffHours,
   now,
   payable = {},
+  holds = {},
 }: {
   items: PortalAppointment[];
+  /** Marcações online à espera do pagamento: id → até quando. */
+  holds?: Record<string, string>;
   /** Consultas que se podem pagar antes: id → valor (cêntimos). */
   payable?: Record<string, number>;
   cutoffHours: number;
@@ -152,6 +167,7 @@ export function MyAppointments({
                 a={a}
                 cutoffHours={cutoffHours}
                 payCents={payable[a.id]}
+                holdUntil={holds[a.id]}
               />
             ))}
           </ul>

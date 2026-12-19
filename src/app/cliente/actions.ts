@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/lockout";
 import { isUuid } from "@/lib/agenda/booking";
 import { normalizePhone } from "@/lib/phone";
+import { parseBookingPayment, type BookingPayment } from "@/lib/payments/rules";
 import { ageOn } from "@/lib/clients/form";
 import { dateKeyOf, isDateKey } from "@/lib/time/lisbon";
 import {
@@ -215,7 +216,9 @@ export async function bookAction(input: {
   staffId: string | null;
   startsAt: string;
   rescheduleId?: string;
-}): Promise<{ ok: true } | { ok: false; message: string }> {
+}): Promise<
+  { ok: true; payment: BookingPayment | null } | { ok: false; message: string }
+> {
   const { serviceId, staffId, startsAt, rescheduleId } = input ?? {};
   if (
     !isUuid(serviceId) ||
@@ -226,19 +229,26 @@ export async function bookAction(input: {
     return { ok: false, message: "Pedido inválido." };
 
   const supabase = await createClient();
-  const { error } = rescheduleId
-    ? await supabase.rpc("portal_reschedule", {
-        p_appointment: rescheduleId,
-        p_staff: staffId as string,
-        p_starts_at: startsAt,
-      })
-    : await supabase.rpc("portal_book", {
-        p_service: serviceId,
-        p_staff: staffId as string,
-        p_starts_at: startsAt,
-      });
+  if (rescheduleId) {
+    const { error } = await supabase.rpc("portal_reschedule", {
+      p_appointment: rescheduleId,
+      p_staff: staffId as string,
+      p_starts_at: startsAt,
+    });
+    if (error) return { ok: false, message: portalErrorMessage(error) };
+    return { ok: true, payment: null };
+  }
+  const { data: id, error } = await supabase.rpc("portal_book", {
+    p_service: serviceId,
+    p_staff: staffId as string,
+    p_starts_at: startsAt,
+  });
   if (error) return { ok: false, message: portalErrorMessage(error) };
-  return { ok: true };
+  // Pagar ao marcar online: a BD diz se a hora ficou à espera do pagamento.
+  const { data: pay } = id
+    ? await supabase.rpc("portal_booking_payment", { p_appointment: id })
+    : { data: null };
+  return { ok: true, payment: parseBookingPayment(pay) };
 }
 
 export async function cancelAction(

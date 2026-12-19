@@ -10,7 +10,7 @@ import {
 } from "@/components/settings/useSave";
 import { ONLINE_OPTIONS, type OnlineSettingsForm } from "@/lib/payments/rules";
 
-/** Os 7 interruptores (os da parte B/C aparecem desligados, com a parte em que chegam). */
+/** Os 7 interruptores de Definições → Pagamentos online. */
 export function OnlineSettingsFormView({
   initial,
 }: {
@@ -107,6 +107,23 @@ export function OnlineSettingsFormView({
             value={f.request_days}
             onChange={(e) => set("request_days", e.target.value)}
           />
+        </label>
+        <label htmlFor={`${uid}-hold`} className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold">
+            Ao marcar online, a hora fica guardada (minutos)
+          </span>
+          <input
+            id={`${uid}-hold`}
+            inputMode="numeric"
+            className={inputCls}
+            value={f.booking_hold_minutes}
+            onChange={(e) => set("booking_hold_minutes", e.target.value)}
+            data-testid="online-hold-minutes"
+          />
+          <span className="text-xs text-[#5b6b7a]">
+            Só por MB WAY. Se o cliente não pagar neste tempo, a marcação é
+            desmarcada e recebe um aviso.
+          </span>
         </label>
       </fieldset>
 

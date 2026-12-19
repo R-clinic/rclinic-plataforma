@@ -215,7 +215,7 @@ test("receção pede o pagamento por email e o cliente paga pelo link com MB WAY
   ).toContainText("Pago online");
 });
 
-test("Definições: os 7 interruptores, 1 ainda por chegar", async ({ page }) => {
+test("Definições: os 7 interruptores, todos disponíveis", async ({ page }) => {
   staff = await signInAsNewStaff(page, "admin");
   await page.goto("/definicoes/pagamentos-online");
   await expect(page.getByTestId("payments-provider")).toContainText(
@@ -223,7 +223,8 @@ test("Definições: os 7 interruptores, 1 ainda por chegar", async ({ page }) =>
   );
   const form = page.getByRole("form", { name: "Pagamentos online" });
   await expect(form.getByRole("switch")).toHaveCount(7);
-  await expect(form.getByRole("switch", { disabled: true })).toHaveCount(1);
+  await expect(form.getByRole("switch", { disabled: true })).toHaveCount(0);
+  await expect(page.getByTestId("online-hold-minutes")).toHaveValue("15");
   await expect(page.getByTestId("online-packs")).toBeChecked();
   await form.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByTestId("online-saved")).toHaveText(
