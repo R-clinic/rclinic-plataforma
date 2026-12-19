@@ -94,7 +94,7 @@ export const SETTINGS_AREAS: SettingsArea[] = [
       {
         label: "Pagamentos online",
         description:
-          "MB WAY e referência Multibanco: mensalidades, packs, dívidas e pedidos por email.",
+          "MB WAY e referência Multibanco, com um interruptor para cada opção.",
         href: "/definicoes/pagamentos-online",
         perm: "billing.manage",
       },
