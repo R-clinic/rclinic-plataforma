@@ -871,7 +871,10 @@ export function AgendaBoard({
             />
             Por confirmar
           </span>
-          <span>✓ chegou · ✓✓ concluída · ✕ faltou</span>
+          <span>
+            ✓ chegou · ✓✓ concluída · ✕ faltou ·{" "}
+            <strong className="text-[#1d6b3a]">OK</strong> cliente confirmou
+          </span>
         </div>
       </section>
 

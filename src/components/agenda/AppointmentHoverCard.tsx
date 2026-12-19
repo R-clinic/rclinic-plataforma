@@ -1,7 +1,11 @@
 "use client";
 
 import { STATUS_LABELS, type AgendaAppointment } from "@/lib/agenda/types";
-import { reminderEmpty, reminderLines } from "@/lib/agenda/reminder";
+import {
+  clientConfirmedText,
+  reminderEmpty,
+  reminderLines,
+} from "@/lib/agenda/reminder";
 import { formatLongDate, minutesToTime } from "@/lib/time/lisbon";
 
 export type HoverInfo = { staffName?: string; roomName?: string };
@@ -34,6 +38,7 @@ export function AppointmentHoverCard({
 
   const reminders = reminderLines(appt);
   const noReminder = reminderEmpty(appt);
+  const confirmed = clientConfirmedText(appt);
   const where = [info.staffName, info.roomName].filter(Boolean).join(" · ");
 
   return (
@@ -98,6 +103,9 @@ export function AppointmentHoverCard({
         >
           <span className="font-semibold">Lembrete: </span>
           {reminders.length ? reminders.join(" · ") : noReminder}
+          {confirmed ? (
+            <p className="mt-1 font-semibold text-[#1d6b3a]">{confirmed}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

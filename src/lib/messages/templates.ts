@@ -11,8 +11,8 @@ export type NoticeDetails = {
   count: number;
   old: string | null;
   pending: boolean;
-  /** Só nas notificações da equipa. */
-  what?: "created" | "changed" | "cancelled";
+  /** Só nas notificações da equipa. `declined` = desmarcou no link do lembrete. */
+  what?: "created" | "changed" | "cancelled" | "declined";
 };
 
 /** Lê os detalhes vindos da BD com cuidado (jsonb). */
@@ -24,7 +24,10 @@ export function parseDetails(v: unknown): NoticeDetails | null {
     : [];
   if (!times.length) return null;
   const what =
-    o.what === "created" || o.what === "changed" || o.what === "cancelled"
+    o.what === "created" ||
+    o.what === "changed" ||
+    o.what === "cancelled" ||
+    o.what === "declined"
       ? o.what
       : undefined;
   return {
@@ -56,6 +59,8 @@ export type MessageInput = {
   /** Campanhas: texto escrito na Definições → Campanhas e link "deixar de receber". */
   campaign?: { subject: string | null; body: string } | null;
   unsubUrl?: string | null;
+  /** Lembretes de consulta: link «Confirmar ou desmarcar» (/r/<código>). */
+  replyUrl?: string | null;
 };
 
 export type Rendered = {
@@ -136,11 +141,13 @@ export function renderSms(input: MessageInput, clinic: ClinicInfo): string {
     const what =
       input.kind === "class_reminder" ? "a sua aula" : "a sua consulta";
     const when = d.isTomorrow ? `amanha (${d.short})` : d.short;
-    const tail = phone
-      ? ` Se nao puder vir, avise-nos: ${phone}`
-      : clinic.portalOpen
-        ? ` Para desmarcar: ${host(clinic.appUrl)}/cliente`
-        : "";
+    const tail = input.replyUrl
+      ? ` Confirme ou desmarque: ${host(input.replyUrl)}`
+      : phone
+        ? ` Se nao puder vir, avise-nos: ${phone}`
+        : clinic.portalOpen
+          ? ` Para desmarcar: ${host(clinic.appUrl)}/cliente`
+          : "";
     body = `Rclinic: ${hello}lembramos ${what} ${when} as ${d.time}.${tail}`;
   } else {
     body = "Rclinic: mensagem da clinica.";
@@ -392,23 +399,27 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
 
   const what =
     input.kind === "class_reminder" ? "a sua aula" : "a sua consulta";
+  const reply = input.replyUrl ?? null;
   const lines = [
     hello,
     `Lembramos ${what} ${when}, às ${d.time}.`,
     ...(where ? [where] : []),
+    ...(reply ? [`Confirme que vem ou desmarque aqui: ${reply}`] : []),
     contact
       ? `Se não puder vir, avise-nos com antecedência: ${contact}.`
       : "Se não puder vir, avise-nos com antecedência.",
   ];
   const label = input.kind === "class_reminder" ? "aula" : "consulta";
+  // No email em HTML o link é um botão (a linha de texto fica só na versão simples).
+  const htmlLines = lines.map((l) =>
+    reply && l.endsWith(reply)
+      ? `<a href="${escapeHtml(reply)}" style="display:inline-block;background:#083050;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px">Confirmar ou desmarcar</a>`
+      : escapeHtml(l),
+  );
   return {
     subject: `Lembrete: ${label} ${d.isTomorrow ? "amanhã" : d.isToday ? "hoje" : d.short.replace("sab", "sáb")} às ${d.time}`,
     text: lines.join("\n\n") + `\n\n${footer}`,
-    html: wrapHtml(
-      `Lembrete da sua ${label}`,
-      lines.map(escapeHtml),
-      escapeHtml(footer),
-    ),
+    html: wrapHtml(`Lembrete da sua ${label}`, htmlLines, escapeHtml(footer)),
   };
 }
 
@@ -431,13 +442,15 @@ export function renderPush(input: MessageInput): PushMessage {
     const at = `${shortDay(d)} às ${d.time}`;
     const old = det.old ? dayParts(det.old, input.now) : null;
     const body =
-      det.what === "cancelled"
-        ? `Marcação online cancelada: ${at}.`
-        : det.what === "changed"
-          ? `Marcação online mudada${old ? ` de ${shortDay(old)} às ${old.time}` : ""} para ${at}.`
-          : det.pending
-            ? `Pedido de marcação online: ${at} (por confirmar).`
-            : `Nova marcação online: ${at}.`;
+      det.what === "declined"
+        ? `O cliente desmarcou pelo lembrete: ${at}.`
+        : det.what === "cancelled"
+          ? `Marcação online cancelada: ${at}.`
+          : det.what === "changed"
+            ? `Marcação online mudada${old ? ` de ${shortDay(old)} às ${old.time}` : ""} para ${at}.`
+            : det.pending
+              ? `Pedido de marcação online: ${at} (por confirmar).`
+              : `Nova marcação online: ${at}.`;
     return { title: "Agenda", body, url: "/agenda" };
   }
   if (

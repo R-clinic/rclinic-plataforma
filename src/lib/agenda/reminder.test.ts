@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderEmpty, reminderLines } from "./reminder";
+import { clientConfirmedText, reminderEmpty, reminderLines } from "./reminder";
 
 describe("estado do lembrete na agenda", () => {
   it("descreve cada envio em português", () => {
@@ -32,6 +32,19 @@ describe("estado do lembrete na agenda", () => {
         { ...base, status: "completed", startsAt: "2026-12-01T10:00:00Z" },
         now,
       ),
+    ).toBeNull();
+  });
+
+  it("confirmação do cliente só enquanto a marcação está por vir", () => {
+    const at = "2026-12-02T18:02:00Z";
+    expect(
+      clientConfirmedText({ clientConfirmedAt: at, status: "pending" }),
+    ).toMatch(/^Confirmou pelo lembrete · /);
+    expect(
+      clientConfirmedText({ clientConfirmedAt: at, status: "cancelled_late" }),
+    ).toBeNull();
+    expect(
+      clientConfirmedText({ clientConfirmedAt: null, status: "confirmed" }),
     ).toBeNull();
   });
 });

@@ -67,6 +67,7 @@ export type Database = {
           allow_overlap: boolean;
           cancel_reason: string | null;
           cancelled_at: string | null;
+          client_confirmed_at: string | null;
           client_id: string;
           client_pack_id: string | null;
           created_at: string;
@@ -93,6 +94,7 @@ export type Database = {
           allow_overlap?: boolean;
           cancel_reason?: string | null;
           cancelled_at?: string | null;
+          client_confirmed_at?: string | null;
           client_id: string;
           client_pack_id?: string | null;
           created_at?: string;
@@ -118,6 +120,7 @@ export type Database = {
           allow_overlap?: boolean;
           cancel_reason?: string | null;
           cancelled_at?: string | null;
+          client_confirmed_at?: string | null;
           client_id?: string;
           client_pack_id?: string | null;
           created_at?: string;
@@ -2070,6 +2073,7 @@ export type Database = {
           provider: string | null;
           provider_ref: string | null;
           ref_at: string | null;
+          reply_code: string | null;
           scheduled_for: string;
           sent_at: string | null;
           staff_id: string | null;
@@ -2098,6 +2102,7 @@ export type Database = {
           provider?: string | null;
           provider_ref?: string | null;
           ref_at?: string | null;
+          reply_code?: string | null;
           scheduled_for?: string;
           sent_at?: string | null;
           staff_id?: string | null;
@@ -2125,6 +2130,7 @@ export type Database = {
           provider?: string | null;
           provider_ref?: string | null;
           ref_at?: string | null;
+          reply_code?: string | null;
           scheduled_for?: string;
           sent_at?: string | null;
           staff_id?: string | null;
@@ -4057,6 +4063,7 @@ export type Database = {
           id: string;
           kind: Database["public"]["Enums"]["message_kind"];
           offer_expires_at: string;
+          reply_code: string;
           sms_sender: string;
           starts_at: string;
           test_body: string;
@@ -4558,6 +4565,19 @@ export type Database = {
         Returns: undefined;
       };
       push_unsubscribe: { Args: { p_endpoint: string }; Returns: undefined };
+      reminder_reply: {
+        Args: { p_action: string; p_code: string };
+        Returns: string;
+      };
+      reminder_reply_info: {
+        Args: { p_code: string };
+        Returns: {
+          cutoff_hours: number;
+          late: boolean;
+          starts_at: string;
+          state: string;
+        }[];
+      };
       report_activity: {
         Args: { p_from: string; p_to: string };
         Returns: Json;

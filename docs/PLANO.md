@@ -468,3 +468,16 @@ Ver também `docs/DUVIDAS-LEGAIS.md`.
 10. Arranque em paralelo com o Zappy → um só sistema aceita cada tipo de marcação.
 11. Manutenção por quem não programa → fases pequenas, testes, `CLAUDE.md` sempre atualizado.
 12. Custos mensais → estimativa antes de assinar cada serviço.
+
+## Melhorias propostas a 2026-12-19 (aprovadas pelo Rodrigo: «Todas»)
+
+Uma de cada vez, cada uma no seu pedido:
+
+- [x] 1. Confirmar ou desmarcar pelo link do lembrete (consultas; aulas de Pilates depois).
+- [ ] 2. Controlo de faltas (contador na ficha, aviso na marcação, bloqueio opcional das marcações online).
+- [ ] 3. Aviso de pack a acabar (2 sessões) ou a expirar (15 dias), para a receção e o cliente.
+- [ ] 4. Ecrã «Hoje» para a receção.
+- [ ] 5. Inquérito de satisfação (só com o consentimento «inquéritos»).
+- [ ] 6. Relatório de ocupação por profissional e taxa de faltas.
+- [ ] 7. Chamar de volta quem deixou de vir (campanhas; dúvidas 24–25, opção mais cautelosa).
+- [ ] 8. Agenda pessoal no calendário do telemóvel (só «Ocupado», sem nomes).

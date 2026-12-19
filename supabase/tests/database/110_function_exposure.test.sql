@@ -13,8 +13,9 @@ select results_eq(
   $$ values ('messages_unsubscribe_info(text)'), ('messages_unsubscribe(text)'),
             ('payment_request_payment(text,uuid)'), ('payment_request_start(text,text,text)'),
             ('payment_request_view(text)'), ('portal_is_open()'),
+            ('reminder_reply_info(text)'), ('reminder_reply(text,text)'),
             ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()') $$,
-  'anónimos só chamam as funções do site, portal_is_open, "deixar de receber" e o link do pedido de pagamento'
+  'anónimos só chamam as funções do site, portal_is_open, "deixar de receber", o link do pedido de pagamento e o link do lembrete'
 );
 
 select is_empty(
