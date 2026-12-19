@@ -2842,6 +2842,8 @@ export type Database = {
           max_future_bookings: number;
           min_age_years: number;
           min_lead_minutes: number;
+          no_show_block: number | null;
+          no_show_months: number;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2853,6 +2855,8 @@ export type Database = {
           max_future_bookings?: number;
           min_age_years?: number;
           min_lead_minutes?: number;
+          no_show_block?: number | null;
+          no_show_months?: number;
           updated_at?: string;
         };
         Update: {
@@ -2863,6 +2867,8 @@ export type Database = {
           max_future_bookings?: number;
           min_age_years?: number;
           min_lead_minutes?: number;
+          no_show_block?: number | null;
+          no_show_months?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -3670,6 +3676,15 @@ export type Database = {
       campaign_send: { Args: { p_id: string }; Returns: number };
       cash_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
       client_account: { Args: { p_client: string }; Returns: Json };
+      client_attendance: {
+        Args: { p_ids: string[] };
+        Returns: {
+          client_id: string;
+          late_cancels: number;
+          months: number;
+          no_shows: number;
+        }[];
+      };
       client_consent_state: {
         Args: { p_client: string };
         Returns: {

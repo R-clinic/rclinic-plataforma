@@ -4,6 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { tint } from "@/lib/color";
 import { loadContacts } from "@/lib/clients/contacts";
 import { insuranceHint } from "@/lib/insurance/insurance";
+import {
+  attendanceMap,
+  attendanceSerious,
+  attendanceText,
+} from "@/lib/clients/attendance";
 import { dateKeyOf, fromLocal, localMinutes } from "@/lib/time/lisbon";
 import { parseTstzRange } from "@/lib/time/pgrange";
 import { type AgendaView, viewRange } from "./range";
@@ -162,7 +167,10 @@ export async function loadAgenda(
   const canBook =
     permissions.includes("agenda.manage") ||
     permissions.includes("agenda.manage_own");
-  const [contacts, remRes, waitlist] = await Promise.all([
+  const clientIds = [
+    ...new Set((apptRes.data ?? []).map((a) => a.client?.id ?? "")),
+  ].filter(Boolean);
+  const [contacts, remRes, waitlist, attRes] = await Promise.all([
     loadContacts(
       supabase,
       (apptRes.data ?? []).map((a) => a.client?.id ?? ""),
@@ -178,7 +186,12 @@ export async function loadAgenda(
           deadlines: DEFAULT_DEADLINES,
           closed: [],
         }),
+    // Controlo de faltas (só números; a BD só responde à equipa).
+    clientIds.length
+      ? supabase.rpc("client_attendance", { p_ids: clientIds })
+      : Promise.resolve({ data: [] as never[], error: null }),
   ]);
+  const attendance = attendanceMap(attRes.data);
   const reminders = new Map<string, AppointmentReminder[]>();
   for (const r of remRes.data ?? []) {
     const list = reminders.get(r.appointment_id) ?? [];
@@ -207,6 +220,8 @@ export async function loadAgenda(
       reminders: reminders.get(a.id) ?? [],
       clientConfirmedAt: a.client_confirmed_at,
       agendaNote: a.client?.agenda_note ?? null,
+      attendance: attendanceText(attendance.get(a.client?.id ?? "")),
+      attendanceSerious: attendanceSerious(attendance.get(a.client?.id ?? "")),
       insurance: insuranceHint(
         (a.client?.client_insurances ?? []).map((i) => ({
           id: "",

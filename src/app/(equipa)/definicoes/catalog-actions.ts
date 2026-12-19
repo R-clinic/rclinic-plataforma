@@ -325,6 +325,8 @@ export async function savePortalSettings(
     minLeadHours: String(input?.minLeadHours ?? ""),
     maxDaysAhead: String(input?.maxDaysAhead ?? ""),
     maxFutureBookings: String(input?.maxFutureBookings ?? ""),
+    noShowBlock: String(input?.noShowBlock ?? ""),
+    noShowMonths: String(input?.noShowMonths ?? ""),
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();

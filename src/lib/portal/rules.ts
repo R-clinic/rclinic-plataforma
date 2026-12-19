@@ -16,6 +16,7 @@ const PORTAL_HINTS = new Set([
   "not_found",
   "not_changeable",
   "too_late",
+  "no_show_blocked",
 ]);
 
 /** Erro da BD → mensagem para o cliente (nunca mostra detalhes técnicos). */

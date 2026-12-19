@@ -4,6 +4,10 @@ export type PortalSettingsInput = {
   minLeadHours: string;
   maxDaysAhead: string;
   maxFutureBookings: string;
+  /** Faltas que impedem marcar online; vazio = não bloqueia. */
+  noShowBlock: string;
+  /** Meses contados para as faltas (aviso e bloqueio). */
+  noShowMonths: string;
 };
 
 export type PortalSettingsRow = {
@@ -12,6 +16,8 @@ export type PortalSettingsRow = {
   min_lead_minutes: number;
   max_days_ahead: number;
   max_future_bookings: number;
+  no_show_block: number | null;
+  no_show_months: number;
 };
 
 const int = (s: string) =>
@@ -36,6 +42,16 @@ export function parsePortalSettings(
       ok: false,
       message: "Marcações futuras por cliente: entre 1 e 100.",
     };
+  const blockText = input.noShowBlock.trim();
+  const block = blockText === "" ? null : int(blockText);
+  if (block !== null && !(block >= 1 && block <= 20))
+    return {
+      ok: false,
+      message: "Faltas para deixar de marcar online: entre 1 e 20, ou vazio.",
+    };
+  const months = int(input.noShowMonths);
+  if (!(months >= 1 && months <= 24))
+    return { ok: false, message: "Faltas contadas: entre 1 e 24 meses." };
   return {
     ok: true,
     row: {
@@ -44,6 +60,8 @@ export function parsePortalSettings(
       min_lead_minutes: lead * 60,
       max_days_ahead: days,
       max_future_bookings: max,
+      no_show_block: block,
+      no_show_months: months,
     },
   };
 }

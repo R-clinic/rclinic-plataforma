@@ -81,6 +81,10 @@ export type AgendaAppointment = {
   /** Quando o cliente confirmou pelo link do lembrete (null = ainda não). */
   clientConfirmedAt: string | null;
   agendaNote: string | null;
+  /** «Faltou 2 vezes nos últimos 6 meses»; vazio = sem faltas. */
+  attendance: string;
+  /** 2 ou mais faltas no período: aviso a vermelho. */
+  attendanceSerious: boolean;
   /** «Tem seguro: Médis» (seguros em vigor no dia da marcação); vazio = nenhum. */
   insurance: string;
   serviceId: string;

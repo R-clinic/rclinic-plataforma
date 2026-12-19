@@ -475,7 +475,7 @@ Ver também `docs/DUVIDAS-LEGAIS.md`.
 Uma de cada vez, cada uma no seu pedido:
 
 - [x] 1. Confirmar ou desmarcar pelo link do lembrete (consultas; aulas de Pilates depois).
-- [ ] 2. Controlo de faltas (contador na ficha, aviso na marcação, bloqueio opcional das marcações online).
+- [x] 2. Controlo de faltas (contador na ficha, aviso na marcação, bloqueio opcional das marcações online).
 - [ ] 3. Aviso de pack a acabar (2 sessões) ou a expirar (15 dias), para a receção e o cliente.
 - [ ] 4. Ecrã «Hoje» para a receção.
 - [ ] 5. Inquérito de satisfação (só com o consentimento «inquéritos»).
