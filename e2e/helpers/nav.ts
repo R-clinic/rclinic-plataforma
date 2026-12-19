@@ -5,8 +5,9 @@ import type { Page } from "@playwright/test";
  * no computador está sempre à vista.
  */
 export async function mainNav(page: Page) {
-  const burger = page.getByTestId("mobile-menu");
-  if (await burger.isVisible()) {
+  // O Next guarda páginas anteriores escondidas: só conta o botão à vista.
+  const burger = page.getByTestId("mobile-menu").filter({ visible: true });
+  if ((await burger.count()) > 0) {
     await burger.click();
     await page.getByRole("dialog", { name: "Menu" }).waitFor();
   }

@@ -81,6 +81,24 @@ test("menu ☰ no telemóvel: desliza com o nome, as páginas e «Sair»", async
   await expect(drawer).toBeHidden();
 });
 
+test("o logótipo da área da equipa volta ao site da clínica", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto("/agenda");
+  // Localmente site e agenda partilham o endereço: o logótipo abre a página inicial do site.
+  const logo = page.getByTestId("staff-logo").filter({ visible: true });
+  await expect(logo).toHaveAttribute("href", "/");
+  await expect(logo).toHaveAccessibleName("Rclinic — site da clínica");
+  await logo.click();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Fisioterapia e Pilates em Vagos",
+    }),
+  ).toBeVisible();
+});
+
 test("ficha do cliente: «Nova marcação» abre a agenda com o cliente escolhido", async ({
   page,
 }) => {

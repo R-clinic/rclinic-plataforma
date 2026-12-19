@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOutAction } from "@/app/entrar/actions";
 import { isCurrent, staffLinks } from "@/lib/nav";
+import { siteHomeHref } from "@/lib/site/hosts";
 import { ClientSearch } from "./ClientSearch";
 
 type Me = { name: string; role: string; color: string; initials: string };
@@ -24,9 +25,15 @@ function Avatar({ me }: { me: Me }) {
   );
 }
 
+/** O logótipo leva ao site da clínica (a agenda está sempre no menu). */
 function Logo() {
   return (
-    <Link href="/agenda" aria-label="Rclinic — agenda" className="flex-none">
+    <a
+      href={siteHomeHref(process.env.NEXT_PUBLIC_SITE_URL)}
+      aria-label="Rclinic — site da clínica"
+      data-testid="staff-logo"
+      className="flex-none"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
       <img
         src="/brand/logo-horizontal.svg"
@@ -35,7 +42,7 @@ function Logo() {
         height={142}
         className="h-7 w-auto"
       />
-    </Link>
+    </a>
   );
 }
 

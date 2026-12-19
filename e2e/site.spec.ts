@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { mainNav } from "./helpers/nav";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
 
@@ -67,18 +68,40 @@ test("o site mostra só as promoções em vigor e as páginas principais", async
     page.getByRole("link", { name: "Marcar online" }).first(),
   ).toHaveAttribute("href", /\/cliente$/);
 
-  await page
-    .getByRole("navigation", { name: "Principal" })
-    .getByRole("link", { name: "Pilates" })
-    .click();
+  await (await mainNav(page)).getByRole("link", { name: "Pilates" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Pilates em grupos pequenos" }),
   ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Principal" })
-    .getByRole("link", { name: "Contactos" })
-    .click();
+  await (await mainNav(page)).getByRole("link", { name: "Contactos" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Contactos" }),
   ).toBeVisible();
+});
+
+test("telemóvel: o site tem o menu ☰ com as páginas, «Marcar online» e «Área da equipa»", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "só no telemóvel");
+  await page.goto("/");
+  // A barra fica numa linha: logótipo, «Marcar online» e ☰.
+  const bar = await page.getByRole("banner").boundingBox();
+  expect(bar!.height).toBeLessThanOrEqual(72);
+  await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(
+    0,
+  );
+
+  await page.getByTestId("mobile-menu").click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(
+    drawer.getByRole("link", { name: "Marcar online" }),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("link", { name: "Área da equipa" }),
+  ).toHaveAttribute("href", /\/entrar$/);
+  await drawer.getByRole("link", { name: "Pilates" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Pilates em grupos pequenos" }),
+  ).toBeVisible();
+  await expect(drawer).toBeHidden();
 });
