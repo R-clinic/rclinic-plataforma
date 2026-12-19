@@ -68,6 +68,11 @@ export function AppointmentHoverCard({
           ⚠ {appt.attendance}
         </p>
       ) : null}
+      {appt.packAlerts.map((t) => (
+        <p key={t} className="mt-1 text-xs font-semibold text-[#083050]">
+          {t}
+        </p>
+      ))}
 
       <div className="mt-2.5 border-t border-[#ece9e2] pt-2.5">
         <p className="font-semibold">
