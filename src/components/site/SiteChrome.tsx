@@ -4,6 +4,7 @@ import { siteUrl } from "@/lib/supabase/env";
 import { formatPhonePt } from "@/lib/site/format";
 import { hostsFrom } from "@/lib/site/hosts";
 import type { SiteInfo } from "@/lib/site/data";
+import { SiteMobileMenu } from "./SiteMobileMenu";
 
 /**
  * Endereço da plataforma (agenda) para os botões "Marcar online". Com domínio próprio
@@ -26,7 +27,7 @@ const NAV = [
 export function SiteHeader({ current }: { current: string }) {
   return (
     <header className="w-full bg-white shadow-[0_1px_0_#ebe7de]">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6 md:py-4">
         <Link
           href="/"
           aria-label="Rclinic — início"
@@ -38,12 +39,27 @@ export function SiteHeader({ current }: { current: string }) {
             alt="Rclinic"
             width={378}
             height={142}
-            className="h-10 w-auto"
+            className="h-9 w-auto md:h-10"
           />
         </Link>
+        {/* Telemóvel: «Marcar online» à vista e o resto no menu ☰. */}
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          <a
+            href={appLink("/cliente")}
+            className="bg-brand inline-flex min-h-11 items-center rounded-[12px] px-4 text-[15px] font-bold whitespace-nowrap text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
+          >
+            Marcar online
+          </a>
+          <SiteMobileMenu
+            nav={NAV}
+            current={current}
+            teamHref={appLink("/entrar")}
+            bookHref={appLink("/cliente")}
+          />
+        </div>
         <nav
           aria-label="Principal"
-          className="flex flex-1 flex-wrap gap-x-6 gap-y-1 text-base font-semibold"
+          className="hidden flex-1 flex-wrap gap-x-6 gap-y-1 text-base font-semibold md:flex"
         >
           {NAV.map((n) => (
             <Link
@@ -56,7 +72,7 @@ export function SiteHeader({ current }: { current: string }) {
             </Link>
           ))}
         </nav>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="hidden flex-wrap items-center gap-3 md:flex">
           <a
             href={appLink("/entrar")}
             className="text-brand inline-flex min-h-11 items-center rounded-[12px] bg-[#f1f4f8] px-4 text-[15px] font-semibold"

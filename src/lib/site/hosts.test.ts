@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostsFrom, publicSiteUrl, routeByHost } from "./hosts";
+import { hostsFrom, publicSiteUrl, routeByHost, siteHomeHref } from "./hosts";
 
 const APP = "https://agenda.rclinicvagos.pt";
 
@@ -60,5 +60,16 @@ describe("publicSiteUrl", () => {
       "https://rclinic-plataforma.vercel.app",
     );
     expect(publicSiteUrl(undefined)).toBe("http://localhost:3000");
+  });
+});
+
+describe("siteHomeHref", () => {
+  it("com domínio próprio vai para o site (não para a área de cliente)", () => {
+    expect(siteHomeHref(APP)).toBe("https://rclinicvagos.pt/");
+    expect(siteHomeHref(` ${APP}\n`)).toBe("https://rclinicvagos.pt/");
+  });
+  it("sem agenda. o site está no mesmo endereço", () => {
+    expect(siteHomeHref("https://rclinic-plataforma.vercel.app")).toBe("/");
+    expect(siteHomeHref(undefined)).toBe("/");
   });
 });

@@ -71,5 +71,15 @@ export function publicSiteUrl(appUrl: string | undefined): string {
   return (appUrl ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
+/**
+ * Página inicial do site, para o logótipo da área da equipa: com domínio próprio é
+ * https://rclinicvagos.pt/ (na agenda, "/" iria para a área de cliente); sem ele
+ * (local, pré-visualizações) site e agenda estão no mesmo endereço e basta "/".
+ */
+export function siteHomeHref(appUrl: string | undefined): string {
+  const hosts = hostsFrom(appUrl?.trim());
+  return hosts ? `https://${hosts.site[0]}/` : "/";
+}
+
 /** Páginas que os motores de busca podem ver (o resto é a plataforma: não se indexa). */
 export const INDEXABLE_PATHS = [...SITE_PATHS, "/privacidade"] as const;
