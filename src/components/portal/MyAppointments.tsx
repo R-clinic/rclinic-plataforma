@@ -4,6 +4,8 @@ import { formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { cancelAction } from "@/app/cliente/actions";
+import { formatEuros } from "@/lib/money";
+import { payHref } from "@/lib/payments/rules";
 import type { PortalAppointment } from "@/lib/portal/queries";
 
 const STATUS: Partial<Record<PortalAppointment["status"], string>> = {
@@ -19,9 +21,12 @@ const STATUS: Partial<Record<PortalAppointment["status"], string>> = {
 function Item({
   a,
   cutoffHours,
+  payCents,
 }: {
   a: PortalAppointment;
   cutoffHours: number;
+  /** Pode pagar-se antes, online (valor em falta). */
+  payCents?: number;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -40,6 +45,15 @@ function Item({
         {a.serviceName} · {a.staffName}
       </span>
       <span className="text-muted text-sm">{STATUS[a.status]}</span>
+      {active && payCents ? (
+        <Link
+          href={payHref([`a:${a.id}`])}
+          data-testid="pay-before"
+          className="flex h-10 w-fit items-center rounded-xl bg-[#083050] px-3 text-sm font-semibold text-white"
+        >
+          Pagar já · {formatEuros(payCents)}
+        </Link>
+      ) : null}
       {active && a.canChange ? (
         confirm ? (
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#fdecec] p-3 text-sm">
@@ -105,8 +119,11 @@ export function MyAppointments({
   items,
   cutoffHours,
   now,
+  payable = {},
 }: {
   items: PortalAppointment[];
+  /** Consultas que se podem pagar antes: id → valor (cêntimos). */
+  payable?: Record<string, number>;
   cutoffHours: number;
   /** Agora (ms), vindo do servidor, para separar próximas e anteriores. */
   now: number;
@@ -130,7 +147,12 @@ export function MyAppointments({
         {upcoming.length ? (
           <ul className="flex flex-col gap-3">
             {upcoming.map((a) => (
-              <Item key={a.id} a={a} cutoffHours={cutoffHours} />
+              <Item
+                key={a.id}
+                a={a}
+                cutoffHours={cutoffHours}
+                payCents={payable[a.id]}
+              />
             ))}
           </ul>
         ) : (

@@ -4,15 +4,13 @@ import { refresh } from "next/cache";
 import { isUuid } from "@/lib/agenda/booking";
 import { providersFromEnv } from "@/lib/messages/providers";
 import { paymentRequestEmail } from "@/lib/payments/email";
-import { onlineError } from "@/lib/payments/rules";
+import { onlineError, PAYABLE_KEY } from "@/lib/payments/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 type R = { ok: boolean; message: string };
 const BAD: R = { ok: false, message: "Pedido inválido." };
-const KEY =
-  /^(m:[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}|p:[0-9a-f-]{36}|a:[0-9a-f-]{36})$/;
 
 /**
  * Ficha do cliente → «Pedir pagamento por email»: a BD cria o pedido (só payments.manage)
@@ -27,7 +25,7 @@ export async function createPaymentRequestAction(
     !Array.isArray(keys) ||
     keys.length === 0 ||
     keys.length > 30 ||
-    !keys.every((k) => KEY.test(k))
+    !keys.every((k) => PAYABLE_KEY.test(k))
   )
     return { ok: false, message: "Escolhe o que pedir." };
   const supabase = await createClient();

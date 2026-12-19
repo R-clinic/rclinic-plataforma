@@ -6,9 +6,10 @@
 import { normalizePhone } from "@/lib/phone";
 
 export type OnlineMethod = "mbway" | "mb_reference";
-export type PayableKind = "pilates" | "pack" | "appointment";
+export type PayableKind =
+  "pilates" | "pack" | "appointment" | "upcoming" | "class";
 
-/** Uma coisa por pagar (chave estável: m:/p:/a:). */
+/** Uma coisa por pagar (chave estável: m:/p:/a:/e:). */
 export type Payable = {
   key: string;
   kind: PayableKind;
@@ -52,7 +53,17 @@ export const KIND_NAME: Record<PayableKind, string> = {
   pilates: "Mensalidade do Pilates",
   pack: "Pack",
   appointment: "Consulta em dívida",
+  upcoming: "Consulta marcada",
+  class: "Aula de Pilates",
 };
+
+const PAYABLE_KINDS: readonly PayableKind[] = [
+  "pilates",
+  "pack",
+  "appointment",
+  "upcoming",
+  "class",
+];
 
 /**
  * As 7 possibilidades escolhidas pelo Rodrigo (2026-12-19), cada uma com o seu
@@ -63,7 +74,13 @@ export const ONLINE_OPTIONS: {
   id: string;
   label: string;
   description: string;
-  column?: "allow_pilates" | "allow_packs" | "allow_debts" | "allow_requests";
+  column?:
+    | "allow_pilates"
+    | "allow_packs"
+    | "allow_debts"
+    | "allow_requests"
+    | "allow_upcoming"
+    | "allow_classes";
   soon?: string;
 }[] = [
   {
@@ -96,14 +113,15 @@ export const ONLINE_OPTIONS: {
     id: "before",
     label: "Pagar antes da consulta",
     description:
-      "Consultas marcadas pela receção podem ser pagas antes, sem ser obrigatório.",
-    soon: "Parte B",
+      "Consultas já marcadas (pela receção ou online) podem ser pagas antes, sem ser obrigatório.",
+    column: "allow_upcoming",
   },
   {
     id: "single",
     label: "Aula avulsa ou experimental de Pilates",
-    description: "Pagar ao reservar uma aula avulsa ou experimental.",
-    soon: "Parte B",
+    description:
+      "Aulas avulsas e experimentais marcadas e ainda por pagar, ao preço do preçário do Pilates. Ao reservar a experimental na área de cliente aparece logo «Pagar agora».",
+    column: "allow_classes",
   },
   {
     id: "booking",
@@ -122,15 +140,12 @@ export function parsePayables(v: unknown): Payable[] {
   return v.flatMap((x) => {
     const o = (x ?? {}) as Record<string, unknown>;
     const kind = o.kind;
-    if (
-      typeof o.key !== "string" ||
-      (kind !== "pilates" && kind !== "pack" && kind !== "appointment")
-    )
-      return [];
+    const k = PAYABLE_KINDS.find((x) => x === kind);
+    if (typeof o.key !== "string" || !k) return [];
     return [
       {
         key: o.key,
-        kind,
+        kind: k,
         label: str(o.label) ?? "",
         amountCents: num(o.amount_cents),
         dueOn: str(o.due_on),
@@ -224,6 +239,8 @@ export type OnlineSettingsForm = {
   allow_packs: boolean;
   allow_debts: boolean;
   allow_requests: boolean;
+  allow_upcoming: boolean;
+  allow_classes: boolean;
   method_mbway: boolean;
   method_reference: boolean;
   reference_days: string;
@@ -258,3 +275,28 @@ export function parseOnlineSettings(f: OnlineSettingsForm):
     value: { ...f, reference_days: ref, request_days: req },
   };
 }
+
+/** Link para pagar já certas linhas na área de cliente (`?pagar=a:…,e:…`). */
+export function payHref(keys: string[]) {
+  return `/cliente/pagamentos?pagar=${encodeURIComponent(keys.join(","))}`;
+}
+
+/**
+ * Linhas a escolher logo ao abrir «Pagamentos»: as do link (`?pagar=`) que ainda
+ * estão por pagar; sem link, as que já estão em atraso.
+ */
+export function initialPicked(lines: Payable[], param: unknown): string[] {
+  const wanted =
+    typeof param === "string"
+      ? new Set(param.split(",").filter((k) => /^[a-z]:[\w:-]{1,80}$/.test(k)))
+      : null;
+  if (wanted?.size) {
+    const hit = lines.filter((l) => wanted.has(l.key)).map((l) => l.key);
+    if (hit.length) return hit;
+  }
+  return lines.filter((l) => l.overdue).map((l) => l.key);
+}
+
+/** Chave de uma linha por pagar (validada antes de ir à BD, que volta a confirmar). */
+export const PAYABLE_KEY =
+  /^(m:[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}|[pae]:[0-9a-f-]{36})$/;

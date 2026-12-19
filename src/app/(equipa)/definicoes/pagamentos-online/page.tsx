@@ -56,6 +56,8 @@ export default async function OnlinePaymentsSettingsPage() {
           allow_packs: s.allow_packs,
           allow_debts: s.allow_debts,
           allow_requests: s.allow_requests,
+          allow_upcoming: s.allow_upcoming,
+          allow_classes: s.allow_classes,
           method_mbway: s.method_mbway,
           method_reference: s.method_reference,
           reference_days: String(s.reference_days),
