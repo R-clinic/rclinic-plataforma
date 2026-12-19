@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   createAgendaFixture,
+  retireAgendaFixture,
   openAppointment,
   type AgendaFixture,
 } from "./helpers/agenda";
@@ -42,10 +43,7 @@ test.afterEach(async () => {
   for (const id of authIds) await sb.auth.admin.deleteUser(id);
   users = [];
   authIds = [];
-  await sb
-    .from("staff_members")
-    .update({ is_active: false })
-    .eq("id", fx.staffId);
+  await retireAgendaFixture(fx);
   await sb.from("clients").update({ is_active: false }).eq("id", clientId);
 });
 

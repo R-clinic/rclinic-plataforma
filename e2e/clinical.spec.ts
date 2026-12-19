@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
+import {
+  createAgendaFixture,
+  retireAgendaFixture,
+  type AgendaFixture,
+} from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { hasSupabase, type TestUser } from "./helpers/supabase";
@@ -35,10 +39,7 @@ test.afterEach(async () => {
     await sb.auth.admin.deleteUser(u.userId);
   }
   users = [];
-  await sb
-    .from("staff_members")
-    .update({ is_active: false })
-    .eq("id", fx.staffId);
+  await retireAgendaFixture(fx);
   await sb.from("clients").update({ is_active: false }).eq("id", clientId);
 });
 
