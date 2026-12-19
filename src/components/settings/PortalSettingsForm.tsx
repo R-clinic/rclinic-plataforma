@@ -68,6 +68,36 @@ export function PortalSettingsForm({
         {num("maxDaysAhead", "Marcar até", "dias à frente")}
         {num("maxFutureBookings", "Máximo de marcações futuras", "por cliente")}
       </div>
+      <fieldset className="flex flex-col gap-3 rounded-xl border border-[#ece9e2] p-4">
+        <legend className="px-1 font-semibold">Faltas</legend>
+        <p className="text-muted text-sm">
+          A agenda e a ficha avisam quantas vezes o cliente faltou ou desmarcou
+          tarde. Pode também deixar de aceitar marcações online de quem falta
+          muito: a receção continua a poder marcar.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {num("noShowMonths", "Contar as faltas dos últimos", "meses")}
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-semibold">
+              Deixar de marcar online a partir de
+            </span>
+            <span className="flex items-center gap-2">
+              <input
+                inputMode="numeric"
+                className={`${inputCls} w-24`}
+                value={v.noShowBlock}
+                placeholder="—"
+                data-testid="no-show-block"
+                onChange={(e) => set("noShowBlock", e.target.value)}
+              />
+              faltas
+            </span>
+            <span className="text-muted text-xs">
+              Vazio = nunca bloqueia (só avisa).
+            </span>
+          </label>
+        </div>
+      </fieldset>
       <p className="text-muted text-sm">
         Que serviços aparecem no portal escolhe-se em cada serviço (“Marcação
         online”).

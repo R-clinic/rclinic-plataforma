@@ -59,6 +59,15 @@ export function AppointmentHoverCard({
           {[appt.clientPhone, appt.clientEmail].filter(Boolean).join(" · ")}
         </p>
       ) : null}
+      {appt.attendance ? (
+        <p
+          className={`mt-1 text-xs font-semibold ${
+            appt.attendanceSerious ? "text-[#8a1c14]" : "text-[#5c4415]"
+          }`}
+        >
+          ⚠ {appt.attendance}
+        </p>
+      ) : null}
 
       <div className="mt-2.5 border-t border-[#ece9e2] pt-2.5">
         <p className="font-semibold">

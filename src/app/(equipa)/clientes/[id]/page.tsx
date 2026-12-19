@@ -38,6 +38,12 @@ import {
   type ClientAppointment,
 } from "@/lib/clients/queries";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import {
+  attendanceChip,
+  attendanceMap,
+  attendanceSerious,
+  attendanceText,
+} from "@/lib/clients/attendance";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
@@ -163,10 +169,14 @@ export default async function ClientPage({
     getMyPermissions(),
   ]);
   if (!client) notFound(); // sem permissão o RLS também não devolve nada
-  const [standing] = await Promise.all([
+  const supabaseAtt = await createClient();
+  const [standing, attRes] = await Promise.all([
     clientStanding(client),
+    supabaseAtt.rpc("client_attendance", { p_ids: [id] }),
     logClientView(id),
   ]);
+  // Controlo de faltas (faltas e desmarcações tardias no período das Definições → Portal).
+  const attendance = attendanceMap(attRes.data).get(id) ?? null;
   const sp = await searchParams;
   const saved = sp.guardado === "1";
   const merged = sp.juntou === "1";
@@ -292,6 +302,19 @@ export default async function ClientPage({
                 className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${CLIENT_STATUS_STYLE[standing.status]}`}
               >
                 {CLIENT_STATUS_LABELS[standing.status]}
+              </span>
+            ) : null}
+            {attendance ? (
+              <span
+                data-testid="client-attendance"
+                title={attendanceText(attendance)}
+                className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${
+                  attendanceSerious(attendance)
+                    ? "bg-[#fbeceb] text-[#8a1c14]"
+                    : "bg-[#fbf6ec] text-[#5c4415]"
+                }`}
+              >
+                {attendanceChip(attendance)}
               </span>
             ) : null}
           </div>

@@ -411,6 +411,19 @@ export function AppointmentDialog({
                 onCheckout={() => setSelling(true)}
               />
             ) : null}
+            {appt.attendance ? (
+              <p
+                data-testid="appt-attendance"
+                className={`rounded-xl p-3 text-sm ${
+                  appt.attendanceSerious
+                    ? "bg-[#fbeceb] text-[#8a1c14]"
+                    : "bg-[#fbf6ec] text-[#5c4415]"
+                }`}
+              >
+                <span aria-hidden="true">⚠ </span>
+                {appt.attendance}.
+              </p>
+            ) : null}
             {appt.insurance ? (
               <p
                 data-testid="appt-insurance"

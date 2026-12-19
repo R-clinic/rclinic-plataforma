@@ -12,7 +12,7 @@ const PORT = 3100;
 const isCI = !!process.env.CI;
 
 const GLOBAL_SPECS =
-  /(moloni|settings-site|settings-holidays|online-booking-pay)\.spec\.ts$/;
+  /(moloni|settings-site|settings-holidays|settings-no-shows|online-booking-pay)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",

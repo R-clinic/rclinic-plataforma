@@ -17,7 +17,7 @@ export default async function PortalSettingsPage() {
   const { data: s } = await supabase
     .from("portal_settings")
     .select(
-      "is_open, cancel_cutoff_hours, min_lead_minutes, max_days_ahead, max_future_bookings",
+      "is_open, cancel_cutoff_hours, min_lead_minutes, max_days_ahead, max_future_bookings, no_show_block, no_show_months",
     )
     .single();
   if (!s) return <p>Não foi possível ler as regras do portal.</p>;
@@ -33,6 +33,8 @@ export default async function PortalSettingsPage() {
           minLeadHours: String(Math.round(s.min_lead_minutes / 60)),
           maxDaysAhead: String(s.max_days_ahead),
           maxFutureBookings: String(s.max_future_bookings),
+          noShowBlock: s.no_show_block === null ? "" : String(s.no_show_block),
+          noShowMonths: String(s.no_show_months),
         }}
       />
     </section>
