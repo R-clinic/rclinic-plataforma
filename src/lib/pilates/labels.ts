@@ -38,6 +38,20 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   other: "Outro",
 };
 
+/** Formas de pagamento incluindo as só online (referência Multibanco paga pelo cliente). */
+export type AnyPaymentMethod = PaymentMethod | "mb_reference";
+
+export const ANY_METHOD_LABEL: Record<AnyPaymentMethod, string> = {
+  ...METHOD_LABEL,
+  mb_reference: "Referência Multibanco",
+};
+
+/** "MB WAY", ou "Online · MB WAY" quando o cliente pagou online. */
+export function paymentMethodLabel(method: string, online = false) {
+  const label = ANY_METHOD_LABEL[method as AnyPaymentMethod] ?? method;
+  return online ? `Online · ${label}` : label;
+}
+
 export const PAYMENT_KIND_LABEL: Record<PaymentKind, string> = {
   pilates_monthly: "Mensalidade de Pilates",
   pilates_single: "Aula avulsa",

@@ -1932,6 +1932,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["payment_kind"];
           method: Database["public"]["Enums"]["payment_method"];
           note: string | null;
+          online_payment_id: string | null;
           paid_on: string;
           period_month: string | null;
           pilates_product_id: string | null;
@@ -1954,6 +1955,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["payment_kind"];
           method: Database["public"]["Enums"]["payment_method"];
           note?: string | null;
+          online_payment_id?: string | null;
           paid_on?: string;
           period_month?: string | null;
           pilates_product_id?: string | null;
@@ -1975,6 +1977,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["payment_kind"];
           method?: Database["public"]["Enums"]["payment_method"];
           note?: string | null;
+          online_payment_id?: string | null;
           paid_on?: string;
           period_month?: string | null;
           pilates_product_id?: string | null;
@@ -2017,6 +2020,13 @@ export type Database = {
             columns: ["enrollment_id"];
             isOneToOne: false;
             referencedRelation: "class_enrollments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_online_fk";
+            columns: ["online_payment_id"];
+            isOneToOne: false;
+            referencedRelation: "online_payments";
             referencedColumns: ["id"];
           },
           {
@@ -2293,6 +2303,141 @@ export type Database = {
           },
         ];
       };
+      online_payment_settings: {
+        Row: {
+          allow_debts: boolean;
+          allow_packs: boolean;
+          allow_pilates: boolean;
+          allow_requests: boolean;
+          id: boolean;
+          method_mbway: boolean;
+          method_reference: boolean;
+          reference_days: number;
+          request_days: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          allow_debts?: boolean;
+          allow_packs?: boolean;
+          allow_pilates?: boolean;
+          allow_requests?: boolean;
+          id?: boolean;
+          method_mbway?: boolean;
+          method_reference?: boolean;
+          reference_days?: number;
+          request_days?: number;
+          updated_at?: string;
+        };
+        Update: {
+          allow_debts?: boolean;
+          allow_packs?: boolean;
+          allow_pilates?: boolean;
+          allow_requests?: boolean;
+          id?: boolean;
+          method_mbway?: boolean;
+          method_reference?: boolean;
+          reference_days?: number;
+          request_days?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      online_payments: {
+        Row: {
+          amount_cents: number;
+          client_id: string;
+          created_at: string;
+          error: string | null;
+          expires_at: string;
+          id: string;
+          lines: NonNullable<Json>;
+          mb_entity: string | null;
+          mb_reference: string | null;
+          method: string;
+          needs_review: boolean;
+          paid_at: string | null;
+          phone_hint: string | null;
+          provider: string;
+          provider_ref: string | null;
+          request_id: string | null;
+          review_note: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          client_id: string;
+          created_at?: string;
+          error?: string | null;
+          expires_at: string;
+          id?: string;
+          lines: NonNullable<Json>;
+          mb_entity?: string | null;
+          mb_reference?: string | null;
+          method: string;
+          needs_review?: boolean;
+          paid_at?: string | null;
+          phone_hint?: string | null;
+          provider: string;
+          provider_ref?: string | null;
+          request_id?: string | null;
+          review_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          client_id?: string;
+          created_at?: string;
+          error?: string | null;
+          expires_at?: string;
+          id?: string;
+          lines?: NonNullable<Json>;
+          mb_entity?: string | null;
+          mb_reference?: string | null;
+          method?: string;
+          needs_review?: boolean;
+          paid_at?: string | null;
+          phone_hint?: string | null;
+          provider?: string;
+          provider_ref?: string | null;
+          request_id?: string | null;
+          review_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "online_payments_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "online_payments_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "payment_requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "online_payments_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pack_type_services: {
         Row: {
           pack_type_id: string;
@@ -2420,6 +2565,86 @@ export type Database = {
           {
             foreignKeyName: "payment_invoices_voided_by_fkey";
             columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payment_requests: {
+        Row: {
+          amount_cents: number;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          client_id: string;
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          email_error: string | null;
+          email_status: string | null;
+          expires_at: string;
+          id: string;
+          lines: NonNullable<Json>;
+          paid_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          client_id: string;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          email_error?: string | null;
+          email_status?: string | null;
+          expires_at: string;
+          id?: string;
+          lines: NonNullable<Json>;
+          paid_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          client_id?: string;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          email_error?: string | null;
+          email_status?: string | null;
+          expires_at?: string;
+          id?: string;
+          lines?: NonNullable<Json>;
+          paid_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_cancelled_by_fkey";
+            columns: ["cancelled_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_requests_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_requests_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "staff_members";
             referencedColumns: ["id"];
@@ -3472,6 +3697,7 @@ export type Database = {
         Args: { p_keep: string; p_merge: string };
         Returns: Json;
       };
+      client_payables_staff: { Args: { p_client: string }; Returns: Json };
       clients_import: {
         Args: { p_import: string; p_rows: Json };
         Returns: Json;
@@ -3872,6 +4098,30 @@ export type Database = {
         }[];
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      online_payment_attach: {
+        Args: {
+          p_entity: string;
+          p_expires_at: string;
+          p_id: string;
+          p_phone_hint: string;
+          p_provider_ref: string;
+          p_reference: string;
+        };
+        Returns: undefined;
+      };
+      online_payment_confirm: {
+        Args: { p_id: string; p_provider_ref: string };
+        Returns: Json;
+      };
+      online_payment_fail: {
+        Args: { p_error: string; p_id: string };
+        Returns: undefined;
+      };
+      online_payment_reviewed: { Args: { p_id: string }; Returns: undefined };
+      online_payments_list: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
+      };
       pack_cancel: {
         Args: { p_pack: string; p_reason: string };
         Returns: undefined;
@@ -3900,6 +4150,28 @@ export type Database = {
         Args: { p_invoice: string; p_reason: string };
         Returns: undefined;
       };
+      payment_request_cancel: {
+        Args: { p_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      payment_request_create: {
+        Args: { p_client: string; p_keys: string[] };
+        Returns: Json;
+      };
+      payment_request_for_email: { Args: { p_id: string }; Returns: Json };
+      payment_request_mark_email: {
+        Args: { p_error: string; p_id: string; p_status: string };
+        Returns: undefined;
+      };
+      payment_request_payment: {
+        Args: { p_code: string; p_id: string };
+        Returns: Json;
+      };
+      payment_request_start: {
+        Args: { p_code: string; p_method: string; p_provider: string };
+        Returns: Json;
+      };
+      payment_request_view: { Args: { p_code: string }; Returns: Json };
       payment_set_invoice: {
         Args: {
           p_issued_on: string;
@@ -4111,7 +4383,17 @@ export type Database = {
           status: Database["public"]["Enums"]["appointment_status"];
         }[];
       };
+      portal_online_payment: { Args: { p_id: string }; Returns: Json };
+      portal_online_payments_open: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       portal_packs: { Args: Record<PropertyKey, never>; Returns: Json };
+      portal_payables: { Args: Record<PropertyKey, never>; Returns: Json };
+      portal_payment_start: {
+        Args: { p_keys: string[]; p_method: string; p_provider: string };
+        Returns: Json;
+      };
       portal_pilates_book: {
         Args: {
           p_kind: Database["public"]["Enums"]["enrollment_kind"];
@@ -4423,7 +4705,8 @@ export type Database = {
         | "other"
         | "appointment"
         | "pack";
-      payment_method: "cash" | "mbway" | "card" | "transfer" | "other";
+      payment_method:
+        "cash" | "mbway" | "card" | "transfer" | "other" | "mb_reference";
       pilates_product_kind: "monthly" | "single" | "trial" | "adjustment";
       resource_type: "treatment_room" | "studio" | "gym" | "sauna" | "other";
       waitlist_status:
@@ -4641,7 +4924,14 @@ export const Constants = {
         "appointment",
         "pack",
       ],
-      payment_method: ["cash", "mbway", "card", "transfer", "other"],
+      payment_method: [
+        "cash",
+        "mbway",
+        "card",
+        "transfer",
+        "other",
+        "mb_reference",
+      ],
       pilates_product_kind: ["monthly", "single", "trial", "adjustment"],
       resource_type: ["treatment_room", "studio", "gym", "sauna", "other"],
       waitlist_status: [

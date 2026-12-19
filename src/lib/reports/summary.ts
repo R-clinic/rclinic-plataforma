@@ -150,6 +150,7 @@ export const PAYMENT_METHOD_LABEL: Record<string, string> = {
   card: "Cartão",
   transfer: "Transferência",
   other: "Outro",
+  mb_reference: "Referência Multibanco",
 };
 
 function csvCell(v: string | number) {

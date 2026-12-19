@@ -16,7 +16,7 @@ import {
   type InvoicingForm,
   PAYMENT_METHODS,
 } from "@/lib/billing/invoicing-settings";
-import { METHOD_LABEL } from "@/lib/pilates/labels";
+import { ANY_METHOD_LABEL as METHOD_LABEL } from "@/lib/pilates/labels";
 
 type Option = { id: number; name: string };
 export type MoloniLists = {

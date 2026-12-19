@@ -8,7 +8,7 @@ import {
 } from "@/app/(equipa)/caixa/actions";
 import type { AppointmentBilling } from "@/lib/billing/queries";
 import { formatEuros } from "@/lib/money";
-import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
+import { paymentMethodLabel } from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
 import { PaymentForm } from "./PaymentForm";
 
@@ -99,8 +99,7 @@ export function AppointmentPayment({
             <li key={p.id} className="flex flex-wrap items-center gap-2">
               <span className={p.voided ? "line-through" : ""}>
                 {formatEuros(p.amount_cents)} ·{" "}
-                {METHOD_LABEL[p.method as PaymentMethod] ?? p.method} ·{" "}
-                {day(p.paid_on)}
+                {paymentMethodLabel(p.method, p.online)} · {day(p.paid_on)}
               </span>
               <InvoiceBadge state={p.state} />
             </li>
