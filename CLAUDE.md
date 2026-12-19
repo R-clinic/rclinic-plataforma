@@ -391,7 +391,7 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   Portal: «Pagar já · X €» nas próximas marcações (`pay-before`), «Aulas por pagar» no Pilates (`PayNowList`), links
   `payHref` → `/cliente/pagamentos?pagar=…` (`initialPicked`). Chaves validadas por `PAYABLE_KEY`. Consulta/aula paga
   online e depois desmarcada → trigger `online_paid_cancelled` põe o pagamento online «para rever» (a receção decide).
-- **Pagamentos online, parte C** (2026-12-19; `20261225090000_online_payments_part_c.sql`): `allow_booking` («Pagar ao
+- **Pagamentos online, parte C** (2026-12-19; `20261226090000_online_payments_part_c.sql`): `allow_booking` («Pagar ao
   marcar online», precisa do MB WAY) e `booking_hold_minutes` (15 por omissão, 5–60). Trigger
   `appointments_payment_hold` (só ao inserir): marcação do portal (`source = 'portal'`), «Confirmada», sem pack, com
   valor → `appointments.payment_hold_until` = agora + minutos (não muda depois; mudar de hora no portal mantém-na).
