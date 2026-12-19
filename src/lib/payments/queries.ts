@@ -1,8 +1,10 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import {
+  parseBookingPayInfo,
   parseOnlinePayment,
   parsePayables,
+  type BookingPayInfo,
   type OnlinePayment,
   type Payable,
 } from "./rules";
@@ -33,6 +35,14 @@ export async function loadPortalPayables(): Promise<PortalPayables | null> {
       ? o.payments.flatMap((p) => parseOnlinePayment(p) ?? [])
       : [],
   };
+}
+
+/** Marcar online: é preciso pagar logo (e quantos minutos fica a hora guardada)? */
+export async function loadBookingPayInfo(): Promise<BookingPayInfo | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("portal_booking_pay_info");
+  if (error || !data) return null;
+  return parseBookingPayInfo(data);
 }
 
 export async function portalPaymentsOpen(): Promise<boolean> {

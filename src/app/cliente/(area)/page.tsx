@@ -83,6 +83,12 @@ export default async function ClientHomePage() {
       .filter((l) => l.kind === "upcoming")
       .map((l) => [l.key.slice(2), l.amountCents]),
   );
+  // Marcações online à espera do pagamento (pagar ao marcar): id → até quando.
+  const holds = Object.fromEntries(
+    (payables?.lines ?? []).flatMap((l) =>
+      l.holdUntil ? [[l.key.slice(2), l.holdUntil]] : [],
+    ),
+  );
   const packs = (packsRes.data ?? []) as unknown as MyPack[];
   const pendingQ = questionnaires.filter((q) => !q.reviewed);
   const open = session.isOpen;
@@ -157,6 +163,7 @@ export default async function ClientHomePage() {
         cutoffHours={session.cutoffHours}
         now={new Date().getTime()}
         payable={payable}
+        holds={holds}
       />
     </>
   );

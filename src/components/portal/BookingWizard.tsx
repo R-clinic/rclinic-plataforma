@@ -2,11 +2,17 @@
 
 import { formatHour, formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { bookAction, getSlotsAction } from "@/app/cliente/actions";
 import { previewSlotsAction } from "@/app/(equipa)/definicoes/simulator-actions";
 import { formatEuros } from "@/lib/money";
 import type { PortalService } from "@/lib/portal/queries";
+import {
+  bookingNeedsPayment,
+  payHref,
+  type BookingPayInfo,
+} from "@/lib/payments/rules";
 
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "UTC",
@@ -24,6 +30,7 @@ export function BookingWizard({
   days,
   reschedule,
   simulate = false,
+  payInfo = null,
 }: {
   services: PortalService[];
   /** Dias que se podem escolher (AAAA-MM-DD), de hoje até ao limite. */
@@ -32,7 +39,11 @@ export function BookingWizard({
   reschedule?: { id: string; serviceId: string; label: string };
   /** Simulador da equipa: horas verdadeiras, mas "Confirmar" não marca nada. */
   simulate?: boolean;
+  /** Pagar ao marcar online (Definições → Pagamentos online). */
+  payInfo?: BookingPayInfo | null;
 }) {
+  const router = useRouter();
+  const [payLink, setPayLink] = useState<string | null>(null);
   const getSlots = simulate ? previewSlotsAction : getSlotsAction;
   const [serviceId, setServiceId] = useState(
     reschedule?.serviceId ?? (services.length === 1 ? services[0].id : ""),
@@ -46,6 +57,10 @@ export function BookingWizard({
   const [loading, startLoading] = useTransition();
   const [saving, startSaving] = useTransition();
   const service = services.find((s) => s.id === serviceId);
+  const needsPay =
+    !simulate &&
+    !!service &&
+    bookingNeedsPayment(payInfo, service, !!reschedule);
 
   useEffect(() => {
     if (!serviceId || !day) return;
@@ -73,7 +88,15 @@ export function BookingWizard({
         className="flex flex-col gap-3 rounded-2xl bg-[#e8f4ee] p-5 text-[#1f5139]"
       >
         <p className="text-lg font-semibold">{done}</p>
-        {simulate ? (
+        {payLink ? (
+          <Link
+            href={payLink}
+            className="self-start rounded-xl bg-[#083050] px-4 py-2 font-semibold text-white"
+            data-testid="booking-pay-now"
+          >
+            Pagar agora
+          </Link>
+        ) : simulate ? (
           <button
             type="button"
             className="self-start font-semibold underline"
@@ -271,6 +294,17 @@ export function BookingWizard({
               A clínica confirma esta marcação antes de ficar fechada.
             </p>
           ) : null}
+          {needsPay ? (
+            <p
+              className="rounded-xl bg-[#fbf6ec] p-3 text-sm text-[#5c4415]"
+              data-testid="booking-pay-notice"
+            >
+              Para ficar marcada, pague{" "}
+              <strong>{formatEuros(service.priceCents)}</strong> por MB WAY nos{" "}
+              <strong>{payInfo?.holdMinutes} minutos</strong> seguintes. Se não
+              pagar, a hora fica livre outra vez.
+            </p>
+          ) : null}
           <button
             type="button"
             disabled={saving}
@@ -292,7 +326,14 @@ export function BookingWizard({
                   startsAt: slot,
                   rescheduleId: reschedule?.id,
                 });
-                if (r.ok) {
+                if (r.ok && r.payment) {
+                  const href = payHref([r.payment.key]);
+                  setPayLink(href);
+                  setDone(
+                    `Hora guardada até às ${formatHour(new Date(r.payment.holdUntil))}. Falta pagar por MB WAY.`,
+                  );
+                  router.push(href);
+                } else if (r.ok) {
                   setDone(
                     reschedule
                       ? "Marcação mudada."
@@ -315,7 +356,11 @@ export function BookingWizard({
             }
             className="h-12 rounded-xl bg-[#083050] font-semibold text-white disabled:opacity-60"
           >
-            {reschedule ? "Confirmar a nova hora" : "Confirmar marcação"}
+            {reschedule
+              ? "Confirmar a nova hora"
+              : needsPay
+                ? "Marcar e pagar"
+                : "Confirmar marcação"}
           </button>
         </div>
       ) : null}

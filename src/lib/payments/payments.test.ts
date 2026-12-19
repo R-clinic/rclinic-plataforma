@@ -17,6 +17,9 @@ import {
   parseOnlineSettings,
   parsePayables,
   totalOf,
+  bookingNeedsPayment,
+  parseBookingPayInfo,
+  parseBookingPayment,
 } from "./rules";
 
 describe("as 7 opções de pagamento online", () => {
@@ -29,6 +32,7 @@ describe("as 7 opções de pagamento online", () => {
       "requests",
       "before",
       "single",
+      "booking",
     ]);
     expect(ONLINE_OPTIONS.filter((o) => !o.column).every((o) => o.soon)).toBe(
       true,
@@ -47,7 +51,12 @@ describe("parsePayables", () => {
         due_on: "2026-12-01",
         overdue: true,
       },
-      { key: "a:2", kind: "upcoming", amount_cents: 4000 },
+      {
+        key: "a:2",
+        kind: "upcoming",
+        amount_cents: 4000,
+        hold_until: "2026-12-20T10:15:00Z",
+      },
       { key: "e:3", kind: "class", amount_cents: 1500 },
       { key: "x", kind: "outro" },
       null,
@@ -60,6 +69,7 @@ describe("parsePayables", () => {
         amountCents: 35000,
         dueOn: "2026-12-01",
         overdue: true,
+        holdUntil: null,
       },
       {
         key: "a:2",
@@ -68,6 +78,7 @@ describe("parsePayables", () => {
         amountCents: 4000,
         dueOn: null,
         overdue: false,
+        holdUntil: "2026-12-20T10:15:00Z",
       },
       {
         key: "e:3",
@@ -76,6 +87,7 @@ describe("parsePayables", () => {
         amountCents: 1500,
         dueOn: null,
         overdue: false,
+        holdUntil: null,
       },
     ]);
     expect(parsePayables("lixo")).toEqual([]);
@@ -145,6 +157,8 @@ describe("Definições → Pagamentos online", () => {
     method_reference: false,
     reference_days: "3",
     request_days: "7",
+    allow_booking: false,
+    booking_hold_minutes: "15",
   };
   it("aceita e converte os dias", () => {
     const r = parseOnlineSettings(base);
@@ -160,6 +174,62 @@ describe("Definições → Pagamentos online", () => {
       false,
     );
     expect(parseOnlineSettings({ ...base, request_days: "61" }).ok).toBe(false);
+    expect(parseOnlineSettings({ ...base, booking_hold_minutes: "4" }).ok).toBe(
+      false,
+    );
+    expect(
+      parseOnlineSettings({ ...base, booking_hold_minutes: "61" }).ok,
+    ).toBe(false);
+    const r = parseOnlineSettings({ ...base, booking_hold_minutes: "20" });
+    expect(r.ok && r.value.booking_hold_minutes).toBe(20);
+  });
+  it("pagar ao marcar online precisa do MB WAY", () => {
+    expect(
+      parseOnlineSettings({
+        ...base,
+        allow_booking: true,
+        method_mbway: false,
+        method_reference: true,
+      }).ok,
+    ).toBe(false);
+    expect(parseOnlineSettings({ ...base, allow_booking: true }).ok).toBe(true);
+  });
+});
+
+describe("pagar ao marcar online (parte C)", () => {
+  const on = parseBookingPayInfo({ required: true, hold_minutes: 15 });
+  const paid = { priceCents: 4000, requiresConfirmation: false };
+  it("lê o que a BD diz", () => {
+    expect(on).toEqual({ required: true, holdMinutes: 15 });
+    expect(parseBookingPayInfo(null)).toEqual({
+      required: false,
+      holdMinutes: 15,
+    });
+  });
+  it("só marcações novas, com preço e que ficam logo confirmadas", () => {
+    expect(bookingNeedsPayment(on, paid)).toBe(true);
+    expect(bookingNeedsPayment(on, paid, true)).toBe(false);
+    expect(bookingNeedsPayment(on, { ...paid, priceCents: 0 })).toBe(false);
+    expect(
+      bookingNeedsPayment(on, { ...paid, requiresConfirmation: true }),
+    ).toBe(false);
+    expect(bookingNeedsPayment({ ...on, required: false }, paid)).toBe(false);
+    expect(bookingNeedsPayment(null, paid)).toBe(false);
+  });
+  it("marcação à espera do pagamento", () => {
+    const key = "a:0f9a1b2c-3d4e-5f60-7a8b-9c0d1e2f3a4b";
+    expect(
+      parseBookingPayment({
+        key,
+        hold_until: "2026-12-20T10:15:00Z",
+        amount_cents: 4000,
+      }),
+    ).toEqual({ key, holdUntil: "2026-12-20T10:15:00Z", amountCents: 4000 });
+    expect(parseBookingPayment(null)).toBeNull();
+    expect(parseBookingPayment({ key: "x", hold_until: "y" })).toBeNull();
+  });
+  it("hold no erro da BD", () => {
+    expect(onlineError({ hint: "online_hold_mbway" })).toMatch(/MB WAY/);
   });
 });
 

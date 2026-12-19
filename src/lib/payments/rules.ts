@@ -17,6 +17,8 @@ export type Payable = {
   amountCents: number;
   dueOn: string | null;
   overdue: boolean;
+  /** Marcação online à espera do pagamento: a hora fica livre depois disto. */
+  holdUntil: string | null;
 };
 
 export type OnlinePaymentStatus =
@@ -80,7 +82,8 @@ export const ONLINE_OPTIONS: {
     | "allow_debts"
     | "allow_requests"
     | "allow_upcoming"
-    | "allow_classes";
+    | "allow_classes"
+    | "allow_booking";
   soon?: string;
 }[] = [
   {
@@ -127,8 +130,8 @@ export const ONLINE_OPTIONS: {
     id: "booking",
     label: "Pagar ao marcar online",
     description:
-      "O cliente paga logo ao marcar; se não pagar a tempo, a hora fica livre outra vez.",
-    soon: "Parte C",
+      "Marcações na área de cliente com preço ficam guardadas uns minutos à espera do pagamento por MB WAY; se não pagar a tempo, a hora fica livre outra vez. Serviços que pedem confirmação e serviços grátis não mudam.",
+    column: "allow_booking",
   },
 ];
 
@@ -150,6 +153,7 @@ export function parsePayables(v: unknown): Payable[] {
         amountCents: num(o.amount_cents),
         dueOn: str(o.due_on),
         overdue: o.overdue === true,
+        holdUntil: str(o.hold_until),
       },
     ];
   });
@@ -218,6 +222,8 @@ export const ONLINE_HINTS: Record<string, string> = {
   online_amount: "Valor inválido.",
   online_too_many: "Já tem pagamentos em curso. Conclua-os primeiro.",
   online_request: "Este pedido de pagamento já não está válido.",
+  online_hold_mbway:
+    "Para guardar a hora, pague por MB WAY (a referência Multibanco demora demasiado).",
   online_provider: "Os pagamentos online estão indisponíveis de momento.",
   note_required: "Escreve o motivo.",
   not_found: "Já não existe ou já foi tratado.",
@@ -241,18 +247,24 @@ export type OnlineSettingsForm = {
   allow_requests: boolean;
   allow_upcoming: boolean;
   allow_classes: boolean;
+  allow_booking: boolean;
   method_mbway: boolean;
   method_reference: boolean;
   reference_days: string;
   request_days: string;
+  booking_hold_minutes: string;
 };
 
 export function parseOnlineSettings(f: OnlineSettingsForm):
   | {
       ok: true;
-      value: Omit<OnlineSettingsForm, "reference_days" | "request_days"> & {
+      value: Omit<
+        OnlineSettingsForm,
+        "reference_days" | "request_days" | "booking_hold_minutes"
+      > & {
         reference_days: number;
         request_days: number;
+        booking_hold_minutes: number;
       };
     }
   | { ok: false; message: string } {
@@ -270,9 +282,25 @@ export function parseOnlineSettings(f: OnlineSettingsForm):
   const req = Number(f.request_days);
   if (!Number.isInteger(req) || req < 1 || req > 60)
     return { ok: false, message: "O link do pedido vale de 1 a 60 dias." };
+  const hold = Number(f.booking_hold_minutes);
+  if (!Number.isInteger(hold) || hold < 5 || hold > 60)
+    return {
+      ok: false,
+      message: "A hora fica guardada de 5 a 60 minutos.",
+    };
+  if (f.allow_booking && !f.method_mbway)
+    return {
+      ok: false,
+      message: "«Pagar ao marcar online» precisa do MB WAY ligado.",
+    };
   return {
     ok: true,
-    value: { ...f, reference_days: ref, request_days: req },
+    value: {
+      ...f,
+      reference_days: ref,
+      request_days: req,
+      booking_hold_minutes: hold,
+    },
   };
 }
 
@@ -300,3 +328,49 @@ export function initialPicked(lines: Payable[], param: unknown): string[] {
 /** Chave de uma linha por pagar (validada antes de ir à BD, que volta a confirmar). */
 export const PAYABLE_KEY =
   /^(m:[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}|[pae]:[0-9a-f-]{36})$/;
+
+/** Pagar ao marcar online (parte C): está ligado e quantos minutos fica a hora guardada. */
+export type BookingPayInfo = { required: boolean; holdMinutes: number };
+
+export function parseBookingPayInfo(v: unknown): BookingPayInfo {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const m = num(o.hold_minutes);
+  return {
+    required: o.required === true,
+    holdMinutes: Number.isFinite(m) && m > 0 ? m : 15,
+  };
+}
+
+/**
+ * A marcação nova vai ficar à espera do pagamento? Igual à regra da BD
+ * (`appointments_payment_hold`): só marcações novas, com preço, que ficam logo
+ * confirmadas. Mudar de hora não pede pagamento.
+ */
+export function bookingNeedsPayment(
+  info: BookingPayInfo | null | undefined,
+  service: { priceCents: number; requiresConfirmation: boolean },
+  rescheduling = false,
+) {
+  return (
+    !!info?.required &&
+    !rescheduling &&
+    !service.requiresConfirmation &&
+    service.priceCents > 0
+  );
+}
+
+/** O que a BD diz sobre a marcação acabada de fazer (`portal_booking_payment`). */
+export type BookingPayment = {
+  key: string;
+  holdUntil: string;
+  amountCents: number;
+};
+
+export function parseBookingPayment(v: unknown): BookingPayment | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const key = str(o.key);
+  const holdUntil = str(o.hold_until);
+  if (!key || !PAYABLE_KEY.test(key) || !holdUntil) return null;
+  return { key, holdUntil, amountCents: num(o.amount_cents) };
+}

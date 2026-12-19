@@ -204,7 +204,8 @@ Por fazer (por ordem de utilidade para a receção):
 - [x] Pagamentos online, parte B (2026-12-19, modo de teste): pagar antes da consulta (opcional, «Pagar já» nas
       próximas marcações) e aula avulsa/experimental do Pilates («Aulas por pagar» → «Pagar agora»), cada uma com interruptor;
       paga e depois desmarcada fica «para rever» na Caixa.
-- [ ] Pagamentos online, parte C: pagar ao marcar online (hora guardada uns minutos; reembolso ao desmarcar).
+- [x] Pagamentos online, parte C (2026-12-19, modo de teste): pagar ao marcar online, só por MB WAY, com a hora
+      guardada 15 minutos (editável); sem pagamento a marcação é desmarcada sozinha e o cliente avisado.
 - [ ] Escolher a empresa de pagamentos (ifthenpay, Eupago ou easypay; pedir propostas) e abrir conta.
 - [ ] Produtos vendidos na receção.
 

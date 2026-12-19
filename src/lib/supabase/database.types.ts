@@ -76,6 +76,7 @@ export type Database = {
           ends_at: string;
           id: string;
           internal_note: string | null;
+          payment_hold_until: string | null;
           price_cents: number | null;
           rescheduled_from_id: string | null;
           resource_id: string | null;
@@ -102,6 +103,7 @@ export type Database = {
           ends_at: string;
           id?: string;
           internal_note?: string | null;
+          payment_hold_until?: string | null;
           price_cents?: number | null;
           rescheduled_from_id?: string | null;
           resource_id?: string | null;
@@ -127,6 +129,7 @@ export type Database = {
           ends_at?: string;
           id?: string;
           internal_note?: string | null;
+          payment_hold_until?: string | null;
           price_cents?: number | null;
           rescheduled_from_id?: string | null;
           resource_id?: string | null;
@@ -2305,12 +2308,14 @@ export type Database = {
       };
       online_payment_settings: {
         Row: {
+          allow_booking: boolean;
           allow_classes: boolean;
           allow_debts: boolean;
           allow_packs: boolean;
           allow_pilates: boolean;
           allow_requests: boolean;
           allow_upcoming: boolean;
+          booking_hold_minutes: number;
           id: boolean;
           method_mbway: boolean;
           method_reference: boolean;
@@ -2320,12 +2325,14 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          allow_booking?: boolean;
           allow_classes?: boolean;
           allow_debts?: boolean;
           allow_packs?: boolean;
           allow_pilates?: boolean;
           allow_requests?: boolean;
           allow_upcoming?: boolean;
+          booking_hold_minutes?: number;
           id?: boolean;
           method_mbway?: boolean;
           method_reference?: boolean;
@@ -2334,12 +2341,14 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          allow_booking?: boolean;
           allow_classes?: boolean;
           allow_debts?: boolean;
           allow_packs?: boolean;
           allow_pilates?: boolean;
           allow_requests?: boolean;
           allow_upcoming?: boolean;
+          booking_hold_minutes?: number;
           id?: boolean;
           method_mbway?: boolean;
           method_reference?: boolean;
@@ -4350,6 +4359,14 @@ export type Database = {
       portal_book: {
         Args: { p_service: string; p_staff: string; p_starts_at: string };
         Returns: string;
+      };
+      portal_booking_pay_info: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      portal_booking_payment: {
+        Args: { p_appointment: string };
+        Returns: Json;
       };
       portal_cancel: { Args: { p_appointment: string }; Returns: undefined };
       portal_exercise_plans: {

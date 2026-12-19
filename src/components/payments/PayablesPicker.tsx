@@ -9,7 +9,7 @@ import {
   type OnlineMethod,
   type Payable,
 } from "@/lib/payments/rules";
-import { formatDateKey } from "@/lib/time/format";
+import { formatDateKey, formatHour } from "@/lib/time/format";
 
 type Start = (
   keys: string[],
@@ -55,6 +55,16 @@ export function PayablesPicker({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const total = fixed ? fixed.amountCents : totalOf(lines, picked);
+  // Marcação online à espera do pagamento: só MB WAY (a referência demora dias).
+  const holdUntil = fixed
+    ? null
+    : (lines
+        .filter((l) => picked.has(l.key) && l.holdUntil)
+        .map((l) => l.holdUntil as string)
+        .sort()[0] ?? null);
+  const usable = (m: OnlineMethod) =>
+    methods[m] && !(holdUntil && m === "mb_reference");
+  const chosen: OnlineMethod = usable(method) ? method : "mbway";
 
   const toggle = (k: string) =>
     setPicked((s) => {
@@ -67,7 +77,7 @@ export function PayablesPicker({
   const submit = () =>
     startTransition(async () => {
       setError(null);
-      const r = await start(fixed ? [] : [...picked], method, phone);
+      const r = await start(fixed ? [] : [...picked], chosen, phone);
       if (r.ok) router.push(`${hrefBase}${r.id}`);
       else setError(r.message);
     });
@@ -99,6 +109,15 @@ export function PayablesPicker({
                         : l.kind === "pack"
                           ? `Comprado a ${formatDateKey(l.dueOn)}`
                           : "Já realizada"}
+                    </span>
+                  ) : null}
+                  {l.holdUntil ? (
+                    <span
+                      className="text-sm font-semibold text-[#8a4b12]"
+                      data-testid="hold-until"
+                    >
+                      Pague até às {formatHour(new Date(l.holdUntil))} para
+                      guardar a hora
                     </span>
                   ) : null}
                 </span>
@@ -140,32 +159,36 @@ export function PayablesPicker({
       </h2>
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">Forma de pagamento</legend>
-        {(["mbway", "mb_reference"] as const)
-          .filter((m) => methods[m])
-          .map((m) => (
-            <label
-              key={m}
-              className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] p-3 ${method === m ? "bg-white shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9]"}`}
-            >
-              <input
-                type="radio"
-                name={`${id}-method`}
-                checked={method === m}
-                onChange={() => setMethod(m)}
-                className="size-5 accent-[#083050]"
-              />
-              <span className="flex flex-col">
-                <strong>{METHOD_NAME[m]}</strong>
-                <span className="text-sm text-[#5b6b7a]">
-                  {m === "mbway"
-                    ? "Confirma na app MB WAY, em segundos"
-                    : "Paga no multibanco ou no banco online"}
-                </span>
+        {(["mbway", "mb_reference"] as const).filter(usable).map((m) => (
+          <label
+            key={m}
+            className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] p-3 ${chosen === m ? "bg-white shadow-[inset_0_0_0_2px_#083050]" : "bg-[#f6f5f1] shadow-[inset_0_0_0_1px_#e6e2d9]"}`}
+          >
+            <input
+              type="radio"
+              name={`${id}-method`}
+              checked={chosen === m}
+              onChange={() => setMethod(m)}
+              className="size-5 accent-[#083050]"
+            />
+            <span className="flex flex-col">
+              <strong>{METHOD_NAME[m]}</strong>
+              <span className="text-sm text-[#5b6b7a]">
+                {m === "mbway"
+                  ? "Confirma na app MB WAY, em segundos"
+                  : "Paga no multibanco ou no banco online"}
               </span>
-            </label>
-          ))}
+            </span>
+          </label>
+        ))}
       </fieldset>
-      {method === "mbway" ? (
+      {holdUntil ? (
+        <p className="rounded-xl bg-[#fbf6ec] p-3 text-sm text-[#5c4415]">
+          Tem até às <strong>{formatHour(new Date(holdUntil))}</strong> para
+          confirmar na app MB WAY. Depois disso a hora fica livre outra vez.
+        </p>
+      ) : null}
+      {chosen === "mbway" ? (
         <label
           htmlFor={`${id}-phone`}
           className="flex flex-col gap-1 text-sm font-semibold"
@@ -196,7 +219,7 @@ export function PayablesPicker({
       >
         {pending
           ? "A preparar…"
-          : method === "mbway"
+          : chosen === "mbway"
             ? "Enviar pedido para o MB WAY"
             : "Gerar referência Multibanco"}
       </button>
