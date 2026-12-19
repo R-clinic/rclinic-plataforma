@@ -2,7 +2,7 @@
 
 import { formatLongDateTime } from "@/lib/time/format";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import {
   pilatesAnswerAction,
   pilatesBookAction,
@@ -101,8 +101,11 @@ export function PortalPilatesView({
   prev,
   next,
   now,
+  payNow,
 }: {
   data: PortalPilates;
+  /** Aulas avulsas/experimentais por pagar online (se a opção estiver ligada). */
+  payNow?: ReactNode;
   from: string;
   to: string;
   prev: string | null;
@@ -135,6 +138,7 @@ export function PortalPilatesView({
           {msg.text}
         </p>
       )}
+      {payNow}
 
       {offers.length > 0 && (
         <section aria-label="Vagas para ti" className="flex flex-col gap-2">

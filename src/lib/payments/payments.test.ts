@@ -7,8 +7,11 @@ import {
 } from "./providers";
 import {
   formatReference,
+  initialPicked,
+  payHref,
   mbwayPhone,
   ONLINE_OPTIONS,
+  PAYABLE_KEY,
   onlineError,
   parseOnlinePayment,
   parseOnlineSettings,
@@ -17,13 +20,15 @@ import {
 } from "./rules";
 
 describe("as 7 opções de pagamento online", () => {
-  it("são 7, e as da parte A têm interruptor", () => {
+  it("são 7, e as das partes A e B têm interruptor", () => {
     expect(ONLINE_OPTIONS).toHaveLength(7);
     expect(ONLINE_OPTIONS.filter((o) => o.column).map((o) => o.id)).toEqual([
       "pilates",
       "packs",
       "debts",
       "requests",
+      "before",
+      "single",
     ]);
     expect(ONLINE_OPTIONS.filter((o) => !o.column).every((o) => o.soon)).toBe(
       true,
@@ -42,6 +47,8 @@ describe("parsePayables", () => {
         due_on: "2026-12-01",
         overdue: true,
       },
+      { key: "a:2", kind: "upcoming", amount_cents: 4000 },
+      { key: "e:3", kind: "class", amount_cents: 1500 },
       { key: "x", kind: "outro" },
       null,
     ]);
@@ -53,6 +60,22 @@ describe("parsePayables", () => {
         amountCents: 35000,
         dueOn: "2026-12-01",
         overdue: true,
+      },
+      {
+        key: "a:2",
+        kind: "upcoming",
+        label: "",
+        amountCents: 4000,
+        dueOn: null,
+        overdue: false,
+      },
+      {
+        key: "e:3",
+        kind: "class",
+        label: "",
+        amountCents: 1500,
+        dueOn: null,
+        overdue: false,
       },
     ]);
     expect(parsePayables("lixo")).toEqual([]);
@@ -116,6 +139,8 @@ describe("Definições → Pagamentos online", () => {
     allow_packs: false,
     allow_debts: false,
     allow_requests: true,
+    allow_upcoming: false,
+    allow_classes: true,
     method_mbway: true,
     method_reference: false,
     reference_days: "3",
@@ -187,4 +212,40 @@ describe("email do pedido de pagamento", () => {
     });
     expect(x.html).not.toContain("<b>,");
   });
+});
+
+describe("pagar já (link da consulta ou da aula)", () => {
+  const lines = parsePayables([
+    {
+      key: "m:p:2026-11-01",
+      kind: "pilates",
+      amount_cents: 6000,
+      overdue: true,
+    },
+    { key: "a:x1", kind: "upcoming", amount_cents: 4000, overdue: false },
+    { key: "e:y2", kind: "class", amount_cents: 1500, overdue: false },
+  ]);
+  it("o link escolhe só o que se pediu", () => {
+    expect(initialPicked(lines, "a:x1")).toEqual(["a:x1"]);
+    expect(initialPicked(lines, "a:x1,e:y2")).toEqual(["a:x1", "e:y2"]);
+  });
+  it("sem link (ou link antigo), escolhe o que está em atraso", () => {
+    expect(initialPicked(lines, undefined)).toEqual(["m:p:2026-11-01"]);
+    expect(initialPicked(lines, "a:ja-pago")).toEqual(["m:p:2026-11-01"]);
+    expect(initialPicked(lines, "<script>")).toEqual(["m:p:2026-11-01"]);
+  });
+  it("monta o link", () => {
+    expect(payHref(["a:x1", "e:y2"])).toBe(
+      "/cliente/pagamentos?pagar=a%3Ax1%2Ce%3Ay2",
+    );
+  });
+});
+
+it("aceita as chaves das linhas por pagar (e recusa o resto)", () => {
+  const id = "0b9f3c1e-1111-4a2b-9c3d-123456789abc";
+  expect(PAYABLE_KEY.test(`m:${id}:2026-12-01`)).toBe(true);
+  for (const p of ["p", "a", "e"])
+    expect(PAYABLE_KEY.test(`${p}:${id}`)).toBe(true);
+  expect(PAYABLE_KEY.test(`x:${id}`)).toBe(false);
+  expect(PAYABLE_KEY.test("a:1; drop")).toBe(false);
 });

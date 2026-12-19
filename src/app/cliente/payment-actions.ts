@@ -6,14 +6,13 @@ import { confirmOnlinePayment, startOnlinePayment } from "@/lib/payments/flow";
 import { paymentProviderFromEnv } from "@/lib/payments/providers";
 import {
   mbwayPhone,
+  PAYABLE_KEY,
   parseOnlinePayment,
   type OnlineMethod,
 } from "@/lib/payments/rules";
 import { createClient } from "@/lib/supabase/server";
 
 type R = { ok: true; id: string } | { ok: false; message: string };
-const KEY =
-  /^(m:[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}|p:[0-9a-f-]{36}|a:[0-9a-f-]{36})$/;
 
 /** Área de cliente: pagar as linhas escolhidas por MB WAY ou referência Multibanco. */
 export async function startPortalPaymentAction(
@@ -25,7 +24,7 @@ export async function startPortalPaymentAction(
     !Array.isArray(keys) ||
     keys.length === 0 ||
     keys.length > 30 ||
-    !keys.every((k) => KEY.test(k)) ||
+    !keys.every((k) => PAYABLE_KEY.test(k)) ||
     (method !== "mbway" && method !== "mb_reference")
   )
     return { ok: false, message: "Escolha o que quer pagar." };

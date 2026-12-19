@@ -30,6 +30,7 @@ export function PayablesPicker({
   start,
   hrefBase,
   fixed,
+  initialKeys,
 }: {
   lines: Payable[];
   methods: { mbway: boolean; mb_reference: boolean };
@@ -37,11 +38,14 @@ export function PayablesPicker({
   /** Para onde ir depois: hrefBase + id do pagamento. */
   hrefBase: string;
   fixed?: { amountCents: number };
+  /** Linhas já escolhidas ao abrir (por omissão, as que estão em atraso). */
+  initialKeys?: string[];
 }) {
   const router = useRouter();
   const id = useId();
   const [picked, setPicked] = useState<Set<string>>(
-    () => new Set(lines.filter((l) => l.overdue).map((l) => l.key)),
+    () =>
+      new Set(initialKeys ?? lines.filter((l) => l.overdue).map((l) => l.key)),
   );
   const [method, setMethod] = useState<OnlineMethod>(
     methods.mbway ? "mbway" : "mb_reference",

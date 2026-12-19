@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PayNowList } from "@/components/payments/PayNowList";
 import { PortalPilatesView } from "@/components/portal/PortalPilates";
+import { loadPortalPayables } from "@/lib/payments/queries";
 import { getPortalSession } from "@/lib/portal/session";
 import { loadPortalPilates } from "@/lib/portal/pilates";
 import { addDays, dateKeyOf, isDateKey } from "@/lib/time/lisbon";
@@ -36,7 +38,10 @@ export default async function ClientPilatesPage({
       ? sp.de
       : today;
   const to = addDays(from, 13);
-  const data = await loadPortalPilates(from, to);
+  const [data, payables] = await Promise.all([
+    loadPortalPilates(from, to),
+    loadPortalPayables(),
+  ]);
   if (!data) return <p>Não foi possível abrir o Pilates. Tenta outra vez.</p>;
   return (
     <PortalPilatesView
@@ -52,6 +57,12 @@ export default async function ClientPilatesPage({
       }
       next={addDays(from, 14) <= addDays(today, 60) ? addDays(from, 14) : null}
       now={new Date().getTime()}
+      payNow={
+        <PayNowList
+          title="Aulas por pagar"
+          lines={(payables?.lines ?? []).filter((l) => l.kind === "class")}
+        />
+      }
     />
   );
 }

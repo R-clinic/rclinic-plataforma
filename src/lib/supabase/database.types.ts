@@ -2305,10 +2305,12 @@ export type Database = {
       };
       online_payment_settings: {
         Row: {
+          allow_classes: boolean;
           allow_debts: boolean;
           allow_packs: boolean;
           allow_pilates: boolean;
           allow_requests: boolean;
+          allow_upcoming: boolean;
           id: boolean;
           method_mbway: boolean;
           method_reference: boolean;
@@ -2318,10 +2320,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          allow_classes?: boolean;
           allow_debts?: boolean;
           allow_packs?: boolean;
           allow_pilates?: boolean;
           allow_requests?: boolean;
+          allow_upcoming?: boolean;
           id?: boolean;
           method_mbway?: boolean;
           method_reference?: boolean;
@@ -2330,10 +2334,12 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          allow_classes?: boolean;
           allow_debts?: boolean;
           allow_packs?: boolean;
           allow_pilates?: boolean;
           allow_requests?: boolean;
+          allow_upcoming?: boolean;
           id?: boolean;
           method_mbway?: boolean;
           method_reference?: boolean;

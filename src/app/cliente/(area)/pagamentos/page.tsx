@@ -4,15 +4,20 @@ import { startPortalPaymentAction } from "@/app/cliente/payment-actions";
 import { PayablesPicker } from "@/components/payments/PayablesPicker";
 import { formatEuros } from "@/lib/money";
 import { loadPortalPayables } from "@/lib/payments/queries";
-import { METHOD_NAME, STATUS_NAME } from "@/lib/payments/rules";
+import { initialPicked, METHOD_NAME, STATUS_NAME } from "@/lib/payments/rules";
 import { getPortalSession } from "@/lib/portal/session";
 import { formatDate } from "@/lib/time/format";
 
 export const metadata: Metadata = { title: "Pagamentos" };
 export const instant = false;
 
-/** Área de cliente: pagar online (mensalidade do Pilates, packs, consultas em dívida). */
-export default async function ClientPaymentsPage() {
+/**
+ * Área de cliente: pagar online (mensalidade do Pilates, packs, consultas em dívida,
+ * consultas marcadas e aulas avulsas). `?pagar=a:…` escolhe logo essas linhas.
+ */
+export default async function ClientPaymentsPage({
+  searchParams,
+}: PageProps<"/cliente/pagamentos">) {
   const session = await getPortalSession();
   if (session.state !== "ok") {
     return (
@@ -23,7 +28,7 @@ export default async function ClientPaymentsPage() {
       </p>
     );
   }
-  const data = await loadPortalPayables();
+  const [data, sp] = await Promise.all([loadPortalPayables(), searchParams]);
   if (!data)
     return <p>Não foi possível abrir os pagamentos. Tente outra vez.</p>;
 
@@ -48,6 +53,7 @@ export default async function ClientPaymentsPage() {
           methods={data.methods}
           start={startPortalPaymentAction}
           hrefBase="/cliente/pagamentos/"
+          initialKeys={initialPicked(data.lines, sp.pagar)}
         />
       )}
       {data.payments.length > 0 ? (

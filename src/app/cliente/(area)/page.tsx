@@ -5,6 +5,7 @@ import { CompleteProfileForm } from "@/components/portal/AccountForms";
 import { clientSignOutAction } from "@/app/cliente/actions";
 import { MyAppointments } from "@/components/portal/MyAppointments";
 import { getPortalSession, portalIsOpen } from "@/lib/portal/session";
+import { loadPortalPayables } from "@/lib/payments/queries";
 import { myAppointments } from "@/lib/portal/queries";
 import { myQuestionnaires } from "@/lib/portal/questionnaires";
 import { createClient } from "@/lib/supabase/server";
@@ -70,11 +71,18 @@ export default async function ClientHomePage() {
   }
 
   const supabase = await createClient();
-  const [items, questionnaires, packsRes] = await Promise.all([
+  const [items, questionnaires, packsRes, payables] = await Promise.all([
     myAppointments(),
     myQuestionnaires(),
     supabase.rpc("portal_packs"),
+    loadPortalPayables(),
   ]);
+  // Pagar antes da consulta (só com essa opção ligada nas Definições).
+  const payable = Object.fromEntries(
+    (payables?.lines ?? [])
+      .filter((l) => l.kind === "upcoming")
+      .map((l) => [l.key.slice(2), l.amountCents]),
+  );
   const packs = (packsRes.data ?? []) as unknown as MyPack[];
   const pendingQ = questionnaires.filter((q) => !q.reviewed);
   const open = session.isOpen;
@@ -148,6 +156,7 @@ export default async function ClientHomePage() {
         items={items}
         cutoffHours={session.cutoffHours}
         now={new Date().getTime()}
+        payable={payable}
       />
     </>
   );
