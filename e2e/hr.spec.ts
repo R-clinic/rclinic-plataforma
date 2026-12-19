@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { signInAsNewStaff } from "./helpers/session";
 import { createAgendaFixture } from "./helpers/agenda";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase)
   throw new Error("Testes do RH precisam do Supabase local.");
@@ -64,7 +65,11 @@ test("definir o PIN, picar no telemóvel e PIN errado no ecrã da clínica", asy
   browser,
 }) => {
   const pro = await staffPage(browser, "clinician");
-  await pro.page.getByRole("link", { name: "Ponto", exact: true }).click();
+  await (
+    await mainNav(pro.page)
+  )
+    .getByRole("link", { name: "Ponto", exact: true })
+    .click();
   await pro.page.getByRole("link", { name: "O meu ponto e férias" }).click();
 
   const pin = pro.page.getByRole("region", { name: "O meu PIN" });
@@ -195,7 +200,7 @@ test("férias pedidas e aprovadas; baixa registada com comprovativo; resumo do m
 
     // 2. O administrador aprova
     const adm = await staffPage(browser, "admin");
-    await adm.page.getByRole("link", { name: "RH" }).click();
+    await (await mainNav(adm.page)).getByRole("link", { name: "RH" }).click();
     await adm.page.getByRole("link", { name: "Férias e ausências" }).click();
     const req = adm.page
       .getByRole("list", { name: "Pedidos à espera" })

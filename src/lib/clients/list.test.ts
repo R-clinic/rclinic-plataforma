@@ -3,6 +3,7 @@ import {
   ageOn,
   clientListHref,
   clientsCsv,
+  sinceLabel,
   isBirthday,
   parseClientFilters,
 } from "./list";
@@ -89,5 +90,15 @@ describe("clientsCsv", () => {
   it("não deixa o Excel ler fórmulas", () => {
     const csv = clientsCsv([{ ...row, name: "=1+1" }], false, "2026-12-16");
     expect(csv.split("\r\n")[1].startsWith("'=1+1;")).toBe(true);
+  });
+});
+
+describe("sinceLabel", () => {
+  it("dias, meses e anos", () => {
+    expect(sinceLabel("2026-12-18", "2026-12-18")).toBe("hoje");
+    expect(sinceLabel("2026-12-17", "2026-12-18")).toBe("ontem");
+    expect(sinceLabel("2026-12-12", "2026-12-18")).toBe("há 6 dias");
+    expect(sinceLabel("2026-09-01", "2026-12-18")).toBe("há 3 meses");
+    expect(sinceLabel("2024-06-01", "2026-12-18")).toBe("há 2 anos");
   });
 });

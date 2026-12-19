@@ -7,6 +7,7 @@ import {
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { hasSupabase, type TestUser } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase) {
   throw new Error("Testes da caixa precisam do Supabase local.");
@@ -204,7 +205,9 @@ test("a caixa e a conta do cliente não aparecem a quem não regista pagamentos"
   page,
 }) => {
   user = await signInAsNewStaff(page, "clinician");
-  await expect(page.getByRole("link", { name: "Caixa" })).toHaveCount(0);
+  await expect(
+    (await mainNav(page)).getByRole("link", { name: "Caixa" }),
+  ).toHaveCount(0);
   await page.goto("/caixa");
   await expect(
     page.getByText("Não tens permissão para ver a caixa."),

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   createAgendaFixture,
   openAppointment,
+  showOnlyStaff,
   type AgendaFixture,
 } from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
@@ -165,6 +166,7 @@ test("receção: resumo ao passar o rato e linha da hora em todos os dias", asyn
 }) => {
   test.skip(isMobile, "Passar o rato é só no computador.");
   user = await signInAsNewStaff(page, "reception");
+  await showOnlyStaff(page, fx.staffId);
   await page.goto(`/agenda?vista=semana&data=${fx.day}`);
   const card = page.getByRole("button", {
     name: new RegExp(`10:00.*${fx.clientName}`),
@@ -218,6 +220,7 @@ test("vistas de semana e mês, intervalos e menu de colaboradores", async ({
   page,
 }) => {
   user = await signInAsNewStaff(page, "reception");
+  await showOnlyStaff(page, fx.staffId);
   await page.goto(`/agenda?vista=semana&data=${fx.day}`);
   await expect(
     page.getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) }),

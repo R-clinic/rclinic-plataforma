@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createPortalFixture, deleteClientAccount } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase)
   throw new Error("Testes do Pilates precisam do Supabase local.");
@@ -211,10 +212,7 @@ test("mensalidade criada e paga", async ({ page }) => {
 test("a instrutora vê as aulas mas não as mensalidades", async ({ page }) => {
   suffix = randomUUID().slice(0, 6);
   user = await signInAsNewStaff(page, "pilates_instructor");
-  await page
-    .getByRole("navigation", { name: "Principal" })
-    .getByRole("link", { name: "Pilates" })
-    .click();
+  await (await mainNav(page)).getByRole("link", { name: "Pilates" }).click();
   const tabs = page.getByRole("navigation", { name: "Pilates" });
   await expect(tabs.getByRole("link", { name: "Aulas" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Mensalidades" })).toHaveCount(0);

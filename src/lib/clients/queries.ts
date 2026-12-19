@@ -188,3 +188,25 @@ export async function activeDiscountOptions(): Promise<
     .order("name");
   return data ?? [];
 }
+
+/** Estado (Ativo/Perdido/Potencial) e última vinda de um cliente (as mesmas regras da lista). */
+export async function clientStanding(c: {
+  id: string;
+  full_name: string;
+  is_active: boolean;
+}): Promise<{ status: ClientStatus; lastVisit: string | null } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("clients_overview", {
+    p_q: c.full_name,
+    p_inactive: !c.is_active,
+    p_limit: 200,
+  });
+  const row = (data ?? []).find((r) => r.id === c.id);
+  if (!row) return null;
+  return {
+    status: (CLIENT_STATUSES as readonly string[]).includes(row.status)
+      ? (row.status as ClientStatus)
+      : "potential",
+    lastVisit: row.last_visit,
+  };
+}

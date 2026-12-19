@@ -23,7 +23,14 @@ import { isUuid } from "@/lib/agenda/booking";
 import { STATUS_LABELS } from "@/lib/agenda/types";
 import { ageOn, SEX_LABELS } from "@/lib/clients/form";
 import {
+  CLIENT_STATUS_LABELS,
+  CLIENT_STATUS_STYLE,
+  phoneForCsv,
+  sinceLabel,
+} from "@/lib/clients/list";
+import {
   clientAppointments,
+  clientStanding,
   getClient,
   logClientView,
   type ClientAppointment,
@@ -52,6 +59,10 @@ function Item({ label, value }: { label: string; value: string | null }) {
     </div>
   );
 }
+
+const btn =
+  "flex h-11 items-center gap-1.5 rounded-xl px-4 font-semibold whitespace-nowrap";
+const btnSecondary = `${btn} bg-[#f1f4f8] text-[#083050]`;
 
 function ApptList({
   title,
@@ -150,7 +161,10 @@ export default async function ClientPage({
     getMyPermissions(),
   ]);
   if (!client) notFound(); // sem permissão o RLS também não devolve nada
-  await logClientView(id);
+  const [standing] = await Promise.all([
+    clientStanding(client),
+    logClientView(id),
+  ]);
   const sp = await searchParams;
   const saved = sp.guardado === "1";
   const merged = sp.juntou === "1";
@@ -158,6 +172,8 @@ export default async function ClientPage({
   const canCollect = canManage || perms.has("clinical.access");
   const canWaitlist =
     perms.has("agenda.manage") || perms.has("agenda.manage_own");
+  // Marcar daqui: abre a agenda já com o cliente escolhido.
+  const canBook = canWaitlist;
   const canPilates =
     perms.has("pilates.attendance") || perms.has("pilates.manage");
   const tabs: Tab[] = [
@@ -223,22 +239,72 @@ export default async function ClientPage({
     .filter(Boolean)
     .join(", ");
 
+  // Só os campos preenchidos ficam à vista; os vazios abrem-se à parte.
+  const fields: { label: string; value: string | null }[] = [
+    ...(client.contactsHidden
+      ? [{ label: "Contactos", value: "Sem acesso" }]
+      : [
+          { label: "Telemóvel", value: phoneForCsv(client.phone_e164) },
+          {
+            label: "Outro telefone",
+            value: phoneForCsv(client.phone_alt_e164),
+          },
+          { label: "Email", value: client.email },
+        ]),
+    {
+      label: "Data de nascimento",
+      value: client.birth_date ? formatDateKey(client.birth_date) : null,
+    },
+    { label: "Sexo", value: client.sex ? SEX_LABELS[client.sex] : null },
+    { label: "Profissão", value: client.profession },
+    { label: "NIF", value: client.nif },
+    { label: "Nome na fatura", value: client.billing_name },
+    { label: "Morada", value: address },
+    { label: "Profissional habitual", value: client.preferredStaffName },
+    { label: "Desconto habitual", value: client.discountName },
+    { label: "Como nos conheceu", value: client.source },
+    { label: "Ficha criada", value: formatDate(client.created_at) },
+    { label: "N.º no Zappy", value: client.legacy_ref },
+  ];
+  const emptyFields = fields.filter((f) => !f.value);
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <Link href="/clientes" className="text-sm font-semibold underline">
         ← Clientes
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{client.full_name}</h1>
-          <p className="text-muted text-sm">
-            {client.birth_date
-              ? `${ageOn(client.birth_date, today)} anos · `
-              : ""}
-            {client.profession ? `${client.profession} · ` : ""}
-            Ficha criada a {formatDate(client.created_at)}
-            {client.legacy_ref ? ` · Zappy n.º ${client.legacy_ref}` : ""}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-[28px] leading-tight font-bold">
+              {client.full_name}
+            </h1>
+            {standing && client.is_active ? (
+              <span
+                data-testid="client-status"
+                className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${CLIENT_STATUS_STYLE[standing.status]}`}
+              >
+                {CLIENT_STATUS_LABELS[standing.status]}
+              </span>
+            ) : null}
+          </div>
+          {/* O essencial ao lado do nome: idade, telemóvel, quem costuma ver e quando veio. */}
+          <p className="text-muted mt-1 text-sm" data-testid="client-summary">
+            {[
+              client.birth_date
+                ? `${ageOn(client.birth_date, today)} anos`
+                : null,
+              phoneForCsv(client.phone_e164),
+              client.preferredStaffName
+                ? `habitual: ${client.preferredStaffName}`
+                : null,
+              standing?.lastVisit
+                ? `última vez ${sinceLabel(dateKeyOf(new Date(standing.lastVisit)), today)}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Ficha sem dados pessoais."}
           </p>
           {client.merged_into ? (
             <p className="mt-2 rounded-lg bg-[#f1f3f6] px-2 py-1 text-sm font-semibold">
@@ -256,8 +322,33 @@ export default async function ClientPage({
             </p>
           ) : null}
         </div>
-        {canManage || perms.has("clinical.access") || canWaitlist ? (
+        {canBook || canManage || perms.has("clinical.access") || canWaitlist ? (
           <div className="flex flex-wrap items-start gap-2">
+            {canBook && client.is_active ? (
+              <Link
+                href={`/agenda?cliente=${id}`}
+                data-testid="client-new-booking"
+                className={`${btn} bg-[#c89d56] text-[#0b1f33] hover:bg-[#bf9249]`}
+              >
+                <span aria-hidden="true" className="text-lg leading-none">
+                  +
+                </span>
+                Nova marcação
+              </Link>
+            ) : null}
+            {perms.has("clinical.access") ? (
+              <Link
+                href={`/clientes/${id}/clinica`}
+                className={`${btn} bg-[#083050] text-white`}
+              >
+                Ficha clínica
+              </Link>
+            ) : null}
+            {canManage ? (
+              <Link href={`/clientes/${id}/editar`} className={btnSecondary}>
+                Editar
+              </Link>
+            ) : null}
             {canWaitlist ? (
               <Link
                 href={
@@ -266,7 +357,7 @@ export default async function ClientPage({
                     : `/agenda/espera?cliente=${id}`
                 }
                 data-testid="client-waitlist"
-                className="flex h-11 items-center rounded-xl bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
+                className={btnSecondary}
               >
                 {waiting.length
                   ? `Na lista de espera (${waiting
@@ -278,32 +369,37 @@ export default async function ClientPage({
                   : "Pôr na lista de espera"}
               </Link>
             ) : null}
-            {perms.has("clinical.access") ? (
-              <Link
-                href={`/clientes/${id}/clinica`}
-                className="flex h-11 items-center rounded-xl border border-[#083050] bg-white px-4 font-semibold text-[#083050]"
-              >
-                Ficha clínica
-              </Link>
+            {canManage && !client.merged_into && !client.is_active ? (
+              <ActiveToggle id={id} active={false} />
             ) : null}
-            {canManage ? (
-              <Link
-                href={`/clientes/${id}/editar`}
-                className="flex h-11 items-center rounded-xl bg-[#083050] px-4 font-semibold text-white"
-              >
-                Editar
-              </Link>
-            ) : null}
-            {canManage && !client.merged_into ? (
-              <ActiveToggle id={id} active={client.is_active} />
-            ) : null}
-            {canManage && perms.has("clients.merge") && !client.merged_into ? (
-              <Link
-                href={`/clientes/${id}/juntar`}
-                className="flex h-11 items-center rounded-xl bg-[#f1f4f8] px-4 font-semibold text-[#083050]"
-              >
-                Juntar fichas
-              </Link>
+            {canManage &&
+            !client.merged_into &&
+            (client.is_active || perms.has("clients.merge")) ? (
+              // Menos usados: Desativar e Juntar fichas.
+              <details className="group relative" data-testid="client-more">
+                <summary
+                  className={`${btnSecondary} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                >
+                  Mais
+                  <span
+                    aria-hidden="true"
+                    className="text-xs transition-transform group-open:rotate-180"
+                  >
+                    ▾
+                  </span>
+                </summary>
+                <div className="absolute right-0 z-30 mt-2 flex w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)] sm:left-0">
+                  {client.is_active ? <ActiveToggle id={id} active /> : null}
+                  {perms.has("clients.merge") ? (
+                    <Link
+                      href={`/clientes/${id}/juntar`}
+                      className={btnSecondary}
+                    >
+                      Juntar fichas
+                    </Link>
+                  ) : null}
+                </div>
+              </details>
             ) : null}
           </div>
         ) : null}
@@ -335,36 +431,24 @@ export default async function ClientPage({
             className="shadow-card rounded-2xl bg-white p-5"
           >
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {client.contactsHidden ? (
-                <Item label="Contactos" value="Sem acesso" />
-              ) : (
-                <>
-                  <Item label="Telemóvel" value={client.phone_e164} />
-                  <Item label="Outro telefone" value={client.phone_alt_e164} />
-                  <Item label="Email" value={client.email} />
-                </>
-              )}
-              <Item
-                label="Data de nascimento"
-                value={
-                  client.birth_date ? formatDateKey(client.birth_date) : null
-                }
-              />
-              <Item
-                label="Sexo"
-                value={client.sex ? SEX_LABELS[client.sex] : null}
-              />
-              <Item label="Profissão" value={client.profession} />
-              <Item label="NIF" value={client.nif} />
-              <Item label="Nome na fatura" value={client.billing_name} />
-              <Item label="Morada" value={address} />
-              <Item
-                label="Profissional habitual"
-                value={client.preferredStaffName}
-              />
-              <Item label="Desconto habitual" value={client.discountName} />
-              <Item label="Como nos conheceu" value={client.source} />
+              {fields
+                .filter((f) => f.value)
+                .map((f) => (
+                  <Item key={f.label} label={f.label} value={f.value} />
+                ))}
             </dl>
+            {emptyFields.length ? (
+              <details className="mt-4" data-testid="empty-fields">
+                <summary className="cursor-pointer text-sm font-semibold text-[#083050]">
+                  Mostrar campos vazios ({emptyFields.length})
+                </summary>
+                <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {emptyFields.map((f) => (
+                    <Item key={f.label} label={f.label} value={null} />
+                  ))}
+                </dl>
+              </details>
+            ) : null}
             {client.agenda_note ? (
               <p className="mt-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
                 <span className="block text-xs text-[#5c4415]">

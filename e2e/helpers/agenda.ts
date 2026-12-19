@@ -193,3 +193,15 @@ export async function slotAction(
     .getByRole("menuitem", { name: new RegExp(`^${name}`) })
     .click();
 }
+
+/**
+ * Na semana, as marcações de outros testes (em paralelo, à mesma hora) podiam
+ * ir para o «+N»: mostra só este profissional (como o menu "Colaboradores").
+ */
+export async function showOnlyStaff(page: Page, staffId: string) {
+  const { data } = await admin().from("staff_members").select("id");
+  const hidden = (data ?? []).map((s) => s.id).filter((id) => id !== staffId);
+  await page.addInitScript((ids) => {
+    localStorage.setItem("rclinic.agenda.ocultos", JSON.stringify(ids));
+  }, hidden);
+}

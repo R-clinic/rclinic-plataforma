@@ -3,6 +3,7 @@ import { createAgendaFixture, type AgendaFixture } from "./helpers/agenda";
 import { admin } from "./helpers/portal";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase) {
   throw new Error("Testes dos relatórios precisam do Supabase local.");
@@ -41,10 +42,7 @@ test("administrador vê o dia por profissional e descarrega o Excel", async ({
     .eq("id", appts![1].id);
 
   user = await signInAsNewStaff(page, "admin");
-  await page
-    .getByRole("navigation", { name: "Principal" })
-    .getByRole("link", { name: "Relatórios" })
-    .click();
+  await (await mainNav(page)).getByRole("link", { name: "Relatórios" }).click();
   await expect(page.getByRole("heading", { name: "Relatórios" })).toBeVisible();
   await page.goto(`/relatorios?periodo=dia&data=${fx.day}`);
 
@@ -70,9 +68,7 @@ test("administrador vê o dia por profissional e descarrega o Excel", async ({
 test("a receção não vê os relatórios", async ({ page }) => {
   user = await signInAsNewStaff(page, "reception");
   await expect(
-    page
-      .getByRole("navigation", { name: "Principal" })
-      .getByRole("link", { name: "Relatórios" }),
+    (await mainNav(page)).getByRole("link", { name: "Relatórios" }),
   ).toHaveCount(0);
   await page.goto("/relatorios");
   await expect(

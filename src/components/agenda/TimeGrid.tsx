@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { assignLanes } from "@/lib/agenda/layout";
+import { assignLanes, limitLanes } from "@/lib/agenda/layout";
 import { snapMinutes } from "@/lib/agenda/booking";
 import {
   type AgendaAppointment,
@@ -12,6 +12,7 @@ import {
 import type { AgendaStep } from "@/lib/agenda/range";
 import { dateKeyOf, localMinutes, minutesToTime } from "@/lib/time/lisbon";
 import { AppointmentHoverCard, type HoverInfo } from "./AppointmentHoverCard";
+import { MoreMenu } from "./MoreMenu";
 
 export type GridColumn = {
   key: string;
@@ -40,6 +41,8 @@ const HEAD_PX = 40;
 const BELOW_PX = 30;
 /** Mais pequeno do que isto, as marcações deixam de se ler: aí desliza-se. */
 const MIN_SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 15, 60: 28 };
+/** Largura mínima de uma marcação lado a lado; mais estreita, vai para o «+N». */
+const MIN_CARD_PX = 90;
 const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
   arrived: " ✓",
   completed: " ✓✓",
@@ -117,11 +120,20 @@ export function TimeGrid({
   const wrapRef = useRef<HTMLDivElement>(null);
   const [fitPx, setFitPx] = useState<number | null>(null);
   const [measured, setMeasured] = useState(false);
+  // Largura de cada coluna (para saber quantas marcações cabem lado a lado).
+  const [colPx, setColPx] = useState<number | null>(null);
+  const [more, setMore] = useState<{
+    items: AgendaAppointment[];
+    rect: DOMRect;
+  } | null>(null);
+  const closeMore = () => setMore(null);
   useEffect(() => {
     const slots = (DAY_END_MIN - DAY_START_MIN) / step;
     const calc = () => {
       setMeasured(true);
       const el = wrapRef.current;
+      if (el && columns.length)
+        setColPx(Math.max(minColWidth, (el.clientWidth - 60) / columns.length));
       if (!el || step === 15 || window.innerWidth < 768) {
         setFitPx(null);
         return;
@@ -137,7 +149,7 @@ export function TimeGrid({
       cancelAnimationFrame(id);
       window.removeEventListener("resize", calc);
     };
-  }, [step, DAY_START_MIN, DAY_END_MIN]);
+  }, [step, DAY_START_MIN, DAY_END_MIN, columns.length, minColWidth]);
   const slotPx = fitPx ?? SLOT_PX[step];
   const pxPerMin = slotPx / step;
   const height = (DAY_END_MIN - DAY_START_MIN) * pxPerMin;
@@ -205,15 +217,19 @@ export function TimeGrid({
           const visible = col.items.filter(
             (a) => a.endMin > DAY_START_MIN && a.startMin < DAY_END_MIN,
           );
-          const lanes = new Map(
-            assignLanes(
-              visible.map((a) => ({
-                id: a.id,
-                start: a.startMin,
-                end: a.endMin,
-              })),
-            ).map((p) => [p.id, p]),
+          const placed = assignLanes(
+            visible.map((a) => ({
+              id: a.id,
+              start: a.startMin,
+              end: a.endMin,
+            })),
           );
+          // Coluna estreita: as que cabem lado a lado e um «+N» com as outras.
+          const { shown, overflow } = colPx
+            ? limitLanes(placed, colPx / MIN_CARD_PX)
+            : { shown: placed, overflow: [] };
+          const lanes = new Map(shown.map((p) => [p.id, p]));
+          const byId = new Map(visible.map((a) => [a.id, a]));
           return (
             <section
               key={col.key}
@@ -373,131 +389,173 @@ export function TimeGrid({
                     </div>
                   );
                 })}
-                {visible.map((a) => {
-                  const overBlock = (x: typeof a) =>
-                    col.blocks.some(
-                      (b) =>
-                        b.kind === "timeblock" &&
-                        b.startMin < x.endMin &&
-                        x.startMin < b.endMin,
-                    );
-                  const lane = lanes.get(a.id) ?? { lane: 0, lanes: 1 };
-                  const w = 100 / lane.lanes;
-                  const s = styleFor(a);
-                  const top = y(Math.max(a.startMin, DAY_START_MIN)) + 1;
-                  const h = Math.max(
-                    (Math.min(a.endMin, DAY_END_MIN) -
-                      Math.max(a.startMin, DAY_START_MIN)) *
-                      pxPerMin -
-                      2,
-                    18,
+                {overflow.map((o) => {
+                  const items = o.ids
+                    .map((id) => byId.get(id))
+                    .filter((a): a is AgendaAppointment => Boolean(a))
+                    .sort((a, b) => a.startMin - b.startMin);
+                  const start = Math.max(
+                    Math.min(...items.map((a) => a.startMin)),
+                    DAY_START_MIN,
                   );
+                  const end = Math.min(
+                    Math.max(...items.map((a) => a.endMin)),
+                    DAY_END_MIN,
+                  );
+                  const w = 100 / o.lanes;
                   return (
                     <button
-                      key={a.id}
+                      key={`more-${o.group}`}
                       type="button"
                       aria-haspopup="menu"
+                      aria-label={`Mais ${items.length} marcações`}
+                      data-testid="more-appointments"
                       onClick={(e) => {
                         clearHover();
-                        onOpen(a, e.currentTarget.getBoundingClientRect());
+                        setMore({
+                          items,
+                          rect: e.currentTarget.getBoundingClientRect(),
+                        });
                       }}
-                      onMouseEnter={(e) => {
-                        if (
-                          !window.matchMedia(
-                            "(hover: hover) and (pointer: fine)",
-                          ).matches
-                        )
-                          return;
-                        const el = e.currentTarget;
-                        if (hoverTimer.current)
-                          window.clearTimeout(hoverTimer.current);
-                        hoverTimer.current = window.setTimeout(() => {
-                          setHover({
-                            appt: a,
-                            rect: el.getBoundingClientRect(),
-                          });
-                        }, 350);
-                      }}
-                      onMouseLeave={clearHover}
-                      onMouseDown={clearHover}
-                      draggable={Boolean(onMove && canMove?.(a))}
-                      onDragStart={(e) => {
-                        clearHover();
-                        e.dataTransfer.setData(DRAG_TYPE, a.id);
-                        e.dataTransfer.setData(
-                          GRAB_TYPE,
-                          String(
-                            e.clientY -
-                              e.currentTarget.getBoundingClientRect().top,
-                          ),
-                        );
-                        e.dataTransfer.effectAllowed = "move";
-                      }}
-                      data-testid="appointment-card"
-                      className="absolute z-[5] cursor-pointer overflow-hidden rounded-[9px] py-0.5 pr-1.5 pl-2.5 text-left leading-tight text-[#0b1f33] transition-shadow hover:ring-2 hover:ring-[#083050]/30 focus-visible:ring-2 focus-visible:ring-[#083050]"
+                      className="absolute z-[5] flex items-center justify-center rounded-[9px] bg-[#083050] text-sm font-bold text-white hover:bg-[#0b3d66] focus-visible:ring-2 focus-visible:ring-[#c89d56]"
                       style={{
-                        top: top + 1,
-                        height: h - 1,
-                        left: `calc(${lane.lane * w}% + 3px)`,
-                        // Por cima de um tempo bloqueado, deixa uma faixa à
-                        // direita para se poder carregar no bloqueio.
-                        width: `calc(${w}% - ${overBlock(a) && lane.lane === lane.lanes - 1 ? 26 : 6}px)`,
-                        background: a.status === "pending" ? "#ffffff" : s.bg,
-                        border:
-                          a.status === "pending"
-                            ? `1.5px dashed ${s.dot}`
-                            : "0",
-                        boxShadow:
-                          a.status === "pending"
-                            ? undefined
-                            : `inset 3px 0 0 ${s.dot}, 0 1px 2px rgba(11,31,51,0.06), 0 4px 10px rgba(11,31,51,0.05)`,
-                        opacity:
-                          a.status === "completed" || a.status === "no_show"
-                            ? 0.75
-                            : 1,
+                        top: y(start) + 2,
+                        height: Math.max((end - start) * pxPerMin - 3, 18),
+                        left: `calc(${o.lane * w}% + 3px)`,
+                        width: `calc(${w}% - 6px)`,
                       }}
                     >
-                      {h < 30 ? (
-                        // Marcação curta numa grelha apertada: uma só linha.
-                        <span className="flex h-full items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap">
-                          <span className="text-[#33475a]">
-                            {minutesToTime(a.startMin)}
-                          </span>
-                          <span className="truncate font-semibold">
-                            {a.clientName}
-                          </span>
-                          <span className="text-[#33475a]">
-                            {STATUS_ICON[a.status] ?? ""}
-                          </span>
-                        </span>
-                      ) : (
-                        <>
-                          <span className="flex items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap text-[#33475a]">
-                            <span
-                              aria-hidden="true"
-                              className="size-[7px] flex-none rounded-full"
-                              style={{ background: s.dot }}
-                            />
-                            {minutesToTime(a.startMin)}
-                            {/* A cor do profissional fica no ponto; o texto fica escuro para se ler bem. */}
-                            <span className="font-bold tracking-wide text-[#0b1f33]">
-                              {a.specLabel}
-                            </span>
-                            {STATUS_ICON[a.status] ?? ""}
-                          </span>
-                          <span className="block truncate text-xs font-semibold">
-                            {a.clientName}
-                          </span>
-                          {h >= 44 ? (
-                            <span className="text-muted block truncate text-[11px]">
-                              {s.meta}
-                            </span>
-                          ) : null}
-                        </>
-                      )}
+                      +{items.length}
                     </button>
                   );
                 })}
+                {visible
+                  .filter((a) => lanes.has(a.id))
+                  .map((a) => {
+                    const overBlock = (x: typeof a) =>
+                      col.blocks.some(
+                        (b) =>
+                          b.kind === "timeblock" &&
+                          b.startMin < x.endMin &&
+                          x.startMin < b.endMin,
+                      );
+                    const lane = lanes.get(a.id) ?? { lane: 0, lanes: 1 };
+                    const w = 100 / lane.lanes;
+                    const s = styleFor(a);
+                    const top = y(Math.max(a.startMin, DAY_START_MIN)) + 1;
+                    const h = Math.max(
+                      (Math.min(a.endMin, DAY_END_MIN) -
+                        Math.max(a.startMin, DAY_START_MIN)) *
+                        pxPerMin -
+                        2,
+                      18,
+                    );
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        aria-haspopup="menu"
+                        onClick={(e) => {
+                          clearHover();
+                          onOpen(a, e.currentTarget.getBoundingClientRect());
+                        }}
+                        onMouseEnter={(e) => {
+                          if (
+                            !window.matchMedia(
+                              "(hover: hover) and (pointer: fine)",
+                            ).matches
+                          )
+                            return;
+                          const el = e.currentTarget;
+                          if (hoverTimer.current)
+                            window.clearTimeout(hoverTimer.current);
+                          hoverTimer.current = window.setTimeout(() => {
+                            setHover({
+                              appt: a,
+                              rect: el.getBoundingClientRect(),
+                            });
+                          }, 350);
+                        }}
+                        onMouseLeave={clearHover}
+                        onMouseDown={clearHover}
+                        draggable={Boolean(onMove && canMove?.(a))}
+                        onDragStart={(e) => {
+                          clearHover();
+                          e.dataTransfer.setData(DRAG_TYPE, a.id);
+                          e.dataTransfer.setData(
+                            GRAB_TYPE,
+                            String(
+                              e.clientY -
+                                e.currentTarget.getBoundingClientRect().top,
+                            ),
+                          );
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        data-testid="appointment-card"
+                        className="absolute z-[5] cursor-pointer overflow-hidden rounded-[9px] py-0.5 pr-1.5 pl-2.5 text-left leading-tight text-[#0b1f33] transition-shadow hover:ring-2 hover:ring-[#083050]/30 focus-visible:ring-2 focus-visible:ring-[#083050]"
+                        style={{
+                          top: top + 1,
+                          height: h - 1,
+                          left: `calc(${lane.lane * w}% + 3px)`,
+                          // Por cima de um tempo bloqueado, deixa uma faixa à
+                          // direita para se poder carregar no bloqueio.
+                          width: `calc(${w}% - ${overBlock(a) && lane.lane === lane.lanes - 1 ? 26 : 6}px)`,
+                          background: a.status === "pending" ? "#ffffff" : s.bg,
+                          border:
+                            a.status === "pending"
+                              ? `1.5px dashed ${s.dot}`
+                              : "0",
+                          boxShadow:
+                            a.status === "pending"
+                              ? undefined
+                              : `inset 3px 0 0 ${s.dot}, 0 1px 2px rgba(11,31,51,0.06), 0 4px 10px rgba(11,31,51,0.05)`,
+                          opacity:
+                            a.status === "completed" || a.status === "no_show"
+                              ? 0.75
+                              : 1,
+                        }}
+                      >
+                        {h < 30 ? (
+                          // Marcação curta numa grelha apertada: uma só linha.
+                          <span className="flex h-full items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap">
+                            <span className="text-[#33475a]">
+                              {minutesToTime(a.startMin)}
+                            </span>
+                            <span className="truncate font-semibold">
+                              {a.clientName}
+                            </span>
+                            <span className="text-[#33475a]">
+                              {STATUS_ICON[a.status] ?? ""}
+                            </span>
+                          </span>
+                        ) : (
+                          <>
+                            <span className="flex items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap text-[#33475a]">
+                              <span
+                                aria-hidden="true"
+                                className="size-[7px] flex-none rounded-full"
+                                style={{ background: s.dot }}
+                              />
+                              {minutesToTime(a.startMin)}
+                              {/* A cor do profissional fica no ponto; o texto fica escuro para se ler bem. */}
+                              <span className="font-bold tracking-wide text-[#0b1f33]">
+                                {a.specLabel}
+                              </span>
+                              {STATUS_ICON[a.status] ?? ""}
+                            </span>
+                            <span className="block truncate text-xs font-semibold">
+                              {a.clientName}
+                            </span>
+                            {h >= 44 ? (
+                              <span className="text-muted block truncate text-[11px]">
+                                {s.meta}
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                      </button>
+                    );
+                  })}
                 {/* A linha da hora atravessa todos os dias; no dia de hoje é mais forte. */}
                 {now && now.min >= DAY_START_MIN && now.min < DAY_END_MIN ? (
                   <div
@@ -513,6 +571,18 @@ export function TimeGrid({
           );
         })}
       </div>
+      {more ? (
+        <MoreMenu
+          anchor={more.rect}
+          items={more.items}
+          dotFor={(a) => styleFor(a).dot}
+          onPick={(a, rect) => {
+            setMore(null);
+            onOpen(a, rect);
+          }}
+          onClose={closeMore}
+        />
+      ) : null}
       {hover ? (
         <AppointmentHoverCard
           appt={hover.appt}

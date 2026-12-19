@@ -162,7 +162,7 @@ export function AppointmentDialog({
   const price =
     appt.priceCents != null
       ? formatEuros(appt.priceCents - appt.discountCents)
-      : "—";
+      : null;
 
   return (
     <div
@@ -305,6 +305,7 @@ export function AppointmentDialog({
 
         <div className="flex flex-wrap gap-x-7 gap-y-5 px-6 py-5">
           <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
+            {/* Só o que tem valor; o estado fica só na coluna da direita. */}
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
                 <dt className="text-muted">Profissional</dt>
@@ -318,58 +319,59 @@ export function AppointmentDialog({
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Sala</dt>
-                <dd className="mt-0.5 font-semibold">
-                  {resource?.name ?? "Sem sala"}
-                </dd>
-              </div>
-              <div>
                 <dt className="text-muted">Serviço</dt>
                 <dd className="mt-0.5 font-semibold">{appt.serviceName}</dd>
               </div>
-              <div>
-                <dt className="text-muted">Preço</dt>
-                <dd className="mt-0.5 font-semibold" data-testid="appt-price">
-                  {price}
-                  {appt.discountCents > 0 ? (
-                    <span className="text-muted block text-xs font-normal">
-                      com desconto de {formatEuros(appt.discountCents)}
-                    </span>
+              {resource ? (
+                <div>
+                  <dt className="text-muted">Sala</dt>
+                  <dd className="mt-0.5 font-semibold">{resource.name}</dd>
+                </div>
+              ) : null}
+              {appt.clientPhone ? (
+                <div>
+                  <dt className="text-muted">Telemóvel</dt>
+                  <dd className="mt-0.5 font-semibold">{appt.clientPhone}</dd>
+                </div>
+              ) : null}
+              {price || (canManage && discounts.length) ? (
+                <div>
+                  <dt className="text-muted">Preço</dt>
+                  {price ? (
+                    <dd
+                      className="mt-0.5 font-semibold"
+                      data-testid="appt-price"
+                    >
+                      {price}
+                      {appt.discountCents > 0 ? (
+                        <span className="text-muted block text-xs font-normal">
+                          com desconto de {formatEuros(appt.discountCents)}
+                        </span>
+                      ) : null}
+                    </dd>
                   ) : null}
-                </dd>
-                {canManage && (discounts.length || appt.discountId) ? (
-                  <select
-                    aria-label="Desconto"
-                    className="mt-1 h-9 max-w-full rounded-[10px] border-0 bg-[#f6f5f1] px-2 text-sm shadow-[inset_0_0_0_1px_#e6e2d9]"
-                    value={appt.discountId ?? ""}
-                    disabled={pending}
-                    onChange={(e) => changeDiscount(e.target.value)}
-                  >
-                    <option value="">Sem desconto</option>
-                    {discounts.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({discountValueLabel(d)})
-                      </option>
-                    ))}
-                    {appt.discountId &&
-                    !discounts.some((d) => d.id === appt.discountId) ? (
-                      <option value={appt.discountId}>Desconto atual</option>
-                    ) : null}
-                  </select>
-                ) : null}
-              </div>
-              <div>
-                <dt className="text-muted">Telemóvel</dt>
-                <dd className="mt-0.5 font-semibold">
-                  {appt.clientPhone ?? "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted">Estado</dt>
-                <dd className="mt-0.5 font-semibold" data-testid="appt-status">
-                  {STATUS_LABELS[appt.status]}
-                </dd>
-              </div>
+                  {canManage && (discounts.length || appt.discountId) ? (
+                    <select
+                      aria-label="Desconto"
+                      className="mt-1 h-9 max-w-full rounded-[10px] border-0 bg-[#f6f5f1] px-2 text-sm shadow-[inset_0_0_0_1px_#e6e2d9]"
+                      value={appt.discountId ?? ""}
+                      disabled={pending}
+                      onChange={(e) => changeDiscount(e.target.value)}
+                    >
+                      <option value="">Sem desconto</option>
+                      {discounts.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({discountValueLabel(d)})
+                        </option>
+                      ))}
+                      {appt.discountId &&
+                      !discounts.some((d) => d.id === appt.discountId) ? (
+                        <option value={appt.discountId}>Desconto atual</option>
+                      ) : null}
+                    </select>
+                  ) : null}
+                </div>
+              ) : null}
             </dl>
             {canPay ? (
               <AppointmentPayment
@@ -408,7 +410,7 @@ export function AppointmentDialog({
                 rows={2}
                 maxLength={1000}
                 disabled={!canManage}
-                className="rounded-xl border border-[#d5dbe2] px-3 py-2"
+                className="rounded-xl border-0 bg-[#f6f5f1] px-3 py-2 shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:ring-4 focus:ring-[#083050]/20"
               />
             </label>
             {canManage ? (
@@ -424,7 +426,15 @@ export function AppointmentDialog({
           </div>
 
           <div className="flex flex-[1_1_240px] flex-col gap-2">
-            <span className="text-muted text-sm">Estado</span>
+            <span className="text-muted text-sm">
+              Estado
+              <span className="sr-only">
+                :{" "}
+                <span data-testid="appt-status">
+                  {STATUS_LABELS[appt.status]}
+                </span>
+              </span>
+            </span>
             {STATUS_ORDER.map((s) => {
               const on = appt.status === s;
               return (
@@ -562,8 +572,13 @@ export function AppointmentDialog({
           </div>
         </div>
 
+        {/* Mensagens (erro, guardado); sem nada a dizer não ocupa espaço. */}
         <div
-          className="min-h-[52px] border-t border-[#ece9e2] px-6 py-3"
+          className={
+            error || saved || !canManage
+              ? "border-t border-[#ece9e2] px-6 py-3"
+              : "sr-only"
+          }
           aria-live="polite"
         >
           {error ? (

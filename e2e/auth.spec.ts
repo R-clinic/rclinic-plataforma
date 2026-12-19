@@ -6,6 +6,7 @@ import {
   latestEmailHtml,
   type TestUser,
 } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 // No CI o Supabase local tem de estar ligado: falhar em vez de saltar os testes.
 if (process.env.CI && !hasSupabase) {
@@ -64,12 +65,17 @@ test("membro da equipa entra com email e palavra-passe e sai", async ({
     await signIn(page, user.email, user.password);
     await expect(page).toHaveURL(/\/agenda$/);
     await expect(page.getByTestId("agenda-title")).toBeVisible();
-    await expect(page.getByRole("banner").getByText(user.name)).toBeVisible();
+    // No telemóvel o nome e o «Sair» estão no menu ☰.
+    await mainNav(page);
+    await expect(
+      page.getByRole("banner").getByText(user.name).filter({ visible: true }),
+    ).toBeVisible();
 
     // As páginas do código de segurança não são usadas: voltam para a agenda.
     await page.goto("/entrar/codigo");
     await expect(page).toHaveURL(/\/agenda$/);
 
+    await mainNav(page);
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/entrar$/);
     await page.goto("/agenda");

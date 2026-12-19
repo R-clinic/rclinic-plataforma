@@ -7,6 +7,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
+import { mainNav } from "./helpers/nav";
 
 if (process.env.CI && !hasSupabase) {
   throw new Error(
@@ -35,7 +36,7 @@ test("criar um cliente: erros explicados, depois guardado e encontrado na pesqui
   page,
 }) => {
   user = await signInAsNewStaff(page, "reception");
-  await page.getByRole("link", { name: "Clientes" }).click();
+  await (await mainNav(page)).getByRole("link", { name: "Clientes" }).click();
   await expect(page.getByRole("heading", { name: "Clientes" })).toBeVisible();
   await page.getByRole("link", { name: "Novo cliente" }).click();
 
@@ -61,7 +62,7 @@ test("criar um cliente: erros explicados, depois guardado e encontrado na pesqui
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Ficha guardada.");
   const data = page.getByRole("region", { name: "Dados da ficha" });
-  await expect(data).toContainText("+351931112233");
+  await expect(data).toContainText("+351 931 112 233");
   await expect(data).toContainText("123456789");
   await expect(data).toContainText("3840-385 Vagos");
 
@@ -134,6 +135,7 @@ test("editar, desativar e reativar a ficha; marcações aparecem na ficha", asyn
     page.getByRole("region", { name: "Dados da ficha" }),
   ).toContainText("ProfissãoProfessora");
 
+  await page.getByTestId("client-more").locator("summary").click();
   await page.getByRole("button", { name: "Desativar ficha" }).click();
   await page.getByRole("button", { name: "Sim, desativar" }).click();
   await expect(page.getByText("Ficha desativada")).toBeVisible();
@@ -320,6 +322,7 @@ test("juntar fichas repetidas: tudo passa para a que fica", async ({
   try {
     user = await signInAsNewStaff(page, "admin");
     await page.goto(`/clientes/${fx.clientId}`);
+    await page.getByTestId("client-more").locator("summary").click();
     await page.getByRole("link", { name: "Juntar fichas" }).click();
     await page
       .getByRole("region", { name: "Fichas parecidas" })
@@ -368,6 +371,8 @@ test("a receção não junta fichas", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: fx.clientName }),
   ).toBeVisible();
+  const more = page.getByTestId("client-more");
+  if (await more.count()) await more.locator("summary").click();
   await expect(page.getByRole("link", { name: "Juntar fichas" })).toHaveCount(
     0,
   );
