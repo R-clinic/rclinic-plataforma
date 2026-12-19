@@ -28,10 +28,16 @@ import { splitByCodes } from "@/lib/insurance/codes";
 import type { ClientCredential } from "@/lib/insurance/insurance";
 import { paymentItemLabel } from "@/lib/pilates/products";
 import { formatEuros } from "@/lib/money";
-import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
+import { OnlinePaymentsList } from "@/components/payments/OnlinePaymentsList";
+import type { StaffOnlinePayment } from "@/lib/payments/queries";
+import {
+  ANY_METHOD_LABEL,
+  paymentMethodLabel,
+  type AnyPaymentMethod,
+} from "@/lib/pilates/labels";
 import { InvoiceBadge } from "./InvoiceBadge";
 
-type Tab = "pending" | "all" | "debts" | "methods";
+type Tab = "pending" | "all" | "debts" | "methods" | "online";
 type Msg = { ok: boolean; text: string; undo?: string[] } | null;
 
 const dayFmt = new Intl.DateTimeFormat("pt-PT", {
@@ -702,10 +708,13 @@ export function CashBoard({
   today,
   readOnly,
   moloni,
+  online,
 }: {
   data: CashSummary;
   today: string;
   readOnly: boolean;
+  /** Pagamentos online do período (MB WAY / referência Multibanco). */
+  online?: StaffOnlinePayment[] | null;
   /** Faturação no Moloni: ligada nas definições; `live` = há chaves (senão é teste). */
   moloni?: { enabled: boolean; live: boolean };
 }) {
@@ -769,6 +778,15 @@ export function CashBoard({
     { id: "all", label: "Todos os pagamentos", count: data.payments.length },
     { id: "debts", label: "Dívidas", count: data.debtors.length },
     { id: "methods", label: "Fecho do dia" },
+    ...(online && online.length > 0
+      ? [
+          {
+            id: "online" as const,
+            label: "Pagamentos online",
+            count: online.length,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -1145,7 +1163,7 @@ export function CashBoard({
                           ) : null}
                         </td>
                         <td className="hidden px-2 py-3 text-[#4a5b6b] sm:table-cell">
-                          {METHOD_LABEL[p.method as PaymentMethod] ?? p.method}
+                          {paymentMethodLabel(p.method, p.online)}
                         </td>
                         <td className="px-2 py-3 text-right font-bold whitespace-nowrap">
                           {formatEuros(p.amount_cents)}
@@ -1332,14 +1350,18 @@ export function CashBoard({
           )
         ) : null}
 
+        {tab === "online" && online ? (
+          <OnlinePaymentsList rows={online} readOnly={readOnly} />
+        ) : null}
+
         {tab === "methods" ? (
           <div className="flex flex-col gap-3 px-5 py-5">
-            {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => {
+            {(Object.keys(ANY_METHOD_LABEL) as AnyPaymentMethod[]).map((m) => {
               const v = t.byMethod[m] ?? 0;
               return (
                 <div key={m} className="flex max-w-xl flex-col gap-1">
                   <div className="flex justify-between text-sm">
-                    <span>{METHOD_LABEL[m]}</span>
+                    <span>{ANY_METHOD_LABEL[m]}</span>
                     <strong>{formatEuros(v)}</strong>
                   </div>
                   <div className="h-1.5 rounded-full bg-[#f0ede6]">

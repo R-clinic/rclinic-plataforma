@@ -57,7 +57,12 @@ type Common = {
   myDisciplines: { id: string; name: string }[];
   disciplineNames: Record<string, string>;
   /** Aberto a partir da marcação: o documento já escolhido (inaptidão a começar em `from`). */
-  startDocument?: { kind: "unfitness" | "session_request"; from: string };
+  startDocument?: {
+    kind: "unfitness" | "session_request";
+    /** Especialidade do documento (a da marcação, se a pessoa a tiver). */
+    discipline: string;
+    from: string;
+  };
 };
 
 function DisciplineEpisode({
@@ -340,7 +345,11 @@ function Documents(p: Common & { canWrite: boolean }) {
   const [open, setOpen] = useState(Boolean(startDoc));
   const [kind, setKind] = useState<DocumentKind>(firstKind);
   const [discipline, setDiscipline] = useState(
-    DOCUMENT_KIND_DISCIPLINE[firstKind] ?? p.myDisciplines[0]?.id ?? "",
+    DOCUMENT_KIND_DISCIPLINE[firstKind] ??
+      (startDoc && p.myDisciplines.some((d) => d.id === startDoc.discipline)
+        ? startDoc.discipline
+        : p.myDisciplines[0]?.id) ??
+      "",
   );
   const [episodeId, setEpisodeId] = useState("");
   const [title, setTitle] = useState(DOCUMENT_KIND_LABEL[firstKind]);

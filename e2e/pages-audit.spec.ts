@@ -53,6 +53,7 @@ const STATIC = [
   "/definicoes/mensagens",
   "/definicoes/modelos-clinicos",
   "/definicoes/packs",
+  "/definicoes/pagamentos-online",
   "/definicoes/precos-pilates",
   "/definicoes/pilates",
   "/definicoes/ponto",
@@ -149,6 +150,8 @@ for (const role of ROLES) {
       `/definicoes/equipa/${fx.staffId}`,
       `/definicoes/servicos/${fx.serviceId}`,
       `/agenda/declaracao/${fx.appointmentIds[0]}`,
+      `/agenda/documento/${fx.appointmentIds[0]}?tipo=inaptidao`,
+      `/agenda/documento/${fx.appointmentIds[0]}?tipo=pedido-sessoes`,
       ...(session ? [`/aulas/aula/${session.id}`] : []),
     ];
 
@@ -217,6 +220,7 @@ test("site público e área de cliente abrem sem erros", async ({ page }) => {
       "/cliente/marcar",
       "/cliente/pilates",
       "/cliente/exercicios",
+      "/cliente/pagamentos",
       "/cliente/preferencias",
     ]);
   } finally {

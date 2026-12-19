@@ -8,6 +8,8 @@ import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { ClientPilatesPanel } from "@/components/pilates/ClientPilatesPanel";
 import { ClientAccountPanel } from "@/components/billing/ClientAccountPanel";
+import { PaymentRequestPanel } from "@/components/payments/PaymentRequestPanel";
+import { loadStaffPayables } from "@/lib/payments/queries";
 import { ClientConsentsPanel } from "@/components/messages/ClientConsentsPanel";
 import { MessageLog } from "@/components/messages/MessageLog";
 import { ClientInsurancesPanel } from "@/components/clients/ClientInsurancesPanel";
@@ -227,10 +229,14 @@ export default async function ClientPage({
     pilates && (perms.has("pilates.manage") || perms.has("payments.manage"))
       ? await loadPlanSuggestion(id)
       : null;
-  const [account, packTypes] =
+  const [account, packTypes, payables] =
     tab === "conta" && perms.has("payments.manage")
-      ? await Promise.all([loadClientAccountServer(id), listPackTypes()])
-      : [null, []];
+      ? await Promise.all([
+          loadClientAccountServer(id),
+          listPackTypes(),
+          loadStaffPayables(id),
+        ])
+      : [null, [], null];
 
   const address = [
     client.billing_address,
@@ -513,6 +519,9 @@ export default async function ClientPage({
           packTypes={packTypes.filter((t) => t.isActive)}
           today={today}
         />
+      ) : null}
+      {account && payables ? (
+        <PaymentRequestPanel clientId={id} data={payables} />
       ) : null}
 
       {pilates ? (

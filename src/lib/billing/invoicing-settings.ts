@@ -2,9 +2,13 @@
  * Definições da faturação no Moloni: validação do formulário (Definições → Faturação).
  */
 import { parseEurosToCents } from "@/lib/money";
-import { METHOD_LABEL, type PaymentMethod } from "@/lib/pilates/labels";
+import {
+  ANY_METHOD_LABEL as METHOD_LABEL,
+  type AnyPaymentMethod as PaymentMethod,
+} from "@/lib/pilates/labels";
 import { PRODUCT_GROUPS, type ProductGroup } from "./invoice-build";
 
+/** Inclui a referência Multibanco (pagamentos online), que também precisa do id do Moloni. */
 export const PAYMENT_METHODS = Object.keys(METHOD_LABEL) as PaymentMethod[];
 
 export type InvoicingForm = {

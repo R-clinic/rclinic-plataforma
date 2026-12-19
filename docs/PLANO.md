@@ -13,7 +13,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 | 2B   | **Equipa (RH)**: picagem de ponto (aparelho da clínica + PIN), férias com aprovação (bloqueiam a agenda), faltas e baixas com comprovativo, resumo mensal para o contabilista. Substitui a picagem da `rclinicapp` | Feita, falta experimentar                                                                                                    |
 | 2C   | **Site da clínica** (rclinicvagos.pt): Início, Pilates, Contactos, promoções; dados em Definições → Site                                                                                                           | No ar, faltam os dados reais                                                                                                 |
 | 3A   | **Pilates**: turmas, aulas, lugares fixos, aulas avulsas, reposições, lista de espera, aula experimental, mensalidades e acerto anual                                                                              | Feita, falta experimentar                                                                                                    |
-| 3B   | **Recebimentos, packs, dívidas e Caixa** (feito); faturação no Moloni (feita, modo de teste); pagamentos online (por fazer)                                                                                        | Parte 1 feita                                                                                                                |
+| 3B   | **Recebimentos, packs, dívidas e Caixa** (feito); faturação no Moloni (feita, modo de teste); pagamentos online (parte A feita, modo de teste; B e C por fazer)                                                    | Parte 1 feita                                                                                                                |
 | 4    | Mensagens: lembretes SMS/email, avisos de marcação, notificações na app, campanhas com consentimento                                                                                                               | Feita, em modo de teste (faltam Brevo e SMS)                                                                                 |
 | 5    | Convenções e seguros (relatórios já feitos)                                                                                                                                                                        | Partes 1 e 2 feitas (seguros na ficha, credenciais, fatura com códigos, reembolso); convenção direta só quando houver acordo |
 | 6    | Clínico: ficha, avaliação estruturada, consentimento informado, anexos, questionário, gráficos, exercícios (assistente de IA depois da dúvida 9)                                                                   | Feita, sem dados reais até haver 2.º fator, DPAs e teste de restauro                                                         |
@@ -196,7 +196,14 @@ Por fazer (por ordem de utilidade para a receção):
       (consulta + serviços/packs/outro, forma de pagamento ou dívida, NIF ou consumidor final, fatura-recibo no
       Moloni numa só fatura). Falta: produtos com stock, rascunhos.
 - [ ] IVA por artigo (para serviços que não sejam isentos): hoje todos isentos pelo Art. 9.º (contabilista).
-- [ ] Pagamentos online (MB WAY/Multibanco/cartão): escolher fornecedor e abrir conta.
+- [x] Pagamentos online, parte A (2026-12-19, modo de teste): o cliente paga na área de cliente (Pagamentos) a
+      mensalidade do Pilates, packs e consultas em dívida por MB WAY ou referência Multibanco; a receção envia
+      um pedido de pagamento por email (link `/pagar/<código>` que só mostra o valor); o recebimento entra
+      sozinho na Caixa («Online», separador «Pagamentos online») e pede a fatura-recibo no Moloni. Cada opção
+      tem um interruptor (Definições → Pagamentos online), todas desligadas por omissão.
+- [ ] Pagamentos online, parte B: pagar antes da consulta (opcional) e aula avulsa/experimental do Pilates.
+- [ ] Pagamentos online, parte C: pagar ao marcar online (hora guardada uns minutos; reembolso ao desmarcar).
+- [ ] Escolher a empresa de pagamentos (ifthenpay, Eupago ou easypay; pedir propostas) e abrir conta.
 - [ ] Produtos vendidos na receção.
 
 ### Fase 4 — progresso (2026-12-02)
@@ -376,6 +383,8 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] Relatório clínico (rascunho a partir do acompanhamento) e declaração de inaptidão temporária; impressão A4.
 - [x] Declaração de presença (utente ou acompanhante) a partir da marcação.
 - [x] N.º de cédula profissional na ficha da equipa.
+- [x] (2026-12-19) Inaptidão e pedido de sessões a partir da marcação também para o administrador e a receção
+      (sempre) e outros profissionais com motivo; assina quem emite; carimbo da empresa em todas as declarações.
 
 ### Fase 6C — progresso (2026-11-29)
 

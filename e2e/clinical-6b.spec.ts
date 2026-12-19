@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   createAgendaFixture,
+  retireAgendaFixture,
   openAppointment,
   type AgendaFixture,
 } from "./helpers/agenda";
@@ -42,10 +43,7 @@ test.afterEach(async () => {
   for (const id of authIds) await sb.auth.admin.deleteUser(id);
   users = [];
   authIds = [];
-  await sb
-    .from("staff_members")
-    .update({ is_active: false })
-    .eq("id", fx.staffId);
+  await retireAgendaFixture(fx);
   await sb.from("clients").update({ is_active: false }).eq("id", clientId);
 });
 
@@ -177,6 +175,100 @@ test("declaração de inaptidão a partir da marcação, com duração rápida",
   await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
   await expect(page.getByTestId("printable")).toContainText(
     "Declaração de inaptidão temporária",
+  );
+});
+
+async function openFixtureAppointment(page: Page) {
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: fx.staffName })
+    .getByRole("button", { name: new RegExp(fx.clientName) })
+    .first()
+    .click();
+  await openAppointment(page);
+  return page
+    .getByRole("dialog", { name: fx.clientName, exact: true })
+    .getByRole("group", { name: "Declarações" });
+}
+
+test("receção emite a declaração de inaptidão da marcação, com o nome dela e o carimbo", async ({
+  page,
+}) => {
+  const user = await signInAsNewStaff(page, "reception");
+  users.push(user);
+  const decl = await openFixtureAppointment(page);
+  await decl.getByRole("link", { name: "Declaração de inaptidão" }).click();
+
+  const doc = page.getByRole("form", { name: "Novo documento" });
+  await expect(doc.getByLabel("De", { exact: true })).toHaveValue(fx.day);
+  await expect(doc.getByText(/^Motivo/)).toHaveCount(0);
+  await doc
+    .getByRole("radiogroup", { name: "Duração" })
+    .getByRole("radio", { name: "1 semana" })
+    .click();
+  await doc
+    .getByRole("textbox", { name: "Atividade a suspender" })
+    .fill("educação física");
+  await expect(doc.getByRole("textbox", { name: "Texto" })).toHaveValue(
+    /acompanhamento de Fisioterapia[^]*recomenda-se a suspensão de educação física/,
+  );
+  await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
+  const printable = page.getByTestId("printable");
+  await expect(printable).toContainText("Declaração de inaptidão temporária");
+  await expect(printable).toContainText(user.name);
+  // A receção não é da especialidade: assina «Pela …», sem «Fisioterapia».
+  await expect(printable.locator("footer")).not.toContainText("Fisioterapia");
+  await expect(printable.getByTestId("company-stamp")).toBeVisible();
+});
+
+test("receção faz o pedido de sessões; outro profissional só com motivo", async ({
+  page,
+}) => {
+  const rec = await signInAsNewStaff(page, "reception_basic");
+  users.push(rec);
+  const decl = await openFixtureAppointment(page);
+  await decl.getByRole("link", { name: "Pedido de sessões" }).click();
+  let doc = page.getByRole("form", { name: "Novo documento" });
+  await doc
+    .getByRole("textbox", { name: "Sintomatologia referente a" })
+    .fill("uma lombalgia");
+  await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
+  await expect(page.getByTestId("printable")).toContainText(
+    "2380 - Treino em Atividade de Vida Diária",
+  );
+
+  // Fisioterapeuta que não acompanha este utente: tem de dizer porquê.
+  await page.context().clearCookies();
+  const other = await signInAsNewStaff(page, "clinician");
+  users.push(other);
+  await admin()
+    .from("staff_disciplines")
+    .insert({ staff_id: other.staffId!, discipline_id: "physio" });
+  // Vê a agenda de todos (exceção por pessoa), mas nunca viu este utente.
+  await admin().from("staff_permission_overrides").insert({
+    staff_id: other.staffId!,
+    permission_code: "agenda.view_all",
+    granted: true,
+  });
+  const decl2 = await openFixtureAppointment(page);
+  await decl2.getByRole("link", { name: "Declaração de inaptidão" }).click();
+  doc = page.getByRole("form", { name: "Novo documento" });
+  await doc
+    .getByRole("radiogroup", { name: "Duração" })
+    .getByRole("radio", { name: "2 semanas" })
+    .click();
+  await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
+  await expect(doc.getByRole("alert")).toContainText("Indica o motivo");
+  await doc
+    .getByRole("textbox", { name: /^Motivo/ })
+    .fill("Substituição da colega hoje");
+  await doc.getByRole("button", { name: "Emitir e imprimir" }).click();
+  await expect(page.getByTestId("printable")).toContainText(other.name);
+
+  // Pelo endereço da ficha clínica: explica que se emite pela marcação.
+  await page.goto(`/clientes/${clientId}/clinica?documento=inaptidao`);
+  await expect(page.getByTestId("document-blocked")).toContainText(
+    "a partir da marcação",
   );
 });
 
