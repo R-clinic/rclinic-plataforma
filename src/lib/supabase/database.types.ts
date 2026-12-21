@@ -4962,6 +4962,10 @@ export type Database = {
         Returns: Json;
       };
       report_finance: { Args: { p_from: string; p_to: string }; Returns: Json };
+      report_occupancy: {
+        Args: { p_from: string; p_staff?: string; p_to: string };
+        Returns: Json;
+      };
       reset_staff_pin: { Args: { p_staff: string }; Returns: undefined };
       sale_checkout: {
         Args: {

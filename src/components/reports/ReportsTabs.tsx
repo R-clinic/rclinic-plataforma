@@ -8,6 +8,12 @@ const TABS = [
     perm: "reports.view",
   },
   {
+    id: "ocupacao",
+    href: "/relatorios/ocupacao",
+    label: "Ocupação",
+    perm: "reports.view",
+  },
+  {
     id: "financeiro",
     href: "/relatorios/financeiro",
     label: "Financeiro",
