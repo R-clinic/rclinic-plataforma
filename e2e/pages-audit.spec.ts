@@ -51,6 +51,7 @@ const STATIC = [
   "/definicoes/equipa/nova",
   "/definicoes/exercicios",
   "/definicoes/mensagens",
+  "/definicoes/inquerito",
   "/definicoes/modelos-clinicos",
   "/definicoes/packs",
   "/definicoes/pagamentos-online",
@@ -70,6 +71,8 @@ const STATIC = [
   "/ponto",
   "/ponto/meu",
   "/relatorios",
+  "/relatorios/inquerito",
+  "/relatorios/inquerito?periodo=ano",
   "/relatorios/financeiro",
   "/relatorios/financeiro?periodo=12meses",
   "/relatorios/despesas",
@@ -192,6 +195,7 @@ test("site público e área de cliente abrem sem erros", async ({ page }) => {
     "/entrar/recuperar",
     "/privacidade",
     "/r/0123456789abcdef",
+    "/inquerito/0123456789abcdef",
     "/pagina-que-nao-existe",
   ]);
 

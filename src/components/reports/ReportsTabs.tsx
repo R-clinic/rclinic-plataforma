@@ -14,6 +14,12 @@ const TABS = [
     perm: "finance.manage",
   },
   {
+    id: "inquerito",
+    href: "/relatorios/inquerito",
+    label: "Inquérito",
+    perm: "reports.view",
+  },
+  {
     id: "despesas",
     href: "/relatorios/despesas",
     label: "Despesas",

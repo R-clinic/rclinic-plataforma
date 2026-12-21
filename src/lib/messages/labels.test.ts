@@ -19,6 +19,28 @@ const base: MessageSettingsInput = {
 };
 
 describe("parseMessageSettings", () => {
+  it("inquérito: desligado por omissão, 3 semanas, em branco = sem esse envio", () => {
+    const r = parseMessageSettings(base);
+    expect(r.ok && r.row.survey_enabled).toBe(false);
+    const on = parseMessageSettings({
+      ...base,
+      surveyEnabled: true,
+      surveyAfterFirst: true,
+      surveyIdleDays: "21",
+    });
+    expect(on.ok && [on.row.survey_enabled, on.row.survey_idle_days]).toEqual([
+      true,
+      21,
+    ]);
+    const blank = parseMessageSettings({ ...base, surveyIdleDays: " " });
+    expect(blank.ok && blank.row.survey_idle_days).toBe(null);
+    expect(parseMessageSettings({ ...base, surveyIdleDays: "3" }).ok).toBe(
+      false,
+    );
+    expect(parseMessageSettings({ ...base, surveyIdleDays: "abc" }).ok).toBe(
+      false,
+    );
+  });
   it("aceita a véspera às 10:00", () => {
     const r = parseMessageSettings(base);
     expect(r.ok && r.row.reminder_send_time).toBe("10:00");

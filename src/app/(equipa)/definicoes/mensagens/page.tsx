@@ -98,6 +98,10 @@ export default async function MessagesSettingsPage() {
           pushStaff: s.push_staff,
           skipDisciplines: s.reminder_skip_disciplines,
           skipStaff: s.reminder_skip_staff,
+          surveyEnabled: s.survey_enabled,
+          surveyAfterFirst: s.survey_after_first,
+          surveyIdleDays:
+            s.survey_idle_days === null ? "" : String(s.survey_idle_days),
         }}
         disciplines={disciplines ?? []}
         staff={(staff ?? []).map((m) => ({ id: m.id, name: m.display_name }))}

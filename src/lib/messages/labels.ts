@@ -48,6 +48,7 @@ export const KIND_LABEL: Record<E["message_kind"], string> = {
   booking_cancelled: "Marcação cancelada",
   staff_booking: "Aviso à equipa (online)",
   campaign: "Campanha",
+  survey: "Inquérito de satisfação",
 };
 
 export const STATUS_LABEL: Record<MessageStatus, string> = {
@@ -81,6 +82,11 @@ export type MessageSettingsInput = {
   /** Especialidades e profissionais que NÃO enviam lembretes. */
   skipDisciplines: string[];
   skipStaff: string[];
+  /** Inquérito de satisfação (por email, só a quem autorizou). */
+  surveyEnabled?: boolean;
+  surveyAfterFirst?: boolean;
+  /** Dias sem vir e sem nada marcado; vazio = não enviar por isso. */
+  surveyIdleDays?: string;
 };
 
 export type MessageSettingsRow = {
@@ -98,6 +104,9 @@ export type MessageSettingsRow = {
   push_staff: boolean;
   reminder_skip_disciplines: string[];
   reminder_skip_staff: string[];
+  survey_enabled: boolean;
+  survey_after_first: boolean;
+  survey_idle_days: number | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -135,6 +144,14 @@ export function parseMessageSettings(
       message:
         "O remetente do SMS tem de ter 3 a 11 letras ou números, sem espaços nem acentos.",
     };
+  const idleText = (v.surveyIdleDays ?? "").trim();
+  const idle = idleText === "" ? null : Number(idleText);
+  if (idle !== null && (!Number.isInteger(idle) || idle < 7 || idle > 180))
+    return {
+      ok: false,
+      message:
+        "Os dias sem vir (inquérito) têm de ser entre 7 e 180, ou ficar em branco.",
+    };
   return {
     ok: true,
     row: {
@@ -154,6 +171,9 @@ export function parseMessageSettings(
         /^[a-z_]{2,30}$/.test(x),
       ),
       reminder_skip_staff: uniq(v.skipStaff, (x) => UUID.test(x)),
+      survey_enabled: v.surveyEnabled === true,
+      survey_after_first: v.surveyAfterFirst !== false,
+      survey_idle_days: idle,
     },
   };
 }

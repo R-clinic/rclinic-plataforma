@@ -2250,6 +2250,7 @@ export type Database = {
           staff_id: string | null;
           status: Database["public"]["Enums"]["message_status"];
           subject: string | null;
+          survey_id: string | null;
           to_address: string | null;
           unsub_code: string | null;
           updated_at: string;
@@ -2279,6 +2280,7 @@ export type Database = {
           staff_id?: string | null;
           status?: Database["public"]["Enums"]["message_status"];
           subject?: string | null;
+          survey_id?: string | null;
           to_address?: string | null;
           unsub_code?: string | null;
           updated_at?: string;
@@ -2307,6 +2309,7 @@ export type Database = {
           staff_id?: string | null;
           status?: Database["public"]["Enums"]["message_status"];
           subject?: string | null;
+          survey_id?: string | null;
           to_address?: string | null;
           unsub_code?: string | null;
           updated_at?: string;
@@ -2356,6 +2359,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "message_outbox_survey_id_fkey";
+            columns: ["survey_id"];
+            isOneToOne: false;
+            referencedRelation: "survey_responses";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "message_outbox_waitlist_entry_id_fkey";
             columns: ["waitlist_entry_id"];
             isOneToOne: false;
@@ -2379,6 +2389,9 @@ export type Database = {
           reminder_sms: boolean;
           reminders_enabled: boolean;
           sms_sender: string;
+          survey_after_first: boolean;
+          survey_enabled: boolean;
+          survey_idle_days: number | null;
           updated_at: string;
           waitlist_email: boolean;
           waitlist_sms: boolean;
@@ -2398,6 +2411,9 @@ export type Database = {
           reminder_sms?: boolean;
           reminders_enabled?: boolean;
           sms_sender?: string;
+          survey_after_first?: boolean;
+          survey_enabled?: boolean;
+          survey_idle_days?: number | null;
           updated_at?: string;
           waitlist_email?: boolean;
           waitlist_sms?: boolean;
@@ -2416,6 +2432,9 @@ export type Database = {
           reminder_sms?: boolean;
           reminders_enabled?: boolean;
           sms_sender?: string;
+          survey_after_first?: boolean;
+          survey_enabled?: boolean;
+          survey_idle_days?: number | null;
           updated_at?: string;
           waitlist_email?: boolean;
           waitlist_sms?: boolean;
@@ -3545,6 +3564,106 @@ export type Database = {
           },
           {
             foreignKeyName: "staff_services_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      survey_questions: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          is_core: boolean;
+          kind: string;
+          label: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          is_core?: boolean;
+          kind: string;
+          label: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          is_core?: boolean;
+          kind?: string;
+          label?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      survey_responses: {
+        Row: {
+          answered_at: string | null;
+          answers: Json | null;
+          appointment_id: string;
+          client_id: string;
+          created_at: string;
+          discipline_id: string | null;
+          id: string;
+          score: number | null;
+          staff_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          answers?: Json | null;
+          appointment_id: string;
+          client_id: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          score?: number | null;
+          staff_id?: string | null;
+        };
+        Update: {
+          answered_at?: string | null;
+          answers?: Json | null;
+          appointment_id?: string;
+          client_id?: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          score?: number | null;
+          staff_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "survey_responses_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "survey_responses_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "survey_responses_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "survey_responses_staff_id_fkey";
             columns: ["staff_id"];
             isOneToOne: false;
             referencedRelation: "staff_members";
@@ -4923,6 +5042,19 @@ export type Database = {
           title: string;
         }[];
       };
+      survey_answer: {
+        Args: { p_answers: Json; p_code: string };
+        Returns: string;
+      };
+      survey_info: {
+        Args: { p_code: string };
+        Returns: {
+          questions: Json;
+          score: number;
+          state: string;
+        }[];
+      };
+      survey_results: { Args: { p_from: string; p_to: string }; Returns: Json };
     };
     Enums: {
       appointment_source: "staff" | "portal" | "link";
@@ -4981,7 +5113,8 @@ export type Database = {
         | "booking_changed"
         | "booking_cancelled"
         | "staff_booking"
-        | "campaign";
+        | "campaign"
+        | "survey";
       message_status:
         "queued" | "sending" | "sent" | "failed" | "skipped" | "test";
       online_booking: "staff_only" | "existing_clients" | "everyone";
@@ -5193,6 +5326,7 @@ export const Constants = {
         "booking_cancelled",
         "staff_booking",
         "campaign",
+        "survey",
       ],
       message_status: [
         "queued",

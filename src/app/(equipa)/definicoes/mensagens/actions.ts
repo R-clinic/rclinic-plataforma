@@ -47,6 +47,9 @@ export async function saveMessageSettings(
     pushStaff: input?.pushStaff === true,
     skipDisciplines: input?.skipDisciplines ?? [],
     skipStaff: input?.skipStaff ?? [],
+    surveyEnabled: input?.surveyEnabled === true,
+    surveyAfterFirst: input?.surveyAfterFirst === true,
+    surveyIdleDays: String(input?.surveyIdleDays ?? ""),
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();

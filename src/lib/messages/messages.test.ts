@@ -93,6 +93,28 @@ describe("renderSms", () => {
     expect(e.html).toContain(`href="${url}"`);
     expect(e.html).toContain("Confirmar ou desmarcar");
   });
+  it("email do inquérito: link, deixar de receber e nada sobre a consulta", () => {
+    const url = "https://agenda.rclinicvagos.pt/inquerito/0123456789abcdef";
+    const unsub = "https://agenda.rclinicvagos.pt/sair/fedcba9876543210";
+    const e = renderEmail(
+      {
+        kind: "survey",
+        channel: "email",
+        firstName: "Ana",
+        startsAt: null,
+        offerExpiresAt: null,
+        now,
+        surveyUrl: url,
+        unsubUrl: unsub,
+      },
+      clinic,
+    );
+    expect(e.subject).toBe("Como correu na Rclinic?");
+    expect(e.text).toContain(`Responder: ${url}`);
+    expect(e.text).toContain(`Para deixar de receber: ${unsub}`);
+    expect(e.html).toContain(`href="${url}"`);
+    expect(e.text).not.toMatch(/fisio|consulta de|Dr/i);
+  });
   it("nome muito comprido não passa dos 160", () => {
     const t = renderSms(
       {
