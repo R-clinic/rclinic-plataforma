@@ -4022,6 +4022,20 @@ export type Database = {
         }[];
       };
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      calendar_feed: {
+        Args: { p_token: string };
+        Returns: {
+          ends_at: string;
+          id: string;
+          starts_at: string;
+        }[];
+      };
+      calendar_feed_off: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      calendar_feed_status: { Args: Record<PropertyKey, never>; Returns: Json };
+      calendar_feed_token: { Args: { p_reset?: boolean }; Returns: Json };
       campaign_preview: {
         Args: {
           p_audience: Database["public"]["Enums"]["campaign_audience"];
