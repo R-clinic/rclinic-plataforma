@@ -424,6 +424,19 @@ export function AppointmentDialog({
                 {appt.attendance}.
               </p>
             ) : null}
+            {appt.packAlerts.length ? (
+              <div
+                data-testid="appt-pack-alert"
+                className="rounded-xl bg-[#eef3f8] p-3 text-sm text-[#083050]"
+              >
+                {appt.packAlerts.map((t) => (
+                  <p key={t}>{t}.</p>
+                ))}
+                <p className="mt-1 text-xs text-[#4a5b6b]">
+                  Boa altura para propor a renovação.
+                </p>
+              </div>
+            ) : null}
             {appt.insurance ? (
               <p
                 data-testid="appt-insurance"

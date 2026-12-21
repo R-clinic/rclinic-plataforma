@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tint } from "@/lib/color";
 import { loadContacts } from "@/lib/clients/contacts";
 import { insuranceHint } from "@/lib/insurance/insurance";
+import { packAlertsByClient } from "@/lib/billing/pack-alerts";
 import {
   attendanceMap,
   attendanceSerious,
@@ -170,7 +171,7 @@ export async function loadAgenda(
   const clientIds = [
     ...new Set((apptRes.data ?? []).map((a) => a.client?.id ?? "")),
   ].filter(Boolean);
-  const [contacts, remRes, waitlist, attRes] = await Promise.all([
+  const [contacts, remRes, waitlist, attRes, packRes] = await Promise.all([
     loadContacts(
       supabase,
       (apptRes.data ?? []).map((a) => a.client?.id ?? ""),
@@ -190,7 +191,12 @@ export async function loadAgenda(
     clientIds.length
       ? supabase.rpc("client_attendance", { p_ids: clientIds })
       : Promise.resolve({ data: [] as never[], error: null }),
+    // Packs a acabar ou a expirar (a receção propõe a renovação).
+    clientIds.length
+      ? supabase.rpc("client_pack_alerts", { p_ids: clientIds })
+      : Promise.resolve({ data: [] as never[], error: null }),
   ]);
+  const packAlerts = packAlertsByClient(packRes.data, dateKeyOf(new Date()));
   const attendance = attendanceMap(attRes.data);
   const reminders = new Map<string, AppointmentReminder[]>();
   for (const r of remRes.data ?? []) {
@@ -222,6 +228,7 @@ export async function loadAgenda(
       agendaNote: a.client?.agenda_note ?? null,
       attendance: attendanceText(attendance.get(a.client?.id ?? "")),
       attendanceSerious: attendanceSerious(attendance.get(a.client?.id ?? "")),
+      packAlerts: packAlerts.get(a.client?.id ?? "") ?? [],
       insurance: insuranceHint(
         (a.client?.client_insurances ?? []).map((i) => ({
           id: "",

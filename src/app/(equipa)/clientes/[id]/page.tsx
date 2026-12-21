@@ -38,6 +38,7 @@ import {
   type ClientAppointment,
 } from "@/lib/clients/queries";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { packAlertsByClient } from "@/lib/billing/pack-alerts";
 import {
   attendanceChip,
   attendanceMap,
@@ -170,13 +171,17 @@ export default async function ClientPage({
   ]);
   if (!client) notFound(); // sem permissão o RLS também não devolve nada
   const supabaseAtt = await createClient();
-  const [standing, attRes] = await Promise.all([
+  const [standing, attRes, packRes] = await Promise.all([
     clientStanding(client),
     supabaseAtt.rpc("client_attendance", { p_ids: [id] }),
+    supabaseAtt.rpc("client_pack_alerts", { p_ids: [id] }),
     logClientView(id),
   ]);
   // Controlo de faltas (faltas e desmarcações tardias no período das Definições → Portal).
   const attendance = attendanceMap(attRes.data).get(id) ?? null;
+  // Packs a acabar ou a expirar: a receção propõe a renovação.
+  const packAlerts =
+    packAlertsByClient(packRes.data, dateKeyOf(new Date())).get(id) ?? [];
   const sp = await searchParams;
   const saved = sp.guardado === "1";
   const merged = sp.juntou === "1";
@@ -335,6 +340,22 @@ export default async function ClientPage({
               .filter(Boolean)
               .join(" · ") || "Ficha sem dados pessoais."}
           </p>
+          {packAlerts.length ? (
+            <div
+              data-testid="client-pack-alert"
+              className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-[#eef3f8] px-3 py-2 text-sm text-[#083050]"
+            >
+              <span className="font-semibold">{packAlerts.join(" · ")}</span>
+              {perms.has("payments.manage") ? (
+                <Link
+                  href={`/clientes/${id}?separador=conta`}
+                  className="font-semibold underline"
+                >
+                  Vender outro pack
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
           {client.merged_into ? (
             <p className="mt-2 rounded-lg bg-[#f1f3f6] px-2 py-1 text-sm font-semibold">
               Ficha junta a outra (repetida).{" "}

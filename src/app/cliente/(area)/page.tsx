@@ -1,4 +1,6 @@
 import { formatDateKey, formatShortDateTime } from "@/lib/time/format";
+import { dateKeyOf } from "@/lib/time/lisbon";
+import { portalPackNotice } from "@/lib/billing/pack-alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompleteProfileForm } from "@/components/portal/AccountForms";
@@ -90,6 +92,18 @@ export default async function ClientHomePage() {
     ),
   );
   const packs = (packsRes.data ?? []) as unknown as MyPack[];
+  // Pack a acabar ou a expirar: aviso para marcar o que falta ou renovar.
+  const today = dateKeyOf(new Date());
+  const notice = (p: MyPack) =>
+    portalPackNotice(
+      {
+        name: p.name,
+        sessionsTotal: p.sessions_total,
+        remaining: p.remaining,
+        expiresOn: p.expires_on,
+      },
+      today,
+    );
   const pendingQ = questionnaires.filter((q) => !q.reviewed);
   const open = session.isOpen;
   const firstName = session.me.fullName.split(" ")[0];
@@ -150,9 +164,18 @@ export default async function ClientHomePage() {
               >
                 <span className="block font-semibold">{p.name}</span>
                 <span className="text-muted">
-                  {p.remaining} de {p.sessions_total} sessões por usar
+                  {Math.max(p.remaining, 0)} de {p.sessions_total} sessões por
+                  usar
                   {p.expires_on ? ` · até ${formatDateKey(p.expires_on)}` : ""}
                 </span>
+                {notice(p) ? (
+                  <span
+                    data-testid="pack-notice"
+                    className="mt-1 block font-semibold text-[#8a5a14]"
+                  >
+                    {notice(p)}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

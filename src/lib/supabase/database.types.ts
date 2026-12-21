@@ -3733,6 +3733,17 @@ export type Database = {
         Args: { p_keep: string; p_merge: string };
         Returns: Json;
       };
+      client_pack_alerts: {
+        Args: { p_ids: string[] };
+        Returns: {
+          client_id: string;
+          expires_on: string;
+          name: string;
+          pack_id: string;
+          remaining: number;
+          sessions_total: number;
+        }[];
+      };
       client_payables_staff: { Args: { p_client: string }; Returns: Json };
       clients_import: {
         Args: { p_import: string; p_rows: Json };

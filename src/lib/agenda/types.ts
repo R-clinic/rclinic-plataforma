@@ -85,6 +85,8 @@ export type AgendaAppointment = {
   attendance: string;
   /** 2 ou mais faltas no período: aviso a vermelho. */
   attendanceSerious: boolean;
+  /** Packs do cliente a acabar ou a expirar («Pack 10: restam 2 sessões por marcar»). */
+  packAlerts: string[];
   /** «Tem seguro: Médis» (seguros em vigor no dia da marcação); vazio = nenhum. */
   insurance: string;
   serviceId: string;
