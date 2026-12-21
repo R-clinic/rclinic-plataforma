@@ -2,7 +2,7 @@
 -- marcado), só com autorização, nunca Psicologia; link sem sessão; resultados sem nomes.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('a2940000-0000-0000-0000-000000000001', 'admin@inq.pt'),
@@ -133,8 +133,10 @@ select is((public.survey_results(current_date - 1, current_date) -> 'comments' -
   'Muito simpáticos', 'administrador vê os comentários (sem nomes)');
 select is((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 ->> 'n')::int, 1,
   'administrador vê o n.º de respostas do profissional');
-select ok((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 -> 'avg') = 'null'::jsonb,
-  'com menos de 5 respostas não mostra a média do profissional');
+select is((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 ->> 'avg')::numeric, 9.0,
+  'administrador vê sempre a média do profissional (mesmo com poucas respostas)');
+select is((public.survey_results(current_date - 1, current_date) -> 'comments' -> 0 ->> 'staff'), 'ProI',
+  'administrador vê o profissional de cada comentário');
 reset role;
 select pg_temp.appt('000000000010', -40 - g, 'completed') from generate_series(1, 4) g;
 insert into public.survey_responses (client_id, appointment_id, discipline_id, staff_id, score, answers, answered_at)
@@ -147,7 +149,7 @@ select client_id, id, 'physio', staff_id, 7,
 select pg_temp.act_as('a2940000-0000-0000-0000-000000000001');
 set local role authenticated;
 select is((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 ->> 'avg')::numeric, 7.4,
-  'com 5 respostas mostra a média do profissional');
+  'média do profissional com 5 respostas');
 select is((public.survey_results(current_date - 1, current_date) -> 'questions' -> 0 ->> 'n')::int, 5,
   'médias por pergunta');
 -- Perguntas: o administrador muda; a principal não muda de tipo nem se desliga.
@@ -176,6 +178,8 @@ values ('52940000-0000-0000-0000-000000000002', 'reports.view', true);
 set local role authenticated;
 select ok((public.survey_results(current_date - 1, current_date) -> 'by_staff') = 'null'::jsonb,
   'com relatórios mas sem «por profissional»: não vê os profissionais');
+select ok((public.survey_results(current_date - 1, current_date) -> 'comments' -> 0 -> 'staff') = 'null'::jsonb,
+  'nem o profissional dos comentários');
 reset role;
 select set_config('request.jwt.claims', '', true);
 

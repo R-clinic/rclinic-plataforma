@@ -33,7 +33,14 @@ type Results = {
         questions: QuestionStat[];
       }[]
     | null;
-  comments: { at: string; score: number; question: string; comment: string }[];
+  comments: {
+    at: string;
+    score: number;
+    question: string;
+    comment: string;
+    /** Profissional da consulta (só para o administrador). */
+    staff: string | null;
+  }[];
 };
 
 const PERIODS = [
@@ -184,8 +191,8 @@ export default async function SurveyResultsPage({
         >
           <h2 className="font-semibold text-[#083050]">Por profissional</h2>
           <p className="mb-3 text-sm text-[#5b6b7a]">
-            Só o administrador vê esta parte. As médias aparecem a partir de{" "}
-            {r.min_staff} respostas, para não se perceber quem respondeu.
+            Só o administrador vê esta parte. Com menos de {r.min_staff}{" "}
+            respostas, as médias ainda dizem pouco.
           </p>
           {r.by_staff.length ? (
             <ul className="flex flex-col divide-y divide-[#ece9e2]">
@@ -197,8 +204,9 @@ export default async function SurveyResultsPage({
                       <span className="text-sm text-[#33475a] tabular-nums">
                         {m.n} {m.n === 1 ? "resposta" : "respostas"} ·{" "}
                         {m.avg === null
-                          ? "poucas respostas"
+                          ? "—"
                           : `nota ${Number(m.avg).toLocaleString("pt-PT")} de 10`}
+                        {m.n < r.min_staff ? " · poucas respostas" : ""}
                       </span>
                     </summary>
                     {m.questions.length ? (
@@ -234,7 +242,7 @@ export default async function SurveyResultsPage({
                       </table>
                     ) : (
                       <p className="mt-2 text-sm text-[#5b6b7a]">
-                        Ainda com menos de {r.min_staff} respostas.
+                        Ainda sem respostas às outras perguntas.
                       </p>
                     )}
                   </details>
@@ -312,6 +320,7 @@ export default async function SurveyResultsPage({
                 <li key={i} className="py-2.5">
                   <p className="text-xs text-[#5b6b7a]">
                     {formatDate(c.at)} · nota {c.score}
+                    {c.staff ? ` · ${c.staff}` : ""}
                     {c.question ? ` · ${c.question}` : ""}
                   </p>
                   <p className="whitespace-pre-line">{c.comment}</p>

@@ -15,7 +15,8 @@
 --   perguntas. Caduca ao fim de 30 dias; responde-se uma vez.
 -- * Resultados só para quem vê relatórios (`reports.view`): números e comentários, sem
 --   nomes de clientes. **Por profissional** só com `surveys.staff` (só o administrador,
---   decisão do Rodrigo 2026-12-21) e só a partir de 5 respostas (dúvida 33).
+--   decisão do Rodrigo 2026-12-21): médias de cada profissional e o profissional de cada
+--   comentário, sempre (pedido do Rodrigo; com menos de 5 respostas a app avisa) (dúvida 33).
 -- =============================================================================
 
 alter table public.message_settings
@@ -353,8 +354,8 @@ grant execute on function public.survey_answer(text, jsonb) to anon, authenticat
 
 -- -----------------------------------------------------------------------------
 -- Resultados (relatórios): números e comentários, sem nomes de clientes.
--- `by_staff` só com `surveys.staff`, e as médias de cada profissional só com
--- pelo menos `min_staff` (5) respostas — com menos, só o número de respostas.
+-- `by_staff` e o profissional de cada comentário só com `surveys.staff` (administrador).
+-- `min_staff` (5): abaixo disto a app avisa que são poucas respostas.
 -- -----------------------------------------------------------------------------
 create function private.survey_question_stats(p_ids uuid[])
 returns jsonb
@@ -402,9 +403,8 @@ begin
   if rls.has_permission('surveys.staff') then
     select coalesce(jsonb_agg(jsonb_build_object(
              'staff', m.display_name, 'n', x.n,
-             'avg', case when x.n >= v_min then x.avg end,
-             'questions', case when x.n >= v_min then private.survey_question_stats(x.ids)
-                               else '[]'::jsonb end)
+             'avg', x.avg,
+             'questions', private.survey_question_stats(x.ids))
            order by m.agenda_sort, m.display_name), '[]')
       into v_staff
       from (select s.staff_id, count(*) as n, round(avg(s.score), 1) as avg, array_agg(s.id) as ids
@@ -432,10 +432,13 @@ begin
     'min_staff', v_min,
     'by_staff', v_staff,
     'comments', (select coalesce(jsonb_agg(jsonb_build_object(
-                            'at', y.answered_at, 'score', y.score, 'question', y.label, 'comment', y.comment)
+                            'at', y.answered_at, 'score', y.score, 'question', y.label, 'comment', y.comment,
+                            'staff', case when v_staff is not null then y.staff end)
                           order by y.answered_at desc), '[]')
-                   from (select s.answered_at, s.score, e ->> 'label' as label, e ->> 'value' as comment
+                   from (select s.answered_at, s.score, e ->> 'label' as label, e ->> 'value' as comment,
+                                m.display_name as staff
                            from public.survey_responses s
+                           left join public.staff_members m on m.id = s.staff_id
                           cross join lateral jsonb_array_elements(s.answers) e
                           where s.id = any (v_ids) and e ->> 'kind' = 'text'
                             and e -> 'value' <> 'null'::jsonb
@@ -443,7 +446,7 @@ begin
 end;
 $$;
 comment on function public.survey_results(date, date) is
-  'Inquéritos de um período: enviados, notas, perguntas, por especialidade, por profissional (só surveys.staff, ≥5 respostas) e comentários (sem nomes).';
+  'Inquéritos de um período: enviados, notas, perguntas, por especialidade, por profissional e profissional de cada comentário (só surveys.staff) e comentários (sem nomes de clientes).';
 revoke all on function public.survey_results(date, date) from public, anon;
 grant execute on function public.survey_results(date, date) to authenticated;
 

@@ -3,7 +3,7 @@
  * Perguntas editáveis (`survey_questions`, Definições → Inquérito de satisfação): a principal
  * «recomendaria a Rclinic? (0 a 10)» fica sempre; as outras são estrelas, sim/não ou texto.
  * Regras na BD: `survey_info` / `survey_answer`; resultados em `survey_results`
- * (por profissional só o administrador e só com `SURVEY_MIN_STAFF` respostas).
+ * (por profissional só o administrador; abaixo de `SURVEY_MIN_STAFF` respostas avisa «poucas»).
  */
 export const SURVEY_CODE = /^[0-9a-f]{16}$/;
 
@@ -26,7 +26,7 @@ export const SURVEY_KINDS: { value: SurveyKind; label: string }[] = [
   { value: "text", label: "Texto livre" },
 ];
 
-/** Mínimo de respostas para mostrar as médias de um profissional (igual à BD). */
+/** Abaixo disto as médias de um profissional dizem pouco (aviso; igual à BD). */
 export const SURVEY_MIN_STAFF = 5;
 
 const KINDS = new Set<string>(["nps", "stars", "yesno", "text"]);

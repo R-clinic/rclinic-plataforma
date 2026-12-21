@@ -109,6 +109,8 @@ test("responder ao inquérito sem entrar e ver nos relatórios", async ({
   await expect(page.getByTestId("survey-comments")).not.toContainText(
     fx.clientName,
   );
+  // O administrador vê sempre a que profissional diz respeito cada comentário.
+  await expect(page.getByTestId("survey-comments")).toContainText(fx.staffName);
 });
 
 test("link inválido", async ({ page }) => {
