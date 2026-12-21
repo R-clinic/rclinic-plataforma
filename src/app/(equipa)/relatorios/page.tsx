@@ -6,6 +6,7 @@ import { getMyPermissions } from "@/lib/auth/permissions";
 import { formatEuros } from "@/lib/money";
 import { dateKeyOf, formatShortWeekday } from "@/lib/time/lisbon";
 import { loadReport } from "@/lib/reports/data";
+import { ReportsTabs } from "@/components/reports/ReportsTabs";
 import { PERIODS, reportRange, type ReportRange } from "@/lib/reports/range";
 import {
   noShowRate,
@@ -53,7 +54,8 @@ export default async function ReportsPage({
 }: PageProps<"/relatorios">) {
   const session = await getStaffSession();
   if (session.state !== "ok") return null;
-  if (!(await getMyPermissions()).has("reports.view"))
+  const perms = await getMyPermissions();
+  if (!perms.has("reports.view"))
     return (
       <main className="flex-1 px-4 py-8 sm:px-6">
         <p>Os relatórios são só para o administrador.</p>
@@ -89,6 +91,8 @@ export default async function ReportsPage({
           Descarregar (Excel)
         </a>
       </div>
+
+      <ReportsTabs current="atividade" perms={perms} />
 
       <nav aria-label="Período" className="flex flex-wrap gap-2">
         {PERIODS.map((p) => (
