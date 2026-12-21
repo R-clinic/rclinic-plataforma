@@ -58,7 +58,7 @@ export function SlotMenu({
       }
       data-testid="slot-menu"
       onKeyDown={onKeyDown}
-      className="shadow-card fixed z-[60] flex flex-col rounded-2xl bg-white p-1.5"
+      className="glass-menu fixed z-[60] flex flex-col rounded-2xl p-1.5"
       style={style}
     >
       <p className="truncate px-3 pt-1.5 pb-1 text-xs text-[#5b6b7a]">

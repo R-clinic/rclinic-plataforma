@@ -41,7 +41,7 @@ export function MoreMenu({
       aria-label={`Mais ${items.length} marcações`}
       data-testid="more-menu"
       onKeyDown={onKeyDown}
-      className="fixed z-[60] rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)]"
+      className="glass-menu fixed z-[60] rounded-2xl p-2"
       style={style}
     >
       <p className="px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-wide text-[#5b6b7a] uppercase">

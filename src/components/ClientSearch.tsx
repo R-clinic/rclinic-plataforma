@@ -151,7 +151,7 @@ export function ClientSearch({
       </form>
       {show ? (
         <div
-          className="absolute top-full right-0 z-[70] mt-2 w-full min-w-[300px] rounded-2xl bg-white p-1.5 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)]"
+          className="glass-menu absolute top-full right-0 z-[70] mt-2 w-full min-w-[300px] rounded-2xl p-1.5"
           data-testid="client-search-results"
         >
           <ul id={listId} role="listbox" aria-label="Clientes encontrados">

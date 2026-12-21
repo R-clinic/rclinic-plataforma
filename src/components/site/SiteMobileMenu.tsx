@@ -71,7 +71,7 @@ export function SiteMobileMenu({
         inert={!open}
       >
         <div
-          className={`absolute inset-0 bg-[#0b1f33]/40 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}
+          className={`glass-scrim absolute inset-0 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}
           onClick={close}
         />
         <div
@@ -79,7 +79,7 @@ export function SiteMobileMenu({
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className={`absolute inset-y-0 right-0 flex w-[300px] max-w-[85vw] flex-col bg-white shadow-2xl transition-transform duration-200 ${open ? "translate-x-0" : "translate-x-full"}`}
+          className={`glass-panel absolute inset-y-0 right-0 flex w-[300px] max-w-[85vw] flex-col transition-transform duration-200 ${open ? "translate-x-0" : "translate-x-full"}`}
         >
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
