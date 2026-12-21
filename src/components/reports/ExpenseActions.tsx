@@ -73,16 +73,22 @@ export function RecurringActions({
   id,
   label,
   month,
+  ended,
 }: {
   id: string;
   label: string;
   /** Mês aberto na página ("AAAA-MM-01"): sugestão para a mudança. */
   month: string;
+  /** Já tem último mês: só mostra a mensagem. */
+  ended?: boolean;
 }) {
   const [mode, setMode] = useState<null | "change" | "stop">(null);
   const [amount, setAmount] = useState("");
   const [when, setWhen] = useState(month.slice(0, 7));
   const { msg, pending, run } = useSave();
+  // Parada: sem botões, mas a mensagem fica (o componente não desaparece
+  // quando a página se atualiza logo a seguir a «Parar»).
+  if (ended) return <SaveMessage msg={msg} />;
   if (!mode)
     return (
       <div className="flex gap-3 text-sm font-semibold text-[#083050]">
