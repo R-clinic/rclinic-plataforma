@@ -445,7 +445,7 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   questionário por preencher (`appointment_questionnaire_pending(ids)`), packs a acabar e faltas; totais no topo e
   «Fazem anos» (`clients_birthdays(dia)`, só `clients.view`). Lógica em `src/lib/agenda/today.ts`, leitura em
   `today-data.ts`. Nada clínico.
-- **Inquérito de satisfação** (2026-12-21, `20261231090000_survey_kind.sql` + `20261231090100_surveys.sql`): só **email**,
+- **Inquérito de satisfação** (2026-12-21, `20270103090000_survey_kind.sql` + `20270103090100_surveys.sql`): só **email**,
   só com o consentimento `surveys` e com `message_settings.survey_enabled` (desligado por omissão). `private.enqueue_surveys`
   (na tarefa `mensagens`): no dia a seguir à **1.ª consulta** (`survey_after_first`) e quando o cliente está
   `survey_idle_days` (21) dias sem vir e **sem nada marcado** (consultas ou aulas), só até 2 semanas depois dessa data;
