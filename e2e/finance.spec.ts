@@ -34,20 +34,27 @@ async function adminFlow(page: Page) {
   const m = randomMonth();
   const avenca = `Avença-teste ${Date.now().toString(36)}`;
   const sb = admin();
-  // Restos de execuções interrompidas: despesas fixas de teste ainda a correr e o que
-  // já estiver neste mês.
-  await sb
+  // Restos de execuções interrompidas (com mais de 15 min, para não tocar num teste que
+  // esteja a correr ao mesmo tempo): despesas fixas de teste ainda a correr e o que já
+  // estiver neste mês.
+  const stale = new Date(Date.now() - 15 * 60_000).toISOString();
+  const { data: left } = await sb
     .from("expense_recurring")
-    .update({ ends_on: `${m}-01` })
+    .select("id, starts_on")
     .like("description", "Avença-teste %")
     .is("ends_on", null)
-    .lte("starts_on", `${m}-01`);
-  await sb
-    .from("expenses")
-    .update({ voided_at: new Date().toISOString(), void_reason: "teste" })
-    .like("description", "Avença-teste %")
-    .eq("source", "recurring")
-    .is("voided_at", null);
+    .lt("created_at", stale);
+  for (const r of left ?? []) {
+    await sb
+      .from("expense_recurring")
+      .update({ ends_on: r.starts_on })
+      .eq("id", r.id);
+    await sb
+      .from("expenses")
+      .update({ voided_at: new Date().toISOString(), void_reason: "teste" })
+      .eq("recurring_id", r.id)
+      .is("voided_at", null);
+  }
   await sb
     .from("expenses")
     .update({ voided_at: new Date().toISOString(), void_reason: "teste" })
