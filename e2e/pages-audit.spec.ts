@@ -76,6 +76,8 @@ const STATIC = [
   "/relatorios/financeiro",
   "/relatorios/financeiro?periodo=12meses",
   "/relatorios/despesas",
+  "/relatorios/margens",
+  "/relatorios/margens?periodo=ano",
   "/rh",
   "/rh/ausencias",
   "/rh/resumo",

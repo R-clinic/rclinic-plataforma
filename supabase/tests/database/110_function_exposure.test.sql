@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(83);
+select plan(86);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -71,6 +71,9 @@ select throws_ok($$ select public.report_activity(current_date, current_date) $$
 select throws_ok($$ select public.report_finance(current_date, current_date) $$, '42501', null, 'report_finance');
 select throws_ok($$ select public.expense_add(current_date, 'rent', 'x', 1, null, false) $$, '42501', null, 'expense_add');
 select throws_ok($$ select public.expenses_import('[]', false) $$, '42501', null, 'expenses_import');
+select throws_ok($$ select public.report_margins(current_date, current_date) $$, '42501', null, 'report_margins');
+select throws_ok($$ select public.staff_cost_set(gen_random_uuid(), 'monthly', 1, current_date, null) $$, '42501', null, 'staff_cost_set');
+select throws_ok($$ select public.staff_cost_stop(gen_random_uuid(), current_date) $$, '42501', null, 'staff_cost_stop');
 select throws_ok($$ select public.clinical_record('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'clinical_record');
 select throws_ok($$ select public.clinical_extras('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'clinical_extras');
 select throws_ok($$ select public.appointment_document_access(gen_random_uuid()) $$, '42501', null, 'appointment_document_access');

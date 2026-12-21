@@ -20,6 +20,12 @@ const TABS = [
     perm: "reports.view",
   },
   {
+    id: "margens",
+    href: "/relatorios/margens",
+    label: "Margens",
+    perm: "finance.manage",
+  },
+  {
     id: "despesas",
     href: "/relatorios/despesas",
     label: "Despesas",
