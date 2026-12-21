@@ -115,6 +115,34 @@ describe("renderSms", () => {
     expect(e.html).toContain(`href="${url}"`);
     expect(e.text).not.toMatch(/fisio|consulta de|Dr/i);
   });
+  it("convite para voltar: só factos, link para marcar e deixar de receber", () => {
+    const unsub = "https://agenda.rclinicvagos.pt/sair/abcdef0123456789";
+    const input = {
+      kind: "winback" as const,
+      channel: "email" as const,
+      firstName: "Ana",
+      startsAt: null,
+      offerExpiresAt: null,
+      now,
+      unsubUrl: unsub,
+    };
+    const e = renderEmail(input, clinic);
+    expect(e.subject).toBe("Há algum tempo que não nos vemos");
+    expect(e.text).toContain("Olá Ana,");
+    expect(e.text).toContain(
+      "Marcar: https://agenda.rclinicvagos.pt/cliente/marcar",
+    );
+    expect(e.text).toContain("234 000 000");
+    expect(e.text).toContain(`Para deixar de receber: ${unsub}`);
+    expect(e.html).toContain(`href="${unsub}"`);
+    // Nada de saúde, serviço, profissional, promessas nem preços.
+    expect(e.text).not.toMatch(
+      /fisio|psico|pilates|tratamento|melhor|dor|alta|€|desconto|promo/i,
+    );
+    const closed = renderEmail(input, { ...clinic, portalOpen: false });
+    expect(closed.text).not.toContain("/cliente");
+    expect(closed.text).toContain("ligue-nos para o 234 000 000");
+  });
   it("nome muito comprido não passa dos 160", () => {
     const t = renderSms(
       {

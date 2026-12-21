@@ -49,6 +49,7 @@ export const KIND_LABEL: Record<E["message_kind"], string> = {
   staff_booking: "Aviso à equipa (online)",
   campaign: "Campanha",
   survey: "Inquérito de satisfação",
+  winback: "Convite para voltar",
 };
 
 export const STATUS_LABEL: Record<MessageStatus, string> = {
@@ -87,6 +88,10 @@ export type MessageSettingsInput = {
   surveyAfterFirst?: boolean;
   /** Dias sem vir e sem nada marcado; vazio = não enviar por isso. */
   surveyIdleDays?: string;
+  /** Convite para voltar (por email, só a quem autorizou promoções por email). */
+  winbackEnabled?: boolean;
+  /** Meses sem vir e sem nada marcado (2 a 24). */
+  winbackMonths?: string;
 };
 
 export type MessageSettingsRow = {
@@ -107,6 +112,8 @@ export type MessageSettingsRow = {
   survey_enabled: boolean;
   survey_after_first: boolean;
   survey_idle_days: number | null;
+  winback_enabled: boolean;
+  winback_months: number;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,6 +159,14 @@ export function parseMessageSettings(
       message:
         "Os dias sem vir (inquérito) têm de ser entre 7 e 180, ou ficar em branco.",
     };
+  const wbText = (v.winbackMonths ?? "").trim();
+  const wbMonths = wbText === "" ? 6 : Number(wbText);
+  if (!Number.isInteger(wbMonths) || wbMonths < 2 || wbMonths > 24)
+    return {
+      ok: false,
+      message:
+        "Os meses sem vir (convite para voltar) têm de ser entre 2 e 24.",
+    };
   return {
     ok: true,
     row: {
@@ -174,6 +189,8 @@ export function parseMessageSettings(
       survey_enabled: v.surveyEnabled === true,
       survey_after_first: v.surveyAfterFirst !== false,
       survey_idle_days: idle,
+      winback_enabled: v.winbackEnabled === true,
+      winback_months: wbMonths,
     },
   };
 }

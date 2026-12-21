@@ -79,14 +79,18 @@ function SendList({
   );
 }
 
+export type WinbackStats = { today: number; sent: number; returned: number };
+
 export function MessageSettingsForm({
   initial,
   disciplines,
   staff,
+  winback,
 }: {
   initial: MessageSettingsInput;
   disciplines: Option[];
   staff: Option[];
+  winback?: WinbackStats | null;
 }) {
   const [v, setV] = useState(initial);
   // true só depois de a página ficar interativa (os testes esperam por isto).
@@ -298,6 +302,48 @@ export function MessageSettingsForm({
             dias sem vir e sem nada marcado (em branco = não enviar por isso)
           </span>
         </label>
+      </div>
+
+      <div
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
+        data-testid="winback-settings"
+      >
+        <h3 className="font-semibold">Convite para voltar</h3>
+        <p className="text-muted text-sm">
+          Um email «Há algum tempo que não nos visita» a quem deixou de vir e
+          não tem nada marcado (consultas, aulas ou lugar fixo no Pilates). Só
+          para quem autorizou «Promoções e novidades por email», no máximo uma
+          vez por ano. Nunca usa a ficha clínica (nem a alta) e nunca vai para
+          quem foi a Psicologia. O email só diz que a clínica está disponível e
+          como marcar.
+        </p>
+        <Check
+          checked={v.winbackEnabled === true}
+          onChange={(x) => set("winbackEnabled", x)}
+          label="Enviar convites para voltar"
+        />
+        <label
+          className="flex flex-wrap items-center gap-2 text-sm"
+          htmlFor={`${id}-winback`}
+        >
+          <span className="font-semibold">Ao fim de</span>
+          <input
+            id={`${id}-winback`}
+            inputMode="numeric"
+            className={`${inputCls} w-20`}
+            value={v.winbackMonths ?? ""}
+            onChange={(e) => set("winbackMonths", e.target.value)}
+          />
+          <span>meses sem vir (2 a 24)</span>
+        </label>
+        {winback ? (
+          <p className="text-sm" data-testid="winback-stats">
+            Hoje sairiam <strong>{winback.today}</strong>{" "}
+            {winback.today === 1 ? "convite" : "convites"}. Nos últimos 12
+            meses: <strong>{winback.sent}</strong> enviados,{" "}
+            <strong>{winback.returned}</strong> voltaram a marcar.
+          </p>
+        ) : null}
       </div>
 
       <SaveMessage msg={msg} testId="messages-result" />

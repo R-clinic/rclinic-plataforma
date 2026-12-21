@@ -2395,6 +2395,8 @@ export type Database = {
           updated_at: string;
           waitlist_email: boolean;
           waitlist_sms: boolean;
+          winback_enabled: boolean;
+          winback_months: number;
         };
         ComputedFields: never;
         Insert: {
@@ -2417,6 +2419,8 @@ export type Database = {
           updated_at?: string;
           waitlist_email?: boolean;
           waitlist_sms?: boolean;
+          winback_enabled?: boolean;
+          winback_months?: number;
         };
         Update: {
           id?: boolean;
@@ -2438,6 +2442,8 @@ export type Database = {
           updated_at?: string;
           waitlist_email?: boolean;
           waitlist_sms?: boolean;
+          winback_enabled?: boolean;
+          winback_months?: number;
         };
         Relationships: [];
       };
@@ -5059,6 +5065,7 @@ export type Database = {
         }[];
       };
       survey_results: { Args: { p_from: string; p_to: string }; Returns: Json };
+      winback_stats: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       appointment_source: "staff" | "portal" | "link";
@@ -5118,7 +5125,8 @@ export type Database = {
         | "booking_cancelled"
         | "staff_booking"
         | "campaign"
-        | "survey";
+        | "survey"
+        | "winback";
       message_status:
         "queued" | "sending" | "sent" | "failed" | "skipped" | "test";
       online_booking: "staff_only" | "existing_clients" | "everyone";
@@ -5331,6 +5339,7 @@ export const Constants = {
         "staff_booking",
         "campaign",
         "survey",
+        "winback",
       ],
       message_status: [
         "queued",

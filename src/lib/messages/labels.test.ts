@@ -41,6 +41,28 @@ describe("parseMessageSettings", () => {
       false,
     );
   });
+  it("convite para voltar: desligado por omissão, 6 meses, entre 2 e 24", () => {
+    const r = parseMessageSettings(base);
+    expect(r.ok && [r.row.winback_enabled, r.row.winback_months]).toEqual([
+      false,
+      6,
+    ]);
+    const on = parseMessageSettings({
+      ...base,
+      winbackEnabled: true,
+      winbackMonths: "9",
+    });
+    expect(on.ok && [on.row.winback_enabled, on.row.winback_months]).toEqual([
+      true,
+      9,
+    ]);
+    expect(parseMessageSettings({ ...base, winbackMonths: "1" }).ok).toBe(
+      false,
+    );
+    expect(parseMessageSettings({ ...base, winbackMonths: "30" }).ok).toBe(
+      false,
+    );
+  });
   it("aceita a véspera às 10:00", () => {
     const r = parseMessageSettings(base);
     expect(r.ok && r.row.reminder_send_time).toBe("10:00");
