@@ -65,6 +65,8 @@ const STATIC = [
   "/definicoes/servicos/novo",
   "/definicoes/simulador",
   "/definicoes/site",
+  "/hoje",
+  "/hoje?dia=amanha",
   "/ponto",
   "/ponto/meu",
   "/relatorios",

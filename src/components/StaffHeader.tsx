@@ -105,7 +105,7 @@ export function StaffHeader({
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`px-2 pt-4 pb-3.5 text-sm font-semibold tracking-[0.01em] whitespace-nowrap ${
+                className={`px-1.5 pt-4 pb-3.5 text-sm font-semibold tracking-[0.01em] whitespace-nowrap xl:px-2 ${
                   on
                     ? "text-brand border-accent border-b-2"
                     : "border-b-2 border-transparent text-[#5b6b7a] hover:text-[#083050]"
@@ -116,7 +116,7 @@ export function StaffHeader({
             );
           })}
         </nav>
-        {canSearch ? <ClientSearch className="w-64 xl:w-80" /> : null}
+        {canSearch ? <ClientSearch className="w-48 xl:w-60 2xl:w-80" /> : null}
         <div className="flex items-center gap-2">
           <Link
             href="/conta"

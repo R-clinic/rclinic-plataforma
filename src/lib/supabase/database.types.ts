@@ -3655,6 +3655,12 @@ export type Database = {
         };
         Returns: string;
       };
+      appointment_questionnaire_pending: {
+        Args: { p_ids: string[] };
+        Returns: {
+          appointment_id: string;
+        }[];
+      };
       appointment_reminders: {
         Args: { p_ids: string[] };
         Returns: {
@@ -3704,6 +3710,13 @@ export type Database = {
           phone_e164: string;
         }[];
       };
+      client_debts: {
+        Args: { p_ids: string[] };
+        Returns: {
+          client_id: string;
+          debt_cents: number;
+        }[];
+      };
       client_duplicates: {
         Args: {
           p_email?: string;
@@ -3745,6 +3758,14 @@ export type Database = {
         }[];
       };
       client_payables_staff: { Args: { p_client: string }; Returns: Json };
+      clients_birthdays: {
+        Args: { p_day: string };
+        Returns: {
+          age: number;
+          client_id: string;
+          full_name: string;
+        }[];
+      };
       clients_import: {
         Args: { p_import: string; p_rows: Json };
         Returns: Json;
