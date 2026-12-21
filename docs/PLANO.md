@@ -177,6 +177,8 @@ Por fazer (por ordem de utilidade para a receção):
 - [x] Fase 4: consentimentos RGPD por finalidade (lembretes, marketing, inquéritos, fotografias) + relatório (2026-12-02).
 - [x] Fase 3B: packs de fisioterapia (ex.: 20 sessões, pressoterapia), dívida, recebimentos (2026-11-30).
 - [ ] Fase 5: comissões por profissional (%), relatórios (marcações, recebimentos, dívida, caixa).
+- [x] Relatório financeiro: despesas (à mão, fixas, Excel do contabilista), EBITDA, margem e indicadores (2026-12-21).
+- [ ] Relatório financeiro, 2.ª parte: margem por especialidade (custo de cada profissional).
 - Notas internas do Zappy têm informação clínica: na migração vão para a ficha clínica, não para a agenda.
 
 ### Fase 3B — progresso (2026-11-30)
