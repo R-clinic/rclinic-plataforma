@@ -178,6 +178,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "messages.manage",
       },
       {
+        label: "Inquérito de satisfação",
+        description:
+          "Perguntas do inquérito enviado por email depois das consultas.",
+        href: "/definicoes/inquerito",
+        perm: "messages.manage",
+      },
+      {
         label: "Campanhas de mensagens",
         description:
           "Email e SMS de promoções e novidades, só para quem autorizou.",

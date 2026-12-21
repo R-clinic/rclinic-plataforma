@@ -8,10 +8,14 @@
 --   marcado** (`survey_idle_days`, 21 por omissão; vazio = desligado). Cada consulta dá no
 --   máximo um inquérito. Sai às 10:00 (Lisboa) ou logo a seguir.
 -- * Nunca depois de consultas de especialidades reservadas (Psicologia).
--- * A mensagem não diz qual foi a consulta. O link (/inquerito/<código>) pede uma nota
---   de 0 a 10 e um comentário opcional; caduca ao fim de 30 dias; responde-se uma vez.
+-- * A mensagem não diz qual foi a consulta. O link (/inquerito/<código>) mostra as
+--   perguntas ativas (`survey_questions`, Definições → Inquérito de satisfação, `messages.manage`):
+--   a principal «de 0 a 10, recomendaria?» fica sempre; as outras são estrelas 1–5, sim/não
+--   ou texto, editáveis e desligáveis (nunca se apagam). Cada resposta guarda uma cópia das
+--   perguntas. Caduca ao fim de 30 dias; responde-se uma vez.
 -- * Resultados só para quem vê relatórios (`reports.view`): números e comentários, sem
---   nomes de clientes.
+--   nomes de clientes. **Por profissional** só com `surveys.staff` (só o administrador,
+--   decisão do Rodrigo 2026-12-21) e só a partir de 5 respostas (dúvida 33).
 -- =============================================================================
 
 alter table public.message_settings
@@ -23,27 +27,108 @@ comment on column public.message_settings.survey_after_first is
 comment on column public.message_settings.survey_idle_days is
   'Inquérito quando o cliente está N dias sem vir e sem nada marcado (null = desligado).';
 
+insert into public.permissions (code, description) values
+  ('surveys.staff', 'Relatórios: inquérito de satisfação por profissional');
+insert into public.role_permissions (role_id, permission_code) values ('admin', 'surveys.staff');
+
+-- Perguntas (editáveis). `is_core` = a pergunta de 0 a 10, sempre ativa.
+create table public.survey_questions (
+  id         uuid primary key default gen_random_uuid(),
+  kind       text not null check (kind in ('nps', 'stars', 'yesno', 'text')),
+  label      text not null check (length(btrim(label)) between 3 and 200),
+  sort       smallint not null default 0,
+  is_active  boolean not null default true,
+  is_core    boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (not is_core or (kind = 'nps' and is_active))
+);
+comment on table public.survey_questions is
+  'Perguntas do inquérito de satisfação (não se apagam: desligam-se).';
+create unique index survey_questions_one_core on public.survey_questions (is_core) where is_core;
+alter table public.survey_questions enable row level security;
+create policy survey_questions_select on public.survey_questions
+  for select to authenticated using (rls.is_staff());
+create policy survey_questions_insert on public.survey_questions
+  for insert to authenticated with check (rls.has_permission('messages.manage') and not is_core);
+create policy survey_questions_update on public.survey_questions
+  for update to authenticated using (rls.has_permission('messages.manage'))
+  with check (rls.has_permission('messages.manage'));
+grant select, insert (kind, label, sort, is_active), update (kind, label, sort, is_active)
+  on public.survey_questions to authenticated;
+select audit.track('public.survey_questions');
+
+-- A pergunta principal não muda de tipo; nenhuma muda de tipo depois de ter respostas.
+create function private.survey_questions_guard()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.kind <> old.kind and (old.is_core or exists (
+       select 1 from public.survey_responses s
+        where s.answers @> jsonb_build_array(jsonb_build_object('q', old.id)))) then
+    raise exception 'O tipo desta pergunta já não pode mudar.'
+      using errcode = '23514', hint = 'survey_question_kind';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+insert into public.survey_questions (kind, label, sort, is_core) values
+  ('nps',   'De 0 a 10, qual a probabilidade de recomendar a Rclinic a um amigo ou familiar?', 0, true),
+  ('stars', 'Foi bem tratado(a) pelo profissional, com atenção e empatia?', 10, false),
+  ('stars', 'O profissional explicou bem o tratamento e o que fazer em casa?', 20, false),
+  -- «Sente-se melhor?» seria um dado de saúde ligado ao cliente: pergunta-se pela expectativa (dúvida 33).
+  ('stars', 'O tratamento correspondeu às suas expectativas?', 30, false),
+  ('stars', 'Foi atendido(a) à hora marcada?', 40, false),
+  ('stars', 'Receção e marcação (simpatia e facilidade em marcar)', 50, false),
+  ('stars', 'Instalações e limpeza', 60, false),
+  ('yesno', 'Voltaria a marcar connosco?', 70, false),
+  ('text',  'Quer deixar algum comentário ou sugestão?', 80, false);
+
 create table public.survey_responses (
   id             uuid primary key default gen_random_uuid(),
   client_id      uuid not null references public.clients (id) on delete cascade,
   appointment_id uuid not null unique references public.appointments (id) on delete cascade,
   discipline_id  text references public.disciplines (id),
+  staff_id       uuid references public.staff_members (id),
   score          smallint check (score between 0 and 10),
-  comment        text check (length(comment) <= 1000),
+  -- Cópia das perguntas respondidas: [{q, kind, label, value}] (value null = sem resposta).
+  answers        jsonb check (answers is null or jsonb_typeof(answers) = 'array'),
   answered_at    timestamptz,
   created_at     timestamptz not null default now(),
   check ((score is null) = (answered_at is null))
 );
 comment on table public.survey_responses is
-  'Inquéritos de satisfação enviados e respostas (nota 0–10 e comentário). Escrita só por funções.';
+  'Inquéritos de satisfação enviados e respostas (cópia das perguntas). Escrita só por funções.';
 create index survey_responses_client on public.survey_responses (client_id, created_at desc);
 create index survey_responses_answered on public.survey_responses (answered_at) where answered_at is not null;
 
 alter table public.survey_responses enable row level security;
+-- Cada linha diz o profissional: lê-se só com `surveys.staff` (os relatórios usam survey_results).
 create policy survey_responses_select on public.survey_responses
-  for select to authenticated using (rls.has_permission('reports.view'));
+  for select to authenticated using (rls.has_permission('surveys.staff'));
 grant select on public.survey_responses to authenticated;
 select audit.track('public.survey_responses');
+
+create trigger survey_questions_guard before update on public.survey_questions
+  for each row execute function private.survey_questions_guard();
+
+-- O profissional da resposta é sempre o da consulta.
+create function private.survey_responses_staff()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  select a.staff_id into new.staff_id from public.appointments a where a.id = new.appointment_id;
+  return new;
+end;
+$$;
+create trigger survey_responses_staff before insert on public.survey_responses
+  for each row execute function private.survey_responses_staff();
 
 alter table public.message_outbox
   add column survey_id uuid references public.survey_responses (id) on delete cascade;
@@ -172,7 +257,7 @@ revoke all on function private.messages_tick() from public, anon, authenticated;
 -- Página do link (sem sessão). state: open | answered | expired | invalid
 -- -----------------------------------------------------------------------------
 create function public.survey_info(p_code text)
-returns table (state text, score smallint)
+returns table (state text, score smallint, questions jsonb)
 language sql
 stable
 security definer
@@ -183,17 +268,25 @@ as $$
            when o.sent_at is null or o.sent_at < now() - interval '30 days' then 'expired'
            else 'open'
          end,
-         s.score
+         s.score,
+         case when s.answered_at is null then
+           (select coalesce(jsonb_agg(jsonb_build_object(
+                     'id', q.id, 'kind', q.kind, 'label', q.label, 'core', q.is_core)
+                   order by q.is_core desc, q.sort, q.created_at), '[]')
+              from public.survey_questions q where q.is_active)
+         end
     from public.message_outbox o
     join public.survey_responses s on s.id = o.survey_id
    where p_code ~ '^[0-9a-f]{16}$' and o.reply_code = p_code and o.kind = 'survey';
 $$;
 comment on function public.survey_info(text) is
-  'Link do inquérito: estado (open/answered/expired). Nada sobre a consulta nem o cliente.';
+  'Link do inquérito: estado (open/answered/expired) e perguntas ativas. Nada sobre a consulta nem o cliente.';
 revoke all on function public.survey_info(text) from public;
 grant execute on function public.survey_info(text) to anon, authenticated;
 
-create function public.survey_answer(p_code text, p_score integer, p_comment text)
+-- p_answers = {"<id da pergunta>": valor}. A principal (0–10) é obrigatória; as outras não.
+-- Valores fora do tipo são recusados; perguntas desconhecidas ou desligadas são ignoradas.
+create function public.survey_answer(p_code text, p_answers jsonb)
 returns text
 language plpgsql
 security definer
@@ -202,8 +295,12 @@ as $$
 declare
   v_state text;
   v_id    uuid;
+  v_score smallint;
+  v_list  jsonb := '[]';
+  q       record;
+  v       jsonb;
 begin
-  if p_score is null or p_score not between 0 and 10 then
+  if p_answers is null or jsonb_typeof(p_answers) <> 'object' then
     return 'invalid';
   end if;
   select i.state into v_state from public.survey_info(p_code) i;
@@ -212,24 +309,76 @@ begin
   elsif v_state <> 'open' then
     return v_state;
   end if;
+  for q in select * from public.survey_questions where is_active
+            order by is_core desc, sort, created_at loop
+    v := p_answers -> q.id::text;
+    if v is not null and v <> 'null'::jsonb then
+      if q.kind in ('nps', 'stars') then
+        if jsonb_typeof(v) <> 'number' or (v #>> '{}')::numeric <> trunc((v #>> '{}')::numeric)
+           or (v #>> '{}')::int not between (case q.kind when 'nps' then 0 else 1 end)
+                                         and (case q.kind when 'nps' then 10 else 5 end) then
+          return 'invalid';
+        end if;
+      elsif q.kind = 'yesno' then
+        if jsonb_typeof(v) <> 'boolean' then return 'invalid'; end if;
+      else
+        if jsonb_typeof(v) <> 'string' then return 'invalid'; end if;
+        v := to_jsonb(nullif(left(btrim(v #>> '{}'), 1000), ''));
+      end if;
+    else
+      v := 'null'::jsonb;
+    end if;
+    if q.is_core then
+      if v = 'null'::jsonb then return 'invalid'; end if;
+      v_score := (v #>> '{}')::smallint;
+    end if;
+    v_list := v_list || jsonb_build_array(jsonb_build_object(
+      'q', q.id, 'kind', q.kind, 'label', q.label, 'value', v));
+  end loop;
+  if v_score is null then
+    return 'invalid';
+  end if;
   select o.survey_id into v_id from public.message_outbox o
    where o.reply_code = p_code and o.kind = 'survey';
   update public.survey_responses
-     set score = p_score,
-         comment = nullif(left(btrim(coalesce(p_comment, '')), 1000), ''),
-         answered_at = now()
+     set score = v_score, answers = v_list, answered_at = now()
    where id = v_id and answered_at is null;
   return 'answered';
 end;
 $$;
-comment on function public.survey_answer(text, integer, text) is
-  'Responder ao inquérito pelo link (uma vez): nota 0–10 e comentário opcional.';
-revoke all on function public.survey_answer(text, integer, text) from public;
-grant execute on function public.survey_answer(text, integer, text) to anon, authenticated;
+comment on function public.survey_answer(text, jsonb) is
+  'Responder ao inquérito pelo link (uma vez); guarda uma cópia das perguntas.';
+revoke all on function public.survey_answer(text, jsonb) from public;
+grant execute on function public.survey_answer(text, jsonb) to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
--- Resultados (relatórios): números e comentários, sem nomes.
+-- Resultados (relatórios): números e comentários, sem nomes de clientes.
+-- `by_staff` só com `surveys.staff`, e as médias de cada profissional só com
+-- pelo menos `min_staff` (5) respostas — com menos, só o número de respostas.
 -- -----------------------------------------------------------------------------
+create function private.survey_question_stats(p_ids uuid[])
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'q', x.q, 'kind', x.kind, 'label', coalesce(sq.label, x.label), 'n', x.n, 'avg', x.avg)
+         order by coalesce(sq.sort, 999), x.label), '[]')
+    from (select (e ->> 'q')::uuid as q, e ->> 'kind' as kind, max(e ->> 'label') as label,
+                 count(*) as n,
+                 -- sim/não: % de «sim»; 0–10 e estrelas: média.
+                 case when e ->> 'kind' = 'yesno'
+                      then round(100.0 * avg(case e ->> 'value' when 'true' then 1 when 'false' then 0 end))
+                      else round(avg(case when e ->> 'kind' <> 'yesno' then (e ->> 'value')::numeric end), 1)
+                 end as avg
+            from public.survey_responses s
+           cross join lateral jsonb_array_elements(s.answers) e
+           where s.id = any (p_ids) and e ->> 'kind' <> 'text' and e -> 'value' <> 'null'::jsonb
+           group by 1, 2) x
+    left join public.survey_questions sq on sq.id = x.q;
+$$;
+
 create function public.survey_results(p_from date, p_to date)
 returns jsonb
 language plpgsql
@@ -240,35 +389,61 @@ as $$
 declare
   v_from timestamptz := p_from::timestamp at time zone 'Europe/Lisbon';
   v_to   timestamptz := (p_to + 1)::timestamp at time zone 'Europe/Lisbon';
+  v_min  constant int := 5;
+  v_ids  uuid[];
+  v_staff jsonb;
 begin
   if not rls.has_permission('reports.view') then
     raise exception 'Sem permissão para ver os relatórios.' using errcode = '42501';
   end if;
+  select coalesce(array_agg(s.id), '{}') into v_ids from public.survey_responses s
+   where s.answered_at >= v_from and s.answered_at < v_to;
+
+  if rls.has_permission('surveys.staff') then
+    select coalesce(jsonb_agg(jsonb_build_object(
+             'staff', m.display_name, 'n', x.n,
+             'avg', case when x.n >= v_min then x.avg end,
+             'questions', case when x.n >= v_min then private.survey_question_stats(x.ids)
+                               else '[]'::jsonb end)
+           order by m.agenda_sort, m.display_name), '[]')
+      into v_staff
+      from (select s.staff_id, count(*) as n, round(avg(s.score), 1) as avg, array_agg(s.id) as ids
+              from public.survey_responses s
+             where s.id = any (v_ids) and s.staff_id is not null
+             group by s.staff_id) x
+      join public.staff_members m on m.id = x.staff_id;
+  end if;
+
   return jsonb_build_object(
     'sent', (select count(*) from public.survey_responses s
               join public.message_outbox o on o.survey_id = s.id
              where o.status in ('sent', 'test') and o.sent_at >= v_from and o.sent_at < v_to),
     'scores', (select coalesce(jsonb_agg(jsonb_build_object('score', x.score, 'n', x.n) order by x.score), '[]')
                  from (select s.score, count(*) as n from public.survey_responses s
-                        where s.answered_at >= v_from and s.answered_at < v_to
-                        group by s.score) x),
+                        where s.id = any (v_ids) group by s.score) x),
+    'questions', private.survey_question_stats(v_ids),
     'by_discipline', (select coalesce(jsonb_agg(jsonb_build_object(
                                  'discipline', coalesce(d.name, '—'), 'n', x.n, 'avg', x.avg) order by d.name), '[]')
                         from (select s.discipline_id, count(*) as n, round(avg(s.score), 1) as avg
                                 from public.survey_responses s
-                               where s.answered_at >= v_from and s.answered_at < v_to
+                               where s.id = any (v_ids)
                                group by s.discipline_id) x
                         left join public.disciplines d on d.id = x.discipline_id),
+    'min_staff', v_min,
+    'by_staff', v_staff,
     'comments', (select coalesce(jsonb_agg(jsonb_build_object(
-                            'at', y.answered_at, 'score', y.score, 'comment', y.comment)
+                            'at', y.answered_at, 'score', y.score, 'question', y.label, 'comment', y.comment)
                           order by y.answered_at desc), '[]')
-                   from (select s.answered_at, s.score, s.comment from public.survey_responses s
-                          where s.answered_at >= v_from and s.answered_at < v_to and s.comment is not null
+                   from (select s.answered_at, s.score, e ->> 'label' as label, e ->> 'value' as comment
+                           from public.survey_responses s
+                          cross join lateral jsonb_array_elements(s.answers) e
+                          where s.id = any (v_ids) and e ->> 'kind' = 'text'
+                            and e -> 'value' <> 'null'::jsonb
                           order by s.answered_at desc limit 200) y));
 end;
 $$;
 comment on function public.survey_results(date, date) is
-  'Inquéritos de um período: enviados, notas, por especialidade e comentários (sem nomes).';
+  'Inquéritos de um período: enviados, notas, perguntas, por especialidade, por profissional (só surveys.staff, ≥5 respostas) e comentários (sem nomes).';
 revoke all on function public.survey_results(date, date) from public, anon;
 grant execute on function public.survey_results(date, date) to authenticated;
 

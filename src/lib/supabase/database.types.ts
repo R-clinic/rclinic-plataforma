@@ -3403,37 +3403,74 @@ export type Database = {
           },
         ];
       };
+      survey_questions: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          is_core: boolean;
+          kind: string;
+          label: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          is_core?: boolean;
+          kind: string;
+          label: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          is_core?: boolean;
+          kind?: string;
+          label?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       survey_responses: {
         Row: {
           answered_at: string | null;
+          answers: Json | null;
           appointment_id: string;
           client_id: string;
-          comment: string | null;
           created_at: string;
           discipline_id: string | null;
           id: string;
           score: number | null;
+          staff_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           answered_at?: string | null;
+          answers?: Json | null;
           appointment_id: string;
           client_id: string;
-          comment?: string | null;
           created_at?: string;
           discipline_id?: string | null;
           id?: string;
           score?: number | null;
+          staff_id?: string | null;
         };
         Update: {
           answered_at?: string | null;
+          answers?: Json | null;
           appointment_id?: string;
           client_id?: string;
-          comment?: string | null;
           created_at?: string;
           discipline_id?: string | null;
           id?: string;
           score?: number | null;
+          staff_id?: string | null;
         };
         Relationships: [
           {
@@ -3455,6 +3492,13 @@ export type Database = {
             columns: ["discipline_id"];
             isOneToOne: false;
             referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "survey_responses_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
             referencedColumns: ["id"];
           },
         ];
@@ -4802,12 +4846,13 @@ export type Database = {
         }[];
       };
       survey_answer: {
-        Args: { p_code: string; p_comment: string; p_score: number };
+        Args: { p_answers: Json; p_code: string };
         Returns: string;
       };
       survey_info: {
         Args: { p_code: string };
         Returns: {
+          questions: Json;
           score: number;
           state: string;
         }[];

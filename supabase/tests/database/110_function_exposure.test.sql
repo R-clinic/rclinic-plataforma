@@ -15,7 +15,7 @@ select results_eq(
             ('payment_request_view(text)'), ('portal_is_open()'),
             ('reminder_reply_info(text)'), ('reminder_reply(text,text)'),
             ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()'),
-            ('survey_answer(text,integer,text)'), ('survey_info(text)') $$,
+            ('survey_answer(text,jsonb)'), ('survey_info(text)') $$,
   'anónimos só chamam as funções do site, portal_is_open, "deixar de receber", o link do pedido de pagamento, o do lembrete e o do inquérito'
 );
 

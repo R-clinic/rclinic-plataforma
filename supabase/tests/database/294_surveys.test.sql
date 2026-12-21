@@ -2,7 +2,7 @@
 -- marcado), só com autorização, nunca Psicologia; link sem sessão; resultados sem nomes.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(35);
 
 insert into auth.users (id, email) values
   ('a2940000-0000-0000-0000-000000000001', 'admin@inq.pt'),
@@ -90,27 +90,92 @@ update public.message_outbox set status = 'sent', sent_at = now()
 create temp table code as
   select reply_code, unsub_code from public.message_outbox
    where kind = 'survey' and client_id = 'c2940000-0000-0000-0000-00000000000a';
-grant select on code to anon;
+create temp table q as
+  select id, kind, is_core from public.survey_questions;
+grant select on code, q to anon;
+create function pg_temp.ans(p_core jsonb, p_stars jsonb, p_text jsonb)
+returns jsonb language sql as $$
+  select jsonb_strip_nulls(jsonb_build_object(
+    (select id::text from q where is_core), p_core,
+    (select id::text from q where kind = 'stars' order by id limit 1), p_stars,
+    (select id::text from q where kind = 'text' limit 1), p_text));
+$$;
+grant execute on function pg_temp.ans(jsonb, jsonb, jsonb) to anon;
 set local role anon;
 select is((select state from public.survey_info((select reply_code from code))), 'open', 'link aberto');
-select is(public.survey_answer((select reply_code from code), 11, null), 'invalid', 'nota fora de 0–10 recusada');
-select is(public.survey_answer((select reply_code from code), 9, '  Muito simpáticos  '), 'answered', 'responde');
-select is(public.survey_answer((select reply_code from code), 2, 'outra'), 'answered', 'só se responde uma vez');
+select is((select jsonb_array_length(questions) from public.survey_info((select reply_code from code))), 9,
+  'mostra as 9 perguntas propostas');
+select is((select questions -> 0 ->> 'kind' from public.survey_info((select reply_code from code))), 'nps',
+  'a pergunta de 0 a 10 vem primeiro');
+select is(public.survey_answer((select reply_code from code), pg_temp.ans('11', null, null)), 'invalid',
+  'nota fora de 0–10 recusada');
+select is(public.survey_answer((select reply_code from code), pg_temp.ans(null, '4', null)), 'invalid',
+  'sem a pergunta principal → recusado');
+select is(public.survey_answer((select reply_code from code), pg_temp.ans('9', '6', null)), 'invalid',
+  'estrelas fora de 1–5 recusadas');
+select is(public.survey_answer((select reply_code from code), pg_temp.ans('9', '4', '"  Muito simpáticos  "')),
+  'answered', 'responde');
+select is(public.survey_answer((select reply_code from code), pg_temp.ans('2', null, null)), 'answered',
+  'só se responde uma vez');
 reset role;
 select results_eq(
-  $$ select score::int, comment from public.survey_responses where client_id = 'c2940000-0000-0000-0000-00000000000a' $$,
-  $$ values (9, 'Muito simpáticos') $$, 'guarda a 1.ª resposta');
+  $$ select score::int, jsonb_array_length(answers),
+            (select e ->> 'value' from jsonb_array_elements(answers) e where e ->> 'kind' = 'text'),
+            staff_id
+       from public.survey_responses where client_id = 'c2940000-0000-0000-0000-00000000000a' $$,
+  $$ values (9, 9, 'Muito simpáticos', '52940000-0000-0000-0000-000000000002'::uuid) $$,
+  'guarda a 1.ª resposta, a cópia das perguntas e o profissional');
 
--- 4. Resultados: só quem vê relatórios -------------------------------------------------------------
+-- 4. Resultados: só quem vê relatórios; por profissional só o administrador e só com ≥ 5 ---------
 select pg_temp.act_as('a2940000-0000-0000-0000-000000000001');
 set local role authenticated;
 select is((public.survey_results(current_date - 1, current_date) -> 'comments' -> 0 ->> 'comment'),
   'Muito simpáticos', 'administrador vê os comentários (sem nomes)');
+select is((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 ->> 'n')::int, 1,
+  'administrador vê o n.º de respostas do profissional');
+select ok((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 -> 'avg') = 'null'::jsonb,
+  'com menos de 5 respostas não mostra a média do profissional');
+reset role;
+select pg_temp.appt('000000000010', -40 - g, 'completed') from generate_series(1, 4) g;
+insert into public.survey_responses (client_id, appointment_id, discipline_id, staff_id, score, answers, answered_at)
+select client_id, id, 'physio', staff_id, 7,
+       jsonb_build_array(jsonb_build_object('q', (select id from q where is_core), 'kind', 'nps',
+                                            'label', 'x', 'value', 7)), now()
+  from public.appointments
+ where client_id = 'c2940000-0000-0000-0000-000000000010'
+   and starts_at between now() - interval '50 days' and now() - interval '41 days';
+select pg_temp.act_as('a2940000-0000-0000-0000-000000000001');
+set local role authenticated;
+select is((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 ->> 'avg')::numeric, 7.4,
+  'com 5 respostas mostra a média do profissional');
+select is((public.survey_results(current_date - 1, current_date) -> 'questions' -> 0 ->> 'n')::int, 5,
+  'médias por pergunta');
+-- Perguntas: o administrador muda; a principal não muda de tipo nem se desliga.
+update public.survey_questions set label = 'Receção: simpatia e rapidez'
+ where kind = 'stars' and sort = 50;
+select is((select label from public.survey_questions where sort = 50), 'Receção: simpatia e rapidez',
+  'administrador muda o texto de uma pergunta');
+select throws_ok($$ update public.survey_questions set kind = 'stars' where is_core $$, '23514', null,
+  'a pergunta principal não muda de tipo');
+select throws_ok($$ update public.survey_questions set is_active = false where is_core $$, '23514', null,
+  'a pergunta principal não se desliga');
+select lives_ok($$ insert into public.survey_questions (kind, label, sort) values ('yesno', 'Recomendou-nos a alguém?', 90) $$,
+  'acrescenta uma pergunta');
 reset role;
 select pg_temp.act_as('a2940000-0000-0000-0000-000000000002');
 set local role authenticated;
 select throws_ok($$ select public.survey_results(current_date - 1, current_date) $$, '42501', null,
   'profissional sem relatórios não vê');
+select is((select count(*)::int from public.survey_responses), 0, 'profissional não lê as respostas');
+update public.survey_questions set label = 'Mudado por quem não pode';
+select is((select count(*)::int from public.survey_questions where label = 'Mudado por quem não pode'), 0,
+  'sem «Mensagens» não muda as perguntas');
+reset role;
+insert into public.staff_permission_overrides (staff_id, permission_code, granted)
+values ('52940000-0000-0000-0000-000000000002', 'reports.view', true);
+set local role authenticated;
+select ok((public.survey_results(current_date - 1, current_date) -> 'by_staff') = 'null'::jsonb,
+  'com relatórios mas sem «por profissional»: não vê os profissionais');
 reset role;
 select set_config('request.jwt.claims', '', true);
 

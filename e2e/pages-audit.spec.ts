@@ -51,6 +51,7 @@ const STATIC = [
   "/definicoes/equipa/nova",
   "/definicoes/exercicios",
   "/definicoes/mensagens",
+  "/definicoes/inquerito",
   "/definicoes/modelos-clinicos",
   "/definicoes/packs",
   "/definicoes/pagamentos-online",

@@ -7,10 +7,12 @@ import { formatDate } from "@/lib/time/format";
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { reportRange } from "@/lib/reports/range";
 import {
-  SURVEY_QUESTION,
+  type QuestionStat,
+  type ScoreCount,
+  questionStatShare,
+  questionStatText,
   scoreBars,
   surveySummary,
-  type ScoreCount,
 } from "@/lib/messages/survey";
 
 export const metadata: Metadata = { title: "Inquérito de satisfação" };
@@ -19,8 +21,19 @@ export const instant = false;
 type Results = {
   sent: number;
   scores: ScoreCount[];
+  questions: QuestionStat[];
   by_discipline: { discipline: string; n: number; avg: number }[];
-  comments: { at: string; score: number; comment: string }[];
+  min_staff: number;
+  /** Só para quem tem `surveys.staff` (administrador); senão null. */
+  by_staff:
+    | {
+        staff: string;
+        n: number;
+        avg: number | null;
+        questions: QuestionStat[];
+      }[]
+    | null;
+  comments: { at: string; score: number; question: string; comment: string }[];
 };
 
 const PERIODS = [
@@ -71,7 +84,9 @@ export default async function SurveyResultsPage({
             ← Relatórios
           </Link>
           <h1 className="text-2xl font-semibold">Inquérito de satisfação</h1>
-          <p className="text-sm text-[#5b6b7a]">{SURVEY_QUESTION}</p>
+          <p className="text-sm text-[#5b6b7a]">
+            Respostas dos clientes, sem nomes de quem respondeu.
+          </p>
         </div>
         <nav aria-label="Período" className="flex gap-2">
           {PERIODS.map((p) => (
@@ -130,9 +145,116 @@ export default async function SurveyResultsPage({
         />
       </ul>
 
+      {r.questions.length ? (
+        <section
+          className="shadow-card rounded-[22px] bg-white p-5"
+          data-testid="survey-questions"
+        >
+          <h2 className="mb-4 font-semibold text-[#083050]">Por pergunta</h2>
+          <ul className="flex flex-col gap-3">
+            {r.questions.map((q) => (
+              <li
+                key={q.q}
+                className="grid gap-1 sm:grid-cols-[1fr_14rem] sm:items-center sm:gap-4"
+              >
+                <span className="text-sm">{q.label}</span>
+                <span className="flex items-center gap-2">
+                  <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#f1eee8]">
+                    <span
+                      className="block h-full rounded-full bg-[#083050]"
+                      style={{
+                        width: `${questionStatShare(q.kind, q.avg) * 100}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="w-24 text-right text-sm font-semibold text-[#083050] tabular-nums">
+                    {questionStatText(q.kind, q.avg)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {r.by_staff ? (
+        <section
+          className="shadow-card rounded-[22px] bg-white p-5"
+          data-testid="survey-staff"
+        >
+          <h2 className="font-semibold text-[#083050]">Por profissional</h2>
+          <p className="mb-3 text-sm text-[#5b6b7a]">
+            Só o administrador vê esta parte. As médias aparecem a partir de{" "}
+            {r.min_staff} respostas, para não se perceber quem respondeu.
+          </p>
+          {r.by_staff.length ? (
+            <ul className="flex flex-col divide-y divide-[#ece9e2]">
+              {r.by_staff.map((m) => (
+                <li key={m.staff} className="py-2.5">
+                  <details>
+                    <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-semibold">{m.staff}</span>
+                      <span className="text-sm text-[#33475a] tabular-nums">
+                        {m.n} {m.n === 1 ? "resposta" : "respostas"} ·{" "}
+                        {m.avg === null
+                          ? "poucas respostas"
+                          : `nota ${Number(m.avg).toLocaleString("pt-PT")} de 10`}
+                      </span>
+                    </summary>
+                    {m.questions.length ? (
+                      <table className="mt-2 w-full text-sm">
+                        <thead className="text-left text-xs text-[#5b6b7a]">
+                          <tr>
+                            <th className="py-1 font-semibold">Pergunta</th>
+                            <th className="py-1 text-right font-semibold">
+                              {m.staff}
+                            </th>
+                            <th className="py-1 text-right font-semibold">
+                              Clínica
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {m.questions.map((q) => (
+                            <tr key={q.q} className="border-t border-[#ece9e2]">
+                              <td className="py-1.5 pr-2">{q.label}</td>
+                              <td className="py-1.5 pl-2 text-right whitespace-nowrap tabular-nums">
+                                {questionStatText(q.kind, q.avg)}
+                              </td>
+                              <td className="py-1.5 pl-2 text-right whitespace-nowrap text-[#5b6b7a] tabular-nums">
+                                {questionStatText(
+                                  q.kind,
+                                  r.questions.find((c) => c.q === q.q)?.avg ??
+                                    null,
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <p className="mt-2 text-sm text-[#5b6b7a]">
+                        Ainda com menos de {r.min_staff} respostas.
+                      </p>
+                    )}
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[#5b6b7a]">Ainda sem respostas.</p>
+          )}
+        </section>
+      ) : null}
+
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="shadow-card rounded-[22px] bg-white p-5">
-          <h2 className="mb-4 font-semibold text-[#083050]">Notas</h2>
+          <h2 className="mb-1 font-semibold text-[#083050]">
+            Recomendaria a Rclinic? (0 a 10)
+          </h2>
+          <p className="mb-4 text-xs text-[#5b6b7a]">
+            Quantas pessoas deram cada nota
+          </p>
           <div className="flex h-40 items-end gap-1.5" aria-hidden>
             {bars.map((b) => (
               <div
@@ -190,6 +312,7 @@ export default async function SurveyResultsPage({
                 <li key={i} className="py-2.5">
                   <p className="text-xs text-[#5b6b7a]">
                     {formatDate(c.at)} · nota {c.score}
+                    {c.question ? ` · ${c.question}` : ""}
                   </p>
                   <p className="whitespace-pre-line">{c.comment}</p>
                 </li>
@@ -201,8 +324,8 @@ export default async function SurveyResultsPage({
         </section>
       </div>
       <p className="text-sm text-[#5b6b7a]">
-        Não mostramos quem respondeu. Ligar ou desligar o envio: Definições →
-        Mensagens.
+        Não mostramos quem respondeu. Perguntas: Definições → Inquérito de
+        satisfação. Ligar ou desligar o envio: Definições → Mensagens.
       </p>
     </main>
   );

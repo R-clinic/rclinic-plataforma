@@ -337,7 +337,7 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
     const unsub = input.unsubUrl ?? null;
     const lines = [
       hello,
-      "Obrigado por ter escolhido a Rclinic. Queremos saber como correu: é só uma pergunta e demora menos de um minuto.",
+      "Obrigado por ter escolhido a Rclinic. Queremos saber como correu: são poucas perguntas e demora cerca de um minuto.",
     ];
     const legal =
       "Recebe este email porque autorizou receber inquéritos de satisfação da Rclinic.";

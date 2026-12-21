@@ -13,7 +13,23 @@ test.skip(!hasSupabase, "Supabase local não configurado (.env.local)");
 // Definições → Mensagens → Inquérito de satisfação (muda uma definição de toda a clínica:
 // corre no projeto `global`).
 let user: TestUser | undefined;
+type Q = { id: string; label: string; sort: number; is_active: boolean };
+let saved: Q[] | undefined;
 test.afterEach(async () => {
+  if (saved) {
+    const sb = admin();
+    const ids = saved.map((q) => q.id);
+    await sb
+      .from("survey_questions")
+      .delete()
+      .not("id", "in", `(${ids.join(",")})`);
+    for (const q of saved)
+      await sb
+        .from("survey_questions")
+        .update({ label: q.label, sort: q.sort, is_active: q.is_active })
+        .eq("id", q.id);
+    saved = undefined;
+  }
   await admin()
     .from("message_settings")
     .update({
@@ -54,4 +70,40 @@ test("ligar o inquérito e mudar os dias", async ({ page }) => {
     .select("survey_enabled, survey_idle_days")
     .single();
   expect(data).toEqual({ survey_enabled: true, survey_idle_days: 28 });
+});
+
+test("mudar, juntar e desligar perguntas do inquérito", async ({ page }) => {
+  const { data } = await admin()
+    .from("survey_questions")
+    .select("id, label, sort, is_active");
+  saved = (data ?? []) as Q[];
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto("/definicoes");
+  await page.getByRole("link", { name: /Inquérito de satisfação/ }).click();
+  await expect(page).toHaveURL(/\/definicoes\/inquerito/);
+  const rows = page.getByTestId("survey-question-row");
+  await expect(rows).toHaveCount(9);
+  await expect(rows.first()).toContainText("principal, fica sempre");
+
+  await rows.nth(5).getByRole("textbox").fill("Receção: simpatia e rapidez");
+  await rows.nth(6).getByRole("checkbox", { name: "Ligada" }).uncheck();
+  await page.getByRole("button", { name: "+ Juntar pergunta" }).click();
+  await rows.nth(9).getByRole("textbox").fill("Recomendou-nos a alguém?");
+  await rows.nth(9).getByRole("combobox").selectOption("yesno");
+  await page.getByRole("button", { name: "Guardar perguntas" }).click();
+  await expect(page.getByTestId("survey-questions-result")).toHaveText(
+    "Perguntas guardadas.",
+  );
+
+  const { data: after } = await admin()
+    .from("survey_questions")
+    .select("label, kind, is_active")
+    .order("sort");
+  expect(after).toEqual(
+    expect.arrayContaining([
+      { label: "Receção: simpatia e rapidez", kind: "stars", is_active: true },
+      { label: "Instalações e limpeza", kind: "stars", is_active: false },
+      { label: "Recomendou-nos a alguém?", kind: "yesno", is_active: true },
+    ]),
+  );
 });

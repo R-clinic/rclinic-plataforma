@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { SurveyForm } from "@/components/messages/SurveyForm";
 import {
   SURVEY_CODE,
+  parseSurveyQuestions,
   parseSurveyState,
   surveyResultText,
 } from "@/lib/messages/survey";
@@ -28,6 +29,7 @@ export default async function SurveyPage({
     ? await createPublicClient().rpc("survey_info", { p_code: code })
     : { data: null };
   const state = parseSurveyState(data?.[0]?.state);
+  const questions = parseSurveyQuestions(data?.[0]?.questions);
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 px-4 py-10">
@@ -43,7 +45,7 @@ export default async function SurveyPage({
         Como correu?
       </h1>
       {state === "open" ? (
-        <SurveyForm code={code} />
+        <SurveyForm code={code} questions={questions} />
       ) : (
         <p
           role="status"

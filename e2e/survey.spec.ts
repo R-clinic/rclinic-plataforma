@@ -70,7 +70,17 @@ test("responder ao inquérito sem entrar e ver nos relatórios", async ({
   expect(body).not.toContain(fx.staffName);
   const send = page.getByRole("button", { name: "Enviar resposta" });
   await expect(send).toBeDisabled();
-  await page.getByRole("radio", { name: "9" }).click();
+  // Perguntas propostas: só a de 0 a 10 é obrigatória.
+  await expect(page.getByTestId("survey-question")).toHaveCount(8);
+  await page.getByRole("radio", { name: "9", exact: true }).click();
+  await page
+    .getByRole("radiogroup", { name: /Foi bem tratado/ })
+    .getByRole("radio", { name: "5 de 5" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Voltaria a marcar connosco?" })
+    .getByRole("radio", { name: "Sim" })
+    .click();
   await page.getByRole("textbox").fill(comment);
   await send.click();
   await expect(page.getByTestId("survey-result")).toContainText(
@@ -88,6 +98,14 @@ test("responder ao inquérito sem entrar e ver nos relatórios", async ({
   await page.getByRole("link", { name: "Inquérito de satisfação" }).click();
   await expect(page).toHaveURL(/\/relatorios\/inquerito/);
   await expect(page.getByTestId("survey-comments")).toContainText(comment);
+  await expect(page.getByTestId("survey-questions")).toContainText(
+    "Foi bem tratado(a) pelo profissional",
+  );
+  // Por profissional (só o administrador): com menos de 5 respostas, sem médias.
+  await expect(page.getByTestId("survey-staff")).toContainText(fx.staffName);
+  await expect(page.getByTestId("survey-staff")).toContainText(
+    "poucas respostas",
+  );
   await expect(page.getByTestId("survey-comments")).not.toContainText(
     fx.clientName,
   );

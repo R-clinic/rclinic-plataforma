@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { saveMessageSettings } from "@/app/(equipa)/definicoes/mensagens/actions";
 import type { MessageSettingsInput } from "@/lib/messages/labels";
@@ -261,10 +262,15 @@ export function MessageSettingsForm({
       >
         <h3 className="font-semibold">Inquérito de satisfação</h3>
         <p className="text-muted text-sm">
-          Um email com uma pergunta (de 0 a 10, recomendaria a Rclinic?) e um
-          comentário opcional. Só para quem autorizou «Inquéritos de
-          satisfação»; nunca depois de consultas de Psicologia. Os resultados
-          ficam em Relatórios.
+          Um email com as perguntas do inquérito (escolhidas em{" "}
+          <Link
+            href="/definicoes/inquerito"
+            className="font-semibold text-[#083050] underline"
+          >
+            Definições → Inquérito de satisfação
+          </Link>
+          ). Só para quem autorizou «Inquéritos de satisfação»; nunca depois de
+          consultas de Psicologia. Os resultados ficam em Relatórios.
         </p>
         <Check
           checked={v.surveyEnabled === true}
