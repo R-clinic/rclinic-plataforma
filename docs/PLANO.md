@@ -477,7 +477,7 @@ Uma de cada vez, cada uma no seu pedido:
 - [x] 1. Confirmar ou desmarcar pelo link do lembrete (consultas; aulas de Pilates depois).
 - [x] 2. Controlo de faltas (contador na ficha, aviso na marcação, bloqueio opcional das marcações online).
 - [x] 3. Aviso de pack a acabar (2 sessões) ou a expirar (15 dias), para a receção e o cliente.
-- [ ] 4. Ecrã «Hoje» para a receção.
+- [x] 4. Ecrã «Hoje» para a receção (`/hoje`: quem vem, confirmou, dívida, questionário, pack a acabar, faltas, aniversários; «Amanhã» para preparar a véspera).
 - [ ] 5. Inquérito de satisfação (só com o consentimento «inquéritos»).
 - [ ] 6. Relatório de ocupação por profissional e taxa de faltas.
 - [ ] 7. Chamar de volta quem deixou de vir (campanhas; dúvidas 24–25, opção mais cautelosa).

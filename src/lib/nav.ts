@@ -1,5 +1,6 @@
 /** Menu principal da área da equipa. perms: basta ter uma delas (vazio = toda a equipa). */
 export const STAFF_LINKS: { href: string; label: string; perms: string[] }[] = [
+  { href: "/hoje", label: "Hoje", perms: ["agenda.manage"] },
   { href: "/agenda", label: "Agenda", perms: [] },
   { href: "/clientes", label: "Clientes", perms: ["clients.view"] },
   {
