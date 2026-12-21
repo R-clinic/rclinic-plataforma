@@ -35,7 +35,7 @@ type CategoryInfo = {
 
 /** Pela ordem das contas do mês. */
 export const EXPENSE_CATEGORIES: CategoryInfo[] = [
-  { id: "staff", label: "Pessoal (salários e encargos)" },
+  { id: "staff", label: "Pessoal (custo total: salários e encargos)" },
   { id: "contractors", label: "Prestadores (recibos verdes)", variable: true },
   { id: "rent", label: "Renda" },
   { id: "utilities", label: "Água, luz, gás e internet" },

@@ -149,7 +149,9 @@ export default async function ExpensesPage({
           />
           <p className="mt-3 text-sm text-[#5b6b7a]">
             Só o administrador vê e muda as despesas. Nada se apaga: anula-se
-            com motivo. Os salários entram como um total do mês.
+            com motivo. Registe o valor pago, com IVA. Os salários entram como
+            um total do mês, com o custo total para a empresa (salário bruto,
+            Segurança Social e seguro de acidentes de trabalho).
           </p>
         </section>
       </div>
@@ -183,13 +185,12 @@ export default async function ExpensesPage({
                     {formatEuros(r.amountCents)}
                   </b>
                 </div>
-                {r.endsOn ? null : (
-                  <RecurringActions
-                    id={r.id}
-                    label={r.description}
-                    month={month}
-                  />
-                )}
+                <RecurringActions
+                  id={r.id}
+                  label={r.description}
+                  month={month}
+                  ended={Boolean(r.endsOn)}
+                />
               </li>
             ))}
           </ul>
