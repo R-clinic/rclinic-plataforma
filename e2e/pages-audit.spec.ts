@@ -70,6 +70,8 @@ const STATIC = [
   "/ponto",
   "/ponto/meu",
   "/relatorios",
+  "/relatorios/inquerito",
+  "/relatorios/inquerito?periodo=ano",
   "/rh",
   "/rh/ausencias",
   "/rh/resumo",
@@ -189,6 +191,7 @@ test("site público e área de cliente abrem sem erros", async ({ page }) => {
     "/entrar/recuperar",
     "/privacidade",
     "/r/0123456789abcdef",
+    "/inquerito/0123456789abcdef",
     "/pagina-que-nao-existe",
   ]);
 

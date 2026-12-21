@@ -82,6 +82,13 @@ export default async function ReportsPage({
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Relatórios</h1>
+        <span className="flex-1" />
+        <Link
+          href="/relatorios/inquerito"
+          className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-4 text-sm font-semibold text-[#083050]"
+        >
+          Inquérito de satisfação
+        </Link>
         <a
           href={`/relatorios/csv${query(range)}`}
           className="flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-4 text-sm font-semibold text-[#083050]"

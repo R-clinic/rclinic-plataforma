@@ -255,6 +255,45 @@ export function MessageSettingsForm({
         />
       </div>
 
+      <div
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
+        data-testid="survey-settings"
+      >
+        <h3 className="font-semibold">Inquérito de satisfação</h3>
+        <p className="text-muted text-sm">
+          Um email com uma pergunta (de 0 a 10, recomendaria a Rclinic?) e um
+          comentário opcional. Só para quem autorizou «Inquéritos de
+          satisfação»; nunca depois de consultas de Psicologia. Os resultados
+          ficam em Relatórios.
+        </p>
+        <Check
+          checked={v.surveyEnabled === true}
+          onChange={(x) => set("surveyEnabled", x)}
+          label="Enviar inquéritos"
+        />
+        <Check
+          checked={v.surveyAfterFirst !== false}
+          onChange={(x) => set("surveyAfterFirst", x)}
+          label="No dia a seguir à 1.ª consulta"
+        />
+        <label
+          className="flex flex-wrap items-center gap-2 text-sm"
+          htmlFor={`${id}-idle`}
+        >
+          <span className="font-semibold">Quando está</span>
+          <input
+            id={`${id}-idle`}
+            inputMode="numeric"
+            className={`${inputCls} w-20`}
+            value={v.surveyIdleDays ?? ""}
+            onChange={(e) => set("surveyIdleDays", e.target.value)}
+          />
+          <span>
+            dias sem vir e sem nada marcado (em branco = não enviar por isso)
+          </span>
+        </label>
+      </div>
+
       <SaveMessage msg={msg} testId="messages-result" />
       <button
         type="submit"

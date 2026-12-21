@@ -16,6 +16,7 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 | Pagamentos e faturação                                 | valores, método, número da fatura                | 3    | Dados de cartão **nunca** passam pela plataforma (ficam no fornecedor de pagamentos).        |
 | Consentimentos                                         | finalidade, sim/não, origem, quem registou, data | 2–4  | Por finalidade (lembretes, promoções SMS/email, inquéritos, fotografias); só de acrescentar. |
 | Mensagens enviadas                                     | canal, telemóvel/email, texto, estado, data      | 4    | Texto **sem dados de saúde** (só dia/hora); só quem gere as mensagens vê o registo.          |
+| Inquérito de satisfação                                | nota 0–10, comentário, data, especialidade       | 4    | Só com o consentimento «inquéritos»; resultados sem nomes, só o administrador (relatórios).  |
 | **Dados de saúde** (categoria especial, art. 9.º RGPD) | ficha clínica, anamnese, exercícios, anexos      | 6    | Esquema separado, acesso só pela equipa que acompanha o doente, cada consulta registada.     |
 | Dados de menores                                       | dependentes                                      | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                      |
 | Registo de ponto da equipa                             | entradas, saídas, pausas, dentro/fora da clínica | 2B   | Nunca coordenadas; só o próprio e quem gere o RH veem; nada se apaga (prazo: dúvida 21).     |

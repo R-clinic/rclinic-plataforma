@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(80);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -14,8 +14,9 @@ select results_eq(
             ('payment_request_payment(text,uuid)'), ('payment_request_start(text,text,text)'),
             ('payment_request_view(text)'), ('portal_is_open()'),
             ('reminder_reply_info(text)'), ('reminder_reply(text,text)'),
-            ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()') $$,
-  'anónimos só chamam as funções do site, portal_is_open, "deixar de receber", o link do pedido de pagamento e o link do lembrete'
+            ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()'),
+            ('survey_answer(text,integer,text)'), ('survey_info(text)') $$,
+  'anónimos só chamam as funções do site, portal_is_open, "deixar de receber", o link do pedido de pagamento, o do lembrete e o do inquérito'
 );
 
 select is_empty(
@@ -35,6 +36,8 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 
 -- Funções da equipa: recusam.
+-- Inquérito de satisfação: resultados só para quem vê relatórios.
+select throws_ok($$ select public.survey_results(current_date, current_date) $$, '42501', null, 'survey_results');
 -- Pagamentos online: só a equipa com payments.manage.
 select throws_ok($$ select public.client_payables_staff(gen_random_uuid()) $$, '42501', null, 'client_payables_staff');
 select throws_ok($$ select public.payment_request_create(gen_random_uuid(), array['x']) $$, '42501', null, 'payment_request_create');

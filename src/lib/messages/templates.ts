@@ -61,6 +61,8 @@ export type MessageInput = {
   unsubUrl?: string | null;
   /** Lembretes de consulta: link «Confirmar ou desmarcar» (/r/<código>). */
   replyUrl?: string | null;
+  /** Inquérito de satisfação: link /inquerito/<código>. */
+  surveyUrl?: string | null;
 };
 
 export type Rendered = {
@@ -322,6 +324,34 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
       html: wrapHtml(
         escapeHtml(subject),
         paras.map((p) => escapeHtml(p).replace(/\n/g, "<br>")),
+        escapeHtml(legal) +
+          (unsub
+            ? ` <a href="${escapeHtml(unsub)}" style="color:#083050">Deixar de receber</a>.`
+            : ""),
+      ),
+    };
+  }
+  if (input.kind === "survey" && input.surveyUrl) {
+    // Inquérito: não diz qual foi a consulta (nada de serviço nem profissional).
+    const url = input.surveyUrl;
+    const unsub = input.unsubUrl ?? null;
+    const lines = [
+      hello,
+      "Obrigado por ter escolhido a Rclinic. Queremos saber como correu: é só uma pergunta e demora menos de um minuto.",
+    ];
+    const legal =
+      "Recebe este email porque autorizou receber inquéritos de satisfação da Rclinic.";
+    return {
+      subject: "Como correu na Rclinic?",
+      text:
+        [...lines, `Responder: ${url}`].join("\n\n") +
+        `\n\n${legal}${unsub ? ` Para deixar de receber: ${unsub}` : ""}`,
+      html: wrapHtml(
+        "Como correu?",
+        [
+          ...lines.map(escapeHtml),
+          `<a href="${escapeHtml(url)}" style="display:inline-block;background:#083050;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px">Responder</a>`,
+        ],
         escapeHtml(legal) +
           (unsub
             ? ` <a href="${escapeHtml(unsub)}" style="color:#083050">Deixar de receber</a>.`
