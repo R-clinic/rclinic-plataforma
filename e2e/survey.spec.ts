@@ -95,7 +95,7 @@ test("responder ao inquérito sem entrar e ver nos relatórios", async ({
 
   user = await signInAsNewStaff(page, "admin");
   await page.goto("/relatorios");
-  await page.getByRole("link", { name: "Inquérito de satisfação" }).click();
+  await page.getByRole("link", { name: "Inquérito", exact: true }).click();
   await expect(page).toHaveURL(/\/relatorios\/inquerito/);
   await expect(page.getByTestId("survey-comments")).toContainText(comment);
   await expect(page.getByTestId("survey-questions")).toContainText(

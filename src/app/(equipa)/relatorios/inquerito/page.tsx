@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
+import { ReportsTabs } from "@/components/reports/ReportsTabs";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time/format";
 import { dateKeyOf } from "@/lib/time/lisbon";
@@ -54,7 +55,8 @@ export default async function SurveyResultsPage({
 }: PageProps<"/relatorios/inquerito">) {
   const session = await getStaffSession();
   if (session.state !== "ok") return null;
-  if (!(await getMyPermissions()).has("reports.view"))
+  const perms = await getMyPermissions();
+  if (!perms.has("reports.view"))
     return (
       <main className="flex-1 px-4 py-8 sm:px-6">
         <p>Os relatórios são só para o administrador.</p>
@@ -82,15 +84,11 @@ export default async function SurveyResultsPage({
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <h1 className="text-2xl font-semibold">Relatórios</h1>
+      <ReportsTabs current="inquerito" perms={perms} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link
-            href="/relatorios"
-            className="text-sm font-semibold text-[#083050] hover:underline"
-          >
-            ← Relatórios
-          </Link>
-          <h1 className="text-2xl font-semibold">Inquérito de satisfação</h1>
+          <h2 className="text-xl font-semibold">Inquérito de satisfação</h2>
           <p className="text-sm text-[#5b6b7a]">
             Respostas dos clientes, sem nomes de quem respondeu.
           </p>

@@ -1523,6 +1523,174 @@ export type Database = {
           },
         ];
       };
+      expense_imports: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          months: string[];
+          replaced: number;
+          rows_count: number;
+          total_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          months: string[];
+          replaced?: number;
+          rows_count: number;
+          total_cents: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          months?: string[];
+          replaced?: number;
+          rows_count?: number;
+          total_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_imports_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expense_recurring: {
+        Row: {
+          amount_cents: number;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          day: number;
+          description: string;
+          ends_on: string | null;
+          id: string;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          day?: number;
+          description: string;
+          ends_on?: string | null;
+          id?: string;
+          starts_on: string;
+        };
+        Update: {
+          amount_cents?: number;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          day?: number;
+          description?: string;
+          ends_on?: string | null;
+          id?: string;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_recurring_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expenses: {
+        Row: {
+          amount_cents: number;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          expense_date: string;
+          id: string;
+          import_id: string | null;
+          month: string | null;
+          note: string | null;
+          recurring_id: string | null;
+          source: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          expense_date: string;
+          id?: string;
+          import_id?: string | null;
+          month?: never;
+          note?: string | null;
+          recurring_id?: string | null;
+          source?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          expense_date?: string;
+          id?: string;
+          import_id?: string | null;
+          month?: never;
+          note?: string | null;
+          recurring_id?: string | null;
+          source?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expenses_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_imports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_recurring_id_fkey";
+            columns: ["recurring_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_recurring";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_voided_by_fkey";
+            columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       hr_settings: {
         Row: {
           allowed_ips: string[];
@@ -4109,6 +4277,34 @@ export type Database = {
         }[];
       };
       cron_secret_valid: { Args: { p_secret: string }; Returns: boolean };
+      expense_add: {
+        Args: {
+          p_amount_cents: number;
+          p_category: string;
+          p_date: string;
+          p_description: string;
+          p_note: string;
+          p_repeat: boolean;
+        };
+        Returns: string;
+      };
+      expense_recurring_change: {
+        Args: { p_amount_cents: number; p_from: string; p_id: string };
+        Returns: string;
+      };
+      expense_recurring_stop: {
+        Args: { p_id: string; p_last_month: string };
+        Returns: undefined;
+      };
+      expense_void: {
+        Args: { p_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      expenses_import: {
+        Args: { p_replace: boolean; p_rows: Json };
+        Returns: string;
+      };
+      expenses_sync: { Args: Record<PropertyKey, never>; Returns: number };
       invoice_job_cancel: {
         Args: { p_job: string; p_reason: string };
         Returns: undefined;
@@ -4765,6 +4961,7 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: Json;
       };
+      report_finance: { Args: { p_from: string; p_to: string }; Returns: Json };
       reset_staff_pin: { Args: { p_staff: string }; Returns: undefined };
       sale_checkout: {
         Args: {

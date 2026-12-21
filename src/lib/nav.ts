@@ -15,7 +15,11 @@ export const STAFF_LINKS: { href: string; label: string; perms: string[] }[] = [
     label: "Caixa",
     perms: ["payments.manage", "reports.billing"],
   },
-  { href: "/relatorios", label: "Relatórios", perms: ["reports.view"] },
+  {
+    href: "/relatorios",
+    label: "Relatórios",
+    perms: ["reports.view", "finance.manage"],
+  },
   {
     href: "/definicoes",
     label: "Definições",
