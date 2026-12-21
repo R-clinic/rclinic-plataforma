@@ -47,7 +47,7 @@ function Logo() {
 }
 
 const iconBtn =
-  "flex size-11 items-center justify-center rounded-xl bg-[#f1f4f8] text-[#083050]";
+  "glass-icon flex size-11 items-center justify-center rounded-full text-[#083050]";
 
 /**
  * Topo da área da equipa. Computador: menu, procurar cliente e a pessoa.
@@ -93,7 +93,7 @@ export function StaffHeader({
   }, [menu]);
 
   return (
-    <header className="bg-white shadow-[0_1px_0_#ebe7de] print:hidden">
+    <header className="glass-bar print:hidden">
       {/* Computador */}
       <div className="hidden min-h-14 items-center gap-x-5 px-6 lg:flex">
         <Logo />
@@ -218,7 +218,7 @@ export function StaffHeader({
         inert={!menu}
       >
         <div
-          className={`absolute inset-0 bg-[#0b1f33]/40 transition-opacity duration-200 ${menu ? "opacity-100" : "opacity-0"}`}
+          className={`glass-scrim absolute inset-0 transition-opacity duration-200 ${menu ? "opacity-100" : "opacity-0"}`}
           onClick={() => setMenu(false)}
         />
         <div
@@ -226,7 +226,7 @@ export function StaffHeader({
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className={`absolute inset-y-0 right-0 flex w-[300px] max-w-[85vw] flex-col bg-white shadow-2xl transition-transform duration-200 ${menu ? "translate-x-0" : "translate-x-full"}`}
+          className={`glass-panel absolute inset-y-0 right-0 flex w-[300px] max-w-[85vw] flex-col transition-transform duration-200 ${menu ? "translate-x-0" : "translate-x-full"}`}
         >
           <div className="flex items-center gap-3 px-5 pt-5 pb-3">
             <Link

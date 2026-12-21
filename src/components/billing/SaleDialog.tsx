@@ -162,7 +162,7 @@ export function SaleDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#0b1f33]/45 px-4 py-10"
+      className="glass-scrim fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto px-4 py-10"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

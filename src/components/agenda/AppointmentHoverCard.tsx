@@ -45,7 +45,7 @@ export function AppointmentHoverCard({
     <div
       role="tooltip"
       data-testid="appointment-hover"
-      className="pointer-events-none fixed z-50 rounded-[14px] bg-white p-3.5 text-sm leading-snug text-[#0b1f33] shadow-[0_8px_30px_rgba(11,31,51,0.18)]"
+      className="glass-menu pointer-events-none fixed z-50 rounded-[14px] p-3.5 text-sm leading-snug text-[#0b1f33]"
       style={{ left, top, width: CARD_W }}
     >
       <div className="flex items-start justify-between gap-2">
