@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(86);
+select plan(87);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -69,6 +69,7 @@ select throws_ok($$ select public.set_staff_site(gen_random_uuid(), true, 'x') $
 select throws_ok($$ select * from public.leave_document_get(gen_random_uuid()) $$, '42501', null, 'leave_document_get');
 select throws_ok($$ select public.report_activity(current_date, current_date) $$, '42501', null, 'report_activity');
 select throws_ok($$ select public.report_finance(current_date, current_date) $$, '42501', null, 'report_finance');
+select throws_ok($$ select public.report_occupancy(current_date, current_date) $$, '42501', null, 'report_occupancy');
 select throws_ok($$ select public.expense_add(current_date, 'rent', 'x', 1, null, false) $$, '42501', null, 'expense_add');
 select throws_ok($$ select public.expenses_import('[]', false) $$, '42501', null, 'expenses_import');
 select throws_ok($$ select public.report_margins(current_date, current_date) $$, '42501', null, 'report_margins');
