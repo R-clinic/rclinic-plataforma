@@ -482,5 +482,5 @@ Uma de cada vez, cada uma no seu pedido:
 - [x] 4. Ecrã «Hoje» para a receção (`/hoje`: quem vem, confirmou, dívida, questionário, pack a acabar, faltas, aniversários; «Amanhã» para preparar a véspera).
 - [x] 5. Inquérito de satisfação (só com o consentimento «inquéritos»; após a 1.ª consulta e com mais de 3 semanas sem vir e sem nada marcado; resultados em Relatórios; perguntas editáveis; por profissional só o administrador, com o profissional de cada comentário).
 - [x] 6. Relatório de ocupação por profissional e taxa de faltas (Relatórios → Ocupação: parte do horário marcada, grelha dia × hora, onde há mais vagas, por semana, faltas e desmarcações tardias; exportar).
-- [ ] 7. Chamar de volta quem deixou de vir (campanhas; dúvidas 24–25, opção mais cautelosa).
+- [x] 7. Chamar de volta quem deixou de vir: email automático «Há algum tempo que não nos visita» (Definições → Mensagens; só com autorização de promoções por email, nunca pela ficha clínica, nunca Psicologia, um por ano, desligado por omissão).
 - [ ] 8. Agenda pessoal no calendário do telemóvel (só «Ocupado», sem nomes).

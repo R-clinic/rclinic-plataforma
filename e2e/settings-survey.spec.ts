@@ -36,6 +36,8 @@ test.afterEach(async () => {
       survey_enabled: false,
       survey_after_first: true,
       survey_idle_days: 21,
+      winback_enabled: false,
+      winback_months: 6,
     })
     .eq("id", true);
   if (user) await deleteTestUser(user);
@@ -106,4 +108,31 @@ test("mudar, juntar e desligar perguntas do inquérito", async ({ page }) => {
       { label: "Recomendou-nos a alguém?", kind: "yesno", is_active: true },
     ]),
   );
+});
+
+test("ligar o convite para voltar e mudar os meses", async ({ page }) => {
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto("/definicoes/mensagens");
+  const box = page.getByTestId("winback-settings");
+  const on = box.getByRole("checkbox", { name: "Enviar convites para voltar" });
+  await expect(on).not.toBeChecked();
+  await expect(box).toContainText("nunca vai para quem foi a Psicologia");
+  await expect(box.getByTestId("winback-stats")).toContainText("Hoje sairiam");
+  const months = box.getByRole("textbox");
+  await expect(months).toHaveValue("6");
+
+  await on.check();
+  await months.fill("1");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByTestId("messages-result")).toContainText(
+    "entre 2 e 24",
+  );
+  await months.fill("9");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByTestId("messages-result")).toContainText("Guardado");
+  const { data } = await admin()
+    .from("message_settings")
+    .select("winback_enabled, winback_months")
+    .single();
+  expect(data).toEqual({ winback_enabled: true, winback_months: 9 });
 });

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { MessageLog } from "@/components/messages/MessageLog";
-import { MessageSettingsForm } from "@/components/messages/MessageSettingsForm";
+import {
+  MessageSettingsForm,
+  type WinbackStats,
+} from "@/components/messages/MessageSettingsForm";
 import { MessageTools } from "@/components/messages/MessageTools";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
@@ -24,6 +27,7 @@ export default async function MessagesSettingsPage() {
     { data: consents },
     { data: disciplines },
     { data: staff },
+    { data: winback },
   ] = await Promise.all([
     supabase.from("message_settings").select("*").single(),
     supabase.rpc("message_log", { p_limit: 100 }),
@@ -40,6 +44,7 @@ export default async function MessagesSettingsPage() {
       .eq("has_agenda", true)
       .order("agenda_sort")
       .order("display_name"),
+    supabase.rpc("winback_stats"),
   ]);
   if (!s) return <p>Não foi possível ler as definições das mensagens.</p>;
   const providers = providersFromEnv();
@@ -102,9 +107,12 @@ export default async function MessagesSettingsPage() {
           surveyAfterFirst: s.survey_after_first,
           surveyIdleDays:
             s.survey_idle_days === null ? "" : String(s.survey_idle_days),
+          winbackEnabled: s.winback_enabled,
+          winbackMonths: String(s.winback_months),
         }}
         disciplines={disciplines ?? []}
         staff={(staff ?? []).map((m) => ({ id: m.id, name: m.display_name }))}
+        winback={(winback as WinbackStats | null) ?? null}
       />
 
       <section aria-labelledby="msg-tools" className="flex flex-col gap-3">

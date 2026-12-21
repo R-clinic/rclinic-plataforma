@@ -359,6 +359,47 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
       ),
     };
   }
+  if (input.kind === "winback") {
+    // Convite para voltar: só factos (a clínica está disponível e como marcar). Nada de serviço,
+    // profissional, estado de saúde, promessas de resultados nem preços (dúvidas 24 e 30).
+    const unsub = input.unsubUrl ?? null;
+    const book = portal ? `${portal}/marcar` : null;
+    const lines = [
+      hello,
+      "Há algum tempo que não nos visita. Se precisar de nós, estamos cá para o(a) receber.",
+      book
+        ? phone
+          ? `Pode marcar online ou pelo telefone ${phone}.`
+          : "Pode marcar online."
+        : phone
+          ? `Para marcar, ligue-nos para o ${phone}.`
+          : "Para marcar, fale connosco na receção.",
+      ...(where ? [where] : []),
+    ];
+    const legal =
+      "Recebe este email porque autorizou receber novidades da Rclinic por email.";
+    return {
+      subject: "Há algum tempo que não nos vemos",
+      text:
+        [...lines, ...(book ? [`Marcar: ${book}`] : [])].join("\n\n") +
+        `\n\n${legal}${unsub ? ` Para deixar de receber: ${unsub}` : ""}`,
+      html: wrapHtml(
+        "Há algum tempo que não nos vemos",
+        [
+          ...lines.map(escapeHtml),
+          ...(book
+            ? [
+                `<a href="${escapeHtml(book)}" style="display:inline-block;background:#083050;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px">Marcar</a>`,
+              ]
+            : []),
+        ],
+        escapeHtml(legal) +
+          (unsub
+            ? ` <a href="${escapeHtml(unsub)}" style="color:#083050">Deixar de receber</a>.`
+            : ""),
+      ),
+    };
+  }
   if (
     (input.kind === "booking_created" ||
       input.kind === "booking_changed" ||
