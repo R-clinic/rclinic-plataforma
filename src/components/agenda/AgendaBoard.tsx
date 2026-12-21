@@ -57,7 +57,7 @@ function Segmented<T extends string | number>({
     <div
       role="group"
       aria-label={label}
-      className="flex rounded-[10px] bg-[#f1efe9] p-0.5"
+      className="flex rounded-full bg-[#f1efe9] p-0.5"
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -67,14 +67,12 @@ function Segmented<T extends string | number>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className="h-7 rounded-lg px-2.5 text-[13px] font-semibold"
+            className={`h-7 rounded-full px-2.5 text-[13px] font-semibold ${on ? "glass-pill" : ""}`}
             style={
               on
                 ? {
-                    background: "#ffffff",
                     color: "#083050",
                     fontWeight: 700,
-                    boxShadow: "0 1px 3px rgba(8,48,80,0.12)",
                   }
                 : { color: "#4a5b6b" }
             }
@@ -1019,7 +1017,7 @@ export function AgendaBoard({
           title="Nova marcação"
           data-testid="new-booking-fab"
           onClick={startNewBooking}
-          className={`fixed right-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#c89d56] text-[#083050] shadow-[0_12px_28px_rgba(8,48,80,0.3)] hover:bg-[#d4ad6c] focus-visible:ring-4 focus-visible:ring-[#083050]/30 ${data.permissions.includes("payments.manage") ? "bottom-[92px]" : "bottom-5"}`}
+          className={`glass-fab fixed right-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#c89d56]/[0.86] text-[#083050] hover:bg-[#d4ad6c] focus-visible:ring-4 focus-visible:ring-[#083050]/30 ${data.permissions.includes("payments.manage") ? "bottom-[92px]" : "bottom-5"}`}
         >
           <svg
             width="26"
@@ -1042,7 +1040,7 @@ export function AgendaBoard({
           title="Caixa: nova venda"
           data-testid="sale-fab"
           onClick={() => setSelling(true)}
-          className="fixed right-5 bottom-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#083050] text-white shadow-[0_12px_28px_rgba(8,48,80,0.35)] hover:bg-[#0b3d66] focus-visible:ring-4 focus-visible:ring-[#083050]/30"
+          className="glass-fab fixed right-5 bottom-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#083050]/[0.84] text-white hover:bg-[#0b3d66] focus-visible:ring-4 focus-visible:ring-[#083050]/30"
         >
           <svg
             width="26"

@@ -120,7 +120,7 @@ export function BlockDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0b1f33]/45 px-4 py-8"
+      className="glass-scrim fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 py-8"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
