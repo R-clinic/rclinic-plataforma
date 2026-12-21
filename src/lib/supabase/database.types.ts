@@ -3378,6 +3378,64 @@ export type Database = {
         };
         Relationships: [];
       };
+      staff_costs: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string | null;
+          id: string;
+          kind: string;
+          note: string | null;
+          staff_id: string;
+          starts_on: string;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          staff_id: string;
+          starts_on: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          staff_id?: string;
+          starts_on?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_costs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_costs_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       staff_disciplines: {
         Row: {
           discipline_id: string;
@@ -4968,6 +5026,7 @@ export type Database = {
         Returns: Json;
       };
       report_finance: { Args: { p_from: string; p_to: string }; Returns: Json };
+      report_margins: { Args: { p_from: string; p_to: string }; Returns: Json };
       report_occupancy: {
         Args: { p_from: string; p_staff?: string; p_to: string };
         Returns: Json;
@@ -5051,6 +5110,20 @@ export type Database = {
           specialties: string[];
           title: string;
         }[];
+      };
+      staff_cost_set: {
+        Args: {
+          p_amount_cents: number;
+          p_from: string;
+          p_kind: string;
+          p_note: string;
+          p_staff: string;
+        };
+        Returns: string;
+      };
+      staff_cost_stop: {
+        Args: { p_last_month: string; p_staff: string };
+        Returns: undefined;
       };
       survey_answer: {
         Args: { p_answers: Json; p_code: string };
