@@ -16,7 +16,8 @@ const WIDTH = 240;
 
 /**
  * Menu rápido ao carregar numa marcação (como no Zappy): mudar o estado,
- * abrir a ficha clínica ou a do cliente, copiar/cortar e cancelar sem abrir a janela toda.
+ * abrir a Caixa (pagar e faturar), a ficha clínica ou a do cliente, copiar/cortar e
+ * cancelar sem abrir a janela toda.
  */
 export function AppointmentQuickMenu({
   appt,
@@ -24,7 +25,9 @@ export function AppointmentQuickMenu({
   canManage,
   canViewClient,
   canViewClinical,
+  canPay,
   onOpen,
+  onCheckout,
   onCancel,
   onCopy,
   onCut,
@@ -38,7 +41,11 @@ export function AppointmentQuickMenu({
   canViewClient: boolean;
   /** Tem acesso à ficha clínica (`clinical.access`; quem pode ver/escrever decide a BD). */
   canViewClinical: boolean;
+  /** Pode registar pagamentos (`payments.manage`): mostra «Caixa». */
+  canPay: boolean;
   onOpen: () => void;
+  /** Abre a Caixa (venda rápida) com esta marcação já lá, para pagar e faturar. */
+  onCheckout: () => void;
   /** Abre a janela da marcação já na confirmação do cancelamento. */
   onCancel: () => void;
   onCopy: () => void;
@@ -99,6 +106,20 @@ export function AppointmentQuickMenu({
               {STATUS_LABELS[s]}
             </button>
           ))}
+        </>
+      ) : null}
+      {canPay && !cancelled ? (
+        <>
+          <hr className="my-1 border-[#ece9e2]" />
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="quick-checkout"
+            className={`${item} font-semibold text-[#083050]`}
+            onClick={onCheckout}
+          >
+            Caixa
+          </button>
         </>
       ) : null}
       {canViewClinical || canViewClient ? (
