@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { NextSlots } from "./NextSlots";
 import {
   createAppointment,
   createAppointmentChain,
@@ -770,6 +771,21 @@ export function BookingDialog({
                     </span>
                   ) : null}
                 </label>
+                <NextSlots
+                  serviceId={serviceId}
+                  staffId={staffId}
+                  staffName={(id) =>
+                    data.staff.find((s) => s.id === id)?.name ?? ""
+                  }
+                  onPick={(s) => {
+                    setDateKey(s.dateKey);
+                    setTime(s.time);
+                    if (s.staffId !== staffId) {
+                      setStaffId(s.staffId);
+                      setRoomTouched(false);
+                    }
+                  }}
+                />
               </div>
 
               {!editing && service && catalog.discounts.length ? (

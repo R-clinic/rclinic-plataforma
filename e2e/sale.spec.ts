@@ -179,3 +179,14 @@ test("botão da agenda: escolhe o cliente, junta um serviço e regista; dívida 
     "Pagamento registado: 35,00 €.",
   );
 });
+
+test("Caixa: «Nova venda» na própria página abre a venda", async ({ page }) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto("/caixa");
+  await page.getByTestId("cash-new-sale").click();
+  const sale = page.getByRole("dialog", { name: /^Caixa/ });
+  await expect(sale).toBeVisible();
+  await expect(
+    sale.getByRole("textbox", { name: /cliente/i }).first(),
+  ).toBeVisible();
+});

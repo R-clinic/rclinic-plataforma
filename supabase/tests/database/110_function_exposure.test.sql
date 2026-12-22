@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(97);
+select plan(98);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -74,6 +74,7 @@ select throws_ok($$ select public.report_finance(current_date, current_date) $$,
 select throws_ok($$ select public.report_occupancy(current_date, current_date) $$, '42501', null, 'report_occupancy');
 select throws_ok($$ select public.winback_stats() $$, '42501', null, 'winback_stats');
 select throws_ok($$ select public.calendar_feed_token(false) $$, '42501', null, 'calendar_feed_token');
+select throws_ok($$ select * from public.agenda_next_slots(gen_random_uuid(), null, 5) $$, '42501', null, 'agenda_next_slots');
 select throws_ok($$ select public.product_stock_add(gen_random_uuid(), 'in', 1) $$, '42501', null, 'product_stock_add');
 -- Preparar o arranque: só system.status; registar erros só o servidor.
 select throws_ok($$ select public.launch_status() $$, '42501', null, 'launch_status');

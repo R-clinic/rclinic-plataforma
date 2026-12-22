@@ -4347,6 +4347,13 @@ export type Database = {
           note: string;
         }[];
       };
+      agenda_next_slots: {
+        Args: { p_limit?: number; p_service: string; p_staff?: string };
+        Returns: {
+          staff_id: string;
+          starts_at: string;
+        }[];
+      };
       app_error_log: {
         Args: {
           p_digest: string;

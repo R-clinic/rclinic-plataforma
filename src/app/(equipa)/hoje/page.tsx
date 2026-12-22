@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getStaffSession } from "@/lib/auth/staff";
+import { TodayRowActions } from "@/components/agenda/TodayRowActions";
 import { birthdayText } from "@/lib/agenda/today";
 import { loadToday } from "@/lib/agenda/today-data";
 import { loadFollowups } from "@/lib/agenda/no-show-data";
@@ -96,7 +97,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
                 <li
                   key={r.id}
                   data-testid="today-row"
-                  className={`flex gap-3 px-4 py-3 ${r.done ? "bg-[#faf9f6]" : ""}`}
+                  className={`flex flex-wrap gap-3 px-4 py-3 sm:flex-nowrap ${r.done ? "bg-[#faf9f6]" : ""}`}
                 >
                   <span
                     aria-hidden
@@ -137,6 +138,17 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
                       {[r.serviceName, r.staffName].filter(Boolean).join(" · ")}
                     </p>
                     <Flags r={r} />
+                  </div>
+                  <div className="shrink-0 self-center max-sm:w-full max-sm:pl-[76px]">
+                    <TodayRowActions
+                      appointmentId={r.id}
+                      clientId={r.clientId}
+                      clientName={r.clientName}
+                      status={r.status}
+                      canArrive={!tomorrow}
+                      canSell={data.canSeeDebts}
+                      canCreateClient={false}
+                    />
                   </div>
                 </li>
               ))}

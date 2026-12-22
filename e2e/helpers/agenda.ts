@@ -237,3 +237,13 @@ export async function agendaOptions(page: Page): Promise<void> {
   )
     await btn.click();
 }
+
+/** No telemóvel, as declarações da janela da marcação ficam atrás de «Documentos». */
+export async function appointmentDocs(page: Page): Promise<void> {
+  const btn = page.getByTestId("appt-docs-toggle");
+  if (
+    (await btn.isVisible()) &&
+    (await btn.getAttribute("aria-expanded")) !== "true"
+  )
+    await btn.click();
+}

@@ -2,7 +2,7 @@
 
 import { formatShortDateTime } from "@/lib/time/format";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   appointmentDocumentAccess,
   cancelSeriesFrom,
@@ -88,6 +88,8 @@ export function AppointmentDialog({
   const [confirmCancel, setConfirmCancel] = useState(Boolean(startCancel));
   const [notifyCancel, setNotifyCancel] = useState(true);
   const [notifyConfirm, setNotifyConfirm] = useState(true);
+  const [docsOpen, setDocsOpen] = useState(false);
+  const docsId = useId();
   const [selling, setSelling] = useState(false);
   const [paidTick, setPaidTick] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -272,10 +274,24 @@ export function AppointmentDialog({
               </div>
             ) : null}
             {canViewClient || canViewClinical || docAccess ? (
+              <button
+                type="button"
+                aria-expanded={docsOpen}
+                aria-controls={docsId}
+                data-testid="appt-docs-toggle"
+                onClick={() => setDocsOpen((o) => !o)}
+                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] sm:hidden"
+              >
+                Documentos
+                <span aria-hidden="true">{docsOpen ? "▴" : "▾"}</span>
+              </button>
+            ) : null}
+            {canViewClient || canViewClinical || docAccess ? (
               <div
+                id={docsId}
                 role="group"
                 aria-label="Declarações"
-                className="mt-3 flex flex-wrap items-center gap-2"
+                className={`mt-3 flex-wrap items-center gap-2 ${docsOpen ? "flex" : "hidden sm:flex"}`}
               >
                 {canViewClient ? (
                   attended ? (
@@ -502,7 +518,8 @@ export function AppointmentDialog({
             ) : null}
           </div>
 
-          <div className="flex flex-[1_1_240px] flex-col gap-2">
+          {/* No telemóvel o estado vem primeiro (é o que a receção mais muda). */}
+          <div className="flex flex-[1_1_240px] flex-col gap-2 max-sm:order-first">
             <span className="text-muted text-sm">
               Estado
               <span className="sr-only">
@@ -547,31 +564,33 @@ export function AppointmentDialog({
                 ) : null}
               </div>
             ) : null}
-            {STATUS_ORDER.map((s) => {
-              const on = appt.status === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={!canManage || pending || on}
-                  onClick={() => changeStatus(s)}
-                  className="h-11 rounded-xl px-4 text-left font-semibold disabled:cursor-default"
-                  style={
-                    on
-                      ? { background: "#083050", color: "#ffffff" }
-                      : {
-                          background: "#ffffff",
-                          border: "1px solid #d5dbe2",
-                          opacity: canManage ? 1 : 0.6,
-                        }
-                  }
-                >
-                  {on ? "● " : ""}
-                  {on ? statusLabel(appt) : STATUS_LABELS[s]}
-                </button>
-              );
-            })}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col">
+              {STATUS_ORDER.map((s) => {
+                const on = appt.status === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={!canManage || pending || on}
+                    onClick={() => changeStatus(s)}
+                    className="h-11 rounded-xl px-4 text-left font-semibold disabled:cursor-default"
+                    style={
+                      on
+                        ? { background: "#083050", color: "#ffffff" }
+                        : {
+                            background: "#ffffff",
+                            border: "1px solid #d5dbe2",
+                            opacity: canManage ? 1 : 0.6,
+                          }
+                    }
+                  >
+                    {on ? "● " : ""}
+                    {on ? statusLabel(appt) : STATUS_LABELS[s]}
+                  </button>
+                );
+              })}
+            </div>
             {canManage && !cancelled ? (
               <button
                 type="button"

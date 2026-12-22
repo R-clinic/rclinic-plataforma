@@ -14,7 +14,12 @@ import { normalizePhone } from "@/lib/phone";
 import { idsByContact, loadContacts } from "@/lib/clients/contacts";
 import { clientSearchFilter } from "@/lib/clients/search";
 import { isFrequency, seriesDates, type Frequency } from "@/lib/agenda/series";
-import { isDateKey } from "@/lib/time/lisbon";
+import {
+  dateKeyOf,
+  isDateKey,
+  localMinutes,
+  minutesToTime,
+} from "@/lib/time/lisbon";
 import {
   documentRoute,
   parseDocumentAccess,
@@ -750,4 +755,46 @@ export async function createAppointmentDocument(input: {
     .eq("id", input.appointmentId)
     .maybeSingle();
   return { ok: true, id: data, clientId: appt?.client_id ?? "" };
+}
+
+export type FreeSlot = { dateKey: string; time: string; staffId: string };
+
+/**
+ * «Próxima vaga»: as primeiras horas livres para o serviço (com o profissional
+ * escolhido ou com qualquer um que o faça). Só sugere; marcar passa pelas regras de sempre.
+ */
+export async function nextFreeSlots(
+  serviceId: string,
+  staffId: string | null,
+): Promise<{ ok: true; slots: FreeSlot[] } | { ok: false; message: string }> {
+  if (!isUuid(serviceId) || (staffId !== null && !isUuid(staffId)))
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("agenda_next_slots", {
+    p_service: serviceId,
+    p_staff: staffId ?? undefined,
+    // Com «qualquer um» pede mais e fica uma hora de cada (a de quem vem primeiro).
+    p_limit: staffId ? 6 : 20,
+  });
+  if (error)
+    return {
+      ok: false,
+      message: "Não foi possível procurar as horas livres. Tenta outra vez.",
+    };
+  const seen = new Set<string>();
+  const slots: FreeSlot[] = [];
+  for (const s of data ?? []) {
+    const at = new Date(s.starts_at);
+    const slot = {
+      dateKey: dateKeyOf(at),
+      time: minutesToTime(localMinutes(at)),
+      staffId: s.staff_id,
+    };
+    const key = `${slot.dateKey} ${slot.time}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    slots.push(slot);
+    if (slots.length === 6) break;
+  }
+  return { ok: true, slots };
 }
