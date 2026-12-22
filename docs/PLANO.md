@@ -165,7 +165,7 @@ Feito: repetir marcações (frequência + "até"), copiar/cortar e colar, arrast
 Por fazer (por ordem de utilidade para a receção):
 
 - [x] Menu rápido ao clicar numa marcação (Chegou, Faltou, Concluída, Cancelar, Ver ficha, Copiar, Cortar).
-- [ ] Semana com uma coluna por profissional dentro de cada dia; intervalo de 5 min.
+- [x] Semana com uma coluna por profissional dentro de cada dia (2026-12-22; no telemóvel um dia de cada vez). Intervalo de 5 min: não (decisão do Rodrigo).
 - [x] Lista de clientes: idade, aniversário, última/próxima marcação, estado (ativo/perdido/potencial),
       filtro A–Z, exportar (administrador e gerente).
 - [x] **Juntar fichas duplicadas** (administrador e gerente; tudo passa para a ficha que fica, a outra fica desativada).

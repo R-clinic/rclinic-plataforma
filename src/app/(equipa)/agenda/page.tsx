@@ -7,6 +7,7 @@ import {
   parseDateKey,
   parseStep,
   parseView,
+  parseWeekSplit,
 } from "@/lib/agenda/range";
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { createClient } from "@/lib/supabase/server";
@@ -76,6 +77,7 @@ export default async function AgendaPage({
         data={data}
         step={parseStep(sp.intervalo)}
         columnsMode={parseColumns(sp.colunas)}
+        weekSplit={parseWeekSplit(sp.divisao)}
         pickWaitlistId={typeof sp.espera === "string" ? sp.espera : undefined}
         bookFor={bookFor}
       />
