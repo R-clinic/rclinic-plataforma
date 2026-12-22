@@ -13,6 +13,7 @@ const SHARED_PATHS = [
   "/privacidade",
   "/api/saude",
   "/api/erros",
+  "/api/avaliacoes",
   "/robots.txt",
   "/sitemap.xml",
 ];

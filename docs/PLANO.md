@@ -122,6 +122,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Registos DNS de `rclinicvagos.pt` e `www` (2026-11-27).
 - [ ] Dados reais (o Rodrigo preenche em Definições → Site).
 - [ ] Publicidade em saúde e obrigações do site: dúvidas 24–25.
+- [x] **Avaliações do Google** (2026-12-22): secção «O que dizem de nós» na página inicial (nota média, até 5
+      avaliações pela ordem do Google, «Ver todas» e «Deixar uma avaliação»), ligada em Definições → Site com o
+      Place ID; a chave `GOOGLE_PLACES_API_KEY` só na Vercel. Desligada até o jurista responder (dúvida 37).
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
 

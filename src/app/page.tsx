@@ -5,6 +5,7 @@ import {
   SiteFooter,
   SiteHeader,
 } from "@/components/site/SiteChrome";
+import { GoogleReviews } from "@/components/site/GoogleReviews";
 import { loadSite } from "@/lib/site/data";
 import { DISCIPLINE_TEXT, formatPhonePt, promoUntil } from "@/lib/site/format";
 
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
 const card = "flex flex-col gap-2.5 rounded-[22px] bg-white p-6 shadow-card";
 
 export default async function HomePage() {
-  const { site, promotions, team, disciplines } = await loadSite();
+  const { site, promotions, team, disciplines, googleReviews } =
+    await loadSite();
   const phone = formatPhonePt(site.phone);
 
   return (
@@ -230,8 +232,14 @@ export default async function HomePage() {
           </div>
         </Section>
 
+        {googleReviews ? <GoogleReviews /> : null}
+
         {team.length ? (
-          <Section id="equipa" tone="grey" label="A equipa">
+          <Section
+            id="equipa"
+            tone={googleReviews ? "white" : "grey"}
+            label="A equipa"
+          >
             <h2 className="text-brand m-0 text-4xl font-bold">A equipa</h2>
             <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 p-0">
               {team.map((t) => (

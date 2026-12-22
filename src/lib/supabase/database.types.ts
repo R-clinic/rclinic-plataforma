@@ -3552,6 +3552,8 @@ export type Database = {
           company_name: string | null;
           email: string | null;
           ers_number: string | null;
+          google_place_id: string | null;
+          google_reviews_enabled: boolean;
           id: boolean;
           maps_url: string | null;
           nif: string | null;
@@ -3568,6 +3570,8 @@ export type Database = {
           company_name?: string | null;
           email?: string | null;
           ers_number?: string | null;
+          google_place_id?: string | null;
+          google_reviews_enabled?: boolean;
           id?: boolean;
           maps_url?: string | null;
           nif?: string | null;
@@ -3583,6 +3587,8 @@ export type Database = {
           company_name?: string | null;
           email?: string | null;
           ers_number?: string | null;
+          google_place_id?: string | null;
+          google_reviews_enabled?: boolean;
           id?: boolean;
           maps_url?: string | null;
           nif?: string | null;
@@ -5379,6 +5385,10 @@ export type Database = {
           name: string;
           short_label: string;
         }[];
+      };
+      site_google_reviews: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
       };
       site_info: {
         Args: Record<PropertyKey, never>;
