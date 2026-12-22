@@ -28,6 +28,11 @@ export type GridColumn = {
   weekend?: boolean;
   items: AgendaAppointment[];
   blocks: AgendaBlock[];
+  /** Coluna de um profissional (dia por profissional ou semana por profissional). */
+  staffId?: string;
+  /** Semana por profissional: o dia (por cima das colunas) e se é a 1.ª coluna do dia. */
+  group?: string;
+  groupStart?: boolean;
 };
 
 export type CardStyle = { bg: string; dot: string; meta: string };
@@ -38,6 +43,8 @@ const GRAB_TYPE = "application/x-rclinic-grab";
 const SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 28, 60: 44 };
 /** Altura do cabeçalho dos dias e espaço para a legenda por baixo da grelha. */
 const HEAD_PX = 40;
+/** Linha com o nome do dia por cima das colunas (semana por profissional). */
+const GROUP_PX = 28;
 const BELOW_PX = 30;
 /** Mais pequeno do que isto, as marcações deixam de se ler: aí desliza-se. */
 const MIN_SLOT_PX: Record<AgendaStep, number> = { 15: 22, 30: 15, 60: 28 };
@@ -146,6 +153,15 @@ export function TimeGrid({
     rect: DOMRect;
   } | null>(null);
   const closeMore = () => setMore(null);
+  const grouped = columns.some((c) => c.group);
+  // Dias por cima das colunas: um bloco por dia, com a largura das suas colunas.
+  const groups: { label: string; count: number; today: boolean }[] = [];
+  if (grouped)
+    for (const c of columns) {
+      if (c.groupStart || !groups.length)
+        groups.push({ label: c.group ?? "", count: 0, today: !!c.today });
+      groups[groups.length - 1].count++;
+    }
   useEffect(() => {
     const slots = (DAY_END_MIN - DAY_START_MIN) / step;
     const calc = () => {
@@ -158,7 +174,12 @@ export function TimeGrid({
         return;
       }
       const top = el.getBoundingClientRect().top + window.scrollY;
-      const avail = window.innerHeight - top - HEAD_PX - BELOW_PX;
+      const avail =
+        window.innerHeight -
+        top -
+        HEAD_PX -
+        BELOW_PX -
+        (grouped ? GROUP_PX : 0);
       const px = Math.floor(avail / slots);
       setFitPx(px >= MIN_SLOT_PX[step] ? Math.min(px, 60) : null);
     };
@@ -168,7 +189,7 @@ export function TimeGrid({
       cancelAnimationFrame(id);
       window.removeEventListener("resize", calc);
     };
-  }, [step, DAY_START_MIN, DAY_END_MIN, columns.length, minColWidth]);
+  }, [step, DAY_START_MIN, DAY_END_MIN, columns.length, minColWidth, grouped]);
   const slotPx = fitPx ?? SLOT_PX[step];
   const pxPerMin = slotPx / step;
   const height = (DAY_END_MIN - DAY_START_MIN) * pxPerMin;
@@ -197,12 +218,41 @@ export function TimeGrid({
       data-ready={measured ? "true" : undefined}
       data-hours={`${minutesToTime(DAY_START_MIN)}-${minutesToTime(DAY_END_MIN)}`}
     >
+      {grouped ? (
+        <div
+          className="sticky top-0 z-[45] flex border-b border-[#ece9e2] bg-white"
+          style={{
+            minWidth: 60 + columns.length * minColWidth,
+            height: GROUP_PX,
+          }}
+          data-testid="week-day-groups"
+        >
+          <div className="sticky left-0 z-10 w-[60px] flex-none bg-white" />
+          {groups.map((g, i) => (
+            <div
+              key={`${g.label}-${i}`}
+              className="flex items-center justify-center border-l-2 border-[#d9d2c4] text-[13px] font-bold first-letter:uppercase"
+              style={{
+                flex: g.count,
+                minWidth: g.count * minColWidth,
+                boxShadow: g.today ? "inset 0 -2px 0 #c89d56" : undefined,
+                background: g.today ? "#fbf6ec" : undefined,
+              }}
+            >
+              {g.label}
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div
         className="flex"
         style={{ minWidth: 60 + columns.length * minColWidth }}
       >
         <div className="sticky left-0 z-30 w-[60px] flex-none border-r border-[#f0ede6] bg-white">
-          <div className="sticky top-0 z-40 h-10 border-b border-[#ece9e2] bg-white" />
+          <div
+            className="sticky z-40 h-10 border-b border-[#ece9e2] bg-white"
+            style={{ top: grouped ? GROUP_PX : 0 }}
+          />
           <div className="relative" style={{ height }}>
             {now && now.min >= DAY_START_MIN && now.min < DAY_END_MIN ? (
               <span
@@ -252,13 +302,14 @@ export function TimeGrid({
           return (
             <section
               key={col.key}
-              aria-label={col.title}
-              className="flex-1 border-r border-[#f0ede6]"
+              aria-label={col.group ? `${col.title} · ${col.group}` : col.title}
+              className={`flex-1 border-r border-[#f0ede6] ${col.groupStart ? "border-l-2 border-l-[#d9d2c4]" : ""}`}
               style={{ minWidth: minColWidth }}
             >
               <div
-                className="sticky top-0 z-20 flex h-10 items-center justify-center gap-2 border-b border-[#ece9e2] px-2.5"
+                className={`sticky z-20 flex h-10 items-center justify-center border-b border-[#ece9e2] ${col.group ? "gap-1 px-1" : "gap-2 px-2.5"}`}
                 style={{
+                  top: grouped ? GROUP_PX : 0,
                   background:
                     col.headBg ?? (col.weekend ? "#faf9f6" : "#ffffff"),
                   boxShadow: col.today ? "inset 0 -2px 0 #c89d56" : undefined,
@@ -267,12 +318,14 @@ export function TimeGrid({
                 {col.dot ? (
                   <span
                     aria-hidden="true"
-                    className="size-2.5 flex-none rounded-full"
+                    className={`flex-none rounded-full ${col.group ? "size-2" : "size-2.5"}`}
                     style={{ background: col.dot }}
                   />
                 ) : null}
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-bold tracking-wide first-letter:uppercase">
+                  <span
+                    className={`block truncate font-bold tracking-wide first-letter:uppercase ${col.group ? "text-[12px]" : "text-[13px]"}`}
+                  >
                     {col.title}
                   </span>
                   {col.subtitle ? (
@@ -537,7 +590,14 @@ export function TimeGrid({
                         {h < 30 ? (
                           // Marcação curta numa grelha apertada: uma só linha.
                           <span className="flex h-full items-center gap-1 overflow-hidden text-[11px] whitespace-nowrap">
-                            <span className="text-[#33475a]">
+                            {/* Coluna estreita: a hora vê-se na régua; o nome é o que importa. */}
+                            <span
+                              className={
+                                (colPx ?? 999) < 100
+                                  ? "sr-only"
+                                  : "text-[#33475a]"
+                              }
+                            >
                               {minutesToTime(a.startMin)}
                             </span>
                             <span className="truncate font-semibold">

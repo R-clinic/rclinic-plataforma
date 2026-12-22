@@ -28,6 +28,13 @@ export function parseColumns(v: unknown): AgendaColumns {
   return v === "sala" ? "sala" : "profissional";
 }
 
+/** Semana: todos juntos em cada dia (como sempre) ou uma coluna por profissional em cada dia. */
+export type WeekSplit = "juntos" | "profissional";
+
+export function parseWeekSplit(v: unknown): WeekSplit {
+  return v === "profissional" ? "profissional" : "juntos";
+}
+
 export function startOfWeek(dateKey: string): string {
   return addDays(dateKey, 1 - isoWeekday(dateKey));
 }

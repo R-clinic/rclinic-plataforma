@@ -11,9 +11,11 @@ import { SaleDialog } from "@/components/billing/SaleDialog";
 import { BookingDialog, type BookingMode } from "./BookingDialog";
 import type { ClientHit } from "@/app/(equipa)/agenda/actions";
 import { MonthGrid } from "./MonthGrid";
+import { defaultMobileDay, weekStaffColumns } from "@/lib/agenda/week-staff";
 import { type CardStyle, type GridColumn, TimeGrid } from "./TimeGrid";
 import {
   type AgendaColumns,
+  type WeekSplit,
   type AgendaStep,
   type AgendaView,
   shiftDate,
@@ -89,12 +91,15 @@ export function AgendaBoard({
   data,
   step,
   columnsMode,
+  weekSplit = "juntos",
   pickWaitlistId,
   bookFor,
 }: {
   data: AgendaData;
   step: AgendaStep;
   columnsMode: AgendaColumns;
+  /** Semana: todos juntos em cada dia ou uma coluna por profissional. */
+  weekSplit?: WeekSplit;
   /** "Marcar" na lista de espera: escolher uma hora livre para esta pessoa. */
   pickWaitlistId?: string;
   /** «Nova marcação» na ficha do cliente: escolher a hora para este cliente. */
@@ -103,6 +108,16 @@ export function AgendaBoard({
   const router = useRouter();
   const pathname = usePathname();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  // Telemóvel (< 768 px): a semana por profissional mostra um dia de cada vez.
+  const [narrow, setNarrow] = useState(false);
+  const [mobileDay, setMobileDay] = useState<string | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -188,6 +203,7 @@ export function AgendaBoard({
         data: string;
         intervalo: AgendaStep;
         colunas: AgendaColumns;
+        divisao: WeekSplit;
       }>,
     ) => {
       const q = new URLSearchParams({
@@ -195,6 +211,7 @@ export function AgendaBoard({
         data: data.dateKey,
         intervalo: String(step),
         colunas: columnsMode,
+        divisao: weekSplit,
       });
       for (const [k, v] of Object.entries(patch)) q.set(k, String(v));
       if (picking) q.set("espera", picking.id);
@@ -206,6 +223,7 @@ export function AgendaBoard({
       data.dateKey,
       step,
       columnsMode,
+      weekSplit,
       pathname,
       router,
       picking,
@@ -219,6 +237,7 @@ export function AgendaBoard({
       data: data.dateKey,
       intervalo: String(step),
       colunas: columnsMode,
+      divisao: weekSplit,
     });
     router.replace(`${pathname}?${q.toString()}`);
   };
@@ -267,7 +286,7 @@ export function AgendaBoard({
   // Para quem é o bloqueio novo: a coluna (vista do dia), a pessoa à vista na semana,
   // a própria (se estiver à vista) ou a primeira à vista onde se pode bloquear.
   function blockStaffFor(col: GridColumn): string {
-    if (data.view === "dia" && columnsMode === "profissional") return col.key;
+    if (col.staffId) return col.staffId;
     const can = new Set(blockStaff.map((s) => s.id));
     const seen = visibleStaff.filter((s) => can.has(s.id));
     if (seen.length === 1) return seen[0].id;
@@ -302,6 +321,7 @@ export function AgendaBoard({
         a.resourceId ? (resById.get(a.resourceId)?.name ?? "") : "";
       columns = visibleStaff.map((s) => ({
         key: s.id,
+        staffId: s.id,
         title: s.name,
         subtitle: s.specs.join(" · "),
         dot: s.color,
@@ -328,6 +348,41 @@ export function AgendaBoard({
         ),
       }));
     }
+  } else if (data.view === "semana" && weekSplit === "profissional") {
+    // Uma coluna por profissional em cada dia; no telemóvel, um dia de cada vez.
+    minColWidth = narrow ? 110 : 64;
+    cardMeta = (a) =>
+      a.resourceId ? (resById.get(a.resourceId)?.name ?? "") : "";
+    const staffOf = new Map(visibleStaff.map((m) => [m.id, m]));
+    const days = narrow
+      ? [
+          mobileDay && data.days.includes(mobileDay)
+            ? mobileDay
+            : defaultMobileDay(data.days, data.todayKey),
+        ]
+      : data.days;
+    columns = weekStaffColumns(
+      days,
+      visibleStaff.map((m) => m.id),
+      shown,
+      data.blocks,
+    ).map((c) => {
+      const m = staffOf.get(c.staffId)!;
+      return {
+        key: `${c.day}|${c.staffId}`,
+        staffId: c.staffId,
+        title: m.name,
+        dot: m.color,
+        group: `${formatShortWeekday(c.day)} ${dayOfMonth(c.day)}`,
+        groupStart: c.first,
+        today: c.day === data.todayKey,
+        weekend: new Date(`${c.day}T12:00:00Z`).getUTCDay() % 6 === 0,
+        dateKey: c.day,
+        closedReason: closures.get(c.day),
+        items: c.items,
+        blocks: c.blocks,
+      };
+    });
   } else if (data.view === "semana") {
     minColWidth = 180;
     cardMeta = (a) =>
@@ -392,7 +447,7 @@ export function AgendaBoard({
     action: "new" | "paste",
     staffOverride?: string | null,
   ) {
-    const isStaffCol = data.view === "dia" && columnsMode === "profissional";
+    const isStaffCol = !!col.staffId;
     const isRoomCol = data.view === "dia" && columnsMode === "sala";
     const time = minutesToTime(minute);
     if (action === "paste" && clip?.mode === "copy") {
@@ -400,7 +455,7 @@ export function AgendaBoard({
         kind: "new",
         dateKey: col.dateKey,
         time,
-        staffId: isStaffCol ? col.key : clip.appt.staffId,
+        staffId: col.staffId ?? clip.appt.staffId,
         copyOf: clip.appt,
       });
       return;
@@ -412,7 +467,7 @@ export function AgendaBoard({
         moveTo: {
           dateKey: col.dateKey,
           time,
-          staffId: isStaffCol ? col.key : undefined,
+          staffId: col.staffId,
         },
       });
       return;
@@ -424,7 +479,7 @@ export function AgendaBoard({
       staffId: staffOverride
         ? staffOverride
         : isStaffCol
-          ? col.key
+          ? col.staffId
           : picking
             ? undefined
             : staffById.has(data.myStaffId)
@@ -442,8 +497,7 @@ export function AgendaBoard({
       novo: "1",
       quando: `${col.dateKey}T${minutesToTime(minute)}`,
     });
-    if (data.view === "dia" && columnsMode === "profissional")
-      q.set("profissional", col.key);
+    if (col.staffId) q.set("profissional", col.staffId);
     return `/agenda/espera?${q.toString()}`;
   }
   // Marcação cancelada que ainda não passou: quem da lista de espera pode vir?
@@ -678,6 +732,17 @@ export function AgendaBoard({
               ]}
             />
           ) : null}
+          {data.view === "semana" ? (
+            <Segmented<WeekSplit>
+              label="Profissionais na semana"
+              value={weekSplit}
+              onChange={(v) => go({ divisao: v })}
+              options={[
+                { value: "juntos", label: "Juntos" },
+                { value: "profissional", label: "Por profissional" },
+              ]}
+            />
+          ) : null}
           {data.view === "dia" ? (
             <Segmented<AgendaColumns>
               label="Colunas"
@@ -797,6 +862,32 @@ export function AgendaBoard({
             </button>
           </div>
         ) : null}
+        {data.view === "semana" && weekSplit === "profissional" && narrow ? (
+          <div
+            role="group"
+            aria-label="Dia da semana"
+            className="flex gap-1.5 overflow-x-auto border-b border-[#ece9e2] px-3 py-2"
+          >
+            {data.days.map((day) => {
+              const on =
+                day ===
+                (mobileDay && data.days.includes(mobileDay)
+                  ? mobileDay
+                  : defaultMobileDay(data.days, data.todayKey));
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setMobileDay(day)}
+                  className={`h-9 flex-none rounded-full px-3 text-[13px] font-semibold first-letter:uppercase ${on ? "bg-[#083050] text-white" : "bg-[#f1f4f8] text-[#083050]"}`}
+                >
+                  {formatShortWeekday(day)} {dayOfMonth(day)}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         {data.view === "mes" ? (
           <MonthGrid
             days={data.days}
@@ -848,15 +939,13 @@ export function AgendaBoard({
             onMove={(id, col, minute) => {
               const appt = data.appointments.find((a) => a.id === id);
               if (!appt || !canManage(appt)) return;
-              const isStaffCol =
-                data.view === "dia" && columnsMode === "profissional";
               setBooking({
                 kind: "edit",
                 appt,
                 moveTo: {
                   dateKey: col.dateKey,
                   time: minutesToTime(minute),
-                  staffId: isStaffCol ? col.key : undefined,
+                  staffId: col.staffId,
                 },
               });
             }}
@@ -885,7 +974,9 @@ export function AgendaBoard({
           anchor={{ left: slot.x, top: slot.y, bottom: slot.y }}
           dateKey={slot.col.dateKey}
           minute={slot.minute}
-          who={data.view === "dia" ? slot.col.title : undefined}
+          who={
+            data.view === "dia" || slot.col.staffId ? slot.col.title : undefined
+          }
           clip={
             clip ? { mode: clip.mode, clientName: clip.appt.clientName } : null
           }
