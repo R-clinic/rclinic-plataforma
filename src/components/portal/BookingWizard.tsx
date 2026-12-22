@@ -120,7 +120,7 @@ export function BookingWizard({
     <div className="flex flex-col gap-6">
       {reschedule ? (
         <p className="rounded-xl bg-[#fbf6ec] p-3 text-sm">
-          A mudar: <strong>{reschedule.label}</strong>. Escolhe a nova hora.
+          A mudar: <strong>{reschedule.label}</strong>. Escolha a nova hora.
         </p>
       ) : (
         <section aria-labelledby="s1" className="flex flex-col gap-2">
@@ -129,7 +129,7 @@ export function BookingWizard({
           </h2>
           {services.length === 0 ? (
             <p className="text-muted">
-              De momento não há serviços para marcar online. Liga para a
+              De momento não há serviços para marcar online. Ligue para a
               clínica.
             </p>
           ) : null}
@@ -240,7 +240,7 @@ export function BookingWizard({
               <p className="text-muted">A procurar horas livres…</p>
             ) : slots.length === 0 ? (
               <p className="text-muted">
-                Sem horas livres neste dia. Experimenta outro dia ou outro
+                Sem horas livres neste dia. Experimente outro dia ou outro
                 profissional.
               </p>
             ) : (

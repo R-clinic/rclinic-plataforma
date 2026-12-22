@@ -42,7 +42,7 @@ export default async function ClientPilatesPage({
     loadPortalPilates(from, to),
     loadPortalPayables(),
   ]);
-  if (!data) return <p>Não foi possível abrir o Pilates. Tenta outra vez.</p>;
+  if (!data) return <p>Não foi possível abrir o Pilates. Tente outra vez.</p>;
   return (
     <PortalPilatesView
       data={data}

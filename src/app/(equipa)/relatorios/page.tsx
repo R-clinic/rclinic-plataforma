@@ -7,7 +7,13 @@ import { formatEuros } from "@/lib/money";
 import { dateKeyOf, formatShortWeekday } from "@/lib/time/lisbon";
 import { loadReport } from "@/lib/reports/data";
 import { ReportsTabs } from "@/components/reports/ReportsTabs";
-import { PERIODS, reportRange, type ReportRange } from "@/lib/reports/range";
+import {
+  PERIODS,
+  changeText,
+  previousRange,
+  reportRange,
+  type ReportRange,
+} from "@/lib/reports/range";
 import {
   noShowRate,
   PAYMENT_KIND_LABEL,
@@ -74,9 +80,15 @@ export default async function ReportsPage({
     },
     today,
   );
-  const data = await loadReport(range.from, range.to);
+  const prev = previousRange(range, today);
+  const [data, prevData] = await Promise.all([
+    loadReport(range.from, range.to),
+    loadReport(prev.from, prev.to),
+  ]);
   const s = summarize(data);
   const t = s.total;
+  const ps = summarize(prevData);
+  const pt = ps.total;
   const line = timeline(data.days, range.from, range.to);
   const maxN = Math.max(1, ...line.map((l) => l.n));
 
@@ -94,16 +106,19 @@ export default async function ReportsPage({
 
       <ReportsTabs current="atividade" perms={perms} />
 
-      <nav aria-label="Período" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Período"
+        className="flex w-fit flex-wrap rounded-[18px] bg-[#f1efe9] p-0.5"
+      >
         {PERIODS.map((p) => (
           <Link
             key={p.id}
             href={`/relatorios?periodo=${p.id}${p.id === "intervalo" ? "" : `&data=${range.from}`}`}
             aria-current={range.period === p.id ? "page" : undefined}
-            className={`flex h-10 items-center rounded-xl px-4 text-sm font-semibold ${
+            className={`flex h-8 items-center rounded-full px-3 text-[13px] ${
               range.period === p.id
-                ? "bg-[#083050] text-white"
-                : "border border-[#d5dbe2] bg-white text-[#33475a]"
+                ? "glass-pill font-bold text-[#083050]"
+                : "font-semibold text-[#4a5b6b]"
             }`}
           >
             {p.label}
@@ -116,7 +131,7 @@ export default async function ReportsPage({
           <Link
             href={`/relatorios${query(range, { data: range.prev })}`}
             aria-label="Período anterior"
-            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+            className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
           >
             ‹
           </Link>
@@ -128,7 +143,7 @@ export default async function ReportsPage({
           <Link
             href={`/relatorios${query(range, { data: range.next })}`}
             aria-label="Período seguinte"
-            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+            className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
           >
             ›
           </Link>
@@ -164,39 +179,67 @@ export default async function ReportsPage({
         ) : null}
       </div>
 
-      <section aria-label="Resumo">
+      <section aria-label="Resumo" className="flex flex-col gap-2">
+        <p className="text-sm text-[#5b6b7a]" data-testid="report-compare">
+          Em comparação com {prev.label}
+          {prev.partial
+            ? " (os mesmos dias, porque este período ainda decorre)"
+            : ""}
+          .
+        </p>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Card
             label="Consultas realizadas"
             value={t.done}
+            change={changeText(t.done, pt.done)}
             note={hours(t.minutes)}
           />
           <Card
             label="Valor realizado"
             value={formatEuros(t.valueCents)}
+            change={changeText(t.valueCents, pt.valueCents)}
             note="pelo preçário"
           />
           <Card
             label="Faltas"
             value={t.noShow}
+            change={changeText(t.noShow, pt.noShow)}
+            lowerIsBetter
             note={`${pct(noShowRate(t))} das consultas`}
           />
           <Card
             label="Cancelamentos"
             value={t.cancelledOnTime + t.cancelledLate}
+            change={changeText(
+              t.cancelledOnTime + t.cancelledLate,
+              pt.cancelledOnTime + pt.cancelledLate,
+            )}
+            lowerIsBetter
             note={`${t.cancelledLate} em cima da hora`}
           />
-          <Card label="Marcadas online" value={t.online} note="pelo portal" />
+          <Card
+            label="Marcadas online"
+            value={t.online}
+            note="pelo portal"
+            change={changeText(t.online, pt.online)}
+          />
           <Card label="Por realizar" value={t.open} note="marcadas" />
-          <Card label="Clientes novos" value={s.newClients} note="fichas" />
+          <Card
+            label="Clientes novos"
+            value={s.newClients}
+            note="fichas"
+            change={changeText(s.newClients, ps.newClients)}
+          />
           <Card
             label="Aulas de Pilates"
             value={s.pilates.sessions}
+            change={changeText(s.pilates.sessions, ps.pilates.sessions)}
             note={`${s.pilates.attended} presenças`}
           />
           <Card
             label="Pagamentos registados"
             value={formatEuros(s.paymentsCents)}
+            change={changeText(s.paymentsCents, ps.paymentsCents)}
             note="na receção"
           />
         </ul>
@@ -316,16 +359,37 @@ function Card({
   label,
   value,
   note,
+  change,
+  lowerIsBetter = false,
 }: {
   label: string;
   value: ReactNode;
   note: string;
+  /** Diferença para o período anterior ("+12 %"); null/undefined = não mostra. */
+  change?: string | null;
+  /** Faltas e cancelamentos: descer é bom. */
+  lowerIsBetter?: boolean;
 }) {
+  const up = change?.startsWith("+");
+  const down = change?.startsWith("−");
+  const good = lowerIsBetter ? down : up;
+  const bad = lowerIsBetter ? up : down;
   return (
     <li className="shadow-card flex flex-col gap-1 rounded-2xl bg-white p-4">
       <span className="text-muted text-sm">{label}</span>
-      <span className="text-2xl font-semibold text-[#083050] tabular-nums">
-        {value}
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-2xl font-semibold text-[#083050] tabular-nums">
+          {value}
+        </span>
+        {change ? (
+          <span
+            data-testid="report-change"
+            className={`text-xs font-bold tabular-nums ${good ? "text-[#1f6b45]" : bad ? "text-[#a3352b]" : "text-[#5b6b7a]"}`}
+          >
+            {up ? "▲ " : down ? "▼ " : ""}
+            {change}
+          </span>
+        ) : null}
       </span>
       <span className="text-muted text-xs">{note}</span>
     </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPortugueseMobile, normalizePhone } from "./phone";
+import { formatPhone, isPortugueseMobile, normalizePhone } from "./phone";
 
 describe("normalizePhone", () => {
   it.each([
@@ -50,4 +50,13 @@ describe("isPortugueseMobile", () => {
     "%s não é telemóvel PT",
     (n) => expect(isPortugueseMobile(n)).toBe(false),
   );
+});
+
+describe("formatPhone", () => {
+  it("portugueses com espaços; outros iguais; vazio = null", () => {
+    expect(formatPhone("+351910000001")).toBe("+351 910 000 001");
+    expect(formatPhone("+34600111222")).toBe("+34600111222");
+    expect(formatPhone(null)).toBeNull();
+    expect(formatPhone("")).toBeNull();
+  });
 });

@@ -21,10 +21,10 @@ import {
 import { formatShortWeekday, localMinutes } from "@/lib/time/lisbon";
 
 type View = "semana" | "dia" | "lista";
-const tab = (on: boolean) =>
-  `flex h-9 items-center px-3 text-sm font-semibold no-underline ${on ? "border-b-2 border-[#c89d56] text-[#083050]" : "text-[#4a5b6b]"}`;
 const navBtn =
-  "flex h-10 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] no-underline";
+  "flex h-8 items-center rounded-lg px-2.5 text-[13px] font-semibold text-[#33475a] no-underline hover:bg-[#f6f5f1]";
+const seg = (on: boolean) =>
+  `flex h-8 items-center rounded-full px-3 text-[13px] no-underline ${on ? "glass-pill font-bold text-[#083050]" : "font-semibold text-[#4a5b6b]"}`;
 
 export const metadata: Metadata = { title: "Pilates — aulas" };
 export const instant = false;
@@ -109,7 +109,7 @@ export default async function PilatesWeekPage({
         <h2 className="text-lg font-semibold first-letter:uppercase">
           {title}
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-0.5 rounded-[10px] bg-white p-0.5 ring-1 ring-[#ece9e2]">
           <Link
             href={link(
               view === "dia"
@@ -118,7 +118,8 @@ export default async function PilatesWeekPage({
             )}
             className={navBtn}
           >
-            ← Anterior
+            <span aria-hidden>‹</span>
+            <span className="sr-only">Anterior</span>
           </Link>
           <Link
             href={link(view === "dia" ? { dia: today } : { semana: today })}
@@ -134,50 +135,55 @@ export default async function PilatesWeekPage({
             )}
             className={navBtn}
           >
-            Seguinte →
+            <span aria-hidden>›</span>
+            <span className="sr-only">Seguinte</span>
           </Link>
         </div>
       </div>
       <nav
         aria-label="Vista das aulas"
-        className="flex flex-wrap items-center gap-1 border-b border-[#ece9e2]"
+        className="flex flex-wrap items-center gap-2"
       >
-        <Link
-          href={`/aulas?semana=${monday}`}
-          className={tab(view === "semana")}
-          aria-current={view === "semana" ? "page" : undefined}
-        >
-          Semana
-        </Link>
-        <Link
-          href={`/aulas?vista=dia&dia=${day}&por=${by}`}
-          className={tab(view === "dia")}
-          aria-current={view === "dia" ? "page" : undefined}
-        >
-          Dia
-        </Link>
-        <Link
-          href={`/aulas?vista=lista&semana=${monday}`}
-          className={tab(view === "lista")}
-          aria-current={view === "lista" ? "page" : undefined}
-        >
-          Lista
-        </Link>
+        <span className="flex rounded-[18px] bg-[#f1efe9] p-0.5">
+          <Link
+            href={`/aulas?semana=${monday}`}
+            className={seg(view === "semana")}
+            aria-current={view === "semana" ? "page" : undefined}
+          >
+            Semana
+          </Link>
+          <Link
+            href={`/aulas?vista=dia&dia=${day}&por=${by}`}
+            className={seg(view === "dia")}
+            aria-current={view === "dia" ? "page" : undefined}
+          >
+            Dia
+          </Link>
+          <Link
+            href={`/aulas?vista=lista&semana=${monday}`}
+            className={seg(view === "lista")}
+            aria-current={view === "lista" ? "page" : undefined}
+          >
+            Lista
+          </Link>
+        </span>
         {view === "dia" && (
-          <span className="ml-auto flex items-center gap-1 text-sm">
+          <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-[#4a5b6b]">
             Colunas:
-            <Link
-              href={`/aulas?vista=dia&dia=${day}&por=instrutor`}
-              className={tab(by === "instrutor")}
-            >
-              Instrutores
-            </Link>
-            <Link
-              href={`/aulas?vista=dia&dia=${day}&por=sala`}
-              className={tab(by === "sala")}
-            >
-              Salas
-            </Link>
+            <span className="flex rounded-[18px] bg-[#f1efe9] p-0.5">
+              <Link
+                href={`/aulas?vista=dia&dia=${day}&por=instrutor`}
+                className={seg(by === "instrutor")}
+              >
+                Instrutores
+              </Link>
+              <Link
+                href={`/aulas?vista=dia&dia=${day}&por=sala`}
+                className={seg(by === "sala")}
+              >
+                Salas
+              </Link>
+            </span>
           </span>
         )}
       </nav>

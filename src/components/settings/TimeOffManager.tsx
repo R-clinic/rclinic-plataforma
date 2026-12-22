@@ -13,6 +13,7 @@ import {
   SaveMessage,
   useSave,
 } from "./useSave";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 const weekdayFmt = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Europe/Lisbon",
@@ -165,24 +166,18 @@ export function TimeOffManager({
             <>
               <label className="flex flex-col gap-1">
                 Das
-                <input
-                  type="time"
+                <TimeInput
                   className={inputCls}
                   value={form.fromTime}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, fromTime: e.target.value }))
-                  }
+                  onChange={(t) => setForm((f) => ({ ...f, fromTime: t }))}
                 />
               </label>
               <label className="flex flex-col gap-1">
                 Às
-                <input
-                  type="time"
+                <TimeInput
                   className={inputCls}
                   value={form.toTime}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, toTime: e.target.value }))
-                  }
+                  onChange={(t) => setForm((f) => ({ ...f, toTime: t }))}
                 />
               </label>
             </>

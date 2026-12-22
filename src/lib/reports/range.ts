@@ -112,3 +112,44 @@ export function daysBetween(from: string, to: string): number {
       86_400_000,
   );
 }
+
+/**
+ * Período anterior para comparar. Num período a decorrer compara-se só até ao
+ * mesmo ponto (ex.: 1–22 de dezembro com 1–22 de novembro), para não pôr um mês
+ * a meio ao lado de um mês completo. No intervalo, os mesmos dias logo antes.
+ */
+export function previousRange(
+  r: ReportRange,
+  today: string,
+): { from: string; to: string; label: string; partial: boolean } {
+  let from: string;
+  let to: string;
+  if (r.period === "intervalo" || !r.prev) {
+    const len = daysBetween(r.from, r.to);
+    to = addDays(r.from, -1);
+    from = addDays(to, -len);
+  } else {
+    const p = reportRange({ periodo: r.period, data: r.prev }, today);
+    from = p.from;
+    to = p.to;
+  }
+  const partial = r.period !== "intervalo" && r.from <= today && today < r.to;
+  if (partial) {
+    const cut = addDays(from, daysBetween(r.from, today));
+    if (cut < to) to = cut;
+  }
+  return {
+    from,
+    to,
+    label: from === to ? short(from) : `${short(from)} a ${short(to)}`,
+    partial,
+  };
+}
+
+/** Diferença em relação ao período anterior: "+12 %", "−5 %", "igual"; null sem base. */
+export function changeText(now: number, before: number): string | null {
+  if (before === 0) return now === 0 ? "igual" : null;
+  const pct = Math.round(((now - before) / before) * 100);
+  if (pct === 0) return "igual";
+  return `${pct > 0 ? "+" : "−"}${Math.abs(pct)} %`;
+}

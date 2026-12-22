@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reportRange } from "./range";
+import { changeText, previousRange, reportRange } from "./range";
 import {
   noShowRate,
   reportCsv,
@@ -158,5 +158,45 @@ describe("timeline", () => {
       { key: "2026-03", n: 1, valueCents: 10 },
     ]);
     expect(timeline(days, "2026-01-05", "2026-01-05")).toEqual([]);
+  });
+});
+
+describe("comparar com o período anterior", () => {
+  it("mês a decorrer compara até ao mesmo dia do mês anterior", () => {
+    const r = reportRange({ periodo: "mes", data: "2026-12-22" }, "2026-12-22");
+    expect(previousRange(r, "2026-12-22")).toMatchObject({
+      from: "2026-11-01",
+      to: "2026-11-22",
+      partial: true,
+    });
+  });
+  it("mês acabado compara com o mês anterior inteiro (março → fevereiro)", () => {
+    const r = reportRange({ periodo: "mes", data: "2026-03-10" }, "2026-12-22");
+    expect(previousRange(r, "2026-12-22")).toMatchObject({
+      from: "2026-02-01",
+      to: "2026-02-28",
+      partial: false,
+    });
+  });
+  it("31 de março a decorrer não passa do fim de fevereiro", () => {
+    const r = reportRange({ periodo: "mes", data: "2026-03-31" }, "2026-03-30");
+    expect(previousRange(r, "2026-03-30").to).toBe("2026-02-28");
+  });
+  it("intervalo compara com os mesmos dias logo antes", () => {
+    const r = reportRange(
+      { periodo: "intervalo", de: "2026-12-11", ate: "2026-12-20" },
+      "2026-12-22",
+    );
+    expect(previousRange(r, "2026-12-22")).toMatchObject({
+      from: "2026-12-01",
+      to: "2026-12-10",
+    });
+  });
+  it("texto da diferença", () => {
+    expect(changeText(112, 100)).toBe("+12 %");
+    expect(changeText(95, 100)).toBe("−5 %");
+    expect(changeText(100, 100)).toBe("igual");
+    expect(changeText(0, 0)).toBe("igual");
+    expect(changeText(5, 0)).toBeNull();
   });
 });

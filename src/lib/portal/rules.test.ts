@@ -38,7 +38,7 @@ describe("parseSignUp", () => {
     expect(r("2010-11-27")).toBe(
       "É preciso ter pelo menos 16 anos para criar conta.",
     );
-    expect(r("2027-01-01")).toBe("Escolhe a tua data de nascimento.");
+    expect(r("2027-01-01")).toBe("Escolha a sua data de nascimento.");
   });
 
   it("palavra-passe, confirmação e aceitação", () => {
@@ -70,10 +70,10 @@ describe("portalErrorMessage", () => {
     expect(
       portalErrorMessage({ code: "XX000", message: "detalhe interno" }),
     ).toBe(
-      "Não foi possível concluir. Tenta outra vez ou liga para a clínica.",
+      "Não foi possível concluir. Tente outra vez ou ligue para a clínica.",
     );
     expect(portalErrorMessage({ code: "23P01" })).toBe(
-      "Essa hora já não está livre. Escolhe outra.",
+      "Essa hora já não está livre. Escolha outra.",
     );
   });
 });

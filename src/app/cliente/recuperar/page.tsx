@@ -9,7 +9,7 @@ export default function ClientResetPage() {
     <AuthShell
       audience="client"
       title="Recuperar palavra-passe"
-      subtitle="Enviamos-te um link por email."
+      subtitle="Enviamos-lhe um link por email."
     >
       <ResetRequestForm backHref="/cliente/entrar" />
     </AuthShell>

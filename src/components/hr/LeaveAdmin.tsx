@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/lib/phone";
 import { useState, useTransition } from "react";
 import {
   affectedAppointments,
@@ -63,7 +64,7 @@ function AffectedList({ leaveId }: { leaveId: string }) {
         {items.map((a) => (
           <li key={a.id}>
             {whenFmt.format(new Date(a.startsAt))} · {a.client}
-            {a.phone ? ` · ${a.phone}` : ""} · {a.service}
+            {a.phone ? ` · ${formatPhone(a.phone)}` : ""} · {a.service}
           </li>
         ))}
       </ul>

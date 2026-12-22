@@ -20,6 +20,7 @@ import {
 import type { AgendaBlock } from "@/lib/agenda/types";
 import { formatDateKey } from "@/lib/time/format";
 import { addDays, minutesToTime } from "@/lib/time/lisbon";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 const input =
   "h-11 w-full rounded-xl border-0 bg-[#f6f5f1] px-3 shadow-[inset_0_0_0_1px_#e6e2d9] outline-none focus:ring-4 focus:ring-[#083050]/20";
@@ -254,25 +255,21 @@ export function BlockDialog({
               </label>
               <label htmlFor={`${uid}-a`} className={labelCls}>
                 Das
-                <input
+                <TimeInput
                   id={`${uid}-a`}
-                  type="time"
-                  step={300}
                   className={input}
                   value={start}
-                  onChange={(e) => setStart(e.target.value)}
+                  onChange={(t) => setStart(t)}
                   required
                 />
               </label>
               <label htmlFor={`${uid}-b`} className={labelCls}>
                 Às
-                <input
+                <TimeInput
                   id={`${uid}-b`}
-                  type="time"
-                  step={300}
                   className={input}
                   value={end}
-                  onChange={(e) => setEnd(e.target.value)}
+                  onChange={(t) => setEnd(t)}
                   required
                 />
               </label>

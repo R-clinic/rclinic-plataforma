@@ -24,7 +24,7 @@ export async function setMyMessagePref(
     p_granted: granted === true,
   });
   if (error)
-    return { ok: false, message: "Não foi possível guardar. Tenta de novo." };
+    return { ok: false, message: "Não foi possível guardar. Tente de novo." };
   refresh();
   return { ok: true, message: "Guardado." };
 }

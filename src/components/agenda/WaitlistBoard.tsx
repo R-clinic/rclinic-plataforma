@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/lib/phone";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
 import type { ClientHit } from "@/app/(equipa)/agenda/actions";
@@ -274,7 +275,9 @@ function EntryCard({
               {URGENCY_LABELS[e.urgency]}
             </span>
             {e.clientPhone ? (
-              <span className="text-sm text-[#4a5b6b]">{e.clientPhone}</span>
+              <span className="text-sm text-[#4a5b6b]">
+                {formatPhone(e.clientPhone)}
+              </span>
             ) : null}
           </p>
           <p className="mt-1 text-sm">

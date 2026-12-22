@@ -1,3 +1,4 @@
+import { formatPhone } from "@/lib/phone";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -194,7 +195,7 @@ export default async function MergePage({
                   >
                     <span className="font-semibold">{r.name}</span>
                     <span className="text-sm text-[#5b6b7a]">
-                      {[r.phone, r.nif ? `NIF ${r.nif}` : null]
+                      {[formatPhone(r.phone), r.nif ? `NIF ${r.nif}` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -213,7 +214,7 @@ export default async function MergePage({
 
 function ClientCard({ c, counts }: { c: ClientDetail; counts: MergeCounts }) {
   const rows: [string, string | null][] = [
-    ["Telemóvel", c.phone_e164],
+    ["Telemóvel", formatPhone(c.phone_e164)],
     ["Email", c.email],
     ["NIF", c.nif],
     ["Data de nascimento", c.birth_date ? formatDateKey(c.birth_date) : null],

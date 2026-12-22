@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/lib/phone";
 import { formatShortDateTime } from "@/lib/time/format";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -392,7 +393,9 @@ export function AppointmentDialog({
               {appt.clientPhone ? (
                 <div>
                   <dt className="text-muted">Telemóvel</dt>
-                  <dd className="mt-0.5 font-semibold">{appt.clientPhone}</dd>
+                  <dd className="mt-0.5 font-semibold">
+                    {formatPhone(appt.clientPhone)}
+                  </dd>
                 </div>
               ) : null}
               {price || (canManage && discounts.length) ? (

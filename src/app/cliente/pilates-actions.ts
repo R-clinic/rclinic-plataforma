@@ -52,9 +52,9 @@ export async function pilatesCancelAction(
       data !== "cancelled_on_time"
         ? "Aula desmarcada. Como faltava pouco tempo, esta aula não tem reposição."
         : kind === "trial"
-          ? "Aula experimental desmarcada. Podes marcar outra quando quiseres."
+          ? "Aula experimental desmarcada. Pode marcar outra quando quiser."
           : kind === "makeup"
-            ? "Aula desmarcada. A reposição voltou para ti."
+            ? "Aula desmarcada. A reposição voltou para si."
             : "Aula desmarcada. Ficaste com uma reposição para usar.",
   };
 }
@@ -89,7 +89,7 @@ export async function pilatesAnswerAction(
   return {
     ok: true,
     message: accept
-      ? "Vaga aceite. Estás inscrito."
+      ? "Vaga aceite. A inscrição está feita."
       : "Saíste da lista de espera.",
   };
 }

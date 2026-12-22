@@ -30,11 +30,11 @@ export default async function ClientHomePage() {
     return (
       <section className="flex flex-col gap-3">
         <p>
-          Estás com a sessão da equipa. Usa a{" "}
+          Está com a sessão da equipa. Use a{" "}
           <Link href="/agenda" className="font-semibold underline">
             área da equipa
           </Link>
-          , ou sai para entrares como cliente.
+          , ou saia para entrar como cliente.
         </p>
         <form action={clientSignOutAction}>
           <button
@@ -65,7 +65,7 @@ export default async function ClientHomePage() {
       <section className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">Falta só um passo</h1>
         <p className="text-muted">
-          Confirma os teus dados para a clínica te reconhecer.
+          Confirme os seus dados para a clínica encontrar a sua ficha.
         </p>
         <CompleteProfileForm initial={session.metadata} />
       </section>

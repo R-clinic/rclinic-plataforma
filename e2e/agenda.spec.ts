@@ -176,7 +176,7 @@ test("receção: resumo ao passar o rato e linha da hora em todos os dias", asyn
   const tip = page.getByTestId("appointment-hover");
   await expect(tip).toBeVisible();
   await expect(tip).toContainText(fx.clientName);
-  await expect(tip).toContainText(fx.clientPhone.slice(-6));
+  await expect(tip).toContainText(fx.clientPhone.slice(-3));
   await expect(tip).toContainText(`Serviço ${fx.suffix}`);
   await expect(tip).toContainText("Confirmada");
   await expect(tip).toContainText(fx.staffName);

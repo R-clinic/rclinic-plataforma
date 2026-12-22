@@ -15,6 +15,7 @@ import {
   SaveMessage,
   useSave,
 } from "./useSave";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 type Slot = { start: string; end: string };
 
@@ -59,34 +60,28 @@ export function HoursEditor({
             ) : null}
             {days[w.n].map((s, i) => (
               <span key={i} className="flex items-center gap-1.5">
-                <input
-                  type="time"
-                  step={900}
+                <TimeInput
                   aria-label={`${w.label}, início do período ${i + 1}`}
                   className={`${inputCls} w-[7.5rem]`}
                   value={s.start}
-                  onChange={(e) =>
+                  onChange={(t) =>
                     update(
                       w.n,
                       days[w.n].map((x, j) =>
-                        j === i ? { ...x, start: e.target.value } : x,
+                        j === i ? { ...x, start: t } : x,
                       ),
                     )
                   }
                 />
                 –
-                <input
-                  type="time"
-                  step={900}
+                <TimeInput
                   aria-label={`${w.label}, fim do período ${i + 1}`}
                   className={`${inputCls} w-[7.5rem]`}
                   value={s.end}
-                  onChange={(e) =>
+                  onChange={(t) =>
                     update(
                       w.n,
-                      days[w.n].map((x, j) =>
-                        j === i ? { ...x, end: e.target.value } : x,
-                      ),
+                      days[w.n].map((x, j) => (j === i ? { ...x, end: t } : x)),
                     )
                   }
                 />

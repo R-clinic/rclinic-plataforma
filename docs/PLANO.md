@@ -506,3 +506,15 @@ Pedido do Rodrigo: guardar uma hora para um cliente que ainda não confirmou que
 «Stand-by», ocupa a hora, **nada é enviado ao cliente** (nem aviso nem lembrete; também não aparece na área de cliente)
 e a receção carrega em «Confirmar» quando ele disser que vem (escolha do Rodrigo). Sem resposta, a hora fica guardada
 até a receção decidir. Feito.
+
+## Revisão geral (2026-12-22, «Fazer todas, de 1 a 13»)
+
+Em 3 pedidos, um de cada vez (a ficha clínica tem revisão própria):
+
+- [x] Pedido 1 — agenda e telemóvel: horas fora do horário a cinzento, agenda do telemóvel abre no dia com a barra
+      em duas linhas, sombra do menu ☰ corrigida.
+- [x] Pedido 2 — receção: «Próxima vaga» na nova marcação, botões «Chegou / Caixa / Abrir» no «Hoje», «Nova venda»
+      na Caixa, estado primeiro na janela da marcação no telemóvel (declarações em «Documentos ▾»).
+- [x] Pedido 3 — aspeto e textos: ficha do cliente com 2 botões e «Mais ▾», telemóveis com espaços, seletores de
+      período iguais (Agenda, Pilates, Caixa, Relatórios), «você» em todos os textos para clientes, relatórios comparam
+      com o período anterior, horas sempre em 24 h (campo próprio) e o dia por extenso na nova marcação.

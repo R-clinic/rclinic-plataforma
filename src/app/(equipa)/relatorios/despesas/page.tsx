@@ -89,7 +89,7 @@ export default async function ExpensesPage({
         <Link
           href={nav(addMonths(month, -1))}
           aria-label="Mês anterior"
-          className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+          className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
         >
           ‹
         </Link>
@@ -99,7 +99,7 @@ export default async function ExpensesPage({
         <Link
           href={nav(addMonths(month, 1))}
           aria-label="Mês seguinte"
-          className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+          className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
         >
           ›
         </Link>

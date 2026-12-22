@@ -172,7 +172,7 @@ export function MyAppointments({
             ))}
           </ul>
         ) : (
-          <p className="text-muted">Não tens marcações futuras.</p>
+          <p className="text-muted">Não tem marcações futuras.</p>
         )}
       </section>
       {past.length ? (

@@ -10,6 +10,7 @@ import {
   SaveMessage,
   useSave,
 } from "@/components/settings/useSave";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 function Check({
   checked,
@@ -143,12 +144,11 @@ export function MessageSettingsForm({
           </label>
           <label className="flex flex-col gap-1 text-sm" htmlFor={`${id}-time`}>
             <span className="font-semibold">A partir das</span>
-            <input
+            <TimeInput
               id={`${id}-time`}
-              type="time"
               className={`${inputCls} w-32`}
               value={v.sendTime}
-              onChange={(e) => set("sendTime", e.target.value)}
+              onChange={(t) => set("sendTime", t)}
             />
           </label>
           <label

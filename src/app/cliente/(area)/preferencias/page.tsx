@@ -19,8 +19,7 @@ export default async function MyPreferencesPage() {
     <>
       <h1 className="text-2xl font-semibold">As minhas preferências</h1>
       <p className="text-muted">
-        Escolhe que mensagens queres receber da Rclinic. Podes mudar quando
-        quiseres.
+        Escolha que mensagens quer receber da Rclinic. Pode mudar quando quiser.
       </p>
       <MyPrefsForm
         prefs={(data ?? []).map((p) => ({
