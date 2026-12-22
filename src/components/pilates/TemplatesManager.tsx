@@ -23,6 +23,7 @@ import type { PlanSuggestion } from "@/lib/pilates/products";
 import type { TemplateInput } from "@/lib/pilates/forms";
 import { WEEKDAYS, weekdayName } from "@/lib/pilates/labels";
 import type { TemplateView } from "@/lib/pilates/queries";
+import { templateFromSlot, type SlotPreset } from "@/lib/pilates/slot";
 import { formatDateKey } from "@/lib/time/format";
 
 type Options = {
@@ -493,13 +494,18 @@ export function TemplatesManager({
   options,
   today,
   canCreateClient,
+  preset = null,
 }: {
   templates: TemplateView[];
   options: Options;
   today: string;
   canCreateClient: boolean;
+  /** Veio da agenda («Criar turma aqui»): abre a turma nova já preenchida. */
+  preset?: SlotPreset | null;
 }) {
-  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [editing, setEditing] = useState<string | "new" | null>(
+    preset ? "new" : null,
+  );
   const [open, setOpen] = useState<string | null>(null);
   const [showEnded, setShowEnded] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
@@ -534,7 +540,9 @@ export function TemplatesManager({
       <SaveMessage msg={notice} testId="template-result" />
       {editing === "new" ? (
         <TemplateForm
-          initial={blank}
+          initial={
+            preset ? templateFromSlot(blank, preset, options, today) : blank
+          }
           options={options}
           onDone={() => setEditing(null)}
           onSaved={saved}

@@ -1,5 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useState } from "react";
 import { tint } from "@/lib/color";
+import { slotLinks, slotMinute } from "@/lib/pilates/slot";
+import type { MenuAnchor } from "@/components/agenda/useFloatingMenu";
+import { PilatesSlotMenu } from "./PilatesSlotMenu";
 import {
   occupancyLabel,
   type AgendaColumn,
@@ -12,6 +18,8 @@ const PX_PER_MIN = 1.1;
 /**
  * Grelha da agenda do Pilates (só aulas). Cada aula mostra a hora, o nome e a ocupação
  * ("6/8"); carregar abre a aula. Sem nomes de alunos: estes veem-se na própria aula.
+ * Quem gere o Pilates (`canCreate`) carrega numa hora livre e abre um menu para
+ * criar uma turma ou uma aula só nesse dia, já com o dia, a hora e a coluna.
  */
 export function PilatesAgendaGrid({
   columns,
@@ -19,13 +27,25 @@ export function PilatesAgendaGrid({
   mode,
   todayKey,
   nowMin,
+  day,
+  canCreate = false,
 }: {
   columns: AgendaColumn[];
   hours: { startMin: number; endMin: number };
   mode: PilatesAgendaMode;
   todayKey: string;
   nowMin: number;
+  /** Dia mostrado (vista do dia); na semana cada coluna é um dia. */
+  day: string;
+  canCreate?: boolean;
 }) {
+  const [slot, setSlot] = useState<{
+    anchor: MenuAnchor;
+    column: AgendaColumn;
+    day: string;
+    minute: number;
+  } | null>(null);
+  const close = useCallback(() => setSlot(null), []);
   const height = (hours.endMin - hours.startMin) * PX_PER_MIN;
   const y = (m: number) => (m - hours.startMin) * PX_PER_MIN;
   const marks: number[] = [];
@@ -73,7 +93,35 @@ export function PilatesAgendaGrid({
             key={c.key}
             role="group"
             aria-label={`Aulas: ${c.label}`}
-            className="relative border-l border-[#ece9e2]"
+            data-testid="pilates-column"
+            data-day={mode === "week" ? c.key : day}
+            data-start-min={hours.startMin}
+            data-px-per-min={PX_PER_MIN}
+            className={`relative border-l border-[#ece9e2] ${canCreate ? "cursor-pointer" : ""}`}
+            onClick={
+              canCreate
+                ? (e) => {
+                    if (e.target !== e.currentTarget) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const minute = slotMinute(
+                      e.clientY - rect.top,
+                      hours.startMin,
+                      hours.endMin,
+                      PX_PER_MIN,
+                    );
+                    setSlot({
+                      anchor: {
+                        left: e.clientX,
+                        top: e.clientY,
+                        bottom: e.clientY,
+                      },
+                      column: c,
+                      day: mode === "week" ? c.key : day,
+                      minute,
+                    });
+                  }
+                : undefined
+            }
             style={{
               height,
               backgroundImage:
@@ -86,6 +134,13 @@ export function PilatesAgendaGrid({
                 aria-hidden
                 className="absolute right-0 left-0 z-20 h-0.5 bg-[#c89d56]"
                 style={{ top: y(nowMin) }}
+              />
+            ) : null}
+            {slot && slot.column.key === c.key ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute right-0.5 left-0.5 z-10 rounded-[10px] border-2 border-dashed border-[#083050]/40 bg-[#083050]/5"
+                style={{ top: y(slot.minute), height: 30 * PX_PER_MIN }}
               />
             ) : null}
             {c.items.map((s) => {
@@ -132,6 +187,21 @@ export function PilatesAgendaGrid({
           </div>
         ))}
       </div>
+      {slot ? (
+        <PilatesSlotMenu
+          anchor={slot.anchor}
+          dateKey={slot.day}
+          minute={slot.minute}
+          who={mode === "week" ? undefined : slot.column.label}
+          links={slotLinks({
+            day: slot.day,
+            minute: slot.minute,
+            mode,
+            columnKey: slot.column.key,
+          })}
+          onClose={close}
+        />
+      ) : null}
     </div>
   );
 }

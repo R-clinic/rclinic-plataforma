@@ -75,6 +75,18 @@ export default async function PilatesWeekPage({
           dayLabel: (d) =>
             `${formatShortWeekday(d)} ${d.slice(8)}/${d.slice(5, 7)}`,
         });
+  // Quem gere o Pilates vê a grelha mesmo sem aulas, para carregar numa hora livre.
+  const canManage = perms.has("pilates.manage");
+  const gridColumns =
+    columns.length || !canManage || view === "lista"
+      ? columns
+      : [
+          {
+            key: "-",
+            label: `${formatShortWeekday(day)} ${day.slice(8)}/${day.slice(5, 7)}`,
+            items: [],
+          },
+        ];
   const hours = classHours(columns.flatMap((c) => c.items));
   const step = view === "dia" ? 1 : 7;
   const base = view === "dia" ? day : monday;
@@ -186,18 +198,29 @@ export default async function PilatesWeekPage({
         </div>
       )}
 
-      {view !== "lista" && sessions.length > 0 ? (
-        columns.length ? (
-          <PilatesAgendaGrid
-            columns={columns}
-            hours={hours}
-            mode={mode}
-            todayKey={today}
-            nowMin={localMinutes(new Date())}
-          />
-        ) : (
-          <p className="text-muted">Não há aulas neste dia.</p>
-        )
+      {view !== "lista" && (sessions.length > 0 || canManage) ? (
+        <>
+          {canManage && (
+            <p className="text-sm text-[#5b6b7a]">
+              {sessions.length === 0 ? "Não há aulas nesta semana. " : ""}
+              Carregue numa hora livre para criar uma turma ou uma aula só nesse
+              dia.
+            </p>
+          )}
+          {gridColumns.length ? (
+            <PilatesAgendaGrid
+              columns={gridColumns}
+              hours={hours}
+              mode={mode}
+              todayKey={today}
+              nowMin={localMinutes(new Date())}
+              day={day}
+              canCreate={canManage}
+            />
+          ) : (
+            <p className="text-muted">Não há aulas neste dia.</p>
+          )}
+        </>
       ) : sessions.length === 0 ? (
         <p className="text-muted">
           Não há aulas nesta semana.
