@@ -493,3 +493,75 @@ test("área de cliente: a minha mensalidade", async ({ page }) => {
     await portal.cleanup();
   }
 });
+
+test("hora livre na agenda do Pilates: aula só nesse dia e turma nova", async ({
+  page,
+}, info) => {
+  suffix = randomUUID().slice(0, 6);
+  user = await signInAsNewStaff(page, "admin");
+  // Sábado (computador) ou domingo (telemóvel), numa semana ao acaso depois das 8 semanas
+  // que as turmas geram: sem aulas do seed nem aulas canceladas de corridas anteriores.
+  const want = info.project.name === "desktop" ? 6 : 7;
+  const from = 70 + Math.floor(Math.random() * 40) * 7;
+  let day = lisbonDay(from);
+  for (let i = from + 1; isoWeekday(day) !== want; i++) day = lisbonDay(i);
+
+  const clickAt = async (hour: number) => {
+    const col = page.locator(
+      `[data-testid="pilates-column"][data-day="${day}"]`,
+    );
+    const start = Number(await col.getAttribute("data-start-min"));
+    const px = Number(await col.getAttribute("data-px-per-min"));
+    await col.click({ position: { x: 12, y: (hour * 60 - start) * px + 4 } });
+    return page.getByTestId("pilates-slot-menu");
+  };
+
+  await page.goto(`/aulas?semana=${day}`);
+  let menu = await clickAt(15);
+  await expect(menu).toContainText("15:00");
+  await menu.getByRole("menuitem", { name: /Aula só neste dia/ }).click();
+  const form = page.getByTestId("single-session-form");
+  await expect(form.getByLabel("Dia")).toHaveValue(day);
+  await expect(form.getByLabel("Hora")).toHaveValue("15:00");
+  await form
+    .getByRole("combobox", { name: "Estúdio" })
+    .selectOption({ label: "Estúdio B (8 lugares)" });
+  await expect(form.getByRole("textbox", { name: /^Lugares/ })).toHaveValue(
+    "8",
+  );
+  await form.getByRole("button", { name: "Criar aula" }).click();
+  await page.waitForURL(/\/aulas\/aula\//);
+  const sessionId = page.url().split("/aulas/aula/")[1].split(/[?#]/)[0];
+  try {
+    await page.goto(`/aulas?semana=${day}`);
+    const card = page
+      .locator(`[data-testid="pilates-column"][data-day="${day}"]`)
+      .getByTestId("pilates-class");
+    await expect(card).toContainText("15:00");
+    await expect(card).toContainText("0/8");
+
+    // Turma nova a partir da hora livre: dia da semana e hora já escolhidos.
+    menu = await clickAt(17);
+    await menu.getByRole("menuitem", { name: /Criar turma aqui/ }).click();
+    await expect(page.getByLabel("Hora", { exact: true })).toHaveValue("17:00");
+    await expect(
+      page.getByRole("combobox", { name: "Dia da semana" }),
+    ).toHaveValue(String(want));
+    await expect(
+      page.getByRole("textbox", { name: "Nome da turma" }),
+    ).toHaveValue(want === 6 ? "Pilates sábado 17h" : "Pilates domingo 17h");
+    await page
+      .getByRole("textbox", { name: "Nome da turma" })
+      .fill(`Pilates hora livre ${suffix}`);
+    await page
+      .getByRole("combobox", { name: "Estúdio" })
+      .selectOption({ label: "Estúdio B (8 lugares)" });
+    await page.getByRole("button", { name: "Criar turma" }).click();
+    await expect(page.getByText("Turma criada")).toBeVisible();
+  } finally {
+    await sb().rpc("pilates_cancel_session", {
+      p_session: sessionId,
+      p_reason: "Teste",
+    });
+  }
+});
