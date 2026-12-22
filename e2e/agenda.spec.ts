@@ -4,6 +4,7 @@ import {
   openAppointment,
   showOnlyStaff,
   type AgendaFixture,
+  agendaOptions,
 } from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
@@ -227,6 +228,7 @@ test("vistas de semana e mês, intervalos e menu de colaboradores", async ({
   ).toBeVisible();
 
   // Intervalo de 15 minutos mostra 10:15 na régua
+  await agendaOptions(page);
   await page
     .getByRole("group", { name: "Intervalo" })
     .getByRole("button", { name: "15 min" })
@@ -263,4 +265,34 @@ test("profissional: só vê a sua própria agenda", async ({ page }) => {
   await expect(page.getByTestId("agenda-title")).toBeVisible();
   await expect(page.getByRole("region", { name: fx.staffName })).toHaveCount(0);
   await expect(page.getByText(fx.clientName)).toHaveCount(0);
+});
+
+test("horas fora do horário ficam a cinzento", async ({ page }) => {
+  await fx.setHours("09:00", "18:00");
+  user = await signInAsNewStaff(page, "reception");
+  await showOnlyStaff(page, fx.staffId);
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  const col = page.getByTestId("grid-column").first();
+  // 7:00–9:00 e 18:00–21:00 (as horas à vista podem alargar-se com outras marcações).
+  await expect(col.getByTestId("off-hours")).toHaveCount(2);
+  // Continua a poder carregar-se numa hora fora do horário.
+  await expect(
+    page.getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) }),
+  ).toBeVisible();
+});
+
+test("telemóvel: a agenda abre no dia; computador: na semana", async ({
+  page,
+  isMobile,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto("/agenda");
+  if (isMobile) {
+    await expect(page).toHaveURL(/vista=dia/);
+    // O menu ☰ fechado não deixa sombra na margem direita.
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+  } else {
+    await page.waitForTimeout(500);
+    await expect(page).not.toHaveURL(/vista=dia/);
+  }
 });

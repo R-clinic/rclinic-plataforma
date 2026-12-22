@@ -1,7 +1,14 @@
 "use client";
 
 import { discountUsable } from "@/lib/settings/discounts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppointmentDialog } from "./AppointmentDialog";
 import { AppointmentQuickMenu } from "./AppointmentQuickMenu";
@@ -13,6 +20,7 @@ import type { ClientHit } from "@/app/(equipa)/agenda/actions";
 import { MonthGrid } from "./MonthGrid";
 import { defaultMobileDay, weekStaffColumns } from "@/lib/agenda/week-staff";
 import { type CardStyle, type GridColumn, TimeGrid } from "./TimeGrid";
+import { offHours } from "@/lib/agenda/off-hours";
 import {
   type AgendaColumns,
   type WeekSplit,
@@ -95,6 +103,7 @@ export function AgendaBoard({
   pickWaitlistId,
   bookFor,
   openAppointmentId,
+  viewChosen = false,
 }: {
   data: AgendaData;
   step: AgendaStep;
@@ -107,6 +116,8 @@ export function AgendaBoard({
   bookFor?: ClientHit;
   /** «Abrir marcação» na ficha do cliente / ficha clínica: abre esta marcação. */
   openAppointmentId?: string;
+  /** A vista veio no endereço (escolhida); sem ela, o telemóvel abre no dia. */
+  viewChosen?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -121,6 +132,18 @@ export function AgendaBoard({
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
+  // Telemóvel sem vista escolhida: abre no dia (na semana as colunas ficam apertadas).
+  useEffect(() => {
+    if (viewChosen || data.view !== "semana") return;
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    const q = new URLSearchParams(window.location.search);
+    q.set("vista", "dia");
+    router.replace(`${pathname}?${q.toString()}`);
+    // Só ao abrir a agenda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [moreOpts, setMoreOpts] = useState(false);
+  const optsId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAlign, setMenuAlign] = useState<"left" | "right">("right");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -442,6 +465,21 @@ export function AgendaBoard({
     }));
   }
 
+  // Horas fora do horário (ninguém à vista trabalha) ficam a cinzento.
+  if (data.view !== "mes") {
+    const allIds = visibleStaff.map((m) => m.id);
+    columns = columns.map((c) => ({
+      ...c,
+      offHours: offHours(
+        data.catalog.workingHours,
+        c.staffId ? [c.staffId] : allIds,
+        c.dateKey,
+        data.hours.startMin,
+        data.hours.endMin,
+      ),
+    }));
+  }
+
   const title =
     data.view === "dia"
       ? formatLongDate(data.dateKey)
@@ -640,8 +678,26 @@ export function AgendaBoard({
               }}
               className="flex h-8 items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold text-[#33475a] hover:bg-[#f6f5f1]"
             >
-              Colaboradores
-              <span className="text-muted font-normal">
+              {/* No telemóvel só o ícone, para a barra caber em menos linhas. */}
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="sm:hidden"
+              >
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.8-1.7-5.1-4-6" />
+              </svg>
+              <span className="sr-only sm:not-sr-only">Colaboradores</span>
+              <span
+                className={`text-muted font-normal ${hiddenCount ? "" : "hidden sm:inline"}`}
+              >
                 {hiddenCount
                   ? `${visibleStaff.length} de ${data.staff.length}`
                   : "todos"}
@@ -738,39 +794,71 @@ export function AgendaBoard({
             ]}
           />
           {data.view !== "mes" ? (
-            <Segmented<AgendaStep>
-              label="Intervalo"
-              value={step}
-              onChange={(v) => go({ intervalo: v })}
-              options={[
-                { value: 15, label: "15 min" },
-                { value: 30, label: "30 min" },
-                { value: 60, label: "1 h" },
-              ]}
-            />
+            <button
+              type="button"
+              aria-expanded={moreOpts}
+              aria-controls={optsId}
+              data-testid="agenda-more-options"
+              onClick={() => setMoreOpts((o) => !o)}
+              className={`flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-semibold text-[#083050] sm:hidden ${moreOpts ? "bg-[#e6ecf3]" : "bg-[#f1f4f8]"}`}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                <circle cx="16" cy="7" r="2" />
+                <circle cx="10" cy="17" r="2" />
+              </svg>
+              <span className="sr-only">Mais opções</span>
+            </button>
           ) : null}
-          {data.view === "semana" ? (
-            <Segmented<WeekSplit>
-              label="Profissionais na semana"
-              value={weekSplit}
-              onChange={(v) => go({ divisao: v })}
-              options={[
-                { value: "juntos", label: "Juntos" },
-                { value: "profissional", label: "Por profissional" },
-              ]}
-            />
-          ) : null}
-          {data.view === "dia" ? (
-            <Segmented<AgendaColumns>
-              label="Colunas"
-              value={columnsMode}
-              onChange={(v) => go({ colunas: v })}
-              options={[
-                { value: "profissional", label: "Profissional" },
-                { value: "sala", label: "Sala" },
-              ]}
-            />
-          ) : null}
+          {/* Telemóvel: intervalo e colunas só com «Opções»; no computador ficam sempre à vista. */}
+          <div
+            id={optsId}
+            className={`${moreOpts ? "flex" : "hidden"} w-full flex-wrap items-center gap-2 max-sm:order-last sm:contents`}
+          >
+            {data.view !== "mes" ? (
+              <Segmented<AgendaStep>
+                label="Intervalo"
+                value={step}
+                onChange={(v) => go({ intervalo: v })}
+                options={[
+                  { value: 15, label: "15 min" },
+                  { value: 30, label: "30 min" },
+                  { value: 60, label: "1 h" },
+                ]}
+              />
+            ) : null}
+            {data.view === "semana" ? (
+              <Segmented<WeekSplit>
+                label="Profissionais na semana"
+                value={weekSplit}
+                onChange={(v) => go({ divisao: v })}
+                options={[
+                  { value: "juntos", label: "Juntos" },
+                  { value: "profissional", label: "Por profissional" },
+                ]}
+              />
+            ) : null}
+            {data.view === "dia" ? (
+              <Segmented<AgendaColumns>
+                label="Colunas"
+                value={columnsMode}
+                onChange={(v) => go({ colunas: v })}
+                options={[
+                  { value: "profissional", label: "Profissional" },
+                  { value: "sala", label: "Sala" },
+                ]}
+              />
+            ) : null}
+          </div>
           {canBook ? (
             <Link
               href="/agenda/espera"
@@ -977,6 +1065,18 @@ export function AgendaBoard({
               className="h-2.5 w-4 rounded-sm border-[1.5px] border-dashed border-[#4a5b6b]"
             />
             Por confirmar
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-4 rounded-sm"
+              style={{
+                backgroundColor: "rgb(91 107 122 / 0.14)",
+                backgroundImage:
+                  "repeating-linear-gradient(135deg, rgb(91 107 122 / 0.2) 0 1px, transparent 1px 4px)",
+              }}
+            />
+            Fora do horário
           </span>
           <span>
             ✓ chegou · ✓✓ concluída · ✕ faltou ·{" "}
