@@ -16,6 +16,8 @@ export type BookingInput = {
   allowOutsideHours: boolean;
   /** Desconto escolhido (o valor é calculado na BD). */
   discountId: string | null;
+  /** Stand-by: guarda a hora até o cliente confirmar (nada é enviado ao cliente). */
+  standby: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,6 +71,7 @@ export function parseBookingInput(raw: Record<string, unknown>): ParseResult {
       allowOverlap: raw.allowOverlap === true,
       allowOutsideHours: raw.allowOutsideHours === true,
       discountId: discountId as string | null,
+      standby: raw.standby === true,
     },
   };
 }

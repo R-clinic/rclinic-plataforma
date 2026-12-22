@@ -22,7 +22,7 @@ import {
 import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates, loadPlanSuggestion } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
-import { STATUS_LABELS } from "@/lib/agenda/types";
+import { statusLabel } from "@/lib/agenda/standby";
 import { appointmentHref, openAppointmentLabel } from "@/lib/agenda/open-link";
 import { ageOn, SEX_LABELS } from "@/lib/clients/form";
 import {
@@ -104,7 +104,7 @@ function ApptList({
                   {a.serviceName} · {a.staffName}
                 </span>
                 <span className="text-muted">
-                  {STATUS_LABELS[a.status]} <span aria-hidden="true">›</span>
+                  {statusLabel(a)} <span aria-hidden="true">›</span>
                 </span>
               </Link>
             </li>

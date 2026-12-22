@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { setAppointmentStatus } from "@/app/(equipa)/agenda/actions";
+import {
+  confirmStandby,
+  setAppointmentStatus,
+} from "@/app/(equipa)/agenda/actions";
+import { isStandby } from "@/lib/agenda/standby";
 import {
   STATUS_LABELS,
   type AgendaAppointment,
@@ -59,6 +63,19 @@ export function AppointmentQuickMenu({
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
 
+  // Confirmar o stand-by: o cliente recebe o email da marcação (como numa marcação nova).
+  function confirmNow() {
+    setError(null);
+    start(async () => {
+      const r = await confirmStandby(appt.id, true);
+      if (!r.ok) setError(r.message);
+      else {
+        onChanged();
+        onClose();
+      }
+    });
+  }
+
   function changeStatus(status: AppointmentStatus) {
     setError(null);
     start(async () => {
@@ -88,6 +105,21 @@ export function AppointmentQuickMenu({
       <button type="button" role="menuitem" className={item} onClick={onOpen}>
         Abrir marcação
       </button>
+      {canManage && isStandby(appt) ? (
+        <>
+          <hr className="my-1 border-[#ece9e2]" />
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="quick-standby-confirm"
+            className={`${item} font-semibold text-[#083050]`}
+            disabled={pending}
+            onClick={confirmNow}
+          >
+            Confirmar (sai do stand-by)
+          </button>
+        </>
+      ) : null}
       {canManage && !cancelled ? (
         <>
           <hr className="my-1 border-[#ece9e2]" />

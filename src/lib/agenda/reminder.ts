@@ -43,11 +43,14 @@ export function clientConfirmedText(
 
 /** Sem lembrete ainda: diz porquê de forma curta (ou nada, se já não faz sentido). */
 export function reminderEmpty(
-  a: Pick<AgendaAppointment, "reminders" | "status" | "startsAt">,
+  a: Pick<AgendaAppointment, "reminders" | "status" | "startsAt"> & {
+    standbyAt?: string | null;
+  },
   now: Date = new Date(),
 ): string | null {
   if (a.reminders.length) return null;
   if (a.status !== "pending" && a.status !== "confirmed") return null;
+  if (a.standbyAt) return "Não é enviado (está em stand-by)";
   if (new Date(a.startsAt) <= now) return "Não foi enviado";
   return "Ainda não enviado (sai na véspera)";
 }

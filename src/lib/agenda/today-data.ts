@@ -34,7 +34,7 @@ export async function loadToday(dateKey: string): Promise<TodayData> {
     supabase
       .from("appointments")
       .select(
-        `id, starts_at, ends_at, status, client_confirmed_at,
+        `id, starts_at, ends_at, status, client_confirmed_at, standby_at,
          client:clients(id, full_name),
          staff:staff_members!appointments_staff_id_fkey(display_name, calendar_color),
          service:services(name)`,
@@ -53,6 +53,7 @@ export async function loadToday(dateKey: string): Promise<TodayData> {
     startsAt: a.starts_at,
     endsAt: a.ends_at,
     status: a.status,
+    standbyAt: a.standby_at,
     clientId: a.client?.id ?? null,
     clientName: a.client?.full_name ?? "—",
     staffName: a.staff?.display_name ?? "",

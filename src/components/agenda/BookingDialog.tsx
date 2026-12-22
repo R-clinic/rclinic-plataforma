@@ -173,6 +173,8 @@ export function BookingDialog({
   const [repeat, setRepeat] = useState(false);
   // Aviso por email ao cliente (e na app, se ligou as notificações). Ligado por omissão.
   const [notify, setNotify] = useState(true);
+  // Stand-by: guarda a hora até o cliente confirmar; nada é enviado ao cliente.
+  const [standby, setStandby] = useState(false);
   const uid = useId();
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [until, setUntil] = useState(() =>
@@ -402,7 +404,8 @@ export function BookingDialog({
       dateKey,
       time,
       internalNote: note,
-      notifyClient: notify,
+      notifyClient: notify && !(standby && !editing),
+      standby: standby && !editing,
       allowOverlap: force === "overlap",
       allowOutsideHours: force === "outside_hours",
       discountId: editing ? null : usableDiscount ? discountId : "",
@@ -1051,7 +1054,35 @@ export function BookingDialog({
                 </label>
               ) : null}
 
-              <div className="flex items-start gap-3 text-sm">
+              {!editing ? (
+                <div className="flex items-start gap-3 text-sm">
+                  <input
+                    id={`${uid}-standby`}
+                    type="checkbox"
+                    className="mt-0.5 size-5"
+                    checked={standby}
+                    aria-describedby={`${uid}-standby-help`}
+                    onChange={(e) => setStandby(e.target.checked)}
+                    data-testid="booking-standby"
+                  />
+                  <span>
+                    <label
+                      htmlFor={`${uid}-standby`}
+                      className="block font-semibold"
+                    >
+                      Em stand-by (à espera que o cliente confirme)
+                    </label>
+                    <span id={`${uid}-standby-help`} className="text-muted">
+                      Guarda a hora, mas não envia nada ao cliente. Quando ele
+                      confirmar, carrega em «Confirmar» na marcação.
+                    </span>
+                  </span>
+                </div>
+              ) : null}
+
+              <div
+                className={`flex items-start gap-3 text-sm ${standby && !editing ? "hidden" : ""}`}
+              >
                 <input
                   id={`${uid}-notify`}
                   type="checkbox"
