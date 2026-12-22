@@ -210,6 +210,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
     title: "Dados",
     items: [
       {
+        label: "Pronto para arrancar?",
+        description:
+          "O que falta para trocar o Zappy: contas, segurança, jurista, ensaios e erros da plataforma.",
+        href: "/definicoes/arranque",
+        perm: "system.status",
+      },
+      {
         label: "Importar do Zappy",
         description:
           "Lista de clientes exportada do Zappy (Excel ou CSV); marcações e fichas a seguir.",

@@ -61,6 +61,63 @@ export type Database = {
           },
         ];
       };
+      app_errors: {
+        Row: {
+          day: string;
+          digest: string | null;
+          error_name: string | null;
+          fingerprint: string;
+          first_at: string;
+          hits: number;
+          id: string;
+          last_at: string;
+          message: string | null;
+          route: string;
+          seen_at: string | null;
+          seen_by: string | null;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day?: string;
+          digest?: string | null;
+          error_name?: string | null;
+          fingerprint: string;
+          first_at?: string;
+          hits?: number;
+          id?: string;
+          last_at?: string;
+          message?: string | null;
+          route: string;
+          seen_at?: string | null;
+          seen_by?: string | null;
+          source: string;
+        };
+        Update: {
+          day?: string;
+          digest?: string | null;
+          error_name?: string | null;
+          fingerprint?: string;
+          first_at?: string;
+          hits?: number;
+          id?: string;
+          last_at?: string;
+          message?: string | null;
+          route?: string;
+          seen_at?: string | null;
+          seen_by?: string | null;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "app_errors_seen_by_fkey";
+            columns: ["seen_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments: {
         Row: {
           allow_outside_hours: boolean;
@@ -1964,6 +2021,39 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      launch_tasks: {
+        Row: {
+          done: boolean;
+          key: string;
+          note: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          done?: boolean;
+          key: string;
+          note?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          done?: boolean;
+          key?: string;
+          note?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "launch_tasks_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       leave_documents: {
         Row: {
@@ -3992,6 +4082,18 @@ export type Database = {
           note: string;
         }[];
       };
+      app_error_log: {
+        Args: {
+          p_digest: string;
+          p_fingerprint: string;
+          p_message: string;
+          p_name: string;
+          p_route: string;
+          p_source: string;
+        };
+        Returns: undefined;
+      };
+      app_errors_seen: { Args: { p_ids: string[] }; Returns: number };
       appointment_billing: { Args: { p_appt: string }; Returns: Json };
       appointment_document_access: {
         Args: { p_appointment: string };
@@ -4423,6 +4525,11 @@ export type Database = {
           p_sessions: number;
         };
         Returns: string;
+      };
+      launch_status: { Args: Record<PropertyKey, never>; Returns: Json };
+      launch_task_set: {
+        Args: { p_done: boolean; p_key: string; p_note?: string };
+        Returns: undefined;
       };
       leave_affected_appointments: {
         Args: { p_id: string };
@@ -5218,7 +5325,8 @@ export type Database = {
         | "staff_booking"
         | "campaign"
         | "survey"
-        | "winback";
+        | "winback"
+        | "staff_alert";
       message_status:
         "queued" | "sending" | "sent" | "failed" | "skipped" | "test";
       online_booking: "staff_only" | "existing_clients" | "everyone";
@@ -5432,6 +5540,7 @@ export const Constants = {
         "campaign",
         "survey",
         "winback",
+        "staff_alert",
       ],
       message_status: [
         "queued",

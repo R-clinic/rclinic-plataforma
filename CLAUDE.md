@@ -71,6 +71,7 @@ src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de re
 src/lib/pilates/     Pilates: nomes/erros em PT (labels.ts), validação (forms.ts), leituras (queries.ts), agenda (agenda.ts), preçário (products.ts), meses (months.ts)
 src/lib/messages/    mensagens: textos SMS/email (templates.ts, text.ts), fornecedores (providers.ts), envio (dispatch.ts)
 src/lib/payments/    pagamentos online: regras/textos (rules.ts), empresa de pagamentos (providers.ts), começar/confirmar (flow.ts), email do pedido (email.ts)
+src/lib/launch/      arranque: lista do que falta (checklist.ts), chaves sim/não (env.ts), limpar erros (errors.ts), registar (log.ts)
 src/lib/migration/   migração do Zappy: ler CSV/XLSX no navegador (table.ts), colunas e validação (zappy.ts), leituras (queries.ts)
 src/lib/billing/     packs (packs.ts), nomes/erros (labels.ts), totais da caixa e dias úteis (cash.ts), leituras (queries.ts),
                      venda rápida da agenda (sale.ts),
@@ -602,6 +603,18 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   números. `clients.legacy_last_visit` (dia da exportação − «Última Marcação (dias)») entra na última vinda de
   `clients_overview`; ao juntar fichas fica a mais recente (trigger `clients_merged_last_visit`). **Dados reais só em
   produção**, nunca no staging.
+- **Pronto para arrancar?** (2026-12-22, `20270109090000_staff_alert_kind.sql` + `20270109090100_launch.sql`,
+  `/definicoes/arranque`, permissão `system.status`, só o administrador): lista do que falta para trocar o Zappy
+  (`buildChecklist`, `src/lib/launch/checklist.ts`). Verifica-se sozinho: chaves na Vercel (`envFlagsFrom`, só sim/não,
+  as mesmas regras dos envios) e a BD (`launch_status()`: 2.º fator, Moloni, dados do site, tarefas pg_cron, equipa
+  com conta, clientes importados, erros por ver). Passos à mão (contas Pro, SMTP, DPAs, jurista, ensaios) em
+  `launch_tasks` (`launch_task_set`; chaves em `MANUAL_TASKS`). **Erros da plataforma** `app_errors`: servidor por
+  `src/instrumentation.ts` (`onRequestError`, sítio = ficheiro da rota, ex. `GET /(equipa)/clientes/[id]`) e navegador
+  por `ErrorReporter` (layout raiz) → `/api/erros` (só a mesma origem, ≤ 4 KB, ≤ 5 por página). Guarda-se a mensagem
+  **limpa** (`scrubMessage`: sem aspas/parênteses, números, emails, endereços, ids) e o código `digest` (liga aos
+  registos da Vercel); repetidos juntam-se por dia (`hits`), máx. 300 tipos/dia. `app_error_log` só `service_role`;
+  tipo novo no dia → notificação na app (`staff_alert`, sem detalhes, máx. 1/hora) a quem tem `system.status`;
+  «Já vi todos» (`app_errors_seen`). Nenhum fornecedor novo.
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).
   O teste `110_function_exposure` fixa as funções chamáveis por anónimos e confirma que um cliente
   não consegue usar funções da equipa — função nova para anónimos ou para a equipa → atualizar o teste.
@@ -728,6 +741,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-21 | **«Caixa» no menu rápido da marcação** (pedido do Rodrigo): carregar numa marcação mostra «Caixa», que abre logo a venda com a consulta para pagar e faturar, sem abrir a janela toda. Só para quem regista pagamentos.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-12-22 | **Confirmar ou desmarcar a aula de Pilates pelo lembrete** (pedido do Rodrigo): o lembrete da aula traz o mesmo link das consultas; «Confirmo» aparece como «Confirmou» na aula; «Não posso ir» segue as regras de sempre do Pilates (com 24 h ou mais fica com reposição, com menos perde a aula) e o lugar passa para a lista de espera.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 2026-12-21 | **Margens por especialidade e por profissional** (opção C do Rodrigo): o administrador regista o custo de cada profissional (por mês, com encargos, ou por sessão para prestadores; mudar a partir de um mês guarda o histórico) e vê, em Relatórios → Margens, a receita, o custo e a margem de cada especialidade e de cada pessoa, e quanto sobra depois das outras despesas.                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-12-22 | **Preparar o arranque** (recomendação aceite pelo Rodrigo, «Podes avançar»): página «Pronto para arrancar?» em Definições → Dados com tudo o que falta para trocar o Zappy (o que se verifica sozinho e o que se marca à mão: contas Pro, emails, DPAs, perguntas ao jurista, ensaios) e **registo dos erros da plataforma** com notificação ao administrador, sem fornecedor novo e sem dados de clientes.                                                                                                                                                                                                                                                                                                                                          |
 
 ## Pendentes (precisam do Rodrigo)
 
