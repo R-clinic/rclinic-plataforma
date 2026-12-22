@@ -25,12 +25,27 @@ export default async function AgendaPage({
   if (session.state !== "ok") return null; // o layout já redirecionou
 
   const sp = await searchParams;
+  const supabase = await createClient();
+  // «Abrir marcação» na ficha do cliente / ficha clínica: a agenda abre no dia da
+  // marcação, com a janela dela aberta (o RLS decide se a pessoa a pode ver).
+  let openAppointmentId: string | undefined;
+  let openDay: string | undefined;
+  if (typeof sp.marcacao === "string" && isUuid(sp.marcacao)) {
+    const { data: a } = await supabase
+      .from("appointments")
+      .select("id, starts_at")
+      .eq("id", sp.marcacao)
+      .maybeSingle();
+    if (a) {
+      openAppointmentId = a.id;
+      openDay = dateKeyOf(new Date(a.starts_at));
+    }
+  }
   const view = parseView(sp.vista);
-  const dateKey = parseDateKey(sp.data, dateKeyOf(new Date()));
+  const dateKey = parseDateKey(sp.data, openDay ?? dateKeyOf(new Date()));
   const data = await loadAgenda(view, dateKey, session.staff.id);
 
   // Marcações feitas no portal que esperam pela receção (o RLS limita ao que a pessoa vê).
-  const supabase = await createClient();
   const { count: pendingOnline } = await supabase
     .from("appointments")
     .select("id", { count: "exact", head: true })
@@ -80,6 +95,7 @@ export default async function AgendaPage({
         weekSplit={parseWeekSplit(sp.divisao)}
         pickWaitlistId={typeof sp.espera === "string" ? sp.espera : undefined}
         bookFor={bookFor}
+        openAppointmentId={openAppointmentId}
       />
     </main>
   );
