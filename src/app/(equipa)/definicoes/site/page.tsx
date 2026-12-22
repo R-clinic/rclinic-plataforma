@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GoogleReviewsForm } from "@/components/settings/GoogleReviewsForm";
 import { SiteInfoForm } from "@/components/settings/SiteInfoForm";
 import { SiteTeamEditor } from "@/components/settings/SiteTeamEditor";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -70,6 +71,27 @@ export default async function SiteSettingsPage() {
             ersNumber: s.ers_number ?? "",
             pilatesInfo: s.pilates_info ?? "",
           }}
+        />
+      </section>
+
+      <section
+        aria-labelledby="google-reviews-title"
+        className="flex flex-col gap-4"
+      >
+        <h2 id="google-reviews-title" className="text-xl font-semibold">
+          Avaliações do Google
+        </h2>
+        <p className="text-muted text-sm">
+          A secção «O que dizem de nós» mostra as avaliações tal como estão no
+          Google, também as menos positivas. Antes de ligar, confirmar com o
+          jurista as regras da publicidade em saúde (dúvida 37).
+        </p>
+        <GoogleReviewsForm
+          initial={{
+            enabled: s.google_reviews_enabled,
+            placeId: s.google_place_id ?? "",
+          }}
+          hasKey={Boolean(clean(process.env.GOOGLE_PLACES_API_KEY))}
         />
       </section>
 

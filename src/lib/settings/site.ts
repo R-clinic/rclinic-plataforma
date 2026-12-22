@@ -128,3 +128,25 @@ export function parsePromo(v: PromoInput):
     },
   };
 }
+
+/** Avaliações do Google (Definições → Site): ligar exige o Place ID. */
+export function parseGoogleReviews(v: { enabled: boolean; placeId: string }):
+  | {
+      ok: true;
+      row: { google_reviews_enabled: boolean; google_place_id: string | null };
+    }
+  | { ok: false; message: string } {
+  const placeId = v.placeId.trim() || null;
+  if (placeId && !/^[A-Za-z0-9_-]{10,200}$/.test(placeId))
+    return {
+      ok: false,
+      message:
+        "O Place ID só tem letras, números, «_» e «-» (ex.: ChIJ…). Não é o link do mapa.",
+    };
+  if (v.enabled && !placeId)
+    return { ok: false, message: "Para ligar, falta o Place ID." };
+  return {
+    ok: true,
+    row: { google_reviews_enabled: v.enabled, google_place_id: placeId },
+  };
+}

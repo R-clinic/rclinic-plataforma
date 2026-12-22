@@ -245,6 +245,13 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   **Cache**: `loadSite()` usa `"use cache"` + `cacheTag(SITE_CACHE_TAG)` (1 h) com `createPublicClient()`;
   quem muda dados que o site mostra chama `updateTag(SITE_CACHE_TAG)` (Definições → Site, equipa).
   Testes do site criam dados pela página (escrever na BD por fora não limpa a cache).
+- **Avaliações do Google no site** (2026-12-22, `20270113090000_google_reviews.sql`): `site_settings.google_place_id` +
+  `google_reviews_enabled` (desligado; ligar exige o Place ID; Definições → Site, `GoogleReviewsForm`). A página inicial
+  mostra «O que dizem de nós» (`GoogleReviews`) só com `site_google_reviews()` (anon); as avaliações pedem-se a
+  `/api/avaliacoes` quando a secção se aproxima do ecrã → Places API (New) com `GOOGLE_PLACES_API_KEY` (só servidor),
+  **sem cache nem cópia** (regras do Google: só o Place ID se guarda). Responde sempre 200 (`ok: false` → a secção
+  desaparece). Até 5 pela ordem do Google, **nunca filtradas**, com autor (link do perfil), «Google Maps» (`translate="no"`),
+  «Ver todas» e «Deixar uma avaliação»; texto original (`parsePlaceReviews`, `src/lib/site/reviews.ts`). Dúvida 37.
 - **Pilates**: turmas (`class_templates`) geram aulas (`class_sessions`, 8 semanas à frente) ao
   abrir o Pilates (equipa ou cliente) com `generate_sessions`; cada aula ocupa o instrutor e bloqueia
   o estúdio em `occupancy`. Lugares fixos = `class_memberships` (inscrevem nas aulas futuras).
@@ -788,6 +795,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-22 | **Férias marcadas no calendário** (pedido do Rodrigo): em «O meu ponto e férias» escolhe-se o primeiro e o último dia a tocar num calendário (dois meses no computador, um no telemóvel, com os pedidos que já existem); as datas escritas continuam por baixo, ligadas ao calendário (`LeaveRangePicker`, `pickDay` em `src/lib/hr/year.ts`).                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 2026-12-22 | **Criar turma ou aula a partir da agenda do Pilates** (pedido do Rodrigo, opção escolhida no cartão): carregar numa hora livre mostra «Criar turma aqui» (repete todas as semanas, já com dia, hora e instrutor/estúdio) e «Aula só neste dia» (aula extra, sem lugares fixos). Só para quem gere o Pilates.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 2026-12-22 | **«Abrir marcação» na ficha do cliente e na ficha clínica** (pedido do Rodrigo, com a imagem da janela da marcação): um botão leva logo à janela da marcação de hoje (ou da próxima); sem marcação fica «Nova marcação». As marcações da lista da ficha também abrem ao carregar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-12-22 | **Avaliações do Google no site** (pedido do Rodrigo, maqueta aprovada): secção «O que dizem de nós» com a nota média, as avaliações tal como o Google as dá (também as menos positivas), «Ver todas no Google» e «Deixar uma avaliação»; ligada em Definições → Site, **desligada até o jurista responder** (dúvida 37) e até haver a chave do Google.                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ## Pendentes (precisam do Rodrigo)
 
@@ -808,6 +816,8 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   «Referência Multibanco».
 - Migração do Zappy: ver se o Zappy exporta também as **marcações**, os **packs/saldos** e as **fichas de tratamento**
   (e mandar só os **cabeçalhos**, sem dados de clientes). A importação real faz-se só em produção (Pro).
+- Avaliações do Google: mandar o link da Rclinic no Google Maps, criar a chave da Places API (New) na Google Cloud
+  (restrita a essa API, com limite diário) e pô-la na Vercel (`GOOGLE_PLACES_API_KEY`); ligar só depois do jurista (dúvida 37).
 - Contas Supabase e Vercel (guia: `docs/GUIA-CONTAS.md`) — planos gratuitos por agora. Ao passar a **Pro**:
   ligar a proteção contra palavras-passe divulgadas (Auth → "leaked password protection"), confirmar as cópias de segurança diárias
   e copiar os modelos de email (`supabase/templates/`) para Authentication → Email Templates.

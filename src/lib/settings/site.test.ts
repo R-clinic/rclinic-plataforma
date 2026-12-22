@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePromo, parseSiteInfo } from "./site";
+import { parseGoogleReviews, parsePromo, parseSiteInfo } from "./site";
 
 const empty = {
   address: "",
@@ -71,5 +71,33 @@ describe("parsePromo", () => {
         isActive: true,
       }).ok,
     ).toBe(false);
+  });
+});
+
+describe("parseGoogleReviews", () => {
+  it("ligar exige o Place ID; o link do mapa não serve", () => {
+    expect(parseGoogleReviews({ enabled: true, placeId: " " })).toEqual({
+      ok: false,
+      message: "Para ligar, falta o Place ID.",
+    });
+    expect(
+      parseGoogleReviews({
+        enabled: false,
+        placeId: "https://maps.app.goo.gl/abc",
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseGoogleReviews({ enabled: true, placeId: " ChIJ_exemplo_123 " }),
+    ).toEqual({
+      ok: true,
+      row: {
+        google_reviews_enabled: true,
+        google_place_id: "ChIJ_exemplo_123",
+      },
+    });
+    expect(parseGoogleReviews({ enabled: false, placeId: "" })).toEqual({
+      ok: true,
+      row: { google_reviews_enabled: false, google_place_id: null },
+    });
   });
 });

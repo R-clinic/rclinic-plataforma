@@ -40,6 +40,8 @@ export type SiteData = {
     short_label: string;
     description: string | null;
   }[];
+  /** Secção «O que dizem de nós» ligada (Definições → Site); as avaliações leem-se à parte. */
+  googleReviews: boolean;
 };
 
 export async function loadSite(): Promise<SiteData> {
@@ -51,14 +53,17 @@ export async function loadSite(): Promise<SiteData> {
     return emptySite();
   }
   const supabase = createPublicClient();
-  const [info, promos, team, disciplines] = await Promise.all([
+  const [info, promos, team, disciplines, reviews] = await Promise.all([
     supabase.rpc("site_info"),
     supabase.rpc("site_current_promotions"),
     supabase.rpc("site_team"),
     supabase.rpc("site_disciplines"),
+    supabase.rpc("site_google_reviews"),
   ]);
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
-  const failed = [info, promos, team, disciplines].find((r) => r.error);
+  const failed = [info, promos, team, disciplines, reviews].find(
+    (r) => r.error,
+  );
   if (failed?.error)
     throw new Error(
       `Erro ao ler o site: ${failed.error.code ?? ""} ${failed.error.message ?? ""}`,
@@ -91,6 +96,7 @@ export async function loadSite(): Promise<SiteData> {
       specialties: t.specialties ?? [],
     })),
     disciplines: disciplines.data ?? [],
+    googleReviews: typeof reviews.data === "string" && reviews.data !== "",
   };
 }
 
@@ -112,5 +118,6 @@ function emptySite(): SiteData {
     promotions: [],
     team: [],
     disciplines: [],
+    googleReviews: false,
   };
 }

@@ -5,6 +5,7 @@ import { SITE_CACHE_TAG } from "@/lib/site/data";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import {
+  parseGoogleReviews,
   parsePromo,
   parseSiteInfo,
   type PromoInput,
@@ -41,6 +42,33 @@ export async function saveSiteInfo(input: SiteInfoInput): Promise<Result> {
   updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Guardado. O site já mostra os dados novos." };
+}
+
+export async function saveGoogleReviews(input: {
+  enabled: boolean;
+  placeId: string;
+}): Promise<Result> {
+  const parsed = parseGoogleReviews({
+    enabled: input?.enabled === true,
+    placeId: str(input?.placeId),
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("site_settings")
+    .update(parsed.row)
+    .eq("id", true)
+    .select("id");
+  if (error) return { ok: false, message: "Não foi possível guardar." };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    message: parsed.row.google_reviews_enabled
+      ? "Guardado. O site já mostra as avaliações."
+      : "Guardado. As avaliações não aparecem no site.",
+  };
 }
 
 export async function savePromo(input: {
