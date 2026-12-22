@@ -498,3 +498,10 @@ Uma de cada vez, cada uma no seu pedido:
       parte verificada sozinha, parte marcada à mão.
 - [x] Erros da plataforma registados (servidor e navegador, sem dados de clientes) com notificação ao administrador.
 - [ ] Ir fechando a lista (contas Pro, Brevo, 2.º fator, jurista, ensaios, Zappy).
+
+## Marcações em stand-by (2026-12-22)
+
+Pedido do Rodrigo: guardar uma hora para um cliente que ainda não confirmou que vem. A marcação fica às riscas com
+«Stand-by», ocupa a hora, **nada é enviado ao cliente** (nem aviso nem lembrete; também não aparece na área de cliente)
+e a receção carrega em «Confirmar» quando ele disser que vem (escolha do Rodrigo). Sem resposta, a hora fica guardada
+até a receção decidir. Feito.

@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { assignLanes, limitLanes } from "@/lib/agenda/layout";
 import { snapMinutes } from "@/lib/agenda/booking";
 import {
+  isStandby,
+  STANDBY_LABEL,
+  standbyBackground,
+} from "@/lib/agenda/standby";
+import {
   type AgendaAppointment,
   type AgendaBlock,
   DAY_END_MIN as DEFAULT_END_MIN,
@@ -55,6 +60,20 @@ const STATUS_ICON: Partial<Record<AgendaAppointment["status"], string>> = {
   completed: " ✓✓",
   no_show: " ✕",
 };
+
+/** Etiqueta «Stand-by»: a hora está guardada até o cliente confirmar. */
+function StandbyBadge({ a }: { a: AgendaAppointment }) {
+  if (!isStandby(a)) return null;
+  return (
+    <span
+      data-testid="standby-badge"
+      title="Em stand-by: nada foi enviado ao cliente"
+      className="flex-none rounded-[4px] bg-[#fdf1dc] px-1 text-[10px] leading-[14px] font-bold text-[#7a4e0e]"
+    >
+      {STANDBY_LABEL}
+    </span>
+  );
+}
 
 /** Etiqueta «OK»: o cliente confirmou pelo link do lembrete. */
 function ConfirmedBadge({ a }: { a: AgendaAppointment }) {
@@ -564,6 +583,7 @@ export function TimeGrid({
                           e.dataTransfer.effectAllowed = "move";
                         }}
                         data-testid="appointment-card"
+                        data-standby={isStandby(a) ? "true" : undefined}
                         className="absolute z-[5] cursor-pointer overflow-hidden rounded-[9px] py-0.5 pr-1.5 pl-2.5 text-left leading-tight text-[#0b1f33] transition-shadow hover:ring-2 hover:ring-[#083050]/30 focus-visible:ring-2 focus-visible:ring-[#083050]"
                         style={{
                           top: top + 1,
@@ -572,7 +592,11 @@ export function TimeGrid({
                           // Por cima de um tempo bloqueado, deixa uma faixa à
                           // direita para se poder carregar no bloqueio.
                           width: `calc(${w}% - ${overBlock(a) && lane.lane === lane.lanes - 1 ? 26 : 6}px)`,
-                          background: a.status === "pending" ? "#ffffff" : s.bg,
+                          background: isStandby(a)
+                            ? standbyBackground(s.dot)
+                            : a.status === "pending"
+                              ? "#ffffff"
+                              : s.bg,
                           border:
                             a.status === "pending"
                               ? `1.5px dashed ${s.dot}`
@@ -606,6 +630,7 @@ export function TimeGrid({
                             <span className="text-[#33475a]">
                               {STATUS_ICON[a.status] ?? ""}
                             </span>
+                            <StandbyBadge a={a} />
                             <ConfirmedBadge a={a} />
                           </span>
                         ) : (
@@ -622,6 +647,7 @@ export function TimeGrid({
                                 {a.specLabel}
                               </span>
                               {STATUS_ICON[a.status] ?? ""}
+                              <StandbyBadge a={a} />
                               <ConfirmedBadge a={a} />
                             </span>
                             <span className="block truncate text-xs font-semibold">

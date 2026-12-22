@@ -108,7 +108,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
                       ) : (
                         <span className="font-semibold">{r.clientName}</span>
                       )}
-                      <span className="rounded-full bg-[#f1f4f8] px-2 py-0.5 text-xs font-semibold text-[#33475a]">
+                      <span
+                        data-testid={r.standby ? "today-standby" : undefined}
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.standby ? "bg-[#fdf1dc] text-[#7a4e0e]" : "bg-[#f1f4f8] text-[#33475a]"}`}
+                      >
                         {r.statusLabel}
                       </span>
                       {r.confirmedByClient && !r.done ? (

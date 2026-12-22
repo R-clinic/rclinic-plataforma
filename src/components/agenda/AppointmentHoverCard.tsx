@@ -1,6 +1,7 @@
 "use client";
 
-import { STATUS_LABELS, type AgendaAppointment } from "@/lib/agenda/types";
+import type { AgendaAppointment } from "@/lib/agenda/types";
+import { statusLabel } from "@/lib/agenda/standby";
 import {
   clientConfirmedText,
   reminderEmpty,
@@ -51,7 +52,7 @@ export function AppointmentHoverCard({
       <div className="flex items-start justify-between gap-2">
         <p className="font-bold">{appt.clientName}</p>
         <span className="flex-none rounded-full bg-[#f1f4f8] px-2 py-0.5 text-[11px] font-semibold text-[#083050]">
-          {STATUS_LABELS[appt.status]}
+          {statusLabel(appt)}
         </span>
       </div>
       {appt.clientPhone || appt.clientEmail ? (

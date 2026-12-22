@@ -8,6 +8,7 @@ import {
   cancelSeriesFrom,
   saveInternalNote,
   setAppointmentDiscount,
+  confirmStandby,
   setAppointmentStatus,
 } from "@/app/(equipa)/agenda/actions";
 import {
@@ -21,6 +22,7 @@ import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { formatEuros } from "@/lib/money";
 import { clientConfirmedText } from "@/lib/agenda/reminder";
+import { isStandby, standbyText, statusLabel } from "@/lib/agenda/standby";
 import {
   documentBlockText,
   type AppointmentDocument,
@@ -84,6 +86,7 @@ export function AppointmentDialog({
   const [note, setNote] = useState(appt.internalNote ?? "");
   const [confirmCancel, setConfirmCancel] = useState(Boolean(startCancel));
   const [notifyCancel, setNotifyCancel] = useState(true);
+  const [notifyConfirm, setNotifyConfirm] = useState(true);
   const [selling, setSelling] = useState(false);
   const [paidTick, setPaidTick] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -125,6 +128,19 @@ export function AppointmentDialog({
 
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
+
+  function confirmNow() {
+    setError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await confirmStandby(appt.id, notifyConfirm);
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved("Confirmada: saiu do stand-by");
+        onChanged();
+      }
+    });
+  }
 
   function changeStatus(status: AppointmentStatus, notify = false) {
     setError(null);
@@ -483,10 +499,7 @@ export function AppointmentDialog({
             <span className="text-muted text-sm">
               Estado
               <span className="sr-only">
-                :{" "}
-                <span data-testid="appt-status">
-                  {STATUS_LABELS[appt.status]}
-                </span>
+                : <span data-testid="appt-status">{statusLabel(appt)}</span>
               </span>
             </span>
             {clientConfirmedText(appt) ? (
@@ -496,6 +509,36 @@ export function AppointmentDialog({
               >
                 ✓ {clientConfirmedText(appt)}
               </p>
+            ) : null}
+            {standbyText(appt) ? (
+              <div
+                data-testid="appt-standby"
+                className="flex flex-col gap-2 rounded-xl bg-[#fdf1dc] px-3 py-2.5 text-sm text-[#5c3a08]"
+              >
+                <p className="font-semibold">{standbyText(appt)}</p>
+                {canManage ? (
+                  <>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={notifyConfirm}
+                        onChange={(e) => setNotifyConfirm(e.target.checked)}
+                      />
+                      Avisar o cliente por email ao confirmar
+                    </label>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={confirmNow}
+                      data-testid="appt-standby-confirm"
+                      className="h-11 rounded-xl bg-[#083050] px-4 font-semibold text-white"
+                    >
+                      Confirmar (o cliente vem)
+                    </button>
+                  </>
+                ) : null}
+              </div>
             ) : null}
             {STATUS_ORDER.map((s) => {
               const on = appt.status === s;
@@ -518,7 +561,7 @@ export function AppointmentDialog({
                   }
                 >
                   {on ? "● " : ""}
-                  {STATUS_LABELS[s]}
+                  {on ? statusLabel(appt) : STATUS_LABELS[s]}
                 </button>
               );
             })}
@@ -557,15 +600,21 @@ export function AppointmentDialog({
                   className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm"
                 >
                   <span>Cancelar esta marcação? A hora fica livre.</span>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="size-5"
-                      checked={notifyCancel}
-                      onChange={(e) => setNotifyCancel(e.target.checked)}
-                    />
-                    Avisar o cliente por email
-                  </label>
+                  {isStandby(appt) ? (
+                    <p className="text-muted text-sm">
+                      Em stand-by: o cliente não recebe nenhum email.
+                    </p>
+                  ) : (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={notifyCancel}
+                        onChange={(e) => setNotifyCancel(e.target.checked)}
+                      />
+                      Avisar o cliente por email
+                    </label>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
