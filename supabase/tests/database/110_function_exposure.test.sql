@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(94);
+select plan(97);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -50,6 +50,7 @@ select throws_ok($$ select public.pilates_cancel_enrollment(gen_random_uuid(), f
 select throws_ok($$ select public.pilates_set_attendance(gen_random_uuid(), 'attended') $$, '42501', null, 'pilates_set_attendance');
 select throws_ok($$ select public.pilates_cancel_session(gen_random_uuid(), 'x') $$, '42501', null, 'pilates_cancel_session');
 select throws_ok($$ select public.pilates_update_session(gen_random_uuid(), 1::smallint, gen_random_uuid()) $$, '42501', null, 'pilates_update_session');
+select throws_ok($$ select public.pilates_session_create(gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), now() + interval '1 day', 50::smallint, 4::smallint) $$, '42501', null, 'pilates_session_create');
 select throws_ok($$ select public.pilates_add_membership(gen_random_uuid(), gen_random_uuid(), current_date) $$, '42501', null, 'pilates_add_membership');
 select throws_ok($$ select public.pilates_end_membership(gen_random_uuid(), current_date) $$, '42501', null, 'pilates_end_membership');
 select throws_ok($$ select public.pilates_waitlist_add(gen_random_uuid(), gen_random_uuid(), null) $$, '42501', null, 'pilates_waitlist_add');
@@ -131,6 +132,8 @@ select is_empty($$ select * from public.leave_documents_list(gen_random_uuid()) 
 select is_empty($$ select * from public.appointment_reminders(array[gen_random_uuid()]) $$, 'appointment_reminders vazio');
 select is_empty($$ select * from public.clients_overview() $$, 'clients_overview vazio');
 select throws_ok($$ select public.log_clients_export() $$, '42501', null, 'log_clients_export');
+select throws_ok($$ select public.document_email_start('presence', gen_random_uuid(), null, now(), now() + interval '1 hour') $$, '42501', null, 'document_email_start');
+select throws_ok($$ select * from public.document_emails_list(gen_random_uuid(), null) $$, '42501', null, 'document_emails_list');
 select throws_ok($$ select public.client_merge(gen_random_uuid(), gen_random_uuid()) $$, '42501', null, 'client_merge');
 select throws_ok($$ select public.client_merge_preview(gen_random_uuid(), gen_random_uuid()) $$, '42501', null, 'client_merge_preview');
 select is((select public.leave_working_days(gen_random_uuid(), current_date, current_date + 7)), 0,

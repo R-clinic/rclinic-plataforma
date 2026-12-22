@@ -1531,6 +1531,80 @@ export type Database = {
           },
         ];
       };
+      document_emails: {
+        Row: {
+          appointment_id: string | null;
+          client_id: string;
+          companion: boolean;
+          created_at: string;
+          created_by: string;
+          document_id: string | null;
+          error: string | null;
+          id: string;
+          kind: string;
+          presence_from: string | null;
+          presence_to: string | null;
+          sent_at: string | null;
+          status: string;
+          with_specialty: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id?: string | null;
+          client_id: string;
+          companion?: boolean;
+          created_at?: string;
+          created_by: string;
+          document_id?: string | null;
+          error?: string | null;
+          id?: string;
+          kind: string;
+          presence_from?: string | null;
+          presence_to?: string | null;
+          sent_at?: string | null;
+          status?: string;
+          with_specialty?: boolean;
+        };
+        Update: {
+          appointment_id?: string | null;
+          client_id?: string;
+          companion?: boolean;
+          created_at?: string;
+          created_by?: string;
+          document_id?: string | null;
+          error?: string | null;
+          id?: string;
+          kind?: string;
+          presence_from?: string | null;
+          presence_to?: string | null;
+          sent_at?: string | null;
+          status?: string;
+          with_specialty?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_emails_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "document_emails_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "document_emails_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       exercises: {
         Row: {
           created_at: string;
@@ -4608,6 +4682,34 @@ export type Database = {
         }[];
       };
       cron_secret_valid: { Args: { p_secret: string }; Returns: boolean };
+      document_email_mark: {
+        Args: { p_error: string; p_id: string; p_status: string };
+        Returns: undefined;
+      };
+      document_email_start: {
+        Args: {
+          p_appointment: string;
+          p_companion?: boolean;
+          p_document: string;
+          p_from?: string;
+          p_kind: string;
+          p_specialty?: boolean;
+          p_to?: string;
+        };
+        Returns: string;
+      };
+      document_email_target: { Args: { p_id: string }; Returns: Json };
+      document_emails_list: {
+        Args: { p_appointment: string; p_document: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          presence_from: string;
+          presence_to: string;
+          sent_by: string;
+          status: string;
+        }[];
+      };
       expense_add: {
         Args: {
           p_amount_cents: number;
@@ -5025,6 +5127,17 @@ export type Database = {
           p_price_cents: number;
           p_product: string;
           p_reason: string;
+        };
+        Returns: string;
+      };
+      pilates_session_create: {
+        Args: {
+          p_capacity: number;
+          p_duration: number;
+          p_resource: string;
+          p_service: string;
+          p_staff: string;
+          p_starts: string;
         };
         Returns: string;
       };

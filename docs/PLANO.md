@@ -146,6 +146,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Equipa (menu **Pilates**, endereço `/aulas`): semana de aulas, janela da aula (presenças,
       juntar aluno, desmarcar, lista de espera, cancelar aula), turmas e lugares fixos,
       mensalidades (pagamentos), acerto anual; Pilates na ficha do cliente; Definições → Pilates.
+- [x] Agenda do Pilates: carregar numa hora livre → «Criar turma aqui» ou «Aula só neste dia» (2026-12-22).
 - [x] Portal (**Pilates**): as minhas aulas, desmarcar (com/sem reposição), usar reposições,
       lista de espera e aceitar vagas, aula experimental.
 - [x] Avisos por SMS/email quando abre uma vaga (Fase 4, 2026-12-02; em modo de teste até haver
@@ -393,6 +394,8 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] N.º de cédula profissional na ficha da equipa.
 - [x] (2026-12-19) Inaptidão e pedido de sessões a partir da marcação também para o administrador e a receção
       (sempre) e outros profissionais com motivo; assina quem emite; carimbo da empresa em todas as declarações.
+- [x] (2026-12-22) Declarações por email (PDF em anexo, para o email da ficha; dúvida 36) e horas da declaração de
+      presença editáveis.
 
 ### Fase 6C — progresso (2026-11-29)
 
