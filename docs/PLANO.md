@@ -491,6 +491,7 @@ Uma de cada vez, cada uma no seu pedido:
 - [x] 6. Relatório de ocupação por profissional e taxa de faltas (Relatórios → Ocupação: parte do horário marcada, grelha dia × hora, onde há mais vagas, por semana, faltas e desmarcações tardias; exportar).
 - [x] 7. Chamar de volta quem deixou de vir: email automático «Há algum tempo que não nos visita» (Definições → Mensagens; só com autorização de promoções por email, nunca pela ficha clínica, nunca Psicologia, um por ano, desligado por omissão).
 - [x] 8. Agenda pessoal no calendário do telemóvel (só «Ocupado», sem nomes) — A minha conta → «Agenda no calendário».
+- [x] Extra (2026-12-22): lista «Contactar» no «Hoje» e na marcação — quem faltou ou desmarcou tarde, até a receção registar o contacto (7 dias).
 
 ## Preparar o arranque (2026-12-22)
 
