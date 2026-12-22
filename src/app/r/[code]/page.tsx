@@ -5,6 +5,8 @@ import {
   REPLY_CODE,
   cancelWarning,
   parseReplyState,
+  parseReplyWhat,
+  replyNoun,
   replyResultText,
 } from "@/lib/messages/reply";
 import { displayPhone } from "@/lib/messages/text";
@@ -14,13 +16,14 @@ import { formatLongDateTime } from "@/lib/time/format";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "A sua consulta",
+  title: "A sua marcação",
   robots: { index: false, follow: false },
 };
 
 /**
- * Link do lembrete: confirmar ou desmarcar sem entrar. Só mostra o dia e a hora
- * (nunca o serviço, o profissional nem o nome), porque quem tiver o link vê a página.
+ * Link do lembrete (consulta ou aula de Pilates): confirmar ou desmarcar sem entrar.
+ * Só mostra o dia e a hora (nunca o serviço, a aula, o profissional nem o nome),
+ * porque quem tiver o link vê a página.
  */
 export default async function ReminderReplyPage({
   params,
@@ -36,6 +39,7 @@ export default async function ReminderReplyPage({
   ]);
   const info = data?.[0] ?? null;
   const state = parseReplyState(info?.state);
+  const what = parseReplyWhat(info?.what);
   const phone = site?.[0]?.phone_e164 ?? null;
   const phoneText = displayPhone(phone);
 
@@ -50,7 +54,7 @@ export default async function ReminderReplyPage({
         className="h-9 w-auto self-start"
       />
       <h1 className="text-2xl font-bold tracking-tight text-[#083050]">
-        A sua consulta
+        A sua {replyNoun(what)}
       </h1>
       {info?.starts_at ? (
         <p
@@ -63,13 +67,19 @@ export default async function ReminderReplyPage({
       {state === "open" && info ? (
         <ReminderReplyButtons
           code={code}
-          warning={cancelWarning(info.late, info.cutoff_hours)}
+          what={what}
+          warning={cancelWarning(
+            info.late,
+            info.cutoff_hours,
+            what,
+            info.makeup,
+          )}
         />
       ) : (
         <p role="status" data-testid="reply-result">
           {state === "confirmed"
-            ? "Já confirmou esta consulta. Obrigado!"
-            : replyResultText(state)}
+            ? `Já confirmou esta ${replyNoun(what)}. Obrigado!`
+            : replyResultText(state, what)}
         </p>
       )}
       {phone && phoneText ? (

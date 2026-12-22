@@ -402,6 +402,7 @@ export type Database = {
       class_enrollments: {
         Row: {
           cancelled_at: string | null;
+          client_confirmed_at: string | null;
           client_id: string;
           created_at: string;
           created_by: string | null;
@@ -417,6 +418,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           cancelled_at?: string | null;
+          client_confirmed_at?: string | null;
           client_id: string;
           created_at?: string;
           created_by?: string | null;
@@ -431,6 +433,7 @@ export type Database = {
         };
         Update: {
           cancelled_at?: string | null;
+          client_confirmed_at?: string | null;
           client_id?: string;
           created_at?: string;
           created_by?: string | null;
@@ -5031,8 +5034,10 @@ export type Database = {
         Returns: {
           cutoff_hours: number;
           late: boolean;
+          makeup: boolean;
           starts_at: string;
           state: string;
+          what: string;
         }[];
       };
       report_activity: {

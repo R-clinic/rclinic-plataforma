@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/supabase/env";
 import { providersFromEnv } from "./providers";
+import { reminderReplyUrl } from "./reply";
 import {
   type ClinicInfo,
   parseDetails,
@@ -73,10 +74,7 @@ export async function dispatchMessages(
           ? { subject: r.campaign_subject, body: r.campaign_body }
           : null,
       unsubUrl,
-      replyUrl:
-        r.kind === "reminder" && r.reply_code
-          ? `${base}/r/${r.reply_code}`
-          : null,
+      replyUrl: reminderReplyUrl(r.kind, r.reply_code, base),
       surveyUrl:
         r.kind === "survey" && r.reply_code
           ? `${base}/inquerito/${r.reply_code}`

@@ -2,7 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { reminderReplyAction } from "@/app/r/actions";
-import { type ReplyState, replyResultText } from "@/lib/messages/reply";
+import {
+  type ReplyState,
+  type ReplyWhat,
+  replyNoun,
+  replyResultText,
+} from "@/lib/messages/reply";
 
 /**
  * «Confirmo que vou» / «Não posso ir» (com um segundo passo para desmarcar).
@@ -10,9 +15,11 @@ import { type ReplyState, replyResultText } from "@/lib/messages/reply";
  */
 export function ReminderReplyButtons({
   code,
+  what,
   warning,
 }: {
   code: string;
+  what: ReplyWhat;
   warning: string;
 }) {
   const [result, setResult] = useState<ReplyState | null>(null);
@@ -29,7 +36,7 @@ export function ReminderReplyButtons({
         data-testid="reply-result"
         className="shadow-card rounded-[22px] bg-white p-5 text-lg"
       >
-        {replyResultText(result)}
+        {replyResultText(result, what)}
       </p>
     );
 
@@ -40,7 +47,7 @@ export function ReminderReplyButtons({
         data-testid="reply-cancel-confirm"
       >
         <p className="text-lg font-semibold text-[#083050]">
-          Desmarcar esta consulta?
+          Desmarcar esta {replyNoun(what)}?
         </p>
         <p className="text-[#5b6b7a]">{warning}</p>
         <div className="flex flex-col gap-3 sm:flex-row">

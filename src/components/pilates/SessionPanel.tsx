@@ -80,6 +80,15 @@ export function SessionPanel({
                   <span className={`${pill} bg-[#f3f0ea] text-[#33475a]`}>
                     {KIND_LABEL[e.kind]}
                   </span>
+                  {e.status === "booked" && e.confirmedAt && (
+                    <span
+                      className={`${pill} bg-[#e8f4ee] text-[#1f5139]`}
+                      data-testid="enrollment-confirmed"
+                      title="Confirmou pelo link do lembrete"
+                    >
+                      Confirmou
+                    </span>
+                  )}
                   {e.status !== "booked" && (
                     <span
                       className={`${pill} ${e.status === "attended" ? "bg-[#e8f4ee] text-[#1f5139]" : "bg-[#fdecec] text-[#8a1c1c]"}`}
