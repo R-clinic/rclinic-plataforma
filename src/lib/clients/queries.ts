@@ -1,6 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { AppointmentStatus } from "@/lib/agenda/types";
+import { pickCurrentAppointment } from "@/lib/agenda/open-link";
+import { dateKeyOf, fromLocal } from "@/lib/time/lisbon";
 import { idsByContact, loadContacts } from "./contacts";
 import {
   CLIENT_STATUSES,
@@ -209,4 +211,39 @@ export async function clientStanding(c: {
       : "potential",
     lastVisit: row.last_visit,
   };
+}
+
+/**
+ * Marcação a abrir a partir da ficha (a de hoje ou a próxima; `pickCurrentAppointment`).
+ * O RLS decide: quem só vê a própria agenda só encontra as suas.
+ */
+export async function clientCurrentAppointment(
+  id: string,
+): Promise<{ id: string; startsAt: string; today: boolean } | null> {
+  const supabase = await createClient();
+  const now = new Date();
+  const { data } = await supabase
+    .from("appointments")
+    .select("id, starts_at, ends_at, status")
+    .eq("client_id", id)
+    .not("status", "in", "(cancelled_on_time,cancelled_late)")
+    .gte("starts_at", fromLocal(dateKeyOf(now)).toISOString())
+    .order("starts_at")
+    .limit(20);
+  const picked = pickCurrentAppointment(
+    (data ?? []).map((a) => ({
+      id: a.id,
+      startsAt: a.starts_at,
+      endsAt: a.ends_at,
+      status: a.status,
+    })),
+    now,
+  );
+  return picked
+    ? {
+        id: picked.appt.id,
+        startsAt: picked.appt.startsAt,
+        today: picked.today,
+      }
+    : null;
 }

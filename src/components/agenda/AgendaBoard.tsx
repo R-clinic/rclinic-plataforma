@@ -94,6 +94,7 @@ export function AgendaBoard({
   weekSplit = "juntos",
   pickWaitlistId,
   bookFor,
+  openAppointmentId,
 }: {
   data: AgendaData;
   step: AgendaStep;
@@ -104,6 +105,8 @@ export function AgendaBoard({
   pickWaitlistId?: string;
   /** «Nova marcação» na ficha do cliente: escolher a hora para este cliente. */
   bookFor?: ClientHit;
+  /** «Abrir marcação» na ficha do cliente / ficha clínica: abre esta marcação. */
+  openAppointmentId?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -149,6 +152,20 @@ export function AgendaBoard({
   } | null>(null);
   const [blockDialog, setBlockDialog] = useState<BlockDialogMode | null>(null);
   const closeSlot = useCallback(() => setSlot(null), []);
+  // Vindo da ficha (`?marcacao=`): abre a janela da marcação e tira o parâmetro do
+  // endereço, para que fechar a janela (ou atualizar a página) não a volte a abrir.
+  useEffect(() => {
+    if (!openAppointmentId) return;
+    if (data.appointments.some((a) => a.id === openAppointmentId))
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- abrir a marcação pedida no endereço
+      setOpenId(openAppointmentId);
+    const q = new URLSearchParams(window.location.search);
+    q.delete("marcacao");
+    q.set("data", data.dateKey);
+    router.replace(`${pathname}?${q.toString()}`, { scroll: false });
+    // Só quando chega um pedido novo; os dados mudam a cada atualização.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openAppointmentId]);
   const picking = pickWaitlistId
     ? data.waitlist.entries.find((e) => e.id === pickWaitlistId)
     : undefined;
