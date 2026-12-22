@@ -143,6 +143,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Equipa (menu **Pilates**, endereço `/aulas`): semana de aulas, janela da aula (presenças,
       juntar aluno, desmarcar, lista de espera, cancelar aula), turmas e lugares fixos,
       mensalidades (pagamentos), acerto anual; Pilates na ficha do cliente; Definições → Pilates.
+- [x] Agenda do Pilates: carregar numa hora livre → «Criar turma aqui» ou «Aula só neste dia» (2026-12-22).
 - [x] Portal (**Pilates**): as minhas aulas, desmarcar (com/sem reposição), usar reposições,
       lista de espera e aceitar vagas, aula experimental.
 - [x] Avisos por SMS/email quando abre uma vaga (Fase 4, 2026-12-02; em modo de teste até haver

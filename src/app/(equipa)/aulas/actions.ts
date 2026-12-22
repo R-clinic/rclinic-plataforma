@@ -22,6 +22,10 @@ import {
 import { formatEuros } from "@/lib/money";
 import { formatDateKey } from "@/lib/time/format";
 import { loadPlanSuggestion } from "@/lib/pilates/queries";
+import {
+  parseSingleSession,
+  type SingleSessionInput,
+} from "@/lib/pilates/slot";
 import type { PlanSuggestion } from "@/lib/pilates/products";
 
 type R = { ok: boolean; message: string };
@@ -166,6 +170,30 @@ export async function waitlistCancel(entryId: string): Promise<R> {
     { p_entry: entryId },
     "Saiu da lista de espera.",
   );
+}
+
+/** Aula só num dia (sem turma), a partir da agenda do Pilates. */
+export async function createSingleSession(
+  values: SingleSessionInput,
+): Promise<R & { id?: string }> {
+  const parsed = parseSingleSession({
+    serviceId: str(values?.serviceId),
+    staffId: str(values?.staffId),
+    resourceId: str(values?.resourceId),
+    day: str(values?.day),
+    time: str(values?.time),
+    durationMin: str(values?.durationMin),
+    capacity: str(values?.capacity),
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(
+    "pilates_session_create",
+    parsed.args,
+  );
+  if (error) return { ok: false, message: pilatesError(error) };
+  refresh();
+  return { ok: true, message: "Aula criada.", id: data };
 }
 
 // --- Turmas e lugares fixos ------------------------------------------------------

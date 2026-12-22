@@ -5124,6 +5124,17 @@ export type Database = {
         };
         Returns: string;
       };
+      pilates_session_create: {
+        Args: {
+          p_capacity: number;
+          p_duration: number;
+          p_resource: string;
+          p_service: string;
+          p_staff: string;
+          p_starts: string;
+        };
+        Returns: string;
+      };
       pilates_set_attendance: {
         Args: {
           p_enrollment: string;
