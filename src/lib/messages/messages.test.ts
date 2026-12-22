@@ -4,6 +4,8 @@ import {
   campaignSmsText,
   type ClinicInfo,
   fillName,
+  overdueMonthsText,
+  parseOverdueDetails,
   parseDetails,
   renderEmail,
   renderPush,
@@ -447,5 +449,80 @@ describe("providersFromEnv (notificações)", () => {
         VAPID_SUBJECT: "mailto:geral@exemplo.pt",
       }).push.live,
     ).toBe(true);
+  });
+});
+
+describe("mensalidade por pagar (email)", () => {
+  const now = new Date("2026-12-14T10:00:00Z");
+  const base = {
+    kind: "pilates_overdue" as const,
+    channel: "email" as const,
+    firstName: "Ana",
+    startsAt: null,
+    offerExpiresAt: null,
+    now,
+  };
+  it("lê os detalhes da BD com cuidado", () => {
+    expect(
+      parseOverdueDetails({
+        months: ["2026-12-01"],
+        cents: 4000,
+        online: true,
+      }),
+    ).toEqual({ months: ["2026-12-01"], cents: 4000, online: true });
+    expect(parseOverdueDetails({ months: [], cents: 4000 })).toBeNull();
+    expect(parseOverdueDetails({ months: ["x"], cents: 4000 })).toBeNull();
+    expect(
+      parseOverdueDetails({ months: ["2026-12-01"], cents: 0 }),
+    ).toBeNull();
+    expect(parseOverdueDetails(null)).toBeNull();
+  });
+  it("junta os meses numa frase", () => {
+    expect(overdueMonthsText(["2026-12-01"])).toBe("dezembro de 2026");
+    expect(overdueMonthsText(["2026-12-01", "2026-11-01"])).toBe(
+      "novembro e dezembro de 2026",
+    );
+    expect(overdueMonthsText(["2026-12-01", "2027-01-01"])).toBe(
+      "dezembro de 2026 e janeiro de 2027",
+    );
+  });
+  it("um mês: mês e valor, sem «Pilates», sem link sem pagamentos online", () => {
+    const e = renderEmail(
+      {
+        ...base,
+        overdue: { months: ["2026-12-01"], cents: 4000, online: false },
+      },
+      clinic,
+    );
+    expect(e.subject).toBe("Rclinic — mensalidade por pagar");
+    expect(e.text).toContain("Olá Ana,");
+    expect(e.text).toMatch(
+      /A mensalidade de dezembro de 2026 ainda não está paga \(40,00\s€\)/,
+    );
+    expect(e.text).toContain("Pode pagar na receção");
+    expect(e.text).not.toContain("/pagamentos");
+    expect(e.text).not.toMatch(/pilates|aula|fisio/i);
+  });
+  it("vários meses e pagamento online: total e link para pagar", () => {
+    const e = renderEmail(
+      {
+        ...base,
+        overdue: {
+          months: ["2026-11-01", "2026-12-01"],
+          cents: 8000,
+          online: true,
+        },
+      },
+      clinic,
+    );
+    expect(e.text).toMatch(
+      /As mensalidades de novembro e dezembro de 2026 ainda não estão pagas \(total 80,00\s€\)/,
+    );
+    expect(e.text).toContain(
+      "Pagar: https://agenda.rclinicvagos.pt/cliente/pagamentos",
+    );
+    expect(e.html).toContain(
+      'href="https://agenda.rclinicvagos.pt/cliente/pagamentos"',
+    );
   });
 });
