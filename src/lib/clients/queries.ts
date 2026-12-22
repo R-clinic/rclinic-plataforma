@@ -119,6 +119,8 @@ export type ClientAppointment = {
   id: string;
   startsAt: string;
   status: AppointmentStatus;
+  /** Em stand-by desde (null = não está). */
+  standbyAt: string | null;
   staffName: string;
   serviceName: string;
 };
@@ -130,7 +132,7 @@ export async function clientAppointments(
 ): Promise<{ upcoming: ClientAppointment[]; past: ClientAppointment[] }> {
   const supabase = await createClient();
   const now = new Date().toISOString();
-  const sel = `id, starts_at, status,
+  const sel = `id, starts_at, status, standby_at,
     staff:staff_members!appointments_staff_id_fkey(display_name),
     service:services(name)`;
   const [up, past] = await Promise.all([
@@ -154,6 +156,7 @@ export async function clientAppointments(
       id: a.id,
       startsAt: a.starts_at,
       status: a.status,
+      standbyAt: a.standby_at,
       staffName: a.staff?.display_name ?? "—",
       serviceName: a.service?.name ?? "—",
     }));

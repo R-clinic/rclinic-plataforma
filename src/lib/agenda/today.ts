@@ -5,7 +5,7 @@
  * Só lógica pura: as leituras estão em `today-data.ts`.
  */
 import type { AppointmentStatus } from "./types";
-import { STATUS_LABELS } from "./types";
+import { isStandby, statusLabel } from "./standby";
 
 export type TodayAppointment = {
   id: string;
@@ -18,6 +18,8 @@ export type TodayAppointment = {
   staffColor: string;
   serviceName: string;
   confirmedByClient: boolean;
+  /** Em stand-by desde (hora guardada até o cliente confirmar). */
+  standbyAt?: string | null;
 };
 
 export type TodayFacts = {
@@ -29,6 +31,7 @@ export type TodayFacts = {
 
 export type TodayRow = TodayAppointment & {
   statusLabel: string;
+  standby: boolean;
   debtCents: number;
   questionnairePending: boolean;
   packAlerts: string[];
@@ -66,7 +69,14 @@ export function buildToday(
       const c = a.clientId ?? "";
       return {
         ...a,
-        statusLabel: STATUS_LABELS[a.status],
+        statusLabel: statusLabel({
+          status: a.status,
+          standbyAt: a.standbyAt ?? null,
+        }),
+        standby: isStandby({
+          status: a.status,
+          standbyAt: a.standbyAt ?? null,
+        }),
         debtCents: facts.debts.get(c) ?? 0,
         questionnairePending: facts.questionnairePending.has(a.id),
         packAlerts: facts.packAlerts.get(c) ?? [],

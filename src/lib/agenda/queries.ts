@@ -70,7 +70,7 @@ export async function loadAgenda(
       .from("appointments")
       .select(
         `id, starts_at, ends_at, status, staff_id, resource_id, internal_note, allow_overlap, series_id,
-         price_cents, discount_cents, discount_id, source, created_at, updated_at, client_confirmed_at,
+         price_cents, discount_cents, discount_id, source, created_at, updated_at, client_confirmed_at, standby_at,
          client:clients(id, full_name, agenda_note,
            client_insurances(is_active, valid_until, insurer:insurers(name))),
          service:services(id, name, discipline:disciplines(short_label))`,
@@ -225,6 +225,7 @@ export async function loadAgenda(
       clientEmail: contacts.get(a.client?.id ?? "")?.email ?? null,
       reminders: reminders.get(a.id) ?? [],
       clientConfirmedAt: a.client_confirmed_at,
+      standbyAt: a.standby_at,
       agendaNote: a.client?.agenda_note ?? null,
       attendance: attendanceText(attendance.get(a.client?.id ?? "")),
       attendanceSerious: attendanceSerious(attendance.get(a.client?.id ?? "")),

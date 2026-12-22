@@ -58,6 +58,35 @@ export async function setAppointmentStatus(
   return { ok: true };
 }
 
+/**
+ * Stand-by → «Confirmada» (o cliente disse que vem). Com «Avisar o cliente», só agora sai
+ * o email da marcação (enquanto estava em stand-by não se enviou nada).
+ */
+export async function confirmStandby(
+  id: string,
+  notify = false,
+): Promise<ActionResult> {
+  if (!UUID.test(id))
+    return { ok: false, kind: "invalid", message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({ status: "confirmed" })
+    .eq("id", id)
+    .eq("status", "pending")
+    .not("standby_at", "is", null)
+    .select("id");
+  if (error) return { ok: false, ...agendaError(error) };
+  if (!data?.length)
+    return {
+      ok: false,
+      kind: "invalid",
+      message: "Esta marcação já não está em stand-by.",
+    };
+  if (notify === true) await notifyClient(supabase, null, [id], "created");
+  return { ok: true };
+}
+
 export async function saveInternalNote(
   id: string,
   note: string,
@@ -323,7 +352,9 @@ function insertAppointment(
       resource_id: b.resourceId,
       starts_at: startsAt,
       ends_at: endsAt,
-      status: "confirmed",
+      // Stand-by = «Por confirmar» com a hora do stand-by (a BD põe a hora certa).
+      status: b.standby ? "pending" : "confirmed",
+      standby_at: b.standby ? new Date().toISOString() : null,
       source: "staff",
       price_cents: service.price_cents,
       internal_note: b.internalNote || null,

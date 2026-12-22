@@ -1,5 +1,6 @@
 "use client";
 
+import { standbyBackground } from "@/lib/agenda/standby";
 import { discountUsable } from "@/lib/settings/discounts";
 import {
   useCallback,
@@ -1065,6 +1066,14 @@ export function AgendaBoard({
               className="h-2.5 w-4 rounded-sm border-[1.5px] border-dashed border-[#4a5b6b]"
             />
             Por confirmar
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-4 rounded-sm border-[1.5px] border-dashed border-[#4a5b6b]"
+              style={{ background: standbyBackground("#4a5b6b") }}
+            />
+            Stand-by (nada enviado ao cliente)
           </span>
           <span className="flex items-center gap-1.5">
             <span
