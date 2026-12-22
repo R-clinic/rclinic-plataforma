@@ -4,6 +4,7 @@ import {
   openAppointment,
   showOnlyStaff,
   type AgendaFixture,
+  agendaOptions,
 } from "./helpers/agenda";
 import { signInAsNewStaff } from "./helpers/session";
 import { deleteTestUser, hasSupabase, type TestUser } from "./helpers/supabase";
@@ -32,6 +33,7 @@ test("semana por profissional: coluna da pessoa em cada dia, abre a marcação e
   user = await signInAsNewStaff(page, "reception");
   await showOnlyStaff(page, fx.staffId);
   await page.goto(`/agenda?vista=semana&data=${fx.day}`);
+  await agendaOptions(page);
   const split = page.getByRole("group", { name: "Profissionais na semana" });
   await expect(split.getByRole("button", { name: "Juntos" })).toHaveAttribute(
     "aria-pressed",
@@ -74,6 +76,7 @@ test("semana por profissional: coluna da pessoa em cada dia, abre a marcação e
   ).toBeVisible();
   await page.keyboard.press("Escape");
 
+  await agendaOptions(page);
   await split.getByRole("button", { name: "Juntos" }).click();
   await expect(page.getByTestId("week-day-groups")).toHaveCount(0);
 });

@@ -226,7 +226,7 @@ export function StaffHeader({
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className={`glass-panel absolute inset-y-0 right-0 flex w-[300px] max-w-[85vw] flex-col transition-transform duration-200 ${menu ? "translate-x-0" : "translate-x-full"}`}
+          className={`glass-panel absolute inset-y-0 right-0 flex w-[300px] max-w-[85vw] flex-col transition-[transform,visibility] duration-200 ${menu ? "visible translate-x-0" : "invisible translate-x-full"}`}
         >
           <div className="flex items-center gap-3 px-5 pt-5 pb-3">
             <Link

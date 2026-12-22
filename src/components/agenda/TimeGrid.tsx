@@ -28,6 +28,8 @@ export type GridColumn = {
   /** Dia desta coluna (a linha de "agora" é mais forte no dia de hoje). */
   dateKey: string;
   closedReason?: string;
+  /** Partes do dia fora do horário (cinzento; continua a poder carregar-se). */
+  offHours?: { startMin: number; endMin: number }[];
   /** Hoje (cabeçalho com sublinhado dourado) e fim de semana (fundo mais suave). */
   today?: boolean;
   weekend?: boolean;
@@ -399,6 +401,21 @@ export function TimeGrid({
                   backgroundSize: `100% ${60 * pxPerMin}px, 100% ${slotPx}px`,
                 }}
               >
+                {col.offHours?.map((o) => (
+                  <div
+                    key={o.startMin}
+                    aria-hidden
+                    data-testid="off-hours"
+                    className="pointer-events-none absolute inset-x-0"
+                    style={{
+                      top: y(o.startMin),
+                      height: (o.endMin - o.startMin) * pxPerMin,
+                      backgroundColor: "rgb(91 107 122 / 0.1)",
+                      backgroundImage:
+                        "repeating-linear-gradient(135deg, rgb(91 107 122 / 0.1) 0 1px, transparent 1px 8px)",
+                    }}
+                  />
+                ))}
                 {col.closedReason ? (
                   <div className="absolute inset-0 z-10 flex items-start justify-center bg-[#f1f3f6]/80 p-3 text-center text-sm text-[#4a5b6b]">
                     Clínica fechada — {col.closedReason}
