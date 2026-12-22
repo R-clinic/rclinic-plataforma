@@ -617,7 +617,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   `private.invoice_code_lines`, pré-visualização `splitByCodes`). Emite-se **caso a caso** (todas no fim, no início com
   o compromisso, ou só as feitas). `buildInvoiceReceipt` usa essas linhas (artigo das consultas, nome «código - ato»).
 - **Marcações em stand-by** (2026-12-22, `20270115090000_appointment_standby.sql`, pedido do Rodrigo): visto «Em stand-by
-  (até o cliente confirmar)» na nova marcação → `appointments.standby_at` (só `source = 'staff'` e «Por confirmar», check;
+  (à espera que o cliente confirme)» na nova marcação → `appointments.standby_at` (só `source = 'staff'` e «Por confirmar», check;
   a BD põe a hora; mudar de estado tira-o, trigger `appointments_standby`). Ocupa a hora como as outras (conflitos iguais) e
   **não se desmarca sozinha**. **Nada é enviado ao cliente** (escolha do Rodrigo: só a receção confirma à mão):
   `messages_notify_booking` ignora-as, `enqueue_reminders` salta-as, `portal_my_appointments` esconde-as e

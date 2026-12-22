@@ -1070,7 +1070,7 @@ export function BookingDialog({
                       htmlFor={`${uid}-standby`}
                       className="block font-semibold"
                     >
-                      Em stand-by (até o cliente confirmar)
+                      Em stand-by (à espera que o cliente confirme)
                     </label>
                     <span id={`${uid}-standby-help`} className="text-muted">
                       Guarda a hora, mas não envia nada ao cliente. Quando ele

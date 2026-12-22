@@ -69,7 +69,9 @@ test("marcar em stand-by e confirmar quando o cliente diz que vem", async ({
     dialog.getByRole("checkbox", { name: "Avisar o cliente" }),
   ).toBeVisible();
   await dialog
-    .getByRole("checkbox", { name: "Em stand-by (até o cliente confirmar)" })
+    .getByRole("checkbox", {
+      name: "Em stand-by (à espera que o cliente confirme)",
+    })
     .check();
   await expect(
     dialog.getByRole("checkbox", { name: "Avisar o cliente" }),
