@@ -4,19 +4,19 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(88);
+select plan(89);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ('public', 'rls', 'private', 'audit')
         and has_function_privilege('anon', p.oid, 'execute') order by 1 $$,
-  $$ values ('messages_unsubscribe_info(text)'), ('messages_unsubscribe(text)'),
+  $$ values ('calendar_feed(text)'), ('messages_unsubscribe_info(text)'), ('messages_unsubscribe(text)'),
             ('payment_request_payment(text,uuid)'), ('payment_request_start(text,text,text)'),
             ('payment_request_view(text)'), ('portal_is_open()'),
             ('reminder_reply_info(text)'), ('reminder_reply(text,text)'),
             ('site_current_promotions()'), ('site_disciplines()'), ('site_info()'), ('site_team()'),
             ('survey_answer(text,jsonb)'), ('survey_info(text)') $$,
-  'anónimos só chamam as funções do site, portal_is_open, "deixar de receber", o link do pedido de pagamento, o do lembrete e o do inquérito'
+  'anónimos só chamam as funções do site, portal_is_open, o calendário pessoal (link), "deixar de receber", o link do pedido de pagamento, o do lembrete e o do inquérito'
 );
 
 select is_empty(
@@ -71,6 +71,7 @@ select throws_ok($$ select public.report_activity(current_date, current_date) $$
 select throws_ok($$ select public.report_finance(current_date, current_date) $$, '42501', null, 'report_finance');
 select throws_ok($$ select public.report_occupancy(current_date, current_date) $$, '42501', null, 'report_occupancy');
 select throws_ok($$ select public.winback_stats() $$, '42501', null, 'winback_stats');
+select throws_ok($$ select public.calendar_feed_token(false) $$, '42501', null, 'calendar_feed_token');
 select throws_ok($$ select public.expense_add(current_date, 'rent', 'x', 1, null, false) $$, '42501', null, 'expense_add');
 select throws_ok($$ select public.expenses_import('[]', false) $$, '42501', null, 'expenses_import');
 select throws_ok($$ select public.report_margins(current_date, current_date) $$, '42501', null, 'report_margins');
