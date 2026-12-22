@@ -253,6 +253,7 @@ export function EntryForm({
   const [vas, setVas] = useState<number | null>(editing?.pain_vas ?? null);
   const [bodyMap, setBodyMap] = useState<BodyPoint[]>(editing?.body_map ?? []);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"main" | "more">("main");
   const [pending, start] = useTransition();
 
   const usesTemplate = TEMPLATE_KINDS.includes(kind);
@@ -267,6 +268,32 @@ export function EntryForm({
     if (!editing)
       setSections(sectionsToValues(currentSections(entries, d, ep || null)));
   }
+
+  const showMain =
+    usesTemplate &&
+    !(
+      kind === "assessment" &&
+      (editing ? !main.fields.length : !tpl("assessment").length)
+    );
+  const detailsTab = showMain && kind === "assessment";
+  const detailsAnswered = Object.keys(main.answers).length;
+  const mainBlock = (
+    <TemplateBlock
+      title={
+        kind === "assessment"
+          ? "Mais detalhes"
+          : kind === "reassessment"
+            ? "Reavaliação"
+            : "Perguntas"
+      }
+      label="Modelo de perguntas"
+      templates={tpl(kind)}
+      part={main}
+      onChange={setMain}
+      locked={Boolean(editing)}
+      carry={kind === "anamnesis" ? carryFor(discipline) : undefined}
+    />
+  );
 
   function submit() {
     setError(null);
@@ -400,51 +427,72 @@ export function EntryForm({
         </label>
       </div>
 
-      {kind === "assessment" ? (
-        <TemplateBlock
-          title="Anamnese"
-          label="Modelo da anamnese"
-          templates={tpl("anamnesis")}
-          part={anamnesis}
-          onChange={setAnamnesis}
-          locked={Boolean(editing)}
-          carry={carryFor(discipline)}
-        />
+      {/* Na avaliação inicial, o exame (as perguntas «a mais») fica num separador ao
+          lado, só se a especialidade tiver modelo de exame. */}
+      {detailsTab ? (
+        <div
+          role="tablist"
+          aria-label="Partes da avaliação"
+          className="flex gap-4 border-b border-[#ece9e2]"
+        >
+          {(
+            [
+              ["main", "Avaliação"],
+              [
+                "more",
+                `Mais detalhes${detailsAnswered ? ` (${detailsAnswered})` : ""}`,
+              ],
+            ] as const
+          ).map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`-mb-px border-b-2 px-1 pb-2 text-sm font-semibold ${
+                tab === k
+                  ? "border-[#c89d56] text-[#083050]"
+                  : "border-transparent text-[#5b6b7a]"
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
       ) : null}
-      {/* Na avaliação inicial, o exame só aparece se a especialidade tiver modelo de
-          exame (a Fisioterapia faz tudo no modelo da avaliação inicial). */}
-      {usesTemplate &&
-      !(
-        kind === "assessment" &&
-        (editing ? !main.fields.length : !tpl("assessment").length)
-      ) ? (
-        <TemplateBlock
-          title={
-            kind === "assessment"
-              ? "Exame / avaliação"
-              : kind === "reassessment"
-                ? "Reavaliação"
-                : "Perguntas"
-          }
-          label="Modelo de perguntas"
-          templates={tpl(kind)}
-          part={main}
-          onChange={setMain}
-          locked={Boolean(editing)}
-          carry={kind === "anamnesis" ? carryFor(discipline) : undefined}
-        />
-      ) : null}
-
-      {usesSections ? (
-        <SectionsFields
-          value={sections}
-          onChange={setSections}
-          prefilledFrom={
-            previous
-              ? `Vem do registo de ${formatDate(new Date(previous.at))} (${previous.author}).`
-              : undefined
-          }
-        />
+      <div
+        className="flex flex-col gap-4"
+        hidden={detailsTab && tab !== "main"}
+      >
+        {kind === "assessment" ? (
+          <TemplateBlock
+            title="Anamnese"
+            label="Modelo da anamnese"
+            templates={tpl("anamnesis")}
+            part={anamnesis}
+            onChange={setAnamnesis}
+            locked={Boolean(editing)}
+            carry={carryFor(discipline)}
+          />
+        ) : null}
+        {showMain && !detailsTab ? mainBlock : null}
+        {usesSections ? (
+          <SectionsFields
+            value={sections}
+            onChange={setSections}
+            prefilledFrom={
+              previous
+                ? `Vem do registo de ${formatDate(new Date(previous.at))} (${previous.author}).`
+                : undefined
+            }
+          />
+        ) : null}
+      </div>
+      {detailsTab ? (
+        <div role="tabpanel" aria-label="Mais detalhes" hidden={tab !== "more"}>
+          {mainBlock}
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-1 text-sm">

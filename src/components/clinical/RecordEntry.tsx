@@ -161,7 +161,11 @@ export function EntryCard({
             />
           ) : null}
           {fields.length && entry.kind === "assessment" ? (
-            <p className="font-semibold">Exame / avaliação</p>
+            <p className="font-semibold">
+              {entry.template_name?.startsWith("Mais detalhes")
+                ? "Mais detalhes"
+                : "Exame / avaliação"}
+            </p>
           ) : null}
           {fields.length ? (
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">

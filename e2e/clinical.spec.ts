@@ -286,9 +286,6 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
       .getByRole("combobox", { name: "Modelo da anamnese" })
       .locator("option:checked"),
   ).toHaveText("Avaliação inicial — Fisioterapia");
-  await expect(
-    f.getByRole("combobox", { name: "Modelo de perguntas" }),
-  ).toHaveCount(0);
   await f
     .getByRole("textbox", { name: "Queixas atuais / motivo da consulta" })
     .fill("Dor no ombro direito");
@@ -300,6 +297,14 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
     .getByTestId("highlight-questions")
     .getByRole("checkbox", { name: "Fígado" })
     .check();
+  // O resto (medicação, exame…) fica no separador «Mais detalhes», ao lado.
+  await f.getByRole("tab", { name: "Mais detalhes" }).click();
+  await expect(
+    f.getByRole("textbox", { name: "Queixas atuais / motivo da consulta" }),
+  ).toBeHidden();
+  await f.getByRole("textbox", { name: "Medicação atual" }).fill("Ibuprofeno");
+  await expect(f.getByRole("tab", { name: "Mais detalhes (1)" })).toBeVisible();
+  await f.getByRole("tab", { name: "Avaliação" }).click();
   await f
     .getByRole("textbox", { name: "Diagnóstico primário" })
     .fill("Tendinopatia da coifa dos rotadores");
@@ -315,6 +320,7 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
   const entries = page.getByRole("list", { name: "Registos" });
   await expect(entries).toContainText("Dor no ombro direito");
   await expect(entries).toContainText("Neer positivo");
+  await expect(entries).toContainText("Ibuprofeno");
   await expect(entries).toContainText("Tendinopatia da coifa dos rotadores");
   await expect(page.getByTestId("current-plan")).toContainText(
     "Diagnóstico: Tendinopatia da coifa dos rotadores · prognóstico favorável",
