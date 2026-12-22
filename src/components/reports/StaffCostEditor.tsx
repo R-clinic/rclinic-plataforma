@@ -6,7 +6,11 @@ import {
   stopStaffCost,
 } from "@/app/(equipa)/relatorios/margens/actions";
 import { parseEurosToCents } from "@/lib/money";
-import { COST_KINDS, type CostKind } from "@/lib/reports/margins";
+import {
+  COST_KINDS,
+  MAX_PERCENT_BP,
+  type CostKind,
+} from "@/lib/reports/margins";
 import {
   btnPrimary,
   btnSecondary,
@@ -84,7 +88,7 @@ export function StaffCostEditor({
             </select>
           </label>
           <label htmlFor={`${id}-a`} className="flex flex-col gap-1">
-            Valor (€)
+            {kind === "percent" ? "Percentagem (%)" : "Valor (€)"}
             <input
               id={`${id}-a`}
               className={`${inputCls} h-10`}
@@ -141,9 +145,15 @@ export function StaffCostEditor({
                 if (r.ok) close();
                 return r;
               }
-              const c = parseEurosToCents(amount);
+              // A percentagem guarda-se em centésimas: «40» → 4000, como os cêntimos.
+              const c = parseEurosToCents(amount.replace("%", "").trim());
               if (c === null || c <= 0)
                 return { ok: false, message: "Escreva o valor." };
+              if (kind === "percent" && c > MAX_PERCENT_BP)
+                return {
+                  ok: false,
+                  message: "A comissão vai de 0,01 % a 100 %.",
+                };
               const r = await setStaffCost({
                 staffId,
                 kind,
@@ -164,6 +174,12 @@ export function StaffCostEditor({
         {mode === "set" && kind === "per_session" ? (
           <span className="text-[#5b6b7a]">
             Conta cada consulta realizada e cada aula dada.
+          </span>
+        ) : null}
+        {mode === "set" && kind === "percent" ? (
+          <span className="text-[#5b6b7a]" data-testid="commission-hint">
+            Sobre o valor de todas as consultas realizadas, mesmo as que ainda
+            estão por pagar. As aulas de Pilates não contam.
           </span>
         ) : null}
       </div>

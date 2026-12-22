@@ -345,6 +345,11 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `src/lib/reports/margins.ts` (`computeMargins`: Pilates repartido pelos minutos de aula; custo de quem faz várias
   especialidades repartido pelos minutos; sem atividade → linha própria; «Depois das outras despesas» = margem −
   despesas sem pessoal/prestadores e sem amortizações/juros/imposto). Custos por pessoa **só** aqui, nunca nas despesas.
+  **Comissões** (2026-12-22, `20270114090000_staff_commissions.sql`): 3.º tipo `percent` em `staff_costs`
+  (`amount_cents` = percentagem em centésimas, 4000 = 40 %, ≤ 10000, hint `cost_percent`) = percentagem do valor do
+  preçário de **todas as consultas realizadas** («Chegou»/«Concluída»), **mesmo por pagar** (decisão do Rodrigo); aulas de
+  Pilates não contam. Entra no custo das margens (repartido pelo valor de cada especialidade) e na secção «Comissões»
+  (`computeCommissions`, mês a mês; quem não teve consultas não aparece; CSV com uma linha por pessoa × mês).
 - **Descontos** (`discounts`, Definições → Marketing): percentagem ou valor fixo, datas opcionais (promoção) e
   especialidade opcional. `appointments.discount_id` → o trigger `appointments_apply_discount` calcula
   `discount_cents` **na BD** (erro `discount_invalid`/`discount_discipline`). Desconto habitual do cliente em
@@ -538,6 +543,12 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   em `src/lib/clients/attendance.ts`. Bloqueio online **opcional** `portal_settings.no_show_block` (vazio = desligado,
   por omissão; Definições → Portal): com N faltas o portal recusa marcações novas (trigger, hint `no_show_blocked`); a
   equipa marca sempre. Desmarcações tardias só avisam, não bloqueiam.
+- **Lista «Contactar»** (2026-12-22, `20270115090000_no_show_contacts.sql`, só `agenda.manage`): quem ficou «Faltou» ou
+  «Desmarcou tarde» nos últimos 7 dias (`private.no_show_contact_days`) aparece no ecrã «Hoje» (`FollowupList`,
+  `today-contact`) e na janela da marcação (`NoShowContactBox`, `appt-contact`/`appt-contact-done`) até alguém registar
+  «Liguei», «Mandei mensagem» ou «Remarcou» (`no_show_contact_add`; «Não atendeu» fica registado e mantém-no na lista).
+  `no_show_followups()` (tentativas, quem tentou, próxima marcação), `no_show_contact_state(ids)`; `no_show_contacts` só
+  de acrescentar, **sem notas** (nada de saúde). **Nada é enviado ao cliente.** Textos em `src/lib/agenda/no-show-contacts.ts`.
 - **Aviso de pack a acabar** (2026-12-19, `20261229090000_pack_alerts.sql`): `client_pack_alerts(ids)` (só a equipa)
   dá os packs em vigor com ≤ 2 sessões por marcar ou prazo a ≤ 15 dias (todo usado só enquanto a última sessão tem
   ≤ 30 dias). Textos em `src/lib/billing/pack-alerts.ts` (`packAlertText`, `portalPackNotice`; limites
@@ -804,6 +815,8 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-22 | **«Abrir marcação» na ficha do cliente e na ficha clínica** (pedido do Rodrigo, com a imagem da janela da marcação): um botão leva logo à janela da marcação de hoje (ou da próxima); sem marcação fica «Nova marcação». As marcações da lista da ficha também abrem ao carregar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 2026-12-22 | **Avaliações do Google no site** (pedido do Rodrigo, maqueta aprovada): secção «O que dizem de nós» com a nota média, as avaliações tal como o Google as dá (também as menos positivas), «Ver todas no Google» e «Deixar uma avaliação»; ligada em Definições → Site, **desligada até o jurista responder** (dúvida 37) e até haver a chave do Google.                                                                                                                                                                                                                                                                                                                                                                                               |
 | 2026-12-22 | **Revisão geral (13 melhorias, «Fazer todas»)**, em 3 pedidos. Pedido 1: horas fora do horário a cinzento na agenda, agenda do telemóvel abre no dia com a barra em duas linhas, sombra do menu ☰ corrigida.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-12-22 | **Comissões por profissional** (pedido do Rodrigo): em Relatórios → Margens, «Custo de cada profissional» tem um 3.º tipo, **Comissão (% das consultas)**; conta sobre **todas as consultas feitas, mesmo as que ainda estão por pagar** (escolha do Rodrigo), sem as aulas de Pilates; secção «Comissões» com o total de cada pessoa e do mês, também no Excel.                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-12-22 | **Lembrete para contactar quem faltou** (pedido do Rodrigo, opção escolhida no cartão): lista «Contactar» no ecrã «Hoje» e na janela da marcação com quem faltou ou desmarcou tarde; a receção carrega em «Liguei», «Mandei mensagem» ou «Remarcou» (sai da lista) ou «Não atendeu» (fica); sai sozinho ao fim de 7 dias; nada automático para o cliente.                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Pendentes (precisam do Rodrigo)
 
