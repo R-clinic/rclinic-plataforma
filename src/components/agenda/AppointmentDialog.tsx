@@ -2,12 +2,13 @@
 
 import { formatShortDateTime } from "@/lib/time/format";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   appointmentDocumentAccess,
   cancelSeriesFrom,
   saveInternalNote,
   setAppointmentDiscount,
+  confirmStandby,
   setAppointmentStatus,
 } from "@/app/(equipa)/agenda/actions";
 import {
@@ -18,9 +19,11 @@ import {
   STATUS_LABELS,
 } from "@/lib/agenda/types";
 import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
+import { NoShowContactBox } from "./NoShowContactBox";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { formatEuros } from "@/lib/money";
 import { clientConfirmedText } from "@/lib/agenda/reminder";
+import { isStandby, standbyText, statusLabel } from "@/lib/agenda/standby";
 import {
   documentBlockText,
   type AppointmentDocument,
@@ -84,6 +87,9 @@ export function AppointmentDialog({
   const [note, setNote] = useState(appt.internalNote ?? "");
   const [confirmCancel, setConfirmCancel] = useState(Boolean(startCancel));
   const [notifyCancel, setNotifyCancel] = useState(true);
+  const [notifyConfirm, setNotifyConfirm] = useState(true);
+  const [docsOpen, setDocsOpen] = useState(false);
+  const docsId = useId();
   const [selling, setSelling] = useState(false);
   const [paidTick, setPaidTick] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -125,6 +131,19 @@ export function AppointmentDialog({
 
   const cancelled =
     appt.status === "cancelled_on_time" || appt.status === "cancelled_late";
+
+  function confirmNow() {
+    setError(null);
+    setSaved(null);
+    startTransition(async () => {
+      const r = await confirmStandby(appt.id, notifyConfirm);
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved("Confirmada: saiu do stand-by");
+        onChanged();
+      }
+    });
+  }
 
   function changeStatus(status: AppointmentStatus, notify = false) {
     setError(null);
@@ -255,10 +274,24 @@ export function AppointmentDialog({
               </div>
             ) : null}
             {canViewClient || canViewClinical || docAccess ? (
+              <button
+                type="button"
+                aria-expanded={docsOpen}
+                aria-controls={docsId}
+                data-testid="appt-docs-toggle"
+                onClick={() => setDocsOpen((o) => !o)}
+                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#f1f4f8] px-3 text-sm font-semibold text-[#083050] sm:hidden"
+              >
+                Documentos
+                <span aria-hidden="true">{docsOpen ? "▴" : "▾"}</span>
+              </button>
+            ) : null}
+            {canViewClient || canViewClinical || docAccess ? (
               <div
+                id={docsId}
                 role="group"
                 aria-label="Declarações"
-                className="mt-3 flex flex-wrap items-center gap-2"
+                className={`mt-3 flex-wrap items-center gap-2 ${docsOpen ? "flex" : "hidden sm:flex"}`}
               >
                 {canViewClient ? (
                   attended ? (
@@ -424,6 +457,12 @@ export function AppointmentDialog({
                 {appt.attendance}.
               </p>
             ) : null}
+            <NoShowContactBox
+              key={`${appt.id}-${appt.status}`}
+              appointmentId={appt.id}
+              status={appt.status}
+              startsAt={appt.startsAt}
+            />
             {appt.packAlerts.length ? (
               <div
                 data-testid="appt-pack-alert"
@@ -479,14 +518,12 @@ export function AppointmentDialog({
             ) : null}
           </div>
 
-          <div className="flex flex-[1_1_240px] flex-col gap-2">
+          {/* No telemóvel o estado vem primeiro (é o que a receção mais muda). */}
+          <div className="flex flex-[1_1_240px] flex-col gap-2 max-sm:order-first">
             <span className="text-muted text-sm">
               Estado
               <span className="sr-only">
-                :{" "}
-                <span data-testid="appt-status">
-                  {STATUS_LABELS[appt.status]}
-                </span>
+                : <span data-testid="appt-status">{statusLabel(appt)}</span>
               </span>
             </span>
             {clientConfirmedText(appt) ? (
@@ -497,31 +534,63 @@ export function AppointmentDialog({
                 ✓ {clientConfirmedText(appt)}
               </p>
             ) : null}
-            {STATUS_ORDER.map((s) => {
-              const on = appt.status === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={!canManage || pending || on}
-                  onClick={() => changeStatus(s)}
-                  className="h-11 rounded-xl px-4 text-left font-semibold disabled:cursor-default"
-                  style={
-                    on
-                      ? { background: "#083050", color: "#ffffff" }
-                      : {
-                          background: "#ffffff",
-                          border: "1px solid #d5dbe2",
-                          opacity: canManage ? 1 : 0.6,
-                        }
-                  }
-                >
-                  {on ? "● " : ""}
-                  {STATUS_LABELS[s]}
-                </button>
-              );
-            })}
+            {standbyText(appt) ? (
+              <div
+                data-testid="appt-standby"
+                className="flex flex-col gap-2 rounded-xl bg-[#fdf1dc] px-3 py-2.5 text-sm text-[#5c3a08]"
+              >
+                <p className="font-semibold">{standbyText(appt)}</p>
+                {canManage ? (
+                  <>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={notifyConfirm}
+                        onChange={(e) => setNotifyConfirm(e.target.checked)}
+                      />
+                      Avisar o cliente por email ao confirmar
+                    </label>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={confirmNow}
+                      data-testid="appt-standby-confirm"
+                      className="h-11 rounded-xl bg-[#083050] px-4 font-semibold text-white"
+                    >
+                      Confirmar (o cliente vem)
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col">
+              {STATUS_ORDER.map((s) => {
+                const on = appt.status === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={!canManage || pending || on}
+                    onClick={() => changeStatus(s)}
+                    className="h-11 rounded-xl px-4 text-left font-semibold disabled:cursor-default"
+                    style={
+                      on
+                        ? { background: "#083050", color: "#ffffff" }
+                        : {
+                            background: "#ffffff",
+                            border: "1px solid #d5dbe2",
+                            opacity: canManage ? 1 : 0.6,
+                          }
+                    }
+                  >
+                    {on ? "● " : ""}
+                    {on ? statusLabel(appt) : STATUS_LABELS[s]}
+                  </button>
+                );
+              })}
+            </div>
             {canManage && !cancelled ? (
               <button
                 type="button"
@@ -557,15 +626,21 @@ export function AppointmentDialog({
                   className="flex flex-col gap-2 rounded-xl bg-[#fdecec] p-3 text-sm"
                 >
                   <span>Cancelar esta marcação? A hora fica livre.</span>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="size-5"
-                      checked={notifyCancel}
-                      onChange={(e) => setNotifyCancel(e.target.checked)}
-                    />
-                    Avisar o cliente por email
-                  </label>
+                  {isStandby(appt) ? (
+                    <p className="text-muted text-sm">
+                      Em stand-by: o cliente não recebe nenhum email.
+                    </p>
+                  ) : (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={notifyCancel}
+                        onChange={(e) => setNotifyCancel(e.target.checked)}
+                      />
+                      Avisar o cliente por email
+                    </label>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"

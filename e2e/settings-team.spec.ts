@@ -115,7 +115,7 @@ test("adicionar pessoa, enviar convite e a pessoa define a palavra-passe", async
   await guest.getByLabel("Nova palavra-passe").fill(pw);
   await guest.getByLabel("Repetir a palavra-passe").fill(pw);
   await guest.getByRole("button", { name: "Guardar palavra-passe" }).click();
-  await expect(guest).toHaveURL(/\/agenda$/);
+  await expect(guest).toHaveURL(/\/agenda(\?vista=dia)?$/);
   await ctx.close();
 });
 

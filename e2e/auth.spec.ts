@@ -63,7 +63,7 @@ test("membro da equipa entra com email e palavra-passe e sai", async ({
   const user = await createTestUser("reception");
   try {
     await signIn(page, user.email, user.password);
-    await expect(page).toHaveURL(/\/agenda$/);
+    await expect(page).toHaveURL(/\/agenda(\?vista=dia)?$/);
     await expect(page.getByTestId("agenda-title")).toBeVisible();
     // No telemóvel o nome e o «Sair» estão no menu ☰.
     await mainNav(page);
@@ -73,7 +73,7 @@ test("membro da equipa entra com email e palavra-passe e sai", async ({
 
     // As páginas do código de segurança não são usadas: voltam para a agenda.
     await page.goto("/entrar/codigo");
-    await expect(page).toHaveURL(/\/agenda$/);
+    await expect(page).toHaveURL(/\/agenda(\?vista=dia)?$/);
 
     await mainNav(page);
     await page.getByRole("button", { name: "Sair" }).click();
@@ -153,7 +153,7 @@ test("esqueci-me da palavra-passe: recebe o email, define uma nova e entra", asy
     await page.getByLabel("Nova palavra-passe").fill(newPassword);
     await page.getByLabel("Repetir a palavra-passe").fill(newPassword);
     await page.getByRole("button", { name: "Guardar palavra-passe" }).click();
-    await expect(page).toHaveURL(/\/agenda$/);
+    await expect(page).toHaveURL(/\/agenda(\?vista=dia)?$/);
   } finally {
     await deleteTestUser(user);
   }

@@ -80,6 +80,8 @@ export type AgendaAppointment = {
   reminders: AppointmentReminder[];
   /** Quando o cliente confirmou pelo link do lembrete (null = ainda não). */
   clientConfirmedAt: string | null;
+  /** Em stand-by desde (hora guardada até o cliente confirmar; null = não está). */
+  standbyAt: string | null;
   agendaNote: string | null;
   /** «Faltou 2 vezes nos últimos 6 meses»; vazio = sem faltas. */
   attendance: string;

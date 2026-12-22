@@ -96,6 +96,7 @@ export default async function AgendaPage({
         pickWaitlistId={typeof sp.espera === "string" ? sp.espera : undefined}
         bookFor={bookFor}
         openAppointmentId={openAppointmentId}
+        viewChosen={typeof sp.vista === "string"}
       />
     </main>
   );

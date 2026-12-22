@@ -122,6 +122,22 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   coluna por pessoa à vista (`weekStaffColumns`, `src/lib/agenda/week-staff.ts`; `GridColumn.staffId/group/groupStart`,
   linha dos dias `week-day-groups` no `TimeGrid`); colunas estreitas (≥ 64 px) mostram só o nome do cliente. No telemóvel
   (< 768 px) um dia de cada vez («Dia da semana», abre em hoje). «Juntos» continua por omissão.
+- **Fora do horário a cinzento** (2026-12-22, revisão): `offHours` (`src/lib/agenda/off-hours.ts`) dá as partes do dia em
+  que ninguém à vista trabalha (horário semanal `working_hours`; coluna de uma pessoa = só ela); o `TimeGrid` pinta-as
+  (`GridColumn.offHours`, `data-testid="off-hours"`, sem bloquear o clique) e a legenda diz «Fora do horário».
+- **Agenda no telemóvel** (< 768 px, revisão 2026-12-22): sem `?vista=` abre no **dia** (`viewChosen`); a barra tem duas
+  linhas: intervalo e colunas ficam atrás de «Mais opções» (`agenda-more-options`; testes: `agendaOptions(page)` em
+  `e2e/helpers/agenda.ts`) e «Colaboradores» mostra só o ícone. O painel ☰ fechado fica `invisible` (a sombra não aparece
+  na margem direita).
+- **«Próxima vaga»** (revisão 2026-12-22, `20270117090000_agenda_next_slots.sql`): botão na nova marcação (`NextSlots`,
+  ação `nextFreeSlots`) → `agenda_next_slots(serviço, profissional?, limite)` (SECURITY DEFINER; `agenda.manage`, ou só
+  a própria agenda com `agenda.manage_own`): primeiras horas livres de 15 em 15 min, até 60 dias, pelo horário semanal,
+  sem dias fechados, sem ocupação (marcações, aulas, ausências, bloqueios) e com sala livre; com «qualquer um» fica uma
+  hora de cada. Só sugere: marcar passa pelas regras de sempre.
+- **Receção mais rápida** (revisão 2026-12-22): «Hoje» tem «Chegou» (só no próprio dia), «Caixa» (`payments.manage`) e
+  «Abrir» em cada pessoa (`TodayRowActions`); a Caixa tem «Nova venda» (`NewSaleButton`, `cash-new-sale`); na janela da
+  marcação no telemóvel o Estado vem primeiro (duas colunas) e as declarações ficam em «Documentos ▾»
+  (`appt-docs-toggle`; testes: `appointmentDocs(page)`).
 - **«+N» na agenda** (`limitLanes`, `src/lib/agenda/layout.ts`): marcações sobrepostas com menos de 90 px cada vão para um
   botão «+N» (`more-appointments`) que abre a lista (`MoreMenu`). Testes da semana: `showOnlyStaff(page, id)`.
 - **Linhas da agenda**: a linha de cada hora certa é mais grossa e escura (2 px, `#d9d2c4`) que as de 30/15 min
@@ -338,6 +354,11 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `src/lib/reports/margins.ts` (`computeMargins`: Pilates repartido pelos minutos de aula; custo de quem faz várias
   especialidades repartido pelos minutos; sem atividade → linha própria; «Depois das outras despesas» = margem −
   despesas sem pessoal/prestadores e sem amortizações/juros/imposto). Custos por pessoa **só** aqui, nunca nas despesas.
+  **Comissões** (2026-12-22, `20270114090000_staff_commissions.sql`): 3.º tipo `percent` em `staff_costs`
+  (`amount_cents` = percentagem em centésimas, 4000 = 40 %, ≤ 10000, hint `cost_percent`) = percentagem do valor do
+  preçário de **todas as consultas realizadas** («Chegou»/«Concluída»), **mesmo por pagar** (decisão do Rodrigo); aulas de
+  Pilates não contam. Entra no custo das margens (repartido pelo valor de cada especialidade) e na secção «Comissões»
+  (`computeCommissions`, mês a mês; quem não teve consultas não aparece; CSV com uma linha por pessoa × mês).
 - **Descontos** (`discounts`, Definições → Marketing): percentagem ou valor fixo, datas opcionais (promoção) e
   especialidade opcional. `appointments.discount_id` → o trigger `appointments_apply_discount` calcula
   `discount_cents` **na BD** (erro `discount_invalid`/`discount_discipline`). Desconto habitual do cliente em
@@ -531,6 +552,12 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   em `src/lib/clients/attendance.ts`. Bloqueio online **opcional** `portal_settings.no_show_block` (vazio = desligado,
   por omissão; Definições → Portal): com N faltas o portal recusa marcações novas (trigger, hint `no_show_blocked`); a
   equipa marca sempre. Desmarcações tardias só avisam, não bloqueiam.
+- **Lista «Contactar»** (2026-12-22, `20270115090000_no_show_contacts.sql`, só `agenda.manage`): quem ficou «Faltou» ou
+  «Desmarcou tarde» nos últimos 7 dias (`private.no_show_contact_days`) aparece no ecrã «Hoje» (`FollowupList`,
+  `today-contact`) e na janela da marcação (`NoShowContactBox`, `appt-contact`/`appt-contact-done`) até alguém registar
+  «Liguei», «Mandei mensagem» ou «Remarcou» (`no_show_contact_add`; «Não atendeu» fica registado e mantém-no na lista).
+  `no_show_followups()` (tentativas, quem tentou, próxima marcação), `no_show_contact_state(ids)`; `no_show_contacts` só
+  de acrescentar, **sem notas** (nada de saúde). **Nada é enviado ao cliente.** Textos em `src/lib/agenda/no-show-contacts.ts`.
 - **Aviso de pack a acabar** (2026-12-19, `20261229090000_pack_alerts.sql`): `client_pack_alerts(ids)` (só a equipa)
   dá os packs em vigor com ≤ 2 sessões por marcar ou prazo a ≤ 15 dias (todo usado só enquanto a última sessão tem
   ≤ 30 dias). Textos em `src/lib/billing/pack-alerts.ts` (`packAlertText`, `portalPackNotice`; limites
@@ -611,6 +638,15 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   iguais** pelos códigos (o 1.º leva os cêntimos que sobram; total que não se divide certo pelas sessões é recusado,
   `private.invoice_code_lines`, pré-visualização `splitByCodes`). Emite-se **caso a caso** (todas no fim, no início com
   o compromisso, ou só as feitas). `buildInvoiceReceipt` usa essas linhas (artigo das consultas, nome «código - ato»).
+- **Marcações em stand-by** (2026-12-22, `20270116090000_appointment_standby.sql`, pedido do Rodrigo): visto «Em stand-by
+  (à espera que o cliente confirme)» na nova marcação → `appointments.standby_at` (só `source = 'staff'` e «Por confirmar», check;
+  a BD põe a hora; mudar de estado tira-o, trigger `appointments_standby`). Ocupa a hora como as outras (conflitos iguais) e
+  **não se desmarca sozinha**. **Nada é enviado ao cliente** (escolha do Rodrigo: só a receção confirma à mão):
+  `messages_notify_booking` ignora-as, `enqueue_reminders` salta-as, `portal_my_appointments` esconde-as e
+  `appointment_open_due` = 0 (não se paga antes). Agenda às riscas com «Stand-by» (`data-standby`, `standby-badge`); a janela
+  mostra «Em stand-by desde…» e «Confirmar (o cliente vem)» (`confirmStandby`, com «Avisar o cliente por email ao confirmar»),
+  o menu rápido «Confirmar (sai do stand-by)» (avisa o cliente). Também no «Hoje» e na ficha. Textos em
+  `src/lib/agenda/standby.ts`.
 - **Menu rápido da marcação** (`AppointmentQuickMenu`, como no Zappy): carregar numa marcação abre um menu junto dela
   (Abrir marcação, Chegou/Concluída/Faltou, **Caixa** — só com `payments.manage` e marcação não cancelada, abre o
   `SaleDialog` com a marcação já lá —, Ficha clínica — só com `clinical.access`, abre
@@ -797,6 +833,10 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-22 | **«Abrir marcação» na ficha do cliente e na ficha clínica** (pedido do Rodrigo, com a imagem da janela da marcação): um botão leva logo à janela da marcação de hoje (ou da próxima); sem marcação fica «Nova marcação». As marcações da lista da ficha também abrem ao carregar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 2026-12-22 | **Avaliações do Google no site** (pedido do Rodrigo, maqueta aprovada): secção «O que dizem de nós» com a nota média, as avaliações tal como o Google as dá (também as menos positivas), «Ver todas no Google» e «Deixar uma avaliação»; ligada em Definições → Site, **desligada até o jurista responder** (dúvida 37) e até haver a chave do Google.                                                                                                                                                                                                                                                                                                                                                                                               |
 | 2026-12-22 | **Avaliação inicial da Fisioterapia com a estrutura do Rodrigo**: sem «texto livre» (o modelo já vem escolhido); modelo «Avaliação inicial — Fisioterapia» com queixas atuais/motivo, início da dor, alterações presentes, antecedentes e **alterações viscerais em destaque** (órgãos a escolher, vários); depois diagnóstico, objetivos, plano, prognóstico e EVA. O resto (mecanismo, agrava/alivia, medicação, exames, sinais de alerta, profissão, exame físico) num **separador «Mais detalhes»** ao lado (modelo de exame «Mais detalhes — Fisioterapia»). A anamnese e o exame antigos ficam desativados (não se apagam). Perguntas «em destaque» (`highlight`) nos modelos.                                                                 |
+| 2026-12-22 | **Revisão geral (13 melhorias, «Fazer todas»)**, em 3 pedidos. Pedido 1: horas fora do horário a cinzento na agenda, agenda do telemóvel abre no dia com a barra em duas linhas, sombra do menu ☰ corrigida. Pedido 2: «Próxima vaga» na nova marcação, botões no «Hoje», «Nova venda» na Caixa, estado primeiro na janela da marcação no telemóvel.                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-22 | **Comissões por profissional** (pedido do Rodrigo): em Relatórios → Margens, «Custo de cada profissional» tem um 3.º tipo, **Comissão (% das consultas)**; conta sobre **todas as consultas feitas, mesmo as que ainda estão por pagar** (escolha do Rodrigo), sem as aulas de Pilates; secção «Comissões» com o total de cada pessoa e do mês, também no Excel.                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-12-22 | **Lembrete para contactar quem faltou** (pedido do Rodrigo, opção escolhida no cartão): lista «Contactar» no ecrã «Hoje» e na janela da marcação com quem faltou ou desmarcou tarde; a receção carrega em «Liguei», «Mandei mensagem» ou «Remarcou» (sai da lista) ou «Não atendeu» (fica); sai sozinho ao fim de 7 dias; nada automático para o cliente.                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2026-12-22 | **Marcações em stand-by** (pedido do Rodrigo): a receção guarda a hora de um cliente que ainda não confirmou; aparece às riscas com «Stand-by», **nada é enviado ao cliente** (nem aviso nem lembrete) e a receção carrega em «Confirmar» quando ele disser que vem (escolha do Rodrigo). Sem resposta, a hora fica guardada até a receção decidir.                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Pendentes (precisam do Rodrigo)
 

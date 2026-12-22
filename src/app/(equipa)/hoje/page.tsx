@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getStaffSession } from "@/lib/auth/staff";
+import { TodayRowActions } from "@/components/agenda/TodayRowActions";
 import { birthdayText } from "@/lib/agenda/today";
 import { loadToday } from "@/lib/agenda/today-data";
+import { loadFollowups } from "@/lib/agenda/no-show-data";
+import { getMyPermissions } from "@/lib/auth/permissions";
+import { FollowupList } from "@/components/agenda/FollowupList";
 import { formatEuros } from "@/lib/money";
 import { formatHour } from "@/lib/time/format";
 import { addDays, dateKeyOf, formatLongDate } from "@/lib/time/lisbon";
@@ -14,7 +18,8 @@ export const instant = false;
 /**
  * Ecrã «Hoje» (melhoria n.º 4): numa página, quem vem hoje e o que a receção precisa
  * de saber de cada um (confirmou, deve, questionário, pack a acabar, faltas) e quem faz
- * anos. `?dia=amanha` mostra o dia seguinte (para preparar a véspera).
+ * anos. `?dia=amanha` mostra o dia seguinte (para preparar a véspera). A lista
+ * «Contactar» (quem faltou ou desmarcou tarde) aparece nos dois.
  */
 export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
   const session = await getStaffSession();
@@ -24,7 +29,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
   const tomorrow = sp.dia === "amanha";
   const today = dateKeyOf(new Date());
   const day = tomorrow ? addDays(today, 1) : today;
-  const data = await loadToday(day);
+  const [data, perms] = await Promise.all([loadToday(day), getMyPermissions()]);
+  // Lista «Contactar»: só para quem marca para todos (a receção).
+  const followups = perms.has("agenda.manage") ? await loadFollowups() : null;
   const s = data.summary;
 
   return (
@@ -69,6 +76,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
         <Tile label="Packs a acabar" value={s.packs} />
       </ul>
 
+      {followups ? (
+        <FollowupList rows={followups} canSeeClients={data.canSeeClients} />
+      ) : null}
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section
           aria-labelledby="today-list"
@@ -86,7 +97,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
                 <li
                   key={r.id}
                   data-testid="today-row"
-                  className={`flex gap-3 px-4 py-3 ${r.done ? "bg-[#faf9f6]" : ""}`}
+                  className={`flex flex-wrap gap-3 px-4 py-3 sm:flex-nowrap ${r.done ? "bg-[#faf9f6]" : ""}`}
                 >
                   <span
                     aria-hidden
@@ -108,7 +119,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
                       ) : (
                         <span className="font-semibold">{r.clientName}</span>
                       )}
-                      <span className="rounded-full bg-[#f1f4f8] px-2 py-0.5 text-xs font-semibold text-[#33475a]">
+                      <span
+                        data-testid={r.standby ? "today-standby" : undefined}
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.standby ? "bg-[#fdf1dc] text-[#7a4e0e]" : "bg-[#f1f4f8] text-[#33475a]"}`}
+                      >
                         {r.statusLabel}
                       </span>
                       {r.confirmedByClient && !r.done ? (
@@ -124,6 +138,17 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
                       {[r.serviceName, r.staffName].filter(Boolean).join(" · ")}
                     </p>
                     <Flags r={r} />
+                  </div>
+                  <div className="shrink-0 self-center max-sm:w-full max-sm:pl-[76px]">
+                    <TodayRowActions
+                      appointmentId={r.id}
+                      clientId={r.clientId}
+                      clientName={r.clientName}
+                      status={r.status}
+                      canArrive={!tomorrow}
+                      canSell={data.canSeeDebts}
+                      canCreateClient={false}
+                    />
                   </div>
                 </li>
               ))}

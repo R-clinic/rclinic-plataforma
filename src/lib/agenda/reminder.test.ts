@@ -47,4 +47,14 @@ describe("estado do lembrete na agenda", () => {
       clientConfirmedText({ clientConfirmedAt: null, status: "confirmed" }),
     ).toBeNull();
   });
+  it("em stand-by o lembrete não sai", () => {
+    expect(
+      reminderEmpty({
+        reminders: [],
+        status: "pending",
+        startsAt: "2026-12-30T10:00:00Z",
+        standbyAt: "2026-12-22T17:40:00Z",
+      }),
+    ).toBe("Não é enviado (está em stand-by)");
+  });
 });

@@ -224,3 +224,26 @@ export async function showOnlyStaff(page: Page, staffId: string) {
     localStorage.setItem("rclinic.agenda.ocultos", JSON.stringify(ids));
   }, hidden);
 }
+
+/**
+ * No telemóvel, o intervalo e as colunas da agenda ficam atrás do botão «Mais opções».
+ * Abre-o quando está à vista e fechado (no computador não faz nada).
+ */
+export async function agendaOptions(page: Page): Promise<void> {
+  const btn = page.getByTestId("agenda-more-options");
+  if (
+    (await btn.isVisible()) &&
+    (await btn.getAttribute("aria-expanded")) !== "true"
+  )
+    await btn.click();
+}
+
+/** No telemóvel, as declarações da janela da marcação ficam atrás de «Documentos». */
+export async function appointmentDocs(page: Page): Promise<void> {
+  const btn = page.getByTestId("appt-docs-toggle");
+  if (
+    (await btn.isVisible()) &&
+    (await btn.getAttribute("aria-expanded")) !== "true"
+  )
+    await btn.click();
+}

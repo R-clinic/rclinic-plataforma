@@ -14,7 +14,12 @@ import { normalizePhone } from "@/lib/phone";
 import { idsByContact, loadContacts } from "@/lib/clients/contacts";
 import { clientSearchFilter } from "@/lib/clients/search";
 import { isFrequency, seriesDates, type Frequency } from "@/lib/agenda/series";
-import { isDateKey } from "@/lib/time/lisbon";
+import {
+  dateKeyOf,
+  isDateKey,
+  localMinutes,
+  minutesToTime,
+} from "@/lib/time/lisbon";
 import {
   documentRoute,
   parseDocumentAccess,
@@ -55,6 +60,35 @@ export async function setAppointmentStatus(
     (status === "cancelled_on_time" || status === "cancelled_late")
   )
     await notifyClient(supabase, null, [id], "cancelled");
+  return { ok: true };
+}
+
+/**
+ * Stand-by → «Confirmada» (o cliente disse que vem). Com «Avisar o cliente», só agora sai
+ * o email da marcação (enquanto estava em stand-by não se enviou nada).
+ */
+export async function confirmStandby(
+  id: string,
+  notify = false,
+): Promise<ActionResult> {
+  if (!UUID.test(id))
+    return { ok: false, kind: "invalid", message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({ status: "confirmed" })
+    .eq("id", id)
+    .eq("status", "pending")
+    .not("standby_at", "is", null)
+    .select("id");
+  if (error) return { ok: false, ...agendaError(error) };
+  if (!data?.length)
+    return {
+      ok: false,
+      kind: "invalid",
+      message: "Esta marcação já não está em stand-by.",
+    };
+  if (notify === true) await notifyClient(supabase, null, [id], "created");
   return { ok: true };
 }
 
@@ -323,7 +357,9 @@ function insertAppointment(
       resource_id: b.resourceId,
       starts_at: startsAt,
       ends_at: endsAt,
-      status: "confirmed",
+      // Stand-by = «Por confirmar» com a hora do stand-by (a BD põe a hora certa).
+      status: b.standby ? "pending" : "confirmed",
+      standby_at: b.standby ? new Date().toISOString() : null,
       source: "staff",
       price_cents: service.price_cents,
       internal_note: b.internalNote || null,
@@ -719,4 +755,46 @@ export async function createAppointmentDocument(input: {
     .eq("id", input.appointmentId)
     .maybeSingle();
   return { ok: true, id: data, clientId: appt?.client_id ?? "" };
+}
+
+export type FreeSlot = { dateKey: string; time: string; staffId: string };
+
+/**
+ * «Próxima vaga»: as primeiras horas livres para o serviço (com o profissional
+ * escolhido ou com qualquer um que o faça). Só sugere; marcar passa pelas regras de sempre.
+ */
+export async function nextFreeSlots(
+  serviceId: string,
+  staffId: string | null,
+): Promise<{ ok: true; slots: FreeSlot[] } | { ok: false; message: string }> {
+  if (!isUuid(serviceId) || (staffId !== null && !isUuid(staffId)))
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("agenda_next_slots", {
+    p_service: serviceId,
+    p_staff: staffId ?? undefined,
+    // Com «qualquer um» pede mais e fica uma hora de cada (a de quem vem primeiro).
+    p_limit: staffId ? 6 : 20,
+  });
+  if (error)
+    return {
+      ok: false,
+      message: "Não foi possível procurar as horas livres. Tenta outra vez.",
+    };
+  const seen = new Set<string>();
+  const slots: FreeSlot[] = [];
+  for (const s of data ?? []) {
+    const at = new Date(s.starts_at);
+    const slot = {
+      dateKey: dateKeyOf(at),
+      time: minutesToTime(localMinutes(at)),
+      staffId: s.staff_id,
+    };
+    const key = `${slot.dateKey} ${slot.time}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    slots.push(slot);
+    if (slots.length === 6) break;
+  }
+  return { ok: true, slots };
 }

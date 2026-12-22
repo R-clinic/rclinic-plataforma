@@ -183,6 +183,7 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Fase 5: comissões por profissional (%), relatórios (marcações, recebimentos, dívida, caixa).
 - [x] Relatório financeiro: despesas (à mão, fixas, Excel do contabilista), EBITDA, margem e indicadores (2026-12-21).
 - [x] Relatório financeiro, 2.ª parte: **Margens** por especialidade e por profissional (custo de cada profissional, por mês ou por sessão; só o administrador).
+- [x] **Comissões** por profissional: percentagem do valor de todas as consultas realizadas (mesmo por pagar), total do mês em Relatórios → Margens e no Excel.
 - Notas internas do Zappy têm informação clínica: na migração vão para a ficha clínica, não para a agenda.
 
 ### Fase 3B — progresso (2026-11-30)
@@ -490,6 +491,7 @@ Uma de cada vez, cada uma no seu pedido:
 - [x] 6. Relatório de ocupação por profissional e taxa de faltas (Relatórios → Ocupação: parte do horário marcada, grelha dia × hora, onde há mais vagas, por semana, faltas e desmarcações tardias; exportar).
 - [x] 7. Chamar de volta quem deixou de vir: email automático «Há algum tempo que não nos visita» (Definições → Mensagens; só com autorização de promoções por email, nunca pela ficha clínica, nunca Psicologia, um por ano, desligado por omissão).
 - [x] 8. Agenda pessoal no calendário do telemóvel (só «Ocupado», sem nomes) — A minha conta → «Agenda no calendário».
+- [x] Extra (2026-12-22): lista «Contactar» no «Hoje» e na marcação — quem faltou ou desmarcou tarde, até a receção registar o contacto (7 dias).
 
 ## Preparar o arranque (2026-12-22)
 
@@ -497,3 +499,10 @@ Uma de cada vez, cada uma no seu pedido:
       parte verificada sozinha, parte marcada à mão.
 - [x] Erros da plataforma registados (servidor e navegador, sem dados de clientes) com notificação ao administrador.
 - [ ] Ir fechando a lista (contas Pro, Brevo, 2.º fator, jurista, ensaios, Zappy).
+
+## Marcações em stand-by (2026-12-22)
+
+Pedido do Rodrigo: guardar uma hora para um cliente que ainda não confirmou que vem. A marcação fica às riscas com
+«Stand-by», ocupa a hora, **nada é enviado ao cliente** (nem aviso nem lembrete; também não aparece na área de cliente)
+e a receção carrega em «Confirmar» quando ele disser que vem (escolha do Rodrigo). Sem resposta, a hora fica guardada
+até a receção decidir. Feito.

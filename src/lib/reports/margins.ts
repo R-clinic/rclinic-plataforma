@@ -5,23 +5,38 @@
  *  - Receita das consultas = valor do preçário (preço − desconto) das realizadas («Chegou»/«Concluída»).
  *  - Receita do Pilates = o que se recebeu nesse mês (mensalidades, avulsas, acertos), repartido
  *    pelos instrutores conforme os minutos de aula que deram nesse mês.
- *  - Custo de cada profissional: mensal (o mês todo, se estiver em vigor) ou por sessão (× consultas
- *    realizadas + aulas dadas). Quem trabalha em várias especialidades: reparte-se pelos minutos.
+ *  - Custo de cada profissional: mensal (o mês todo, se estiver em vigor), por sessão (× consultas
+ *    realizadas + aulas dadas) ou comissão (percentagem do valor das consultas realizadas, mesmo
+ *    as que estão por pagar; o Pilates não conta). Quem trabalha em várias especialidades: o
+ *    mensal e o por sessão repartem-se pelos minutos, a comissão pelo valor de cada uma.
  *  - Outras despesas = despesas do mês sem pessoal/prestadores e sem amortizações, juros e imposto.
  */
 import { formatEuros } from "@/lib/money";
 import { addMonths } from "@/lib/time/lisbon";
 
-export type CostKind = "monthly" | "per_session";
+export type CostKind = "monthly" | "per_session" | "percent";
 export const COST_KINDS: { id: CostKind; label: string; short: string }[] = [
   { id: "monthly", label: "Por mês (salário com encargos)", short: "/mês" },
   { id: "per_session", label: "Por sessão (prestador)", short: "/sessão" },
+  {
+    id: "percent",
+    label: "Comissão (% das consultas)",
+    short: "das consultas",
+  },
 ];
-/** «1 500,00 € /mês» */
-export const costText = (kind: CostKind, cents: number) =>
-  `${formatEuros(cents)} ${COST_KINDS.find((k) => k.id === kind)!.short}`;
+/** Percentagem máxima de uma comissão, em centésimas (100 %). */
+export const MAX_PERCENT_BP = 10000;
+/** «40 %», «37,5 %» (a comissão guarda-se em centésimas: 4000 = 40 %). */
+export const percentText = (bp: number) =>
+  `${(bp / 100).toLocaleString("pt-PT", { maximumFractionDigits: 2 })} %`;
+/** «1 500,00 € /mês», «15,00 € /sessão», «40 % das consultas» */
+export const costText = (kind: CostKind, amount: number) =>
+  `${kind === "percent" ? percentText(amount) : formatEuros(amount)} ${COST_KINDS.find((k) => k.id === kind)!.short}`;
 export const isCostKind = (v: unknown): v is CostKind =>
-  v === "monthly" || v === "per_session";
+  v === "monthly" || v === "per_session" || v === "percent";
+/** Comissão (cêntimos) de um valor com uma percentagem em centésimas. */
+export const commissionOf = (valueCents: number, bp: number) =>
+  Math.round((valueCents * bp) / 10000);
 
 export type MarginsData = {
   work: {
@@ -166,15 +181,20 @@ export function computeMargins(data: MarginsData, months: string[]): Margins {
       withCost.add(c.staff_id);
       const rows = byStaff.get(c.staff_id) ?? [];
       const sessions = rows.reduce((a, w) => a + w.appts + w.classes, 0);
+      const value = rows.reduce((a, w) => a + w.value_cents, 0);
       const cost =
-        c.kind === "monthly" ? c.amount_cents : c.amount_cents * sessions;
+        c.kind === "monthly"
+          ? c.amount_cents
+          : c.kind === "per_session"
+            ? c.amount_cents * sessions
+            : commissionOf(value, c.amount_cents);
       if (cost === 0) continue;
       staffRow(c.staff_id, c.staff_name).cost += cost;
-      const minutes = rows.reduce(
-        (a, w) => a + w.appt_minutes + w.class_minutes,
-        0,
-      );
-      if (minutes === 0) {
+      // Comissão: reparte-se pelo valor das consultas; o resto pelos minutos.
+      const weight = (w: (typeof rows)[number]) =>
+        c.kind === "percent" ? w.value_cents : w.appt_minutes + w.class_minutes;
+      const totalWeight = rows.reduce((a, w) => a + weight(w), 0);
+      if (totalWeight === 0) {
         discRow(NO_ACTIVITY).cost += cost;
         continue;
       }
@@ -184,7 +204,7 @@ export function computeMargins(data: MarginsData, months: string[]): Margins {
         const part =
           i === rows.length - 1
             ? left
-            : Math.round((cost * (w.appt_minutes + w.class_minutes)) / minutes);
+            : Math.round((cost * weight(w)) / totalWeight);
         left -= part;
         discRow(w.discipline).cost += part;
       });
@@ -236,6 +256,79 @@ export function computeMargins(data: MarginsData, months: string[]): Margins {
   };
 }
 
+export type CommissionMonth = {
+  month: string;
+  appts: number;
+  valueCents: number;
+  bp: number;
+  commissionCents: number;
+};
+export type CommissionRow = {
+  staffId: string;
+  name: string;
+  appts: number;
+  valueCents: number;
+  commissionCents: number;
+  /** Percentagem, se foi a mesma em todos os meses (null = mudou a meio do período). */
+  bp: number | null;
+  months: CommissionMonth[];
+};
+
+/**
+ * Comissões do período: para quem tem uma comissão em vigor, o valor das consultas
+ * realizadas em cada mês (mesmo as que estão por pagar) × a percentagem desse mês.
+ * Mês a mês, porque a percentagem pode mudar; o Pilates não conta. Sem consultas no
+ * período, a pessoa não aparece.
+ */
+export function computeCommissions(
+  data: MarginsData,
+  months: string[],
+): CommissionRow[] {
+  const rows = new Map<string, CommissionRow>();
+  for (const month of months)
+    for (const c of data.costs) {
+      if (c.kind !== "percent" || !costActive(c, month)) continue;
+      const work = data.work.filter(
+        (w) => w.month === month && w.staff_id === c.staff_id,
+      );
+      const appts = work.reduce((a, w) => a + w.appts, 0);
+      const valueCents = work.reduce((a, w) => a + w.value_cents, 0);
+      let r = rows.get(c.staff_id);
+      if (!r)
+        rows.set(
+          c.staff_id,
+          (r = {
+            staffId: c.staff_id,
+            name: c.staff_name,
+            appts: 0,
+            valueCents: 0,
+            commissionCents: 0,
+            bp: c.amount_cents,
+            months: [],
+          }),
+        );
+      const commissionCents = commissionOf(valueCents, c.amount_cents);
+      r.appts += appts;
+      r.valueCents += valueCents;
+      r.commissionCents += commissionCents;
+      if (r.bp !== c.amount_cents) r.bp = null;
+      r.months.push({
+        month,
+        appts,
+        valueCents,
+        bp: c.amount_cents,
+        commissionCents,
+      });
+    }
+  // Quem não teve consultas no período não aparece (ex.: só deu aulas, ou já saiu).
+  return [...rows.values()]
+    .filter((r) => r.appts > 0)
+    .sort(
+      (a, b) =>
+        b.commissionCents - a.commissionCents || a.name.localeCompare(b.name),
+    );
+}
+
 /** Custo em vigor de cada pessoa num mês (para a lista de custos). */
 export function currentCost<
   T extends { startsOn: string; endsOn: string | null },
@@ -248,8 +341,12 @@ export function currentCost<
 /** Mês seguinte ao último (para sugerir «a partir de»). */
 export const nextMonth = (month: string) => addMonths(month, 1);
 
-/** CSV (Excel em português): especialidades e profissionais. */
-export function marginsCsv(m: Margins, label: string): string {
+/** CSV (Excel em português): especialidades, profissionais e comissões (mês a mês). */
+export function marginsCsv(
+  m: Margins,
+  label: string,
+  commissions: CommissionRow[] = [],
+): string {
   const eur = (c: number) => (c / 100).toFixed(2).replace(".", ",");
   const p = (v: number | null) =>
     v === null ? "" : (v * 100).toFixed(1).replace(".", ",");
@@ -272,5 +369,18 @@ export function marginsCsv(m: Margins, label: string): string {
         `${q(r.name)};${eur(r.revenue)};${eur(r.cost)};${eur(r.margin)};${p(r.pct)};${(r.minutes / 60).toFixed(1).replace(".", ",")};${r.perHour === null ? "" : eur(r.perHour)}`,
     ),
   ];
+  if (commissions.length)
+    lines.push(
+      "",
+      "Comissões (consultas realizadas, mesmo por pagar)",
+      "Profissional;Mês;Consultas;Valor das consultas;Percentagem;Comissão",
+      ...commissions.flatMap((r) =>
+        r.months.map(
+          (x) =>
+            `${q(r.name)};${x.month.slice(0, 7)};${x.appts};${eur(x.valueCents)};${(x.bp / 100).toFixed(2).replace(".", ",")};${eur(x.commissionCents)}`,
+        ),
+      ),
+      `Total;;${commissions.reduce((a, r) => a + r.appts, 0)};${eur(commissions.reduce((a, r) => a + r.valueCents, 0))};;${eur(commissions.reduce((a, r) => a + r.commissionCents, 0))}`,
+    );
   return lines.join("\r\n");
 }
