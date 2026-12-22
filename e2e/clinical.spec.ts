@@ -109,9 +109,17 @@ test("quem acompanha escreve: anamnese com modelo, sessão com EVA e mapa do cor
   await form
     .getByRole("combobox", { name: "Tipo de registo" })
     .selectOption({ label: "Anamnese" });
-  await form
-    .getByRole("combobox", { name: "Modelo de perguntas" })
-    .selectOption({ label: "Anamnese — Fisioterapia" });
+  // Sem «texto livre»: o modelo já vem escolhido e as perguntas à vista.
+  const model = form.getByRole("combobox", { name: "Modelo de perguntas" });
+  await expect(model.locator("option:checked")).toHaveText(
+    "Anamnese — Fisioterapia",
+  );
+  await expect(model.locator("option", { hasText: "texto livre" })).toHaveCount(
+    0,
+  );
+  await expect(
+    form.getByRole("textbox", { name: "Queixa principal" }),
+  ).toBeVisible();
   await form
     .getByRole("textbox", { name: "Queixa principal" })
     .fill("Dor lombar há 3 semanas");

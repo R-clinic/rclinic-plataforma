@@ -34,6 +34,23 @@ type Part = {
 };
 const emptyPart: Part = { templateName: null, fields: [], answers: {} };
 
+type Carry = (t: Template) => {
+  answers: Record<string, Answer>;
+  from: string | null;
+};
+
+/** O modelo escolhido já com as respostas trazidas (antecedentes, medicação…). */
+function partFor(t: Template | undefined, carry?: Carry): Part {
+  if (!t) return emptyPart;
+  const c = carry ? carry(t) : { answers: {}, from: null };
+  return {
+    templateName: t.name,
+    fields: t.fields,
+    answers: c.answers,
+    carriedFrom: c.from,
+  };
+}
+
 /** Um bloco de perguntas de um modelo (anamnese, exame ou reavaliação). */
 function TemplateBlock({
   title,
@@ -52,10 +69,7 @@ function TemplateBlock({
   /** Ao corrigir, o modelo já não muda (só as respostas). */
   locked: boolean;
   /** Antecedentes, medicação…: trazer as respostas da anamnese anterior. */
-  carry?: (t: Template) => {
-    answers: Record<string, Answer>;
-    from: string | null;
-  };
+  carry?: Carry;
 }) {
   const uid = useId();
   return (
@@ -68,26 +82,29 @@ function TemplateBlock({
         part.templateName ? (
           <p className="text-muted text-sm">{part.templateName}</p>
         ) : null
+      ) : templates.length === 0 ? (
+        <p className="text-muted text-sm">
+          Ainda não há modelo para esta especialidade (Definições → Modelos da
+          ficha clínica). Escreve nas notas, em baixo.
+        </p>
       ) : (
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {label}
           <select
             className={input}
             value={
-              templates.find((t) => t.name === part.templateName)?.id ?? ""
+              templates.find((t) => t.name === part.templateName)?.id ??
+              templates[0].id
             }
-            onChange={(e) => {
-              const t = templates.find((x) => x.id === e.target.value);
-              const c = t && carry ? carry(t) : { answers: {}, from: null };
-              onChange({
-                templateName: t?.name ?? null,
-                fields: t?.fields ?? [],
-                answers: c.answers,
-                carriedFrom: c.from,
-              });
-            }}
+            onChange={(e) =>
+              onChange(
+                partFor(
+                  templates.find((x) => x.id === e.target.value),
+                  carry,
+                ),
+              )
+            }
           >
-            <option value="">— sem modelo (texto livre) —</option>
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -172,25 +189,42 @@ export function EntryForm({
   const [appointmentId, setAppointmentId] = useState(
     editing ? (editing.appointment_id ?? "") : (defaults?.appointmentId ?? ""),
   );
+  const tplFor = (d: string, k: EntryKind) =>
+    templates.filter((t) => t.disciplineId === d && t.kind === k);
+  const carryFor =
+    (d: string): Carry =>
+    (t) =>
+      carriedAnswers(entries, d, t.name, t.fields);
+  // Sem «texto livre»: o 1.º modelo da especialidade fica logo escolhido.
+  const mainFor = (d: string, k: EntryKind) =>
+    TEMPLATE_KINDS.includes(k)
+      ? partFor(tplFor(d, k)[0], k === "anamnesis" ? carryFor(d) : undefined)
+      : emptyPart;
+  const anamnesisFor = (d: string, k: EntryKind) =>
+    k === "assessment"
+      ? partFor(tplFor(d, "anamnesis")[0], carryFor(d))
+      : emptyPart;
   // Perguntas principais (exame / reavaliação / anamnese simples).
-  const [main, setMain] = useState<Part>(
+  const [main, setMain] = useState<Part>(() =>
     editing
       ? {
           templateName: editing.template_name,
           fields: editing.data.fields ?? [],
           answers: editing.data.answers ?? {},
         }
-      : emptyPart,
+      : mainFor(discipline, kind),
   );
   // Só na avaliação inicial: a anamnese.
-  const [anamnesis, setAnamnesis] = useState<Part>(
-    editing?.data.anamnesis
-      ? {
-          templateName: editing.data.anamnesis.template_name,
-          fields: editing.data.anamnesis.fields,
-          answers: editing.data.anamnesis.answers,
-        }
-      : emptyPart,
+  const [anamnesis, setAnamnesis] = useState<Part>(() =>
+    editing
+      ? editing.data.anamnesis
+        ? {
+            templateName: editing.data.anamnesis.template_name,
+            fields: editing.data.anamnesis.fields,
+            answers: editing.data.anamnesis.answers,
+          }
+        : emptyPart
+      : anamnesisFor(discipline, kind),
   );
   const previous = editing
     ? null
@@ -206,8 +240,7 @@ export function EntryForm({
 
   const usesTemplate = TEMPLATE_KINDS.includes(kind);
   const usesSections = SECTION_KINDS.includes(kind);
-  const tpl = (k: EntryKind) =>
-    templates.filter((t) => t.disciplineId === discipline && t.kind === k);
+  const tpl = (k: EntryKind) => tplFor(discipline, k);
   const openEpisodes = episodes.filter(
     (e) => e.discipline_id === discipline && !e.closed_on,
   );
@@ -267,10 +300,11 @@ export function EntryForm({
             className={input}
             value={kind}
             onChange={(e) => {
-              setKind(e.target.value as EntryKind);
+              const k = e.target.value as EntryKind;
+              setKind(k);
               if (!editing) {
-                setMain(emptyPart);
-                setAnamnesis(emptyPart);
+                setMain(mainFor(discipline, k));
+                setAnamnesis(anamnesisFor(discipline, k));
               }
             }}
           >
@@ -288,9 +322,12 @@ export function EntryForm({
             value={discipline}
             disabled={Boolean(editing) || disciplines.length < 2}
             onChange={(e) => {
-              setDiscipline(e.target.value);
-              setEpisodeId(onlyOpen(e.target.value));
-              refreshSections(e.target.value, onlyOpen(e.target.value));
+              const d = e.target.value;
+              setDiscipline(d);
+              setEpisodeId(onlyOpen(d));
+              refreshSections(d, onlyOpen(d));
+              setMain(mainFor(d, kind));
+              setAnamnesis(anamnesisFor(d, kind));
             }}
           >
             {disciplines.map((d) => (
@@ -354,7 +391,7 @@ export function EntryForm({
           part={anamnesis}
           onChange={setAnamnesis}
           locked={Boolean(editing)}
-          carry={(t) => carriedAnswers(entries, discipline, t.name, t.fields)}
+          carry={carryFor(discipline)}
         />
       ) : null}
       {usesTemplate ? (
@@ -371,11 +408,7 @@ export function EntryForm({
           part={main}
           onChange={setMain}
           locked={Boolean(editing)}
-          carry={
-            kind === "anamnesis"
-              ? (t) => carriedAnswers(entries, discipline, t.name, t.fields)
-              : undefined
-          }
+          carry={kind === "anamnesis" ? carryFor(discipline) : undefined}
         />
       ) : null}
 
