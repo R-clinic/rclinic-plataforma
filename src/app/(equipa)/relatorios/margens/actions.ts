@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/agenda/booking";
-import { isCostKind } from "@/lib/reports/margins";
+import { isCostKind, MAX_PERCENT_BP } from "@/lib/reports/margins";
 import { isDateKey } from "@/lib/time/lisbon";
 
 type Result = { ok: boolean; message: string };
@@ -17,7 +17,9 @@ function dbMessage(hint: string | undefined, fallback: string): string {
     case "expense_date":
       return "O mês não é válido.";
     case "cost_kind":
-      return "Escolha se é por mês ou por sessão.";
+      return "Escolha se é por mês, por sessão ou comissão.";
+    case "cost_percent":
+      return "A comissão vai de 0,01 % a 100 %.";
     case "cost_overlap":
       return "Já há um custo registado nesse mês. Escolha um mês depois do último.";
     case "expense_missing":
@@ -39,9 +41,14 @@ export async function setStaffCost(input: {
   if (!isUuid(input.staffId) || !isDateKey(String(input.fromMonth)))
     return { ok: false, message: "Pedido inválido." };
   if (!isCostKind(input.kind))
-    return { ok: false, message: "Escolha se é por mês ou por sessão." };
+    return {
+      ok: false,
+      message: "Escolha se é por mês, por sessão ou comissão.",
+    };
   if (!Number.isInteger(input.amountCents) || input.amountCents <= 0)
     return { ok: false, message: "O valor tem de ser maior que zero." };
+  if (input.kind === "percent" && input.amountCents > MAX_PERCENT_BP)
+    return { ok: false, message: "A comissão vai de 0,01 % a 100 %." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("staff_cost_set", {
     p_staff: input.staffId,
