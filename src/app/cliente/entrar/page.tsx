@@ -38,7 +38,7 @@ export default async function ClientSignInPage({
           role="alert"
           className="mb-4 rounded-xl bg-[#fdecec] p-3 text-sm text-[#9b1c1c]"
         >
-          Esta conta é da equipa: entra na área da equipa com a palavra-passe.
+          Esta conta é da equipa: entre na área da equipa com a palavra-passe.
         </p>
       ) : null}
       <OAuthButtons providers={providers} />

@@ -136,7 +136,7 @@ export async function clientSignInAction(
   if (await isStaffUser(supabase, data.user.id)) {
     await supabase.auth.signOut();
     await clearSessionMarks();
-    return { error: "Esta conta é da equipa: entra pela área da equipa." };
+    return { error: "Esta conta é da equipa: entre pela área da equipa." };
   }
   await markSession("client");
   redirect("/cliente");
@@ -359,7 +359,7 @@ export async function clientVerifyCodeAction(
     await clearSessionMarks();
     return {
       step: "email",
-      error: "Esta conta é da equipa: entra pela área da equipa.",
+      error: "Esta conta é da equipa: entre pela área da equipa.",
     };
   }
   await markSession("client");

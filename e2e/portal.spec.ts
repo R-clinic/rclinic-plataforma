@@ -227,7 +227,7 @@ test("conta da equipa não entra na área de cliente", async ({ page }) => {
     await page.locator("input[name=password]:visible").fill(staff.password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByTestId("form-error")).toHaveText(
-      "Esta conta é da equipa: entra pela área da equipa.",
+      "Esta conta é da equipa: entre pela área da equipa.",
     );
   } finally {
     await deleteTestUser(staff);
