@@ -112,7 +112,10 @@ export function AgendaBoard({
     null,
   );
   const closeQuick = useCallback(() => setQuick(null), []);
-  const [selling, setSelling] = useState(false);
+  // Caixa: `true` = botão redondo (escolhe o cliente); objeto = a partir de uma marcação.
+  const [selling, setSelling] = useState<
+    boolean | { clientId: string; clientName: string; appointmentId: string }
+  >(false);
   const [booking, setBooking] = useState<BookingMode | null>(null);
   // Copiar/cortar e colar: a marcação fica "na mão" até se clicar numa hora.
   const [clip, setClip] = useState<{
@@ -940,6 +943,15 @@ export function AgendaBoard({
           canManage={canManage(quickAppt)}
           canViewClient={data.permissions.includes("clients.view")}
           canViewClinical={data.permissions.includes("clinical.access")}
+          canPay={data.permissions.includes("payments.manage")}
+          onCheckout={() => {
+            setQuick(null);
+            setSelling({
+              clientId: quickAppt.clientId,
+              clientName: quickAppt.clientName,
+              appointmentId: quickAppt.id,
+            });
+          }}
           onOpen={() => {
             setQuick(null);
             setOpenCancel(false);
@@ -1061,7 +1073,15 @@ export function AgendaBoard({
       ) : null}
       {selling ? (
         <SaleDialog
-          client={null}
+          key={typeof selling === "object" ? selling.appointmentId : "new"}
+          client={
+            typeof selling === "object"
+              ? { id: selling.clientId, name: selling.clientName }
+              : null
+          }
+          appointmentId={
+            typeof selling === "object" ? selling.appointmentId : undefined
+          }
           canCreateClient={data.permissions.includes("clients.manage")}
           onClose={() => setSelling(false)}
           onDone={() => router.refresh()}

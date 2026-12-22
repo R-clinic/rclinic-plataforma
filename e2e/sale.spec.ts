@@ -101,6 +101,48 @@ test("Caixa na marcação: paga a consulta e junta outra coisa na mesma venda", 
   );
 });
 
+test("Caixa no menu rápido da marcação: abre a venda com a consulta já lá", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: fx.staffName })
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
+    .click();
+  await page
+    .getByRole("menu", { name: `Marcação de ${fx.clientName}` })
+    .getByRole("menuitem", { name: "Caixa", exact: true })
+    .click();
+
+  const sale = page.getByRole("dialog", { name: /^Caixa/ });
+  await expect(sale.getByTestId("sale-line")).toHaveCount(1);
+  await expect(sale.getByTestId("sale-total")).toHaveText("40,00 €");
+  await sale.getByRole("radio", { name: "Dinheiro" }).check();
+  await sale.getByRole("button", { name: "Registar pagamento" }).click();
+  await expect(sale.getByTestId("sale-result")).toContainText(
+    "Pagamento registado: 40,00 €.",
+  );
+});
+
+test("sem permissão de pagamentos o menu rápido não mostra «Caixa»", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception_basic");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page
+    .getByRole("region", { name: fx.staffName })
+    .getByRole("button", { name: new RegExp(`10:00.*${fx.clientName}`) })
+    .click();
+  const menu = page.getByRole("menu", { name: `Marcação de ${fx.clientName}` });
+  await expect(
+    menu.getByRole("menuitem", { name: "Abrir marcação" }),
+  ).toBeVisible();
+  await expect(
+    menu.getByRole("menuitem", { name: "Caixa", exact: true }),
+  ).toHaveCount(0);
+});
+
 test("botão da agenda: escolhe o cliente, junta um serviço e regista; dívida só para marcações", async ({
   page,
 }) => {
