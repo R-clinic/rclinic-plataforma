@@ -6,6 +6,9 @@ import { CompanyStamp } from "@/components/print/CompanyStamp";
 import { Letterhead } from "@/components/print/Letterhead";
 import type { DocumentKind } from "@/lib/clinical/types";
 import { PrintButton } from "@/components/print/PrintButton";
+import { SendEmailButton } from "@/components/print/SendEmailButton";
+import { SentEmails } from "@/components/print/SentEmails";
+import { sendClinicalDocumentEmailAction } from "@/app/(equipa)/agenda/declaracao/actions";
 import { getStaffSession } from "@/lib/auth/staff";
 import { isUuid } from "@/lib/agenda/booking";
 import { createClient } from "@/lib/supabase/server";
@@ -55,7 +58,13 @@ export default async function ClinicalDocumentPage({
       </main>
     );
   const doc = data as unknown as Doc;
-  const info = await clinicInfo();
+  const [info, { data: sent }] = await Promise.all([
+    clinicInfo(),
+    supabase.rpc("document_emails_list", {
+      p_appointment: null as unknown as string,
+      p_document: docId,
+    }),
+  ]);
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
@@ -72,7 +81,13 @@ export default async function ClinicalDocumentPage({
             ← Ficha clínica
           </Link>
         )}
-        <PrintButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <PrintButton />
+          <SendEmailButton
+            action={sendClinicalDocumentEmailAction.bind(null, docId)}
+          />
+        </div>
+        <SentEmails rows={sent ?? []} />
       </div>
       <article
         data-testid="printable"
