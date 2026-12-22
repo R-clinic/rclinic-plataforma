@@ -13,6 +13,7 @@ export const settings: InvoicingSettings = {
     appointment: "CONSULTA",
     pack: "PACK",
     pilates: "PILATES",
+    product: "PRODUTO",
     other: "OUTRO",
   },
   send_email: true,

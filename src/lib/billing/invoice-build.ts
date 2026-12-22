@@ -16,6 +16,9 @@ export type InvoiceLine = {
   paid_on: string;
   period_month: string | null;
   description: string | null;
+  /** Produtos: taxa de IVA (6/13/23) ou, se isento, o código do motivo (M07…). */
+  vat_percent?: number | null;
+  exemption_code?: string | null;
 };
 
 export type InvoiceJob = {
@@ -63,12 +66,14 @@ export type InvoicingSettings = {
 /** NIF genérico do consumidor final (AT). */
 export const FINAL_CONSUMER_VAT = "999999990";
 
-export type ProductGroup = "appointment" | "pack" | "pilates" | "other";
+export type ProductGroup =
+  "appointment" | "pack" | "pilates" | "product" | "other";
 
 export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> = {
   appointment: "Consultas e sessões",
   pack: "Packs",
   pilates: "Pilates",
+  product: "Produtos",
   other: "Outros",
 };
 
@@ -80,11 +85,17 @@ const FALLBACK_NAME: Record<ProductGroup, string> = {
   appointment: "Consulta",
   pack: "Pack de sessões",
   pilates: "Pilates",
+  product: "Produto",
   other: "Serviço",
 };
 
 export function productGroup(kind: string): ProductGroup {
-  if (kind === "appointment" || kind === "pack" || kind === "other")
+  if (
+    kind === "appointment" ||
+    kind === "pack" ||
+    kind === "product" ||
+    kind === "other"
+  )
     return kind;
   if (kind.startsWith("pilates")) return "pilates";
   return "other";
@@ -169,6 +180,12 @@ export function buildInvoiceReceipt(input: {
           throw new InvoiceConfigError(
             `Falta o artigo de «${PRODUCT_GROUP_LABEL[group]}» no Moloni (referência ${settings.product_refs[group] ?? "?"}).`,
           );
+        // Produtos com IVA: a plataforma ainda não manda taxas ao Moloni (dúvida 35 ao
+        // contabilista). Fica «Por faturar» e a fatura regista-se à mão.
+        if (l.vat_percent)
+          throw new InvoiceConfigError(
+            `«${lineName(l)}» tem IVA de ${l.vat_percent} %: a fatura com IVA ainda não sai pela plataforma (falta a resposta do contabilista). Emite-a no Moloni e usa «Registar fatura».`,
+          );
         return {
           product_id: productId,
           name: lineName(l),
@@ -176,7 +193,7 @@ export function buildInvoiceReceipt(input: {
           price: euros(l.amount_cents),
           discount: 0,
           order: i + 1,
-          exemption_reason: settings.exemption_reason,
+          exemption_reason: l.exemption_code || settings.exemption_reason,
           taxes: [] as never[],
         };
       });

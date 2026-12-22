@@ -16,6 +16,7 @@ export const PAYMENT_KIND_LABEL: Record<string, string> = {
   pilates_monthly: "Mensalidade de Pilates",
   pilates_single: "Aula de Pilates",
   pilates_adjustment: "Acerto anual de Pilates",
+  product: "Produto",
   other: "Outro",
 };
 
@@ -57,6 +58,14 @@ export const BILLING_HINTS: Record<string, string> = {
   sale_note: "Escreve a que se refere o pagamento.",
   sale_delivery: "Escolhe se a fatura é impressa ou enviada por email.",
   sale_no_email: "O cliente não tem email na ficha: escolhe imprimir.",
+  sale_product: "Produto não encontrado ou desativado.",
+  sale_quantity: "Quantidade de 1 a 99.",
+  sale_no_stock:
+    "Não há stock deste produto (está escolhido «Não vender sem stock» em Definições → Produtos).",
+  stock_product: "Produto não encontrado.",
+  stock_qty: "Quantidade inválida.",
+  stock_reason: "Escreve o motivo do acerto.",
+  stock_kind: "Movimento inválido.",
   not_found: "Já não existe ou já foi anulado.",
   range: "Período inválido.",
 };

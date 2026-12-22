@@ -55,6 +55,7 @@ export const PERMISSION_GROUPS: {
         code: "billing.manage",
         label: "Faturação: ligação ao Moloni e definições",
       },
+      { code: "stock.manage", label: "Produtos e stock" },
     ],
   },
   {

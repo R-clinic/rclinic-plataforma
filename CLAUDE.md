@@ -419,7 +419,19 @@ data, faturar, nif)` (`payments.manage`; regras na BD, hints `sale_*`); com o Mo
   **NIF sempre da ficha** (`private.client_invoice_nif`; sem NIF = consumidor final, só abaixo do limite) e **entrega**
   «Imprimir» / «Enviar por email» (`invoice_jobs.delivery`; email só com email na ficha, por omissão quando existe;
   imprimir abre o PDF num separador aberto no clique; `null` = segue `send_email`; `sendByEmail`). Ao registar, marcações de hoje/antes ainda "Pendente"/"Confirmada"
-  passam a "Concluída". Produtos (stock) ainda não existem: usar "+ Outro".
+  passam a "Concluída". Produtos com stock: ver abaixo.
+- **Produtos e stock** (2026-12-22, `20270110090000_product_kind.sql` + `20270110090100_products.sql`, permissão
+  `stock.manage`: administrador e gerente; a receção vende na Caixa e recebe-a só por pessoa): `products` (nome único, referência, preço de venda **com IVA**,
+  **taxa 6/13/23 ou código de isenção `Mxx`**, um dos dois obrigatório — dúvida 35, nada assumido; `min_stock`; desativar,
+  nunca apagar) e movimentos `product_stock_moves` (só de acrescentar: `in` entrada com custo opcional, `adjust` acerto
+  com motivo, `sale`/`sale_void` só pelo trigger `manual_payments_product_stock`). Stock = soma (`products_stock()`).
+  Venda: linha `product` no `sale_checkout` (quantidade 1–99, `manual_payments.kind = 'product'` + `product_id` +
+  `quantity`, nunca em dívida); anular o pagamento devolve o stock. **Sem stock vende-se na mesma** (decisão do Rodrigo)
+  com aviso na Caixa (`stockWarning`) e «Conferir stock» na lista quando fica negativo; `stock_settings.block_without_stock`
+  (desligado) recusa a venda (hint `sale_no_stock`). Fatura: produto isento leva o seu código; **produto com IVA não sai
+  pela plataforma** (`InvoiceConfigError`, emite-se no Moloni e «Registar fatura») até à resposta do contabilista. Artigo
+  `PRODUTO` no Moloni (`product_refs.product`). Ecrã `/definicoes/produtos` (`ProductsEditor`), regras em
+  `src/lib/billing/products.ts`.
 - **Pagamentos online, parte A** (2026-12-19; `20261222090100_online_payments.sql`): MB WAY ou referência Multibanco
   (`payment_method` `mb_reference`, só online). Interruptores em `online_payment_settings` (Definições → Pagamentos
   online, `billing.manage`; **todos desligados por omissão**): `allow_pilates`, `allow_packs`, `allow_debts`,
@@ -742,6 +754,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-22 | **Confirmar ou desmarcar a aula de Pilates pelo lembrete** (pedido do Rodrigo): o lembrete da aula traz o mesmo link das consultas; «Confirmo» aparece como «Confirmou» na aula; «Não posso ir» segue as regras de sempre do Pilates (com 24 h ou mais fica com reposição, com menos perde a aula) e o lugar passa para a lista de espera.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 2026-12-21 | **Margens por especialidade e por profissional** (opção C do Rodrigo): o administrador regista o custo de cada profissional (por mês, com encargos, ou por sessão para prestadores; mudar a partir de um mês guarda o histórico) e vê, em Relatórios → Margens, a receita, o custo e a margem de cada especialidade e de cada pessoa, e quanto sobra depois das outras despesas.                                                                                                                                                                                                                                                                                                                                                                     |
 | 2026-12-22 | **Preparar o arranque** (recomendação aceite pelo Rodrigo, «Podes avançar»): página «Pronto para arrancar?» em Definições → Dados com tudo o que falta para trocar o Zappy (o que se verifica sozinho e o que se marca à mão: contas Pro, emails, DPAs, perguntas ao jurista, ensaios) e **registo dos erros da plataforma** com notificação ao administrador, sem fornecedor novo e sem dados de clientes.                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-22 | **Produtos com stock na Caixa** (2.º da lista «E além disso?»): Definições → Produtos e stock (preço, IVA escolhido em cada produto, stock mínimo, entradas e acertos com motivo) e «+ Produto» com quantidade na Caixa; **sem stock vende-se na mesma**, com aviso e «Conferir stock» (escolha do Rodrigo; pode ligar-se «Não vender sem stock»). Produtos com IVA só faturados no Moloni à mão até o contabilista responder (dúvida 35).                                                                                                                                                                                                                                                                                                           |
 
 ## Pendentes (precisam do Rodrigo)
 

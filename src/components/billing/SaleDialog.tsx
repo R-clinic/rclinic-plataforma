@@ -13,6 +13,9 @@ import {
   finalConsumerAllowed,
   otherLine,
   packLine,
+  productLine,
+  stockWarning,
+  withQty,
   SALE_METHODS,
   saleTotal,
   serviceLine,
@@ -289,17 +292,40 @@ export function SaleDialog({
                           }
                         />
                       ) : (
-                        <span className="min-w-0 flex-1 text-sm font-semibold">
+                        <span className="min-w-0 flex-1 basis-full text-sm font-semibold sm:basis-0">
                           {l.label}
                           <span className="block text-xs font-normal text-[#5b6b7a]">
                             {l.kind === "appointment"
                               ? "Marcação"
                               : l.kind === "pack"
                                 ? "Pack (fica vendido)"
-                                : "Serviço sem marcação"}
+                                : l.kind === "product"
+                                  ? `Produto · ${formatEuros(l.unit)} cada`
+                                  : "Serviço sem marcação"}
                           </span>
                         </span>
                       )}
+                      {l.kind === "product" ? (
+                        <label className="flex items-center gap-1 text-sm">
+                          <span className="text-[#5b6b7a]">Qtd.</span>
+                          <input
+                            aria-label={`Quantidade de ${l.label}`}
+                            inputMode="numeric"
+                            className={`${field} w-14 text-right`}
+                            value={l.qty}
+                            maxLength={2}
+                            onChange={(e) =>
+                              setLines((ls) =>
+                                ls.map((x) =>
+                                  x.key === l.key
+                                    ? withQty(x, e.target.value)
+                                    : x,
+                                ),
+                              )
+                            }
+                          />
+                        </label>
+                      ) : null}
                       <label className="flex items-center gap-1 text-sm">
                         <input
                           aria-label={`Valor de ${l.label || "Outro"}`}
@@ -314,6 +340,14 @@ export function SaleDialog({
                         />
                         €
                       </label>
+                      {stockWarning(l) ? (
+                        <p
+                          className="order-last basis-full rounded-lg bg-[#fff4e0] px-3 py-2 text-xs text-[#7a4b00]"
+                          data-testid="sale-stock-warning"
+                        >
+                          {stockWarning(l)}
+                        </p>
+                      ) : null}
                       <button
                         type="button"
                         aria-label={`Tirar ${l.label || "Outro"}`}
@@ -399,6 +433,27 @@ export function SaleDialog({
                     ))}
                   </select>
                 ) : null}
+                {ctx.products?.length && !debt ? (
+                  <select
+                    aria-label="Juntar produto"
+                    className={`${addBtn} max-w-full`}
+                    value=""
+                    onChange={(e) => {
+                      const p = ctx.products?.find(
+                        (x) => x.id === e.target.value,
+                      );
+                      if (p) setLines((ls) => [...ls, productLine(p)]);
+                    }}
+                  >
+                    <option value="">+ Produto</option>
+                    {ctx.products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — {formatEuros(p.price_cents)} ({p.stock} em
+                        stock)
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
                 <button
                   type="button"
                   className={addBtn}
@@ -419,7 +474,15 @@ export function SaleDialog({
             <div className="flex items-end justify-between gap-4 border-t border-[#f0ede6] pt-4">
               <span className="text-sm text-[#5b6b7a]">
                 Total
-                <span className="block text-xs">isento de IVA</span>
+                <span className="block text-xs">
+                  {lines.some(
+                    (l) =>
+                      l.kind === "product" &&
+                      ctx.products?.find((p) => p.id === l.id)?.vat_percent,
+                  )
+                    ? "com IVA nos produtos que o têm"
+                    : "isento de IVA"}
+                </span>
               </span>
               <strong data-testid="sale-total" className="text-3xl">
                 {debt ? "—" : formatEuros(total)}

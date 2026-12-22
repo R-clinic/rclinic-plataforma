@@ -2204,6 +2204,8 @@ export type Database = {
           period_month: string | null;
           pilates_product_id: string | null;
           plan_id: string | null;
+          product_id: string | null;
+          quantity: number | null;
           void_reason: string | null;
           voided_at: string | null;
           voided_by: string | null;
@@ -2227,6 +2229,8 @@ export type Database = {
           period_month?: string | null;
           pilates_product_id?: string | null;
           plan_id?: string | null;
+          product_id?: string | null;
+          quantity?: number | null;
           void_reason?: string | null;
           voided_at?: string | null;
           voided_by?: string | null;
@@ -2249,6 +2253,8 @@ export type Database = {
           period_month?: string | null;
           pilates_product_id?: string | null;
           plan_id?: string | null;
+          product_id?: string | null;
+          quantity?: number | null;
           void_reason?: string | null;
           voided_at?: string | null;
           voided_by?: string | null;
@@ -2308,6 +2314,13 @@ export type Database = {
             columns: ["plan_id"];
             isOneToOne: false;
             referencedRelation: "pilates_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "manual_payments_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
             referencedColumns: ["id"];
           },
           {
@@ -3159,6 +3172,116 @@ export type Database = {
         };
         Relationships: [];
       };
+      product_stock_moves: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          payment_id: string | null;
+          product_id: string;
+          qty: number;
+          reason: string | null;
+          unit_cost_cents: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          payment_id?: string | null;
+          product_id: string;
+          qty: number;
+          reason?: string | null;
+          unit_cost_cents?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          payment_id?: string | null;
+          product_id?: string;
+          qty?: number;
+          reason?: string | null;
+          unit_cost_cents?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_stock_moves_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_stock_moves_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "manual_payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_stock_moves_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      products: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          exemption_code: string | null;
+          id: string;
+          is_active: boolean;
+          min_stock: number;
+          name: string;
+          price_cents: number;
+          reference: string | null;
+          updated_at: string;
+          vat_percent: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          exemption_code?: string | null;
+          id?: string;
+          is_active?: boolean;
+          min_stock?: number;
+          name: string;
+          price_cents: number;
+          reference?: string | null;
+          updated_at?: string;
+          vat_percent?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          exemption_code?: string | null;
+          id?: string;
+          is_active?: boolean;
+          min_stock?: number;
+          name?: string;
+          price_cents?: number;
+          reference?: string | null;
+          updated_at?: string;
+          vat_percent?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "products_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       push_subscriptions: {
         Row: {
           auth: string;
@@ -3727,6 +3850,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      stock_settings: {
+        Row: {
+          block_without_stock: boolean;
+          id: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          block_without_stock?: boolean;
+          id?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          block_without_stock?: boolean;
+          id?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       survey_questions: {
         Row: {
@@ -5114,6 +5256,31 @@ export type Database = {
         };
         Returns: undefined;
       };
+      product_stock_add: {
+        Args: {
+          p_kind: string;
+          p_product: string;
+          p_qty: number;
+          p_reason?: string;
+          p_unit_cost_cents?: number;
+        };
+        Returns: string;
+      };
+      products_stock: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          exemption_code: string;
+          id: string;
+          is_active: boolean;
+          last_move_at: string;
+          min_stock: number;
+          name: string;
+          price_cents: number;
+          reference: string;
+          stock: number;
+          vat_percent: number;
+        }[];
+      };
       pt_national_holidays: {
         Args: { p_year: number };
         Returns: {
@@ -5336,7 +5503,8 @@ export type Database = {
         | "pilates_adjustment"
         | "other"
         | "appointment"
-        | "pack";
+        | "pack"
+        | "product";
       payment_method:
         "cash" | "mbway" | "card" | "transfer" | "other" | "mb_reference";
       pilates_product_kind: "monthly" | "single" | "trial" | "adjustment";
@@ -5558,6 +5726,7 @@ export const Constants = {
         "other",
         "appointment",
         "pack",
+        "product",
       ],
       payment_method: [
         "cash",

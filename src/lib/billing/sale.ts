@@ -31,6 +31,14 @@ export type SaleContext = {
     price_cents: number;
   }[];
   packs: { id: string; name: string; sessions: number; price_cents: number }[];
+  /** Produtos ativos com o stock (pode faltar em contextos antigos). */
+  products?: {
+    id: string;
+    name: string;
+    price_cents: number;
+    stock: number;
+    vat_percent?: number | null;
+  }[];
   debt_cents: number;
   invoicing: {
     enabled: boolean;
@@ -56,6 +64,17 @@ export type SaleLine =
       id: string;
       label: string;
       max: number;
+      amount: string;
+    }
+  | {
+      key: string;
+      kind: "product";
+      id: string;
+      label: string;
+      /** Preço de uma unidade. */
+      unit: number;
+      qty: string;
+      stock: number;
       amount: string;
     }
   | { key: string; kind: "other"; label: string; amount: string };
@@ -109,6 +128,50 @@ export function packLine(p: SaleContext["packs"][number]): SaleLine {
   };
 }
 
+export function productLine(
+  p: NonNullable<SaleContext["products"]>[number],
+): SaleLine {
+  return {
+    key: nextKey(),
+    kind: "product",
+    id: p.id,
+    label: p.name,
+    unit: p.price_cents,
+    qty: "1",
+    stock: p.stock,
+    amount: formatCentsInput(p.price_cents),
+  };
+}
+
+/** Quantidade escrita na linha (1–99) ou null. */
+export function parseQty(v: string): number | null {
+  const t = v.trim();
+  if (!/^\d{1,2}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= 99 ? n : null;
+}
+
+/** Mudar a quantidade atualiza o valor (preço × quantidade). */
+export function withQty(l: SaleLine, qty: string): SaleLine {
+  if (l.kind !== "product") return l;
+  const n = parseQty(qty);
+  return {
+    ...l,
+    qty,
+    amount: n ? formatCentsInput(l.unit * n) : l.amount,
+  };
+}
+
+/** Aviso quando a venda deixa o produto sem stock (vende-se na mesma). */
+export function stockWarning(l: SaleLine): string | null {
+  if (l.kind !== "product") return null;
+  const n = parseQty(l.qty) ?? 1;
+  if (l.stock - n >= 0) return null;
+  return l.stock <= 0
+    ? "Sem stock registado: a venda faz-se na mesma (conferir o stock)."
+    : `Só há ${l.stock} em stock: a venda faz-se na mesma (conferir o stock).`;
+}
+
 export function otherLine(): SaleLine {
   return { key: nextKey(), kind: "other", label: "", amount: "" };
 }
@@ -122,6 +185,12 @@ export type CheckoutLine =
   | { kind: "appointment"; appointment_id: string; amount_cents: number }
   | { kind: "service"; service_id: string; amount_cents: number }
   | { kind: "pack"; pack_type_id: string; amount_cents: number }
+  | {
+      kind: "product";
+      product_id: string;
+      quantity: number;
+      amount_cents: number;
+    }
   | { kind: "other"; note: string; amount_cents: number };
 
 /**
@@ -139,7 +208,10 @@ export function buildCheckout(
   const debt = method === "debt";
   const out: CheckoutLine[] = [];
   for (const l of lines) {
-    if (debt && (l.kind === "service" || l.kind === "other"))
+    if (
+      debt &&
+      (l.kind === "service" || l.kind === "other" || l.kind === "product")
+    )
       return {
         ok: false,
         message: "Só marcações e packs podem ficar em dívida.",
@@ -173,7 +245,22 @@ export function buildCheckout(
       out.push({ kind: "service", service_id: l.id, amount_cents: amount });
     else if (l.kind === "pack")
       out.push({ kind: "pack", pack_type_id: l.id, amount_cents: amount });
-    else {
+    else if (l.kind === "product") {
+      const qty = parseQty(l.qty);
+      if (!qty)
+        return { ok: false, message: `«${l.label}»: quantidade de 1 a 99.` };
+      if (amount > l.unit * qty)
+        return {
+          ok: false,
+          message: `«${l.label}»: ${qty} × ${formatCentsInput(l.unit)} € = ${formatCentsInput(l.unit * qty)} € no máximo.`,
+        };
+      out.push({
+        kind: "product",
+        product_id: l.id,
+        quantity: qty,
+        amount_cents: amount,
+      });
+    } else {
       const note = l.label.trim();
       if (note.length < 3 || note.length > 200)
         return {
