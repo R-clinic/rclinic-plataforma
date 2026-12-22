@@ -390,6 +390,8 @@ Começada antes das Fases 3B–5 (pedido do Rodrigo). Feito:
 - [x] N.º de cédula profissional na ficha da equipa.
 - [x] (2026-12-19) Inaptidão e pedido de sessões a partir da marcação também para o administrador e a receção
       (sempre) e outros profissionais com motivo; assina quem emite; carimbo da empresa em todas as declarações.
+- [x] (2026-12-22) Declarações por email (PDF em anexo, para o email da ficha; dúvida 36) e horas da declaração de
+      presença editáveis.
 
 ### Fase 6C — progresso (2026-11-29)
 
