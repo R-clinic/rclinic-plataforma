@@ -127,6 +127,109 @@ test("administrador define o custo de um profissional e vê a margem", async ({
   await expect(costs.getByText("Custo parado.")).toBeVisible();
 });
 
+test("administrador define uma comissão e vê o total do mês", async ({
+  page,
+}) => {
+  const sb = admin();
+  const n = Math.floor(Math.random() * 12 * 18);
+  const m = `${2000 + Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
+  const name = `Comissao ${Date.now().toString(36)}`;
+  const { data: s } = await sb
+    .from("staff_members")
+    .insert({
+      full_name: name,
+      display_name: name,
+      email: `${name.replace(" ", "").toLowerCase()}@teste.pt`,
+      role_id: "clinician",
+    })
+    .select("id")
+    .single();
+  pro = s!.id;
+  const { data: c } = await sb
+    .from("clients")
+    .insert({ full_name: "Cliente Comissões" })
+    .select("id")
+    .single();
+  const { data: sv } = await sb
+    .from("services")
+    .insert({
+      discipline_id: "physio",
+      name: `Fisio ${name}`,
+      duration_min: 60,
+      price_cents: 4000,
+    })
+    .select("id")
+    .single();
+  const service = (svc = sv!.id);
+  await sb
+    .from("staff_services")
+    .insert({ staff_id: pro, service_id: service });
+  // Duas consultas feitas a 40 € (nenhuma paga) e uma falta (não conta).
+  const appts = await sb.from("appointments").insert(
+    (
+      [
+        ["10", "completed"],
+        ["11", "arrived"],
+        ["12", "no_show"],
+      ] as const
+    ).map(([d, status]) => ({
+      client_id: c!.id,
+      service_id: service,
+      staff_id: pro,
+      starts_at: `${m}-${d}T10:00:00Z`,
+      ends_at: `${m}-${d}T11:00:00Z`,
+      price_cents: 4000,
+      status,
+      source: "staff" as const,
+      allow_outside_hours: true,
+      allow_overlap: true,
+    })),
+  );
+  expect(appts.error).toBeNull();
+
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto(`/relatorios/margens?periodo=mes&data=${m}-01`);
+  const table = page.getByTestId("commissions");
+  await expect(table.getByText(name)).toHaveCount(0);
+
+  // 40 % de 80 € (mesmo por pagar) = 32 €.
+  const costs = page.getByTestId("staff-costs");
+  await costs.getByRole("button", { name: `Definir custo de ${name}` }).click();
+  await costs.getByLabel("Tipo").selectOption("percent");
+  await expect(costs.getByTestId("commission-hint")).toBeVisible();
+  await costs.getByLabel(`Valor do custo de ${name}`).fill("40");
+  await costs.getByLabel(`Mês do custo de ${name}`).fill(m);
+  await costs.getByRole("button", { name: "Guardar custo" }).click();
+  await expect(costs.getByText("Custo guardado.")).toBeVisible();
+
+  const row = table.getByRole("row").filter({ hasText: name });
+  await expect(row).toContainText("80,00 €");
+  await expect(row).toContainText("40 %");
+  await expect(row).toContainText("32,00 €");
+  await expect(
+    page
+      .getByTestId("margins-staff")
+      .getByRole("row")
+      .filter({ hasText: name }),
+  ).toContainText("48,00 €");
+  await expect(
+    page.getByTestId("staff-cost-row").filter({ hasText: name }),
+  ).toContainText("40 % das consultas");
+
+  const csv = await page.request.get(
+    `/relatorios/margens/csv?periodo=mes&data=${m}-01`,
+  );
+  expect(await csv.text()).toContain(`"${name}";${m};2;80,00;40,00;32,00`);
+
+  // Mais de 100 % não se aceita.
+  await costs.getByRole("button", { name: `Mudar custo de ${name}` }).click();
+  await costs.getByLabel(`Valor do custo de ${name}`).fill("120");
+  await costs.getByRole("button", { name: "Guardar custo" }).click();
+  await expect(
+    costs.getByText("A comissão vai de 0,01 % a 100 %."),
+  ).toBeVisible();
+});
+
 test("a receção não vê as margens", async ({ page }) => {
   const rec = await signInAsNewStaff(page, "reception");
   await page.goto("/relatorios/margens");

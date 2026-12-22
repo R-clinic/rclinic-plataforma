@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { computeMargins, marginsCsv, type MarginsData } from "./margins";
+import {
+  commissionOf,
+  computeCommissions,
+  computeMargins,
+  costText,
+  marginsCsv,
+  type MarginsData,
+} from "./margins";
 
 const M1 = "2026-11-01";
 const M2 = "2026-12-01";
@@ -159,5 +166,114 @@ describe("computeMargins", () => {
     expect(csv).toContain(`"Pilates";2500,00;`);
     expect(csv).toContain("Outras despesas;;;-1200,00;");
     expect(csv).toContain(`"ANA";4000,00;2000,00;2000,00;50,0;100,0;40,00`);
+  });
+});
+
+describe("comissões", () => {
+  const cost = (
+    staff: string,
+    amount: number,
+    starts_on: string,
+    ends_on: string | null = null,
+  ): MarginsData["costs"][number] => ({
+    staff_id: staff,
+    staff_name: staff.toUpperCase(),
+    kind: "percent",
+    amount_cents: amount,
+    starts_on,
+    ends_on,
+  });
+  const base: MarginsData = {
+    work: [
+      // Sara: Fisioterapia 10 consultas (400 €) e Osteopatia 2 (100 €) em novembro.
+      w("sara", "Fisioterapia", M1, {
+        appts: 10,
+        appt_minutes: 600,
+        value_cents: 40000,
+      }),
+      w("sara", "Osteopatia", M1, {
+        appts: 2,
+        appt_minutes: 120,
+        value_cents: 10000,
+      }),
+      w("sara", "Fisioterapia", M2, {
+        appts: 5,
+        appt_minutes: 300,
+        value_cents: 20000,
+      }),
+      // Aulas de Pilates não contam para a comissão.
+      w("sara", "Pilates", M2, { classes: 4, class_minutes: 200 }),
+    ],
+    pilates_revenue: [{ month: M2, amount_cents: 30000 }],
+    costs: [cost("sara", 4000, M1, M1), cost("sara", 5000, M2)],
+    expenses: [],
+  };
+
+  it("percentagem do valor das consultas, mês a mês", () => {
+    const [r] = computeCommissions(base, [M1, M2]);
+    expect(r.months).toEqual([
+      {
+        month: M1,
+        appts: 12,
+        valueCents: 50000,
+        bp: 4000,
+        commissionCents: 20000,
+      },
+      {
+        month: M2,
+        appts: 5,
+        valueCents: 20000,
+        bp: 5000,
+        commissionCents: 10000,
+      },
+    ]);
+    expect(r.commissionCents).toBe(30000);
+    expect(r.appts).toBe(17);
+    expect(r.bp).toBeNull(); // mudou de 40 % para 50 %
+    expect(computeCommissions(base, [M1])[0].bp).toBe(4000);
+  });
+
+  it("entra no custo da margem, repartido pelo valor de cada especialidade", () => {
+    const m = computeMargins(base, [M1]);
+    const sara = m.staff.find((s) => s.key === "sara")!;
+    expect(sara.cost).toBe(20000);
+    expect(m.disciplines.find((d) => d.name === "Fisioterapia")!.cost).toBe(
+      16000,
+    );
+    expect(m.disciplines.find((d) => d.name === "Osteopatia")!.cost).toBe(4000);
+  });
+
+  it("sem consultas não há comissão (só aulas)", () => {
+    const only = {
+      ...base,
+      work: base.work.filter((x) => x.discipline === "Pilates"),
+    };
+    expect(computeCommissions(only, [M2])).toEqual([]);
+    expect(computeMargins(only, [M2]).staff[0].cost).toBe(0);
+  });
+
+  it("só quem tem comissão, e só nos meses em que vale", () => {
+    const other = { ...base, costs: [cost("sara", 4000, M2)] };
+    expect(computeCommissions(other, [M1])).toEqual([]);
+    expect(
+      computeCommissions({ ...base, costs: data.costs }, [M1, M2]),
+    ).toEqual([]);
+  });
+
+  it("arredonda ao cêntimo e escreve a percentagem", () => {
+    expect(commissionOf(3333, 3750)).toBe(1250);
+    expect(costText("percent", 4000)).toBe("40 % das consultas");
+    expect(costText("percent", 3750)).toBe("37,5 % das consultas");
+  });
+
+  it("CSV com as comissões mês a mês", () => {
+    const csv = marginsCsv(
+      computeMargins(base, [M1, M2]),
+      "Teste",
+      computeCommissions(base, [M1, M2]),
+    );
+    expect(csv).toContain('"SARA";2026-11;12;500,00;40,00;200,00');
+    expect(csv).toContain('"SARA";2026-12;5;200,00;50,00;100,00');
+    expect(csv).toContain("Total;;17;700,00;;300,00");
   });
 });

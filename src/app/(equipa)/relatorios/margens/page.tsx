@@ -11,9 +11,11 @@ import {
   type FinanceRange,
 } from "@/lib/reports/finance";
 import {
+  computeCommissions,
   computeMargins,
   costText,
   currentCost,
+  percentText,
   type MarginRow,
 } from "@/lib/reports/margins";
 import { loadMargins, loadStaffCosts } from "@/lib/reports/margins-data";
@@ -106,6 +108,11 @@ export default async function MarginsPage({
     loadStaffCosts(),
   ]);
   const m = computeMargins(data, range.months);
+  const commissions = computeCommissions(data, range.months);
+  const commissionTotal = commissions.reduce(
+    (a, r) => a + r.commissionCents,
+    0,
+  );
   const missing = m.staff.filter((s) => s.noCost);
   const total: MarginRow = m.total;
 
@@ -312,6 +319,107 @@ export default async function MarginsPage({
       </section>
 
       <section
+        aria-labelledby="mg-comm"
+        className={card}
+        data-testid="commissions"
+      >
+        <h3 id="mg-comm" className="text-lg font-semibold">
+          Comissões
+        </h3>
+        <p className="mb-2 text-sm text-[#5b6b7a]">
+          Percentagem do valor de todas as consultas realizadas («Chegou» ou
+          «Concluída»), mesmo as que ainda estão por pagar. As aulas de Pilates
+          não contam.
+        </p>
+        {commissions.length ? (
+          <div className="overflow-x-auto">
+            <table
+              className="w-full text-sm sm:text-base"
+              data-testid="commissions-table"
+            >
+              <thead>
+                <tr className="border-b border-[#ebe7de]">
+                  <th className={`${th} text-left`}>Profissional</th>
+                  <th className={`${th} max-sm:hidden`}>Consultas</th>
+                  <th className={th}>Valor</th>
+                  <th className={`${th} max-sm:hidden`}>%</th>
+                  <th className={th}>Comissão</th>
+                </tr>
+              </thead>
+              <tbody>
+                {commissions.flatMap((r) => [
+                  <tr key={r.staffId} className="border-b border-[#f1eee8]">
+                    <td className="px-2 py-2.5">
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="block text-xs text-[#5b6b7a] sm:hidden">
+                        {r.appts} consultas ·{" "}
+                        {r.bp === null ? "variou" : percentText(r.bp)}
+                      </span>
+                    </td>
+                    <td className={`${td} max-sm:hidden`}>{r.appts}</td>
+                    <td className={td}>{formatEuros(r.valueCents)}</td>
+                    <td className={`${td} max-sm:hidden`}>
+                      {r.bp === null ? "variou" : percentText(r.bp)}
+                    </td>
+                    <td className={`${td} font-bold text-[#083050]`}>
+                      {formatEuros(r.commissionCents)}
+                    </td>
+                  </tr>,
+                  ...(r.months.length > 1
+                    ? r.months.map((x) => (
+                        <tr
+                          key={`${r.staffId}-${x.month}`}
+                          className="border-b border-[#f1eee8] text-sm text-[#5b6b7a]"
+                        >
+                          <td className="px-2 py-1.5 pl-6 first-letter:uppercase">
+                            {formatMonth(x.month)}
+                          </td>
+                          <td className={`${td} py-1.5 max-sm:hidden`}>
+                            {x.appts}
+                          </td>
+                          <td className={`${td} py-1.5`}>
+                            {formatEuros(x.valueCents)}
+                          </td>
+                          <td className={`${td} py-1.5 max-sm:hidden`}>
+                            {percentText(x.bp)}
+                          </td>
+                          <td className={`${td} py-1.5`}>
+                            {formatEuros(x.commissionCents)}
+                          </td>
+                        </tr>
+                      ))
+                    : []),
+                ])}
+                <tr className="border-t-2 border-[#d9d2c4] font-bold text-[#083050]">
+                  <td className="px-2 py-2.5">Total</td>
+                  <td className={`${td} max-sm:hidden`}>
+                    {commissions.reduce((a, r) => a + r.appts, 0)}
+                  </td>
+                  <td className={td}>
+                    {formatEuros(
+                      commissions.reduce((a, r) => a + r.valueCents, 0),
+                    )}
+                  </td>
+                  <td className={`${td} max-sm:hidden`} />
+                  <td className={td} data-testid="commissions-total">
+                    {formatEuros(commissionTotal)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-[#5b6b7a]" data-testid="commissions-empty">
+            Ninguém tem comissão neste período. Para definir, em «Custo de cada
+            profissional» escolha «Comissão (% das consultas)».{" "}
+            <a href="#custos" className="font-semibold underline">
+              Definir comissões
+            </a>
+          </p>
+        )}
+      </section>
+
+      <section
         id="custos"
         aria-labelledby="mg-costs"
         className={card}
@@ -322,9 +430,10 @@ export default async function MarginsPage({
         </h3>
         <p className="mb-2 text-sm text-[#5b6b7a]">
           Por mês (custo total para a empresa: salário bruto, Segurança Social e
-          seguro) ou por sessão (prestadores). Mudar a partir de um mês guarda o
-          valor antigo nos meses anteriores. Só o administrador vê. Quem não dá
-          consultas nem aulas (ex.: receção) fica nas despesas comuns.
+          seguro), por sessão (prestadores) ou comissão (percentagem das
+          consultas realizadas). Mudar a partir de um mês guarda o valor antigo
+          nos meses anteriores. Só o administrador vê. Quem não dá consultas nem
+          aulas (ex.: receção) fica nas despesas comuns.
         </p>
         {m.staffExpenses ? (
           <p className="mb-2 text-sm text-[#5b6b7a]">

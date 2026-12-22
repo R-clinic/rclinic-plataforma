@@ -183,6 +183,7 @@ Por fazer (por ordem de utilidade para a receção):
 - [ ] Fase 5: comissões por profissional (%), relatórios (marcações, recebimentos, dívida, caixa).
 - [x] Relatório financeiro: despesas (à mão, fixas, Excel do contabilista), EBITDA, margem e indicadores (2026-12-21).
 - [x] Relatório financeiro, 2.ª parte: **Margens** por especialidade e por profissional (custo de cada profissional, por mês ou por sessão; só o administrador).
+- [x] **Comissões** por profissional: percentagem do valor de todas as consultas realizadas (mesmo por pagar), total do mês em Relatórios → Margens e no Excel.
 - Notas internas do Zappy têm informação clínica: na migração vão para a ficha clínica, não para a agenda.
 
 ### Fase 3B — progresso (2026-11-30)
