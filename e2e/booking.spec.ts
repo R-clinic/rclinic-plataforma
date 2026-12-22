@@ -333,3 +333,19 @@ test("vários serviços seguidos e «Guardar e criar nova»", async ({ page }) =
       }),
     ).toBeVisible();
 });
+
+test("«Próxima vaga» mostra horas livres e preenche o dia e a hora", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto(`/agenda?vista=dia&data=${fx.day}`);
+  await page.getByRole("button", { name: "Nova marcação" }).click();
+  const dialog = await fillBooking(page, { time: "11:00" });
+  await dialog.getByTestId("next-slots").click();
+  const list = dialog.getByTestId("next-slots-list");
+  const first = list.getByRole("button").first();
+  await expect(first).toBeVisible();
+  const time = (await first.innerText()).match(/\d{2}:\d{2}/)![0];
+  await first.click();
+  await expect(dialog.getByLabel("Hora de início")).toHaveValue(time);
+});

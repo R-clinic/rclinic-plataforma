@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CashBoard } from "@/components/billing/CashBoard";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
+import { NewSaleButton } from "@/components/billing/NewSaleButton";
 import { moloniConfigured } from "@/lib/billing/invoicing";
 import { loadCash, loadInvoicingEnabled } from "@/lib/billing/queries";
 import { loadOnlinePayments } from "@/lib/payments/queries";
@@ -195,6 +196,9 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
             </button>
           </form>
         </details>
+        {canEdit ? (
+          <NewSaleButton canCreateClient={perms.has("clients.manage")} />
+        ) : null}
       </div>
       {data ? (
         <CashBoard

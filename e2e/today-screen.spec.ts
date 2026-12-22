@@ -80,3 +80,28 @@ test("sem permissão de pagamentos não mostra dívidas", async ({ page }) => {
     "Com dívida",
   );
 });
+
+test("botões em cada pessoa: chegou, caixa e abrir", async ({ page }) => {
+  fx = await createAgendaFixture();
+  test.skip(fx.day !== lisbonToday(), "«Chegou» só no próprio dia");
+  user = await signInAsNewStaff(page, "reception");
+  await page.goto("/hoje");
+  const row = page
+    .getByTestId("today-row")
+    .filter({ hasText: fx.clientName })
+    .first();
+  await expect(row.getByTestId("today-open")).toHaveAttribute(
+    "href",
+    `/agenda?marcacao=${fx.appointmentIds[0]}`,
+  );
+  await row.getByTestId("today-sale").click();
+  await expect(
+    page
+      .getByRole("dialog", { name: /^Caixa/ })
+      .getByRole("heading", { name: fx.clientName }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await row.getByTestId("today-arrived").click();
+  await expect(row.getByTestId("today-arrived")).toHaveCount(0);
+  await expect(row).toContainText("Chegou");
+});
