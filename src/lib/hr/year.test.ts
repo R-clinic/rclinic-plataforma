@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { vacationTotals, yearMonths, type YearLeave } from "./year";
+import {
+  daysBetween,
+  monthOf,
+  pickDay,
+  shiftMonth,
+  vacationTotals,
+  yearMonths,
+  type YearLeave,
+} from "./year";
 
 const leave = (p: Partial<YearLeave>): YearLeave => ({
   staffId: "a",
@@ -59,5 +67,38 @@ describe("calendário do ano", () => {
         leave({ from: "2026-12-28", to: "2027-01-02", workingDays: 4 }),
       ]),
     ).toEqual([{ staffId: "a", name: "Ana", approved: 10, pending: 3 }]);
+  });
+});
+
+describe("escolher as datas no calendário", () => {
+  it("1.º toque = primeiro dia, 2.º = último", () => {
+    let s = { from: "2027-07-01", to: "2027-07-01", waiting: false };
+    s = pickDay(s, "2027-07-05");
+    expect(s).toEqual({ from: "2027-07-05", to: "2027-07-05", waiting: true });
+    s = pickDay(s, "2027-07-09");
+    expect(s).toEqual({ from: "2027-07-05", to: "2027-07-09", waiting: false });
+  });
+  it("tocar antes do primeiro dia recomeça; o mesmo dia fecha num só dia", () => {
+    let s = { from: "2027-07-05", to: "2027-07-05", waiting: true };
+    s = pickDay(s, "2027-07-02");
+    expect(s).toEqual({ from: "2027-07-02", to: "2027-07-02", waiting: true });
+    s = pickDay(s, "2027-07-02");
+    expect(s).toEqual({ from: "2027-07-02", to: "2027-07-02", waiting: false });
+  });
+  it("com a escolha feita, um toque novo começa outra", () => {
+    const s = pickDay(
+      { from: "2027-07-01", to: "2027-07-05", waiting: false },
+      "2027-08-10",
+    );
+    expect(s).toEqual({ from: "2027-08-10", to: "2027-08-10", waiting: true });
+  });
+  it("um mês de cada vez e mudar de mês entre anos", () => {
+    const m = monthOf("2027-08", [leave({})]);
+    expect(m.key).toBe("2027-08");
+    expect(m.weeks.flat().filter((d) => d?.leaves.length)).toHaveLength(12);
+    expect(shiftMonth("2027-12", 1)).toBe("2028-01");
+    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
+    expect(daysBetween("2027-07-01", "2027-07-05")).toBe(5);
+    expect(daysBetween("2027-03-27", "2027-03-29")).toBe(3); // mudança de hora
   });
 });

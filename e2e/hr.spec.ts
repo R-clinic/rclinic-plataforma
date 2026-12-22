@@ -293,3 +293,52 @@ test("férias pedidas e aprovadas; baixa registada com comprovativo; resumo do m
     await fx.cleanup();
   }
 });
+
+test("pedir férias a tocar no calendário (primeiro e último dia)", async ({
+  page,
+}) => {
+  const user = await signInAsNewStaff(page, "clinician");
+  users.push(user);
+  await page.goto("/ponto/meu");
+  const leave = page.getByRole("region", { name: "Férias e ausências" });
+  await expect(leave.getByTestId("leave-form")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  // Mês seguinte ao de hoje (hora de Lisboa).
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Lisbon",
+  }).format(new Date());
+  const [y, m] = today.split("-").map(Number);
+  const next = `${m === 12 ? y + 1 : y}-${String((m % 12) + 1).padStart(2, "0")}`;
+  const picker = leave.getByTestId("leave-picker");
+  await picker.getByRole("button", { name: "Mês seguinte" }).click();
+  await picker.locator(`button[data-day="${next}-10"]`).click();
+  await expect(picker.getByTestId("leave-picked")).toContainText(
+    "toca no último dia",
+  );
+  await picker.locator(`button[data-day="${next}-14"]`).click();
+  const fmt = (d: string) => `${d}/${next.slice(5)}/${next.slice(0, 4)}`;
+  await expect(picker.getByTestId("leave-picked")).toHaveText(
+    `${fmt("10")} a ${fmt("14")} · 5 dias`,
+  );
+  // As datas escritas acompanham o calendário.
+  await expect(leave.getByLabel("Primeiro dia")).toHaveValue(`${next}-10`);
+  await expect(leave.getByLabel("Último dia")).toHaveValue(`${next}-14`);
+  await expect(picker.locator(`button[data-day="${next}-12"]`)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await leave.getByRole("button", { name: "Enviar pedido" }).click();
+  await expect(page.getByTestId("leave-result")).toHaveText(
+    "Pedido enviado. Fica à espera de aprovação.",
+  );
+  await expect(
+    leave.getByRole("list", { name: "Os meus pedidos" }),
+  ).toContainText(`${fmt("10")} a ${fmt("14")}`);
+  // O pedido aparece no calendário (por aprovar).
+  await expect(picker.locator(`button[data-day="${next}-11"]`)).toHaveAttribute(
+    "aria-label",
+    /já tens Férias \(por aprovar\)/,
+  );
+});

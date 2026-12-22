@@ -13,6 +13,8 @@ import {
   type LeaveKind,
 } from "@/lib/hr/leave";
 import type { LeaveRow } from "@/lib/hr/queries";
+import type { YearLeave } from "@/lib/hr/year";
+import { LeaveRangePicker } from "@/components/hr/LeaveRangePicker";
 import { formatDateKey } from "@/lib/time/format";
 import {
   btnPrimary,
@@ -84,13 +86,22 @@ export function PinForm({ hasPin }: { hasPin: boolean }) {
   );
 }
 
-export function LeaveRequestForm({ today }: { today: string }) {
+export function LeaveRequestForm({
+  today,
+  leaves,
+}: {
+  today: string;
+  leaves: YearLeave[];
+}) {
   const [v, setV] = useState({
     kind: "vacation",
     from: today,
     to: today,
     note: "",
   });
+  // À espera do último dia (depois de tocar no primeiro, no calendário).
+  const [waiting, setWaiting] = useState(false);
+  const [month, setMonth] = useState(today.slice(0, 7));
   const { msg, pending, run } = useSave();
   const ready = useSyncExternalStore(
     () => () => {},
@@ -112,6 +123,17 @@ export function LeaveRequestForm({ today }: { today: string }) {
       }}
     >
       <span className="font-semibold">Pedir férias ou ausência</span>
+      <LeaveRangePicker
+        value={{ from: v.from, to: v.to, waiting }}
+        onChange={(r) => {
+          setV({ ...v, from: r.from, to: r.to });
+          setWaiting(r.waiting);
+        }}
+        month={month}
+        onMonth={setMonth}
+        leaves={leaves}
+        today={today}
+      />
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           Tipo
@@ -133,13 +155,12 @@ export function LeaveRequestForm({ today }: { today: string }) {
             type="date"
             className={inputCls}
             value={v.from}
-            onChange={(e) =>
-              setV({
-                ...v,
-                from: e.target.value,
-                to: v.to < e.target.value ? e.target.value : v.to,
-              })
-            }
+            onChange={(e) => {
+              const from = e.target.value;
+              setV({ ...v, from, to: v.to < from ? from : v.to });
+              setWaiting(false);
+              if (from) setMonth(from.slice(0, 7));
+            }}
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -149,7 +170,10 @@ export function LeaveRequestForm({ today }: { today: string }) {
             className={inputCls}
             min={v.from}
             value={v.to}
-            onChange={(e) => setV({ ...v, to: e.target.value })}
+            onChange={(e) => {
+              setV({ ...v, to: e.target.value });
+              setWaiting(false);
+            }}
           />
         </label>
         <label className="flex min-w-[12rem] flex-1 flex-col gap-1">
