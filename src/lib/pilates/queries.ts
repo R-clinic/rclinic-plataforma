@@ -88,6 +88,8 @@ export type SessionDetail = {
     phone: string | null;
     kind: EnrollmentKind;
     status: EnrollmentStatus;
+    /** Confirmou pelo link do lembrete. */
+    confirmedAt: string | null;
   }[];
   waitlist: {
     id: string;
@@ -110,7 +112,9 @@ export async function loadSession(id: string): Promise<SessionDetail | null> {
   const [{ data: enr }, { data: wl }] = await Promise.all([
     supabase
       .from("class_enrollments")
-      .select("id, kind, status, client:clients(id, full_name)")
+      .select(
+        "id, kind, status, client_confirmed_at, client:clients(id, full_name)",
+      )
       .eq("session_id", id)
       .order("created_at"),
     supabase
@@ -146,6 +150,7 @@ export async function loadSession(id: string): Promise<SessionDetail | null> {
       phone: contacts.get(one(e.client)?.id ?? "")?.phone ?? null,
       kind: e.kind as EnrollmentKind,
       status: e.status as EnrollmentStatus,
+      confirmedAt: e.client_confirmed_at,
     })),
     waitlist: (wl ?? []).map((w) => ({
       id: w.id,
