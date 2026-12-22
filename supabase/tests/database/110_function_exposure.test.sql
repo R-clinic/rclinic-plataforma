@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(98);
+select plan(99);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -81,6 +81,7 @@ select throws_ok($$ select public.launch_status() $$, '42501', null, 'launch_sta
 select throws_ok($$ select public.launch_task_set('supabase_pro', true, null) $$, '42501', null, 'launch_task_set');
 select throws_ok($$ select public.app_errors_seen(array[gen_random_uuid()]) $$, '42501', null, 'app_errors_seen');
 select throws_ok($$ select public.app_error_log('server', '/x', null, null, null, 'abcdef12') $$, '42501', null, 'app_error_log');
+select throws_ok($$ select public.pilates_overdue_stats() $$, '42501', null, 'pilates_overdue_stats');
 select throws_ok($$ select public.expense_add(current_date, 'rent', 'x', 1, null, false) $$, '42501', null, 'expense_add');
 select throws_ok($$ select public.expenses_import('[]', false) $$, '42501', null, 'expenses_import');
 select throws_ok($$ select public.report_margins(current_date, current_date) $$, '42501', null, 'report_margins');

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { MessageLog } from "@/components/messages/MessageLog";
 import {
   MessageSettingsForm,
+  type OverdueStats,
   type WinbackStats,
 } from "@/components/messages/MessageSettingsForm";
 import { MessageTools } from "@/components/messages/MessageTools";
@@ -28,6 +29,7 @@ export default async function MessagesSettingsPage() {
     { data: disciplines },
     { data: staff },
     { data: winback },
+    { data: overdue },
   ] = await Promise.all([
     supabase.from("message_settings").select("*").single(),
     supabase.rpc("message_log", { p_limit: 100 }),
@@ -45,6 +47,7 @@ export default async function MessagesSettingsPage() {
       .order("agenda_sort")
       .order("display_name"),
     supabase.rpc("winback_stats"),
+    supabase.rpc("pilates_overdue_stats"),
   ]);
   if (!s) return <p>Não foi possível ler as definições das mensagens.</p>;
   const providers = providersFromEnv();
@@ -109,10 +112,13 @@ export default async function MessagesSettingsPage() {
             s.survey_idle_days === null ? "" : String(s.survey_idle_days),
           winbackEnabled: s.winback_enabled,
           winbackMonths: String(s.winback_months),
+          overdueEnabled: s.pilates_overdue_enabled,
+          overdueDays: String(s.pilates_overdue_days),
         }}
         disciplines={disciplines ?? []}
         staff={(staff ?? []).map((m) => ({ id: m.id, name: m.display_name }))}
         winback={(winback as WinbackStats | null) ?? null}
+        overdue={(overdue as OverdueStats | null) ?? null}
       />
 
       <section aria-labelledby="msg-tools" className="flex flex-col gap-3">

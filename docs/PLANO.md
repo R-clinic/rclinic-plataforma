@@ -518,3 +518,10 @@ Em 3 pedidos, um de cada vez (a ficha clínica tem revisão própria):
 - [x] Pedido 3 — aspeto e textos: ficha do cliente com 2 botões e «Mais ▾», telemóveis com espaços, seletores de
       período iguais (Agenda, Pilates, Caixa, Relatórios), «você» em todos os textos para clientes, relatórios comparam
       com o período anterior, horas sempre em 24 h (campo próprio) e o dia por extenso na nova marcação.
+
+## Aviso da mensalidade do Pilates por pagar (2026-12-22)
+
+Pedido do Rodrigo («Sim», estava em stand-by desde o meio-dia): quando a mensalidade passa N dias do dia limite
+(Definições → Pilates) sem pagamento, o cliente recebe um email com o mês e o valor e, se os pagamentos online da
+mensalidade estiverem ligados, o botão «Pagar agora». Definições → Mensagens: ligar/desligar (desligado por omissão) e
+os dias (5 por omissão, 1 a 60). Um aviso por mês em atraso; se pagar antes, não sai. Dúvida 38. Feito.

@@ -340,6 +340,16 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   profissional, promessas nem preços, dúvida 24), link «Marcar» se o portal estiver aberto e «deixar de receber»
   (`unsub_code` → `marketing_email`). `winback_stats()` (`messages.manage`): quantos sairiam hoje, enviados e quantos
   voltaram a marcar (só números). Para clientes antigos há as Campanhas («Não vêm há X meses»), à mão.
+- **Aviso da mensalidade por pagar** (2026-12-22, `20270119090000_pilates_overdue_kind.sql` +
+  `20270119090100_pilates_overdue.sql`): email automático (`message_kind` `pilates_overdue`, na tarefa `mensagens`) com
+  `message_settings.pilates_overdue_enabled` (desligado por omissão) quando uma mensalidade passa
+  `pilates_overdue_days` (5) dias do dia limite (`due_on` de `private.pilates_months`) sem pagamento; só até 14 dias
+  depois desse dia (ligar não escreve a todas as dívidas antigas). Só a quem não recusou `reminders`, com email, ativo;
+  **um por cliente × mês** (índice único em `details->>'month'`). `details` = mês, meses em dívida, total, `online`
+  (pagamentos online da mensalidade + portal aberto → link `/cliente/pagamentos`); refeitos antes de enviar
+  (`pilates_overdue_outbox_skip`: pago, sem autorização ou desligado → não sai). Texto (`templates.ts`,
+  `parseOverdueDetails`) só com o mês e o valor, **nunca «Pilates»** nem saúde. `pilates_overdue_stats()`
+  (`messages.manage`). Dúvida 38.
 - **Despesas e financeiro** (2026-12-21, `20270102090000_finance.sql`, permissão `finance.manage`, só o administrador):
   `/relatorios` tem separadores (`ReportsTabs`): Atividade, **Financeiro** (`/relatorios/financeiro`) e **Despesas**
   (`/relatorios/despesas`). `expenses` (data, categoria, descrição, valor pago **com IVA**; só de acrescentar, anular com
@@ -844,6 +854,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-22 | **Comissões por profissional** (pedido do Rodrigo): em Relatórios → Margens, «Custo de cada profissional» tem um 3.º tipo, **Comissão (% das consultas)**; conta sobre **todas as consultas feitas, mesmo as que ainda estão por pagar** (escolha do Rodrigo), sem as aulas de Pilates; secção «Comissões» com o total de cada pessoa e do mês, também no Excel.                                                                                                                                                                                                                                                                                                                                                                                     |
 | 2026-12-22 | **Lembrete para contactar quem faltou** (pedido do Rodrigo, opção escolhida no cartão): lista «Contactar» no ecrã «Hoje» e na janela da marcação com quem faltou ou desmarcou tarde; a receção carrega em «Liguei», «Mandei mensagem» ou «Remarcou» (sai da lista) ou «Não atendeu» (fica); sai sozinho ao fim de 7 dias; nada automático para o cliente.                                                                                                                                                                                                                                                                                                                                                                                            |
 | 2026-12-22 | **Marcações em stand-by** (pedido do Rodrigo): a receção guarda a hora de um cliente que ainda não confirmou; aparece às riscas com «Stand-by», **nada é enviado ao cliente** (nem aviso nem lembrete) e a receção carrega em «Confirmar» quando ele disser que vem (escolha do Rodrigo). Sem resposta, a hora fica guardada até a receção decidir.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-12-22 | **Aviso ao cliente da mensalidade do Pilates por pagar** (pedido do Rodrigo, «Sim»): email automático N dias depois do dia limite (5 por omissão, editável em Definições → Mensagens), um por mês em atraso, só com o mês e o valor e o link para pagar online se estiver ligado; **desligado até o Rodrigo o ligar**; dúvida 38.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Pendentes (precisam do Rodrigo)
 

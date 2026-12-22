@@ -139,10 +139,10 @@ export type Database = {
           rescheduled_from_id: string | null;
           resource_id: string | null;
           series_id: string | null;
-          standby_at: string | null;
           service_id: string;
           source: Database["public"]["Enums"]["appointment_source"];
           staff_id: string;
+          standby_at: string | null;
           starts_at: string;
           status: Database["public"]["Enums"]["appointment_status"];
           updated_at: string;
@@ -168,10 +168,10 @@ export type Database = {
           rescheduled_from_id?: string | null;
           resource_id?: string | null;
           series_id?: string | null;
-          standby_at?: string | null;
           service_id: string;
           source?: Database["public"]["Enums"]["appointment_source"];
           staff_id: string;
+          standby_at?: string | null;
           starts_at: string;
           status?: Database["public"]["Enums"]["appointment_status"];
           updated_at?: string;
@@ -196,10 +196,10 @@ export type Database = {
           rescheduled_from_id?: string | null;
           resource_id?: string | null;
           series_id?: string | null;
-          standby_at?: string | null;
           service_id?: string;
           source?: Database["public"]["Enums"]["appointment_source"];
           staff_id?: string;
+          standby_at?: string | null;
           starts_at?: string;
           status?: Database["public"]["Enums"]["appointment_status"];
           updated_at?: string;
@@ -2561,6 +2561,8 @@ export type Database = {
         Row: {
           id: boolean;
           notice_email: boolean;
+          pilates_overdue_days: number;
+          pilates_overdue_enabled: boolean;
           push_clients: boolean;
           push_staff: boolean;
           reminder_days_before: number;
@@ -2585,6 +2587,8 @@ export type Database = {
         Insert: {
           id?: boolean;
           notice_email?: boolean;
+          pilates_overdue_days?: number;
+          pilates_overdue_enabled?: boolean;
           push_clients?: boolean;
           push_staff?: boolean;
           reminder_days_before?: number;
@@ -2608,6 +2612,8 @@ export type Database = {
         Update: {
           id?: boolean;
           notice_email?: boolean;
+          pilates_overdue_days?: number;
+          pilates_overdue_enabled?: boolean;
           push_clients?: boolean;
           push_staff?: boolean;
           reminder_days_before?: number;
@@ -5173,6 +5179,10 @@ export type Database = {
           status: string;
         }[];
       };
+      pilates_overdue_stats: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       pilates_pay_months: {
         Args: {
           p_client: string;
@@ -5694,7 +5704,8 @@ export type Database = {
         | "campaign"
         | "survey"
         | "winback"
-        | "staff_alert";
+        | "staff_alert"
+        | "pilates_overdue";
       message_status:
         "queued" | "sending" | "sent" | "failed" | "skipped" | "test";
       online_booking: "staff_only" | "existing_clients" | "everyone";
@@ -5910,6 +5921,7 @@ export const Constants = {
         "survey",
         "winback",
         "staff_alert",
+        "pilates_overdue",
       ],
       message_status: [
         "queued",
