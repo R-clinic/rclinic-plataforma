@@ -100,11 +100,11 @@ export function SignUpForm() {
     return (
       <div role="status" className="flex flex-col gap-3">
         <p className="rounded-xl bg-[#e6f2ec] p-3 text-[#1f5139]">
-          Enviámos um email para <strong>{state.sentTo}</strong>. Abre-o e
-          carrega no link para confirmar a conta.
+          Enviámos um email para <strong>{state.sentTo}</strong>. Abra-o e
+          carregue no link para confirmar a conta.
         </p>
         <p className="text-muted text-sm">
-          Não chegou? Vê na pasta de spam. O link é válido durante 24 horas.
+          Não chegou? Veja na pasta de spam. O link é válido durante 24 horas.
         </p>
       </div>
     );
@@ -199,7 +199,7 @@ export function SignUpForm() {
       <Alert text={state.error} />
       <Submit busy="A criar…">Criar conta</Submit>
       <p className="text-center text-sm">
-        Já tens conta?{" "}
+        Já tem conta?{" "}
         <Link href="/cliente/entrar" className="font-semibold underline">
           Entrar
         </Link>
@@ -243,7 +243,7 @@ export function ClientSignInForm({ initialError }: { initialError?: string }) {
         Esqueci-me da palavra-passe
       </Link>
       <p className="text-center text-sm">
-        Ainda não tens conta?{" "}
+        Ainda não tem conta?{" "}
         <Link href="/cliente/criar-conta" className="font-semibold underline">
           Criar conta
         </Link>
@@ -343,7 +343,7 @@ export function ClientCodeSignIn({ initialError }: { initialError?: string }) {
         >
           Se o email estiver certo, enviámos um código para{" "}
           <strong>{email}</strong>. Pode demorar um minuto; vê também o spam.
-          Também podes carregar no link do email.
+          Também pode carregar no link do email.
         </p>
         <input type="hidden" name="email" value={email} />
         <Field
@@ -386,7 +386,7 @@ export function ClientCodeSignIn({ initialError }: { initialError?: string }) {
           autoComplete="email"
           defaultValue={email}
           required
-          hint="Enviamos um código para entrares. Na primeira vez, a conta fica criada."
+          hint="Enviamos um código para entrar. Na primeira vez, a conta fica criada."
         />
         <Alert
           text={

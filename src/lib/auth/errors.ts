@@ -8,28 +8,28 @@ type AuthErrorLike =
 const MESSAGES: Record<string, string> = {
   invalid_credentials: "Email ou palavra-passe incorretos.",
   email_not_confirmed: "Email ou palavra-passe incorretos.",
-  user_banned: "Esta conta está suspensa. Fala com o administrador.",
+  user_banned: "Esta conta está suspensa. Fale com o administrador.",
   over_request_rate_limit:
-    "Demasiadas tentativas. Espera uns minutos e tenta de novo.",
+    "Demasiadas tentativas. Espere uns minutos e tente de novo.",
   over_email_send_rate_limit:
-    "Demasiados emails pedidos. Espera uns minutos e tenta de novo.",
+    "Demasiados emails pedidos. Espere uns minutos e tente de novo.",
   mfa_verification_failed:
-    "Código errado ou expirado. Confirma que o telemóvel tem a hora certa.",
-  mfa_challenge_expired: "O código expirou. Tenta de novo com o código atual.",
-  mfa_factor_not_found: "Configuração do código em falta. Volta a entrar.",
+    "Código errado ou expirado. Confirme que o telemóvel tem a hora certa.",
+  mfa_challenge_expired: "O código expirou. Tente de novo com o código atual.",
+  mfa_factor_not_found: "Configuração do código em falta. Volte a entrar.",
   weak_password: "A palavra-passe é demasiado fraca.",
   same_password: "A nova palavra-passe tem de ser diferente da anterior.",
   reauthentication_needed:
-    "Por segurança, volta a entrar antes de mudar a palavra-passe.",
+    "Por segurança, volte a entrar antes de mudar a palavra-passe.",
   insufficient_aal:
-    "Por segurança, confirma primeiro o código da app de autenticação.",
-  otp_expired: "O link expirou ou já foi usado. Pede um novo.",
+    "Por segurança, confirme primeiro o código da app de autenticação.",
+  otp_expired: "O link expirou ou já foi usado. Peça um novo.",
   // O envio de emails ainda não está ligado (Supabase sem servidor de email próprio).
   email_address_not_authorized:
-    "Não conseguimos enviar o email agora. Entra com a palavra-passe ou liga para a clínica.",
+    "Não conseguimos enviar o email agora. Entre com a palavra-passe ou ligue para a clínica.",
 };
 
-export const GENERIC_AUTH_ERROR = "Não foi possível concluir. Tenta de novo.";
+export const GENERIC_AUTH_ERROR = "Não foi possível concluir. Tente de novo.";
 
 export function authErrorMessage(error: AuthErrorLike): string {
   if (!error) return GENERIC_AUTH_ERROR;

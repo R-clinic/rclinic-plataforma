@@ -53,6 +53,10 @@ test("administrador vê o dia por profissional e descarrega o Excel", async ({
   await expect(row.getByRole("cell").nth(1)).toHaveText("1");
   await expect(row.getByRole("cell").nth(3)).toHaveText("1");
   await expect(row).toContainText("40,00");
+  // Compara com o dia anterior (sem atividade: sem percentagem nas consultas).
+  await expect(page.getByTestId("report-compare")).toContainText(
+    "Em comparação com",
+  );
 
   const res = await page.request.get(
     `/relatorios/csv?periodo=dia&data=${fx.day}`,

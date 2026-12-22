@@ -130,16 +130,19 @@ export default async function MarginsPage({
       <ReportsTabs current="margens" perms={perms} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Período" className="flex flex-wrap gap-2">
+        <nav
+          aria-label="Período"
+          className="flex w-fit flex-wrap rounded-[18px] bg-[#f1efe9] p-0.5"
+        >
           {FINANCE_PERIODS.map((p) => (
             <Link
               key={p.id}
               href={href(range, range.months[range.months.length - 1], p.id)}
               aria-current={range.period === p.id ? "page" : undefined}
-              className={`flex h-10 items-center rounded-xl px-4 text-sm font-semibold ${
+              className={`flex h-8 items-center rounded-full px-3 text-[13px] ${
                 range.period === p.id
-                  ? "bg-[#083050] text-white"
-                  : "border border-[#d5dbe2] bg-white text-[#33475a]"
+                  ? "glass-pill font-bold text-[#083050]"
+                  : "font-semibold text-[#4a5b6b]"
               }`}
             >
               {p.label}
@@ -150,7 +153,7 @@ export default async function MarginsPage({
           <Link
             href={href(range, range.prev)}
             aria-label="Período anterior"
-            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+            className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
           >
             ‹
           </Link>
@@ -160,7 +163,7 @@ export default async function MarginsPage({
           <Link
             href={href(range, range.next)}
             aria-label="Período seguinte"
-            className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+            className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
           >
             ›
           </Link>

@@ -110,6 +110,9 @@ test("ficha do cliente: «Nova marcação» abre a agenda com o cliente escolhid
   );
   await expect(page.getByTestId("client-status")).toHaveText(/Ativo|Potencial/);
 
+  // Pode estar em «Mais» (ficha com marcação / fora da lista de espera).
+  if (!(await page.getByTestId("client-new-booking").isVisible()))
+    await page.getByTestId("client-more").locator("summary").click();
   await page.getByTestId("client-new-booking").click();
   await expect(page.getByTestId("booking-for-client")).toContainText(
     fx.clientName,

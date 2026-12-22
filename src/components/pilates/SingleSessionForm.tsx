@@ -12,6 +12,7 @@ import {
   useSave,
 } from "@/components/settings/useSave";
 import type { SingleSessionInput } from "@/lib/pilates/slot";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 type Options = {
   services: {
@@ -171,13 +172,11 @@ export function SingleSessionForm({
           {field(
             "time",
             "Hora",
-            <input
+            <TimeInput
               id={`${uid}-time`}
-              type="time"
-              step={300}
               className={inputCls}
               value={v.time}
-              onChange={(e) => set("time", e.target.value)}
+              onChange={(t) => set("time", t)}
             />,
           )}
           {field(

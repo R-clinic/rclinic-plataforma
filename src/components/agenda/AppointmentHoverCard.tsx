@@ -2,6 +2,7 @@
 
 import type { AgendaAppointment } from "@/lib/agenda/types";
 import { statusLabel } from "@/lib/agenda/standby";
+import { formatPhone } from "@/lib/phone";
 import {
   clientConfirmedText,
   reminderEmpty,
@@ -57,7 +58,9 @@ export function AppointmentHoverCard({
       </div>
       {appt.clientPhone || appt.clientEmail ? (
         <p className="mt-0.5 text-xs break-all text-[#4a5b6b]">
-          {[appt.clientPhone, appt.clientEmail].filter(Boolean).join(" · ")}
+          {[formatPhone(appt.clientPhone), appt.clientEmail]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       ) : null}
       {appt.attendance ? (

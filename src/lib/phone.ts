@@ -52,3 +52,13 @@ export function normalizePhone(raw: string): string | null {
 export function isPortugueseMobile(e164: string): boolean {
   return PT_MOBILE.test(e164);
 }
+
+/**
+ * Telemóvel para mostrar no ecrã: "+351910000001" → "+351 910 000 001" (portugueses);
+ * os outros ficam como estão. Guardado sempre em E.164; isto é só a apresentação.
+ */
+export function formatPhone(e164: string | null | undefined): string | null {
+  if (!e164) return null;
+  const pt = /^\+351(\d{3})(\d{3})(\d{3})$/.exec(e164);
+  return pt ? `+351 ${pt[1]} ${pt[2]} ${pt[3]}` : e164;
+}

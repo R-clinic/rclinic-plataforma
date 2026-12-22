@@ -25,6 +25,7 @@ import { WEEKDAYS, weekdayName } from "@/lib/pilates/labels";
 import type { TemplateView } from "@/lib/pilates/queries";
 import { templateFromSlot, type SlotPreset } from "@/lib/pilates/slot";
 import { formatDateKey } from "@/lib/time/format";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 type Options = {
   services: {
@@ -188,13 +189,11 @@ function TemplateForm({
           {field(
             "startTime",
             "Hora",
-            <input
+            <TimeInput
               id={`${uid}-startTime`}
-              type="time"
-              step={300}
               className={inputCls}
               value={v.startTime}
-              onChange={(e) => set("startTime", e.target.value)}
+              onChange={(t) => set("startTime", t)}
             />,
           )}
           {field(

@@ -1,3 +1,4 @@
+import { formatPhone } from "@/lib/phone";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -221,7 +222,9 @@ export default async function ClientsPage({
                       {CLIENT_STATUS_LABELS[c.status]}
                     </span>
                     <span className="min-w-0 truncate text-sm text-[#33475a]">
-                      {[c.phone, c.email].filter(Boolean).join(" · ") || (
+                      {[formatPhone(c.phone), c.email]
+                        .filter(Boolean)
+                        .join(" · ") || (
                         <span className="text-[#5b6b7a]">—</span>
                       )}
                     </span>

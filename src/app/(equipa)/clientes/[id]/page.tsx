@@ -299,6 +299,30 @@ export default async function ClientPage({
   ];
   const emptyFields = fields.filter((f) => !f.value);
 
+  const waitlistLink = (
+    <Link
+      href={waiting.length ? "/agenda/espera" : `/agenda/espera?cliente=${id}`}
+      data-testid="client-waitlist"
+      className={btnSecondary}
+    >
+      {waiting.length
+        ? `Na lista de espera (${waiting
+            .map(
+              (w) =>
+                `${w.discipline?.name ?? ""}, ${URGENCY_LABELS[w.urgency].toLowerCase()}`,
+            )
+            .join("; ")})`
+        : "Pôr na lista de espera"}
+    </Link>
+  );
+  const moreNewBooking = Boolean(canBook && client.is_active && current);
+  const moreManage =
+    canManage &&
+    !client.merged_into &&
+    (client.is_active || perms.has("clients.merge"));
+  const moreItems =
+    moreNewBooking || (canWaitlist && !waiting.length) || moreManage;
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <Link href="/clientes" className="text-sm font-semibold underline">
@@ -387,7 +411,7 @@ export default async function ClientPage({
         canManage ||
         perms.has("clinical.access") ||
         canWaitlist ? (
-          <div className="flex flex-wrap items-start gap-2">
+          <div className="relative flex flex-wrap items-start gap-2">
             {current ? (
               <Link
                 href={appointmentHref(current.id)}
@@ -397,15 +421,11 @@ export default async function ClientPage({
                 {openAppointmentLabel(current.startsAt, current.today)}
               </Link>
             ) : null}
-            {canBook && client.is_active ? (
+            {canBook && client.is_active && !current ? (
               <Link
                 href={`/agenda?cliente=${id}`}
                 data-testid="client-new-booking"
-                className={
-                  current
-                    ? btnSecondary
-                    : `${btn} bg-[#c89d56] text-[#0b1f33] hover:bg-[#bf9249]`
-                }
+                className={`${btn} bg-[#c89d56] text-[#0b1f33] hover:bg-[#bf9249]`}
               >
                 <span aria-hidden="true" className="text-lg leading-none">
                   +
@@ -426,34 +446,20 @@ export default async function ClientPage({
                 Editar
               </Link>
             ) : null}
-            {canWaitlist ? (
-              <Link
-                href={
-                  waiting.length
-                    ? "/agenda/espera"
-                    : `/agenda/espera?cliente=${id}`
-                }
-                data-testid="client-waitlist"
-                className={btnSecondary}
-              >
-                {waiting.length
-                  ? `Na lista de espera (${waiting
-                      .map(
-                        (w) =>
-                          `${w.discipline?.name ?? ""}, ${URGENCY_LABELS[w.urgency].toLowerCase()}`,
-                      )
-                      .join("; ")})`
-                  : "Pôr na lista de espera"}
-              </Link>
-            ) : null}
+            {/* Na lista de espera: fica à vista (é informação); senão vai para «Mais». */}
+            {canWaitlist && waiting.length ? waitlistLink : null}
             {canManage && !client.merged_into && !client.is_active ? (
               <ActiveToggle id={id} active={false} />
             ) : null}
-            {canManage &&
-            !client.merged_into &&
-            (client.is_active || perms.has("clients.merge")) ? (
-              // Menos usados: Desativar e Juntar fichas.
-              <details className="group relative" data-testid="client-more">
+            {moreItems ? (
+              // Menos usados: nova marcação (quando já há uma), lista de espera,
+              // desativar e juntar fichas.
+              // A chave muda com o endereço: depois de guardar/juntar o menu volta fechado.
+              <details
+                key={JSON.stringify(sp)}
+                className="group sm:relative"
+                data-testid="client-more"
+              >
                 <summary
                   className={`${btnSecondary} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                 >
@@ -465,9 +471,24 @@ export default async function ClientPage({
                     ▾
                   </span>
                 </summary>
-                <div className="absolute right-0 z-30 mt-2 flex w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)] sm:left-0">
-                  {client.is_active ? <ActiveToggle id={id} active /> : null}
-                  {perms.has("clients.merge") ? (
+                <div className="absolute inset-x-0 z-30 mt-2 flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)] sm:inset-x-auto sm:left-0 sm:w-[300px] sm:max-w-[calc(100vw-2rem)]">
+                  {moreNewBooking ? (
+                    <Link
+                      href={`/agenda?cliente=${id}`}
+                      data-testid="client-new-booking"
+                      className={btnSecondary}
+                    >
+                      <span aria-hidden="true" className="text-lg leading-none">
+                        +
+                      </span>
+                      Nova marcação
+                    </Link>
+                  ) : null}
+                  {canWaitlist && !waiting.length ? waitlistLink : null}
+                  {moreManage && client.is_active ? (
+                    <ActiveToggle id={id} active />
+                  ) : null}
+                  {moreManage && perms.has("clients.merge") ? (
                     <Link
                       href={`/clientes/${id}/juntar`}
                       className={btnSecondary}

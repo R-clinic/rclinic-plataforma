@@ -82,7 +82,7 @@ export async function clientSignUpAction(
   const { data: open } = await supabase.rpc("portal_is_open");
   if (open !== true)
     return {
-      error: "O portal ainda não está aberto. Volta em breve.",
+      error: "O portal ainda não está aberto. Volte em breve.",
       values,
     };
 
@@ -114,7 +114,7 @@ export async function clientSignInAction(
   const email = field(fd, "email").trim().toLowerCase();
   const password = field(fd, "password");
   if (!email || !password)
-    return { error: "Preenche o email e a palavra-passe." };
+    return { error: "Preencha o email e a palavra-passe." };
 
   const locked = await lockedUntil(email);
   if (locked) return { error: lockedMessage(locked) };
@@ -136,7 +136,7 @@ export async function clientSignInAction(
   if (await isStaffUser(supabase, data.user.id)) {
     await supabase.auth.signOut();
     await clearSessionMarks();
-    return { error: "Esta conta é da equipa: entra pela área da equipa." };
+    return { error: "Esta conta é da equipa: entre pela área da equipa." };
   }
   await markSession("client");
   redirect("/cliente");
@@ -169,10 +169,10 @@ export async function completeProfileAction(
   const fullName = field(fd, "fullName").trim().replace(/\s+/g, " ");
   const phone = normalizePhone(field(fd, "phone"));
   const birthDate = field(fd, "birthDate");
-  if (fullName.length < 2) return { error: "Escreve o teu nome completo." };
+  if (fullName.length < 2) return { error: "Escreva o seu nome completo." };
   if (!phone) return { error: "Telemóvel inválido (ex.: 912 345 678)." };
   if (!isDateKey(birthDate))
-    return { error: "Escolhe a tua data de nascimento." };
+    return { error: "Escolha a sua data de nascimento." };
   if (ageOn(birthDate, dateKeyOf(new Date())) < 16)
     return { error: "É preciso ter pelo menos 16 anos para criar conta." };
 
@@ -274,7 +274,7 @@ export async function clientSendCodeAction(
 ): Promise<CodeState> {
   const email = field(fd, "email").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 254)
-    return { step: "email", error: "Escreve um email válido.", email };
+    return { step: "email", error: "Escreva um email válido.", email };
 
   const locked = await lockedUntil(email);
   if (locked) return { step: "email", error: lockedMessage(locked), email };
@@ -314,7 +314,7 @@ export async function clientSendCodeAction(
         step: "email",
         email,
         error:
-          "Já pedimos muitos códigos. Espera uns minutos ou entra com a palavra-passe.",
+          "Já pedimos muitos códigos. Espere uns minutos ou entre com a palavra-passe.",
       };
     return { step: "email", email, error: authErrorMessage(error) };
   }
@@ -329,7 +329,7 @@ export async function clientVerifyCodeAction(
   const email = field(fd, "email").trim().toLowerCase();
   const code = field(fd, "code").replace(/\s/g, "");
   if (!EMAIL_RE.test(email))
-    return { step: "email", error: "Escreve um email válido." };
+    return { step: "email", error: "Escreva um email válido." };
   if (!/^\d{6,8}$/.test(code))
     return { step: "code", email, error: "O código tem 6 a 8 algarismos." };
 
@@ -359,7 +359,7 @@ export async function clientVerifyCodeAction(
     await clearSessionMarks();
     return {
       step: "email",
-      error: "Esta conta é da equipa: entra pela área da equipa.",
+      error: "Esta conta é da equipa: entre pela área da equipa.",
     };
   }
   await markSession("client");

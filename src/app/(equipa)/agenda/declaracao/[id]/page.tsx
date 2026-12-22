@@ -14,6 +14,7 @@ import { getStaffSession } from "@/lib/auth/staff";
 import { isUuid } from "@/lib/agenda/booking";
 import { createClient } from "@/lib/supabase/server";
 import { clinicInfo } from "@/lib/site/clinic-info";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 export const metadata: Metadata = { title: "Declaração de presença" };
 export const instant = false;
@@ -96,8 +97,7 @@ export default async function PresencePage({
             <input type="hidden" name="marcacao" value={a.id} />
             <label className="flex flex-col gap-1 font-semibold">
               Das
-              <input
-                type="time"
+              <TimeInput
                 name="inicio"
                 required
                 defaultValue={formatTime(times.from)}
@@ -107,8 +107,7 @@ export default async function PresencePage({
             </label>
             <label className="flex flex-col gap-1 font-semibold">
               às
-              <input
-                type="time"
+              <TimeInput
                 name="fim"
                 required
                 defaultValue={formatTime(times.to)}

@@ -115,13 +115,13 @@ test("aula experimental, desmarcar e usar uma reposição", async ({
   await expect(page.getByTestId("pilates-result")).toContainText(
     "Aula experimental desmarcada",
   );
-  await expect(mine).toContainText("Não tens aulas marcadas.");
+  await expect(mine).toContainText("Não tem aulas marcadas.");
 
   // A receção dá uma reposição → a aluna usa-a na mesma aula.
   await sb.rpc("pilates_grant_makeup", { p_client: clientId, p_note: "Teste" });
   await page.reload();
   await expect(page.getByRole("region", { name: "Reposições" })).toContainText(
-    "Tens 1 reposição",
+    "Tem 1 reposição",
   );
   await aulas
     .getByRole("listitem")
@@ -134,6 +134,6 @@ test("aula experimental, desmarcar e usar uma reposição", async ({
   );
   await expect(mine).toContainText("Reposição");
   await expect(page.getByRole("region", { name: "Reposições" })).toContainText(
-    "Não tens reposições por usar.",
+    "Não tem reposições por usar.",
   );
 });

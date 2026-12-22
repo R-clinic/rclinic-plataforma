@@ -108,16 +108,19 @@ export default async function OccupancyPage({
             pessoas faltam.
           </p>
         </div>
-        <nav aria-label="Período" className="flex gap-2">
+        <nav
+          aria-label="Período"
+          className="flex w-fit flex-wrap rounded-[18px] bg-[#f1efe9] p-0.5"
+        >
           {PERIODS.map((p) => (
             <Link
               key={p.id}
               href={href({ periodo: p.id, data: null })}
               aria-current={range.period === p.id ? "page" : undefined}
-              className={`flex h-10 items-center rounded-xl px-4 text-sm font-semibold ${
+              className={`flex h-8 items-center rounded-full px-3 text-[13px] ${
                 range.period === p.id
-                  ? "bg-[#083050] text-white"
-                  : "bg-[#f1f4f8] text-[#083050]"
+                  ? "glass-pill font-bold text-[#083050]"
+                  : "font-semibold text-[#4a5b6b]"
               }`}
             >
               {p.label}
@@ -132,7 +135,7 @@ export default async function OccupancyPage({
             <Link
               href={href({ data: range.prev })}
               aria-label="Período anterior"
-              className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+              className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
             >
               ‹
             </Link>
@@ -149,7 +152,7 @@ export default async function OccupancyPage({
             <Link
               href={href({ data: range.next })}
               aria-label="Período seguinte"
-              className="flex size-10 items-center justify-center rounded-[10px] bg-[#f1f4f8] text-[#083050]"
+              className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[#33475a] ring-1 ring-[#ece9e2] hover:bg-[#f6f5f1]"
             >
               ›
             </Link>
