@@ -145,7 +145,7 @@ select client_id, id, 'physio', staff_id, 7,
                                             'label', 'x', 'value', 7)), now()
   from public.appointments
  where client_id = 'c2940000-0000-0000-0000-000000000010'
-   and starts_at between now() - interval '50 days' and now() - interval '41 days';
+   and starts_at between now() - interval '50 days' and now() - interval '40 days';
 select pg_temp.act_as('a2940000-0000-0000-0000-000000000001');
 set local role authenticated;
 select is((public.survey_results(current_date - 1, current_date) -> 'by_staff' -> 0 ->> 'avg')::numeric, 7.4,
