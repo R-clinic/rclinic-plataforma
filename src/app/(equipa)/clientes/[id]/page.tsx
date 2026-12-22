@@ -411,7 +411,7 @@ export default async function ClientPage({
         canManage ||
         perms.has("clinical.access") ||
         canWaitlist ? (
-          <div className="flex flex-wrap items-start gap-2">
+          <div className="relative flex flex-wrap items-start gap-2">
             {current ? (
               <Link
                 href={appointmentHref(current.id)}
@@ -457,7 +457,7 @@ export default async function ClientPage({
               // A chave muda com o endereço: depois de guardar/juntar o menu volta fechado.
               <details
                 key={JSON.stringify(sp)}
-                className="group relative"
+                className="group sm:relative"
                 data-testid="client-more"
               >
                 <summary
@@ -471,7 +471,7 @@ export default async function ClientPage({
                     ▾
                   </span>
                 </summary>
-                <div className="absolute right-0 z-30 mt-2 flex w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)] sm:left-0">
+                <div className="absolute inset-x-0 z-30 mt-2 flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(8,48,80,0.06),0_14px_34px_rgba(8,48,80,0.14)] sm:inset-x-auto sm:left-0 sm:w-[300px] sm:max-w-[calc(100vw-2rem)]">
                   {moreNewBooking ? (
                     <Link
                       href={`/agenda?cliente=${id}`}
