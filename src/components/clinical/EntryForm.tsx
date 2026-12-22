@@ -3,7 +3,11 @@
 import { formatDate, formatShortDateTime } from "@/lib/time/format";
 import { useId, useState, useTransition } from "react";
 import { saveEntry } from "@/app/(equipa)/clientes/[id]/clinica/actions";
-import { carriedAnswers, currentSections } from "@/lib/clinical/sections";
+import {
+  carriedAnswers,
+  currentSections,
+  fieldGroups,
+} from "@/lib/clinical/sections";
 import {
   ENTRY_KIND_LABEL,
   SECTION_KINDS,
@@ -119,20 +123,33 @@ function TemplateBlock({
           {formatDate(new Date(part.carriedFrom))}: confirma se estão atuais.
         </p>
       ) : null}
-      {part.fields.map((f) => (
-        <Question
-          key={f.id}
-          uid={uid}
-          field={f}
-          value={part.answers[f.id]}
-          onChange={(v) => {
-            const next = { ...part.answers };
-            if (v === undefined) delete next[f.id];
-            else next[f.id] = v;
-            onChange({ ...part, answers: next });
-          }}
-        />
-      ))}
+      {fieldGroups(part.fields).map((g) => {
+        const qs = g.fields.map((f) => (
+          <Question
+            key={f.id}
+            uid={uid}
+            field={f}
+            value={part.answers[f.id]}
+            onChange={(v) => {
+              const next = { ...part.answers };
+              if (v === undefined) delete next[f.id];
+              else next[f.id] = v;
+              onChange({ ...part, answers: next });
+            }}
+          />
+        ));
+        return g.highlight ? (
+          <div
+            key={g.fields[0].id}
+            data-testid="highlight-questions"
+            className="flex flex-col gap-3 rounded-xl bg-white p-3 shadow-[inset_0_0_0_2px_#c89d56]"
+          >
+            {qs}
+          </div>
+        ) : (
+          qs
+        );
+      })}
     </section>
   );
 }
@@ -394,7 +411,13 @@ export function EntryForm({
           carry={carryFor(discipline)}
         />
       ) : null}
-      {usesTemplate ? (
+      {/* Na avaliação inicial, o exame só aparece se a especialidade tiver modelo de
+          exame (a Fisioterapia faz tudo no modelo da avaliação inicial). */}
+      {usesTemplate &&
+      !(
+        kind === "assessment" &&
+        (editing ? !main.fields.length : !tpl("assessment").length)
+      ) ? (
         <TemplateBlock
           title={
             kind === "assessment"

@@ -112,25 +112,26 @@ test("quem acompanha escreve: anamnese com modelo, sessão com EVA e mapa do cor
   // Sem «texto livre»: o modelo já vem escolhido e as perguntas à vista.
   const model = form.getByRole("combobox", { name: "Modelo de perguntas" });
   await expect(model.locator("option:checked")).toHaveText(
-    "Anamnese — Fisioterapia",
+    "Avaliação inicial — Fisioterapia",
   );
   await expect(model.locator("option", { hasText: "texto livre" })).toHaveCount(
     0,
   );
-  await expect(
-    form.getByRole("textbox", { name: "Queixa principal" }),
-  ).toBeVisible();
   await form
-    .getByRole("textbox", { name: "Queixa principal" })
+    .getByRole("textbox", { name: "Queixas atuais / motivo da consulta" })
     .fill("Dor lombar há 3 semanas");
-  await form.getByRole("radio", { name: "Insidioso" }).check();
+  // Alterações viscerais em destaque, com os órgãos a escolher (vários).
+  const visceral = form.getByTestId("highlight-questions");
+  await visceral.getByRole("checkbox", { name: "Rins" }).check();
+  await visceral.getByRole("checkbox", { name: "Bexiga" }).check();
   await form.getByRole("button", { name: "Guardar registo" }).click();
   await expect(page.getByTestId("clinical-result")).toHaveText(
     "Registo guardado.",
   );
   const entries = page.getByRole("list", { name: "Registos" });
   await expect(entries).toContainText("Dor lombar há 3 semanas");
-  await expect(entries).toContainText("Insidioso");
+  await expect(entries).toContainText("Rins");
+  await expect(entries).toContainText("Bexiga");
 
   // Registo de sessão vindo da agenda (marcação já escolhida)
   await page.goto(`/clientes/${clientId}/clinica?marcacao=${appointmentId}`);
@@ -220,7 +221,7 @@ test("modelos: criar um modelo de anamnese com perguntas", async ({ page }) => {
     await page.goto("/definicoes");
     await page.getByRole("link", { name: /Modelos da ficha clínica/ }).click();
     await expect(page.getByRole("list", { name: "Modelos" })).toContainText(
-      "Anamnese — Fisioterapia",
+      "Avaliação inicial — Fisioterapia",
     );
     await page.getByRole("button", { name: "Novo modelo" }).click();
     const form = page.getByRole("form", { name: "Novo modelo" });
@@ -278,18 +279,27 @@ test("avaliação inicial estruturada; depois sessão; reavaliação começa com
   await expect(
     f.getByRole("combobox", { name: "Tipo de registo" }),
   ).toHaveValue("assessment");
+  // Estrutura da Fisioterapia: queixas, início da dor, alterações, antecedentes,
+  // alterações viscerais; depois diagnóstico, objetivos, plano, prognóstico e EVA.
+  await expect(
+    f
+      .getByRole("combobox", { name: "Modelo da anamnese" })
+      .locator("option:checked"),
+  ).toHaveText("Avaliação inicial — Fisioterapia");
+  await expect(
+    f.getByRole("combobox", { name: "Modelo de perguntas" }),
+  ).toHaveCount(0);
   await f
-    .getByRole("combobox", { name: "Modelo da anamnese" })
-    .selectOption({ label: "Anamnese — Fisioterapia" });
-  await f
-    .getByRole("textbox", { name: "Queixa principal" })
+    .getByRole("textbox", { name: "Queixas atuais / motivo da consulta" })
     .fill("Dor no ombro direito");
+  await f.getByRole("textbox", { name: "Início da dor" }).fill("Há 2 meses");
   await f
-    .getByRole("combobox", { name: "Modelo de perguntas" })
-    .selectOption({ label: "Avaliação — Fisioterapia" });
-  await f
-    .getByRole("textbox", { name: "Testes específicos" })
+    .getByRole("textbox", { name: "Alterações presentes" })
     .fill("Neer positivo");
+  await f
+    .getByTestId("highlight-questions")
+    .getByRole("checkbox", { name: "Fígado" })
+    .check();
   await f
     .getByRole("textbox", { name: "Diagnóstico primário" })
     .fill("Tendinopatia da coifa dos rotadores");
@@ -370,13 +380,11 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
   await page.getByRole("button", { name: "Novo registo" }).click();
   const f = page.getByRole("form", { name: "Novo registo" });
   await f
-    .getByRole("combobox", { name: "Modelo da anamnese" })
-    .selectOption({ label: "Anamnese — Fisioterapia" });
-  await f.getByRole("textbox", { name: "Queixa principal" }).fill("Lombalgia");
+    .getByRole("textbox", { name: "Queixas atuais / motivo da consulta" })
+    .fill("Lombalgia");
   await f
-    .getByRole("textbox", { name: "Antecedentes clínicos e cirúrgicos" })
-    .fill("Hipertensão");
-  await f.getByRole("textbox", { name: "Medicação atual" }).fill("Ramipril");
+    .getByRole("textbox", { name: "Antecedentes", exact: true })
+    .fill("Hipertensão; Ramipril");
   await f.getByRole("button", { name: "Guardar registo" }).click();
   await expect(result).toHaveText("Registo guardado.");
 
@@ -411,21 +419,16 @@ test("utente que volta: fim com motivo, problema novo com antecedentes trazidos,
       .getByRole("combobox", { name: "Acompanhamento" })
       .locator("option:checked"),
   ).toHaveText("Dor no joelho");
-  // Antecedentes e medicação vêm da anamnese anterior (para confirmar); a queixa não.
-  await n
-    .getByRole("combobox", { name: "Modelo da anamnese" })
-    .selectOption({ label: "Anamnese — Fisioterapia" });
+  // Os antecedentes vêm da avaliação anterior (para confirmar); a queixa não.
   await expect(n).toContainText("vêm da anamnese de");
   await expect(
-    n.getByRole("textbox", { name: "Antecedentes clínicos e cirúrgicos" }),
-  ).toHaveValue("Hipertensão");
-  await expect(n.getByRole("textbox", { name: "Medicação atual" })).toHaveValue(
-    "Ramipril",
-  );
-  await expect(
-    n.getByRole("textbox", { name: "Queixa principal" }),
-  ).toHaveValue("");
-  await n.getByRole("textbox", { name: "Queixa principal" }).fill("Gonalgia");
+    n.getByRole("textbox", { name: "Antecedentes", exact: true }),
+  ).toHaveValue("Hipertensão; Ramipril");
+  const queixa = n.getByRole("textbox", {
+    name: "Queixas atuais / motivo da consulta",
+  });
+  await expect(queixa).toHaveValue("");
+  await queixa.fill("Gonalgia");
   await n.getByRole("button", { name: "Guardar registo" }).click();
   await expect(result).toHaveText("Registo guardado.");
 

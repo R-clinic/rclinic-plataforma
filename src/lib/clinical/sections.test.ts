@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cleanSections, parseEntry } from "./forms";
+import { cleanFields, cleanSections, parseEntry } from "./forms";
 import {
   carriedAnswers,
   currentSections,
   defaultEntryKind,
   diagnosisHistory,
+  fieldGroups,
 } from "./sections";
 import type { ClinicalEntry } from "./types";
 
@@ -132,5 +133,44 @@ describe("antecedentes trazidos da anamnese anterior", () => {
       from: "2025-03-12T10:00:00Z",
     });
     expect(carriedAnswers([old], "physio", "Outro", fields).from).toBeNull();
+  });
+});
+
+describe("perguntas em destaque (alterações viscerais)", () => {
+  const fields = cleanFields([
+    { id: "queixa", label: "Queixas atuais", type: "textarea" },
+    {
+      id: "orgaos",
+      label: "Alterações viscerais — órgãos",
+      type: "multi",
+      options: ["Fígado", "Rins"],
+      highlight: true,
+    },
+    {
+      id: "visceral",
+      label: "Alterações viscerais",
+      type: "textarea",
+      highlight: true,
+    },
+    { id: "outra", label: "Outra", type: "text", highlight: "sim" },
+  ]);
+
+  it("o destaque fica guardado no modelo (só com true)", () => {
+    expect(fields.map((f) => Boolean(f.highlight))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("perguntas em destaque seguidas ficam juntas numa caixa", () => {
+    expect(
+      fieldGroups(fields).map((g) => [g.highlight, g.fields.map((f) => f.id)]),
+    ).toEqual([
+      [false, ["queixa"]],
+      [true, ["orgaos", "visceral"]],
+      [false, ["outra"]],
+    ]);
   });
 });

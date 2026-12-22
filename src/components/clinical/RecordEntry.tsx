@@ -30,7 +30,14 @@ function Answers({
       <p className="font-semibold">{title}</p>
       <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {shown.map((f) => (
-          <div key={f.id}>
+          <div
+            key={f.id}
+            className={
+              f.highlight
+                ? "rounded-lg bg-[#fbf6ec] p-2 shadow-[inset_3px_0_0_#c89d56] sm:col-span-2"
+                : undefined
+            }
+          >
             <dt className="text-muted text-xs">{f.label}</dt>
             <dd className="whitespace-pre-wrap">
               {answerText(answers[f.id], f.unit)}
@@ -159,7 +166,14 @@ export function EntryCard({
           {fields.length ? (
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {fields.map((f) => (
-                <div key={f.id}>
+                <div
+                  key={f.id}
+                  className={
+                    f.highlight
+                      ? "rounded-lg bg-[#fbf6ec] p-2 shadow-[inset_3px_0_0_#c89d56] sm:col-span-2"
+                      : undefined
+                  }
+                >
                   <dt className="text-muted text-xs">{f.label}</dt>
                   <dd className="whitespace-pre-wrap">
                     {answerText(answers[f.id], f.unit)}

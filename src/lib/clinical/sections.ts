@@ -1,4 +1,9 @@
-import type { ClinicalEntry, ClinicalSections, EntryKind } from "./types";
+import type {
+  ClinicalEntry,
+  ClinicalSections,
+  EntryKind,
+  TemplateField,
+} from "./types";
 
 const byDate = (a: ClinicalEntry, b: ClinicalEntry) =>
   a.created_at.localeCompare(b.created_at);
@@ -98,4 +103,21 @@ export function carriedAnswers(
     answers,
     from: Object.keys(answers).length ? last.e.created_at : null,
   };
+}
+
+/**
+ * Junta as perguntas seguidas «em destaque» (ex.: alterações viscerais) num só grupo,
+ * para o formulário as mostrar numa caixa própria; as outras ficam como estão.
+ */
+export function fieldGroups(
+  fields: TemplateField[],
+): { highlight: boolean; fields: TemplateField[] }[] {
+  const out: { highlight: boolean; fields: TemplateField[] }[] = [];
+  for (const f of fields) {
+    const h = Boolean(f.highlight);
+    const last = out[out.length - 1];
+    if (last && last.highlight === h) last.fields.push(f);
+    else out.push({ highlight: h, fields: [f] });
+  }
+  return out;
 }
