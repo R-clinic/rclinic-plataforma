@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Os teus dados" };
+export const metadata: Metadata = { title: "Os seus dados" };
 
 /**
  * Informação sobre o tratamento de dados (art. 13.º RGPD).
@@ -15,11 +15,11 @@ export default function PrivacyPage() {
         Versão provisória, em revisão. O texto final será publicado antes de as
         marcações online abrirem.
       </p>
-      <h1 className="text-2xl font-semibold">Os teus dados na Rclinic</h1>
+      <h1 className="text-2xl font-semibold">Os seus dados na Rclinic</h1>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Que dados guardamos</h2>
         <p>
-          Nome, email, telemóvel, data de nascimento e as tuas marcações (dia,
+          Nome, email, telemóvel, data de nascimento e as suas marcações (dia,
           hora, serviço e profissional). No portal não pedimos nem guardamos
           informação clínica.
         </p>
@@ -27,8 +27,8 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Para quê</h2>
         <p>
-          Para marcares, mudares e cancelares sessões, e para a clínica te
-          contactar sobre as tuas marcações.
+          Para marcar, mudar e cancelar sessões, e para a clínica o poder
+          contactar sobre as suas marcações.
         </p>
       </section>
       <section className="flex flex-col gap-2">
@@ -39,10 +39,10 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Os teus direitos</h2>
+        <h2 className="text-lg font-semibold">Os seus direitos</h2>
         <p>
-          Podes pedir para ver, corrigir ou levar os teus dados, e opor-te a
-          comunicações de marketing. Fala connosco na receção.
+          Pode pedir para ver, corrigir ou levar os seus dados, e opor-se a
+          comunicações de marketing. Fale connosco na receção.
         </p>
       </section>
       <Link href="/cliente" className="font-semibold underline">

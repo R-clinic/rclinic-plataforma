@@ -88,7 +88,7 @@ function PlanCard({ plan }: { plan: PortalPlan }) {
         </ul>
       )}
       <p className="text-sm text-[#5b6b7a]">
-        As mensalidades pagam-se na receção. Dúvidas? Fala connosco.
+        As mensalidades pagam-se na receção. Dúvidas? Fale connosco.
       </p>
     </section>
   );
@@ -141,8 +141,8 @@ export function PortalPilatesView({
       {payNow}
 
       {offers.length > 0 && (
-        <section aria-label="Vagas para ti" className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Abriu uma vaga para ti</h2>
+        <section aria-label="Vagas para si" className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Abriu uma vaga para si</h2>
           {offers.map((w) => (
             <div
               key={w.id}
@@ -185,11 +185,11 @@ export function PortalPilatesView({
       <section aria-label="As minhas aulas" className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">As minhas aulas</h2>
         <p className="text-muted text-sm">
-          Desmarca com mais de {data.noticeHours} horas e ficas com uma
-          reposição para usar noutra aula. Com menos tempo, perdes a aula.
+          Desmarque com mais de {data.noticeHours} horas e fica com uma
+          reposição para usar noutra aula. Com menos tempo, perde a aula.
         </p>
         {data.mine.length === 0 && (
-          <p className="text-muted">Não tens aulas marcadas.</p>
+          <p className="text-muted">Não tem aulas marcadas.</p>
         )}
         <ul className="flex flex-col gap-2">
           {data.mine.map((m) => {
@@ -211,11 +211,11 @@ export function PortalPilatesView({
                   <div className="flex flex-col gap-2 rounded-xl bg-[#fbf6ec] p-3 text-sm">
                     <span>
                       {!onTime
-                        ? "Falta pouco para a aula: se desmarcares agora, perdes esta aula."
+                        ? "Falta pouco para a aula: se desmarcar agora, perde esta aula."
                         : m.kind === "trial"
-                          ? "Podes marcar a aula experimental noutro dia."
+                          ? "Pode marcar a aula experimental noutro dia."
                           : m.kind === "makeup"
-                            ? "A reposição volta para ti."
+                            ? "A reposição volta para si."
                             : "Vais ficar com uma reposição para usar noutra aula."}
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -258,18 +258,18 @@ export function PortalPilatesView({
         className="rounded-2xl bg-[#f4f6f9] p-4 text-sm"
       >
         {data.credits.length === 0 ? (
-          <p>Não tens reposições por usar.</p>
+          <p>Não tem reposições por usar.</p>
         ) : (
           <p>
-            Tens <strong>{data.credits.length}</strong> reposição(ões) por usar
+            Tem <strong>{data.credits.length}</strong> reposição(ões) por usar
             {" — "}a primeira vale até{" "}
-            {dayFmt.format(new Date(data.credits[0]))}. Escolhe uma aula com
+            {dayFmt.format(new Date(data.credits[0]))}. Escolha uma aula com
             vaga abaixo.
           </p>
         )}
         {waiting.length > 0 && (
           <p className="mt-2">
-            Estás na lista de espera de {waiting.length} aula(s). Se abrir vaga,
+            Está na lista de espera de {waiting.length} aula(s). Se abrir vaga,
             aparece no topo desta página.
           </p>
         )}

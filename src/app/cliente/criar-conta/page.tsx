@@ -33,7 +33,7 @@ export default async function SignUpPage() {
     <AuthShell
       audience="client"
       title="Criar conta"
-      subtitle="Para marcares online na Rclinic."
+      subtitle="Para marcar online na Rclinic."
     >
       <OAuthButtons
         providers={parseOAuthProviders(process.env.CLIENT_OAUTH_PROVIDERS)}

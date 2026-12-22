@@ -109,7 +109,7 @@ test("criar conta: confirmar o email e concluir a ficha", async ({
     page.getByText("É preciso ter pelo menos 16 anos para criar conta."),
   ).toBeVisible();
   await expect(
-    page.getByText("Tens de ler e aceitar a informação sobre os teus dados."),
+    page.getByText("Tem de ler e aceitar a informação sobre os seus dados."),
   ).toBeVisible();
 
   // O que foi escrito mantém-se; só as palavras-passe se escrevem outra vez.
@@ -140,7 +140,7 @@ test("criar conta: confirmar o email e concluir a ficha", async ({
   );
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Olá, Maria" })).toBeVisible();
-  await expect(page.getByText("Não tens marcações futuras.")).toBeVisible();
+  await expect(page.getByText("Não tem marcações futuras.")).toBeVisible();
 });
 
 test("marcar, mudar de hora e cancelar", async ({ page }) => {
@@ -175,7 +175,7 @@ test("marcar, mudar de hora e cancelar", async ({ page }) => {
     .getByRole("button", { name: "Cancelar" })
     .click();
   await page.getByRole("button", { name: "Sim, cancelar" }).click();
-  await expect(page.getByText("Não tens marcações futuras.")).toBeVisible();
+  await expect(page.getByText("Não tem marcações futuras.")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Anteriores e canceladas" }),
   ).toContainText("Cancelada");
@@ -227,7 +227,7 @@ test("conta da equipa não entra na área de cliente", async ({ page }) => {
     await page.locator("input[name=password]:visible").fill(staff.password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByTestId("form-error")).toHaveText(
-      "Esta conta é da equipa: entra pela área da equipa.",
+      "Esta conta é da equipa: entre pela área da equipa.",
     );
   } finally {
     await deleteTestUser(staff);

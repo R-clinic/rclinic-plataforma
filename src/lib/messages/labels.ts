@@ -51,6 +51,7 @@ export const KIND_LABEL: Record<E["message_kind"], string> = {
   campaign: "Campanha",
   survey: "Inquérito de satisfação",
   winback: "Convite para voltar",
+  pilates_overdue: "Mensalidade por pagar",
 };
 
 export const STATUS_LABEL: Record<MessageStatus, string> = {
@@ -93,6 +94,10 @@ export type MessageSettingsInput = {
   winbackEnabled?: boolean;
   /** Meses sem vir e sem nada marcado (2 a 24). */
   winbackMonths?: string;
+  /** Aviso da mensalidade do Pilates por pagar (por email, só a quem aceita avisos). */
+  overdueEnabled?: boolean;
+  /** Dias depois do dia limite do pagamento (1 a 60). */
+  overdueDays?: string;
 };
 
 export type MessageSettingsRow = {
@@ -115,6 +120,8 @@ export type MessageSettingsRow = {
   survey_idle_days: number | null;
   winback_enabled: boolean;
   winback_months: number;
+  pilates_overdue_enabled: boolean;
+  pilates_overdue_days: number;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -168,6 +175,14 @@ export function parseMessageSettings(
       message:
         "Os meses sem vir (convite para voltar) têm de ser entre 2 e 24.",
     };
+  const odText = (v.overdueDays ?? "").trim();
+  const odDays = odText === "" ? 5 : Number(odText);
+  if (!Number.isInteger(odDays) || odDays < 1 || odDays > 60)
+    return {
+      ok: false,
+      message:
+        "Os dias depois do prazo (mensalidade por pagar) têm de ser entre 1 e 60.",
+    };
   return {
     ok: true,
     row: {
@@ -192,6 +207,8 @@ export function parseMessageSettings(
       survey_idle_days: idle,
       winback_enabled: v.winbackEnabled === true,
       winback_months: wbMonths,
+      pilates_overdue_enabled: v.overdueEnabled === true,
+      pilates_overdue_days: odDays,
     },
   };
 }

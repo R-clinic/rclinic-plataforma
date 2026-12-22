@@ -233,7 +233,7 @@ test("lista de clientes: estado, idade, aniversário, filtros e exportar", async
   const lostRow = list.getByRole("link", { name: new RegExp(lost) });
   const potRow = list.getByRole("link", { name: new RegExp(potential) });
   await expect(lostRow).toContainText("Perdido");
-  await expect(lostRow).toContainText("+351919000111");
+  await expect(lostRow).toContainText("+351 919 000 111");
   await expect(potRow).toContainText("Potencial");
   await expect(potRow).toContainText(
     `${Number(today.slice(0, 4)) - 2000} anos`,

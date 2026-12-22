@@ -105,7 +105,7 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
     <Link
       href={href(p)}
       aria-current={period === p ? "page" : undefined}
-      className={`flex h-8 items-center rounded-lg px-3 text-[13px] ${period === p ? "bg-white font-bold text-[#083050] shadow-[0_1px_3px_rgba(8,48,80,0.12)]" : "font-semibold text-[#4a5b6b]"}`}
+      className={`flex h-8 items-center rounded-full px-3 text-[13px] ${period === p ? "glass-pill font-bold text-[#083050]" : "font-semibold text-[#4a5b6b]"}`}
     >
       {text}
     </Link>
@@ -155,7 +155,7 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
         ) : null}
         <nav
           aria-label="Período"
-          className="ml-auto flex rounded-[10px] bg-[#ebe8e1] p-0.5"
+          className="ml-auto flex rounded-[18px] bg-[#f1efe9] p-0.5"
         >
           {seg("dia", "Dia")}
           {seg("semana", "Semana")}

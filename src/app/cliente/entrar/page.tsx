@@ -25,12 +25,12 @@ export default async function ClientSignInPage({
   return (
     <AuthShell
       audience="client"
-      title="Olá! Entra na tua área"
-      subtitle="Entra para ver e fazer marcações."
+      title="Olá! Entre na sua área"
+      subtitle="Entre para ver e fazer marcações."
     >
       {sp.expirou === "1" ? (
         <p role="status" className="mb-4 rounded-xl bg-[#fbf6ec] p-3 text-sm">
-          A sessão terminou por estar parada há muito tempo. Entra outra vez.
+          A sessão terminou por estar parada há muito tempo. Entre outra vez.
         </p>
       ) : null}
       {sp.erro === "equipa" ? (
@@ -38,14 +38,14 @@ export default async function ClientSignInPage({
           role="alert"
           className="mb-4 rounded-xl bg-[#fdecec] p-3 text-sm text-[#9b1c1c]"
         >
-          Esta conta é da equipa: entra na área da equipa com a palavra-passe.
+          Esta conta é da equipa: entre na área da equipa com a palavra-passe.
         </p>
       ) : null}
       <OAuthButtons providers={providers} />
       <ClientCodeSignIn
         initialError={
           sp.erro === "link"
-            ? "O link já não é válido. Pede um código novo."
+            ? "O link já não é válido. Peça um código novo."
             : undefined
         }
       />

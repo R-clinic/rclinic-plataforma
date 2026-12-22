@@ -26,8 +26,8 @@ export function portalErrorMessage(
   if (error?.hint && PORTAL_HINTS.has(error.hint) && error.message)
     return error.message;
   if (error?.code === "23P01")
-    return "Essa hora já não está livre. Escolhe outra.";
-  return "Não foi possível concluir. Tenta outra vez ou liga para a clínica.";
+    return "Essa hora já não está livre. Escolha outra.";
+  return "Não foi possível concluir. Tente outra vez ou ligue para a clínica.";
 }
 
 export type SignUpInput = {
@@ -64,7 +64,7 @@ export function parseSignUp(
   const errors: SignUpErrors = {};
   const fullName = input.fullName.trim().replace(/\s+/g, " ");
   if (fullName.length < 2 || fullName.length > 120)
-    errors.fullName = "Escreve o teu nome completo.";
+    errors.fullName = "Escreva o seu nome completo.";
 
   const email = input.email.trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
@@ -75,11 +75,12 @@ export function parseSignUp(
     phone = normalizePhone(input.phone);
     if (!phone) errors.phone = "Número inválido (ex.: 912 345 678).";
   } else {
-    errors.phone = "Escreve o teu telemóvel (para a clínica te contactar).";
+    errors.phone =
+      "Escreva o seu telemóvel (para a clínica o poder contactar).";
   }
 
   if (!isDateKey(input.birthDate) || input.birthDate > today)
-    errors.birthDate = "Escolhe a tua data de nascimento.";
+    errors.birthDate = "Escolha a sua data de nascimento.";
   else if (ageOn(input.birthDate, today) < minAge)
     errors.birthDate = `É preciso ter pelo menos ${minAge} anos para criar conta.`;
 
@@ -92,7 +93,7 @@ export function parseSignUp(
   }
 
   if (!input.privacy)
-    errors.privacy = "Tens de ler e aceitar a informação sobre os teus dados.";
+    errors.privacy = "Tem de ler e aceitar a informação sobre os seus dados.";
 
   if (Object.keys(errors).length) return { ok: false, errors };
   return {

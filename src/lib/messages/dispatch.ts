@@ -6,6 +6,7 @@ import { reminderReplyUrl } from "./reply";
 import {
   type ClinicInfo,
   parseDetails,
+  parseOverdueDetails,
   renderEmail,
   renderPush,
   renderSms,
@@ -79,6 +80,8 @@ export async function dispatchMessages(
         r.kind === "survey" && r.reply_code
           ? `${base}/inquerito/${r.reply_code}`
           : null,
+      overdue:
+        r.kind === "pilates_overdue" ? parseOverdueDetails(r.details) : null,
     };
     let to: string | null;
     let subject: string | null = null;

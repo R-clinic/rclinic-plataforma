@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/lib/phone";
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { NextSlots } from "./NextSlots";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/lib/settings/discounts";
 import {
   addDays,
+  formatLongDate,
   formatShortWeekday,
   isDateKey,
   isoWeekday,
@@ -47,6 +49,7 @@ import {
   URGENCY_STYLE,
   type WaitlistEntry,
 } from "@/lib/agenda/waitlist";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 export type BookingMode =
   | {
@@ -658,7 +661,9 @@ export function BookingDialog({
                                 há {st.waited}{" "}
                                 {st.waited === 1 ? "dia" : "dias"} ·{" "}
                                 {deadlineText(st)}
-                                {e.clientPhone ? ` · ${e.clientPhone}` : ""}
+                                {e.clientPhone
+                                  ? ` · ${formatPhone(e.clientPhone)}`
+                                  : ""}
                               </span>
                               {e.note ? (
                                 <span className="block truncate text-xs text-[#4a5b6b]">
@@ -754,15 +759,21 @@ export function BookingDialog({
                     value={dateKey}
                     onChange={(e) => setDateKey(e.target.value)}
                   />
+                  {isDateKey(dateKey) ? (
+                    <span
+                      className="text-xs font-normal text-[#5b6b7a] first-letter:uppercase"
+                      data-testid="booking-date-long"
+                    >
+                      {formatLongDate(dateKey)}
+                    </span>
+                  ) : null}
                 </label>
                 <label className={label}>
                   Hora de início
-                  <input
-                    type="time"
-                    step={300}
+                  <TimeInput
                     className={field}
                     value={time}
-                    onChange={(e) => setTime(e.target.value)}
+                    onChange={(t) => setTime(t)}
                   />
                   {service && isTime(time) ? (
                     <span className="text-muted text-xs">

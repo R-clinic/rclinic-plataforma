@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "@/lib/phone";
 import { useEffect, useState, useTransition } from "react";
 import {
   createQuickClient,
@@ -44,8 +45,9 @@ export function ClientPicker({
             {value.name}
           </span>
           <span className="text-muted block text-xs">
-            {[value.phone, value.email].filter(Boolean).join(" · ") ||
-              "sem contactos"}
+            {[formatPhone(value.phone), value.email]
+              .filter(Boolean)
+              .join(" · ") || "sem contactos"}
           </span>
         </span>
         <button
@@ -127,7 +129,9 @@ export function ClientPicker({
                     <span>
                       {d.name}{" "}
                       <span className="text-muted">
-                        {[d.phone, d.email].filter(Boolean).join(" · ")}
+                        {[formatPhone(d.phone), d.email]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </span>
                     <button
@@ -197,8 +201,9 @@ export function ClientPicker({
               >
                 <span className="font-semibold">{h.name}</span>
                 <span className="text-muted text-xs">
-                  {[h.phone, h.email].filter(Boolean).join(" · ") ||
-                    "sem contactos"}
+                  {[formatPhone(h.phone), h.email]
+                    .filter(Boolean)
+                    .join(" · ") || "sem contactos"}
                 </span>
               </button>
             </li>

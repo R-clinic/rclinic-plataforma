@@ -40,6 +40,9 @@ test("receção: põe na lista de espera, a agenda sugere-o e marcar tira-o da l
 
   // Da ficha do cliente para a lista de espera, já com o cliente escolhido.
   await page.goto(`/clientes/${fx.clientId}`);
+  // Pode estar em «Mais» (ficha com marcação / fora da lista de espera).
+  if (!(await page.getByTestId("client-waitlist").isVisible()))
+    await page.getByTestId("client-more").locator("summary").click();
   await page.getByTestId("client-waitlist").click();
   await expect(page).toHaveURL(/\/agenda\/espera\?cliente=/);
   await expect(page.getByTestId("picked-client")).toHaveText(fx.clientName);
