@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { getStaffSession } from "@/lib/auth/staff";
 import { birthdayText } from "@/lib/agenda/today";
 import { loadToday } from "@/lib/agenda/today-data";
+import { loadFollowups } from "@/lib/agenda/no-show-data";
+import { getMyPermissions } from "@/lib/auth/permissions";
+import { FollowupList } from "@/components/agenda/FollowupList";
 import { formatEuros } from "@/lib/money";
 import { formatHour } from "@/lib/time/format";
 import { addDays, dateKeyOf, formatLongDate } from "@/lib/time/lisbon";
@@ -14,7 +17,8 @@ export const instant = false;
 /**
  * Ecrã «Hoje» (melhoria n.º 4): numa página, quem vem hoje e o que a receção precisa
  * de saber de cada um (confirmou, deve, questionário, pack a acabar, faltas) e quem faz
- * anos. `?dia=amanha` mostra o dia seguinte (para preparar a véspera).
+ * anos. `?dia=amanha` mostra o dia seguinte (para preparar a véspera). A lista
+ * «Contactar» (quem faltou ou desmarcou tarde) aparece nos dois.
  */
 export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
   const session = await getStaffSession();
@@ -24,7 +28,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
   const tomorrow = sp.dia === "amanha";
   const today = dateKeyOf(new Date());
   const day = tomorrow ? addDays(today, 1) : today;
-  const data = await loadToday(day);
+  const [data, perms] = await Promise.all([loadToday(day), getMyPermissions()]);
+  // Lista «Contactar»: só para quem marca para todos (a receção).
+  const followups = perms.has("agenda.manage") ? await loadFollowups() : null;
   const s = data.summary;
 
   return (
@@ -68,6 +74,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
         <Tile label="Questionários por preencher" value={s.questionnaires} />
         <Tile label="Packs a acabar" value={s.packs} />
       </ul>
+
+      {followups ? (
+        <FollowupList rows={followups} canSeeClients={data.canSeeClients} />
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section
