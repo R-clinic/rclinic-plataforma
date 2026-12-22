@@ -38,6 +38,8 @@ test.afterEach(async () => {
       survey_idle_days: 21,
       winback_enabled: false,
       winback_months: 6,
+      pilates_overdue_enabled: false,
+      pilates_overdue_days: 5,
     })
     .eq("id", true);
   if (user) await deleteTestUser(user);
@@ -135,4 +137,37 @@ test("ligar o convite para voltar e mudar os meses", async ({ page }) => {
     .select("winback_enabled, winback_months")
     .single();
   expect(data).toEqual({ winback_enabled: true, winback_months: 9 });
+});
+
+test("ligar o aviso da mensalidade por pagar e mudar os dias", async ({
+  page,
+}) => {
+  user = await signInAsNewStaff(page, "admin");
+  await page.goto("/definicoes/mensagens");
+  const box = page.getByTestId("overdue-settings");
+  const on = box.getByRole("checkbox", {
+    name: "Avisar o cliente da mensalidade por pagar",
+  });
+  await expect(on).not.toBeChecked();
+  await expect(box.getByTestId("overdue-stats")).toContainText("Hoje sairiam");
+  const days = box.getByRole("textbox");
+  await expect(days).toHaveValue("5");
+
+  await on.check();
+  await days.fill("0");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByTestId("messages-result")).toContainText(
+    "entre 1 e 60",
+  );
+  await days.fill("7");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByTestId("messages-result")).toContainText("Guardado");
+  const { data } = await admin()
+    .from("message_settings")
+    .select("pilates_overdue_enabled, pilates_overdue_days")
+    .single();
+  expect(data).toEqual({
+    pilates_overdue_enabled: true,
+    pilates_overdue_days: 7,
+  });
 });

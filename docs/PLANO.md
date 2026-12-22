@@ -506,3 +506,10 @@ Pedido do Rodrigo: guardar uma hora para um cliente que ainda não confirmou que
 «Stand-by», ocupa a hora, **nada é enviado ao cliente** (nem aviso nem lembrete; também não aparece na área de cliente)
 e a receção carrega em «Confirmar» quando ele disser que vem (escolha do Rodrigo). Sem resposta, a hora fica guardada
 até a receção decidir. Feito.
+
+## Aviso da mensalidade do Pilates por pagar (2026-12-22)
+
+Pedido do Rodrigo («Sim», estava em stand-by desde o meio-dia): quando a mensalidade passa N dias do dia limite
+(Definições → Pilates) sem pagamento, o cliente recebe um email com o mês e o valor e, se os pagamentos online da
+mensalidade estiverem ligados, o botão «Pagar agora». Definições → Mensagens: ligar/desligar (desligado por omissão) e
+os dias (5 por omissão, 1 a 60). Um aviso por mês em atraso; se pagar antes, não sai. Dúvida 38. Feito.

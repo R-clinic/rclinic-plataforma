@@ -80,17 +80,20 @@ function SendList({
 }
 
 export type WinbackStats = { today: number; sent: number; returned: number };
+export type OverdueStats = { today: number; sent: number };
 
 export function MessageSettingsForm({
   initial,
   disciplines,
   staff,
   winback,
+  overdue,
 }: {
   initial: MessageSettingsInput;
   disciplines: Option[];
   staff: Option[];
   winback?: WinbackStats | null;
+  overdue?: OverdueStats | null;
 }) {
   const [v, setV] = useState(initial);
   // true só depois de a página ficar interativa (os testes esperam por isto).
@@ -342,6 +345,47 @@ export function MessageSettingsForm({
             {winback.today === 1 ? "convite" : "convites"}. Nos últimos 12
             meses: <strong>{winback.sent}</strong> enviados,{" "}
             <strong>{winback.returned}</strong> voltaram a marcar.
+          </p>
+        ) : null}
+      </div>
+
+      <div
+        className="shadow-card flex flex-col gap-3 rounded-2xl bg-white p-5"
+        data-testid="overdue-settings"
+      >
+        <h3 className="font-semibold">Mensalidade do Pilates por pagar</h3>
+        <p className="text-muted text-sm">
+          Um email ao cliente quando a mensalidade passa do dia limite do
+          pagamento (Definições → Pilates) sem estar paga. Diz só o mês e o
+          valor (nunca «Pilates»), e o link para pagar online se os pagamentos
+          online da mensalidade estiverem ligados. Sai uma vez por mês em
+          atraso, só para quem não recusou «Lembretes e avisos»; se pagar antes,
+          não sai.
+        </p>
+        <Check
+          checked={v.overdueEnabled === true}
+          onChange={(x) => set("overdueEnabled", x)}
+          label="Avisar o cliente da mensalidade por pagar"
+        />
+        <label
+          className="flex flex-wrap items-center gap-2 text-sm"
+          htmlFor={`${id}-overdue`}
+        >
+          <span className="font-semibold">Enviar</span>
+          <input
+            id={`${id}-overdue`}
+            inputMode="numeric"
+            className={`${inputCls} w-20`}
+            value={v.overdueDays ?? ""}
+            onChange={(e) => set("overdueDays", e.target.value)}
+          />
+          <span>dias depois do dia limite (1 a 60)</span>
+        </label>
+        {overdue ? (
+          <p className="text-sm" data-testid="overdue-stats">
+            Hoje sairiam <strong>{overdue.today}</strong>{" "}
+            {overdue.today === 1 ? "aviso" : "avisos"}. Nos últimos 12 meses:{" "}
+            <strong>{overdue.sent}</strong> enviados.
           </p>
         ) : null}
       </div>

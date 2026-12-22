@@ -63,6 +63,22 @@ describe("parseMessageSettings", () => {
       false,
     );
   });
+  it("mensalidade por pagar: desligado por omissão, 5 dias, entre 1 e 60", () => {
+    const r = parseMessageSettings(base);
+    expect(
+      r.ok && [r.row.pilates_overdue_enabled, r.row.pilates_overdue_days],
+    ).toEqual([false, 5]);
+    const on = parseMessageSettings({
+      ...base,
+      overdueEnabled: true,
+      overdueDays: "10",
+    });
+    expect(
+      on.ok && [on.row.pilates_overdue_enabled, on.row.pilates_overdue_days],
+    ).toEqual([true, 10]);
+    expect(parseMessageSettings({ ...base, overdueDays: "0" }).ok).toBe(false);
+    expect(parseMessageSettings({ ...base, overdueDays: "61" }).ok).toBe(false);
+  });
   it("aceita a véspera às 10:00", () => {
     const r = parseMessageSettings(base);
     expect(r.ok && r.row.reminder_send_time).toBe("10:00");

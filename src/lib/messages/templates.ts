@@ -1,5 +1,6 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { addDays, dateKeyOf, formatTime } from "@/lib/time/lisbon";
+import { formatEuros } from "@/lib/money";
+import { addDays, dateKeyOf, formatMonth, formatTime } from "@/lib/time/lisbon";
 import { displayPhone, escapeHtml, toSmsText } from "./text";
 
 export type MessageKind = Database["public"]["Enums"]["message_kind"];
@@ -39,6 +40,43 @@ export function parseDetails(v: unknown): NoticeDetails | null {
   };
 }
 
+/** Aviso da mensalidade por pagar: meses em dívida ('AAAA-MM-01'), total e se se paga online. */
+export type OverdueDetails = {
+  months: string[];
+  cents: number;
+  online: boolean;
+};
+
+const MONTH_KEY = /^\d{4}-\d{2}-01$/;
+
+/** Lê os detalhes do aviso da mensalidade (jsonb da BD). */
+export function parseOverdueDetails(v: unknown): OverdueDetails | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const months = Array.isArray(o.months)
+    ? o.months.filter(
+        (m): m is string => typeof m === "string" && MONTH_KEY.test(m),
+      )
+    : [];
+  const cents = typeof o.cents === "number" ? Math.round(o.cents) : 0;
+  if (!months.length || cents <= 0) return null;
+  return { months, cents, online: o.online === true };
+}
+
+/** "dezembro de 2026" · "novembro e dezembro de 2026" · "outubro, novembro e dezembro de 2026" */
+export function overdueMonthsText(months: string[]): string {
+  const sorted = [...months].sort();
+  const sameYear = sorted.every((m) => m.slice(0, 4) === sorted[0].slice(0, 4));
+  const names = sorted.map((m) =>
+    sameYear ? formatMonth(m).replace(/ de \d{4}$/, "") : formatMonth(m),
+  );
+  const list =
+    names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
+  return sameYear ? `${list} de ${sorted[0].slice(0, 4)}` : list;
+}
+
 /** Dados da clínica usados nas mensagens (vêm de Definições → Site e Portal). */
 export type ClinicInfo = {
   phone: string | null;
@@ -63,6 +101,8 @@ export type MessageInput = {
   replyUrl?: string | null;
   /** Inquérito de satisfação: link /inquerito/<código>. */
   surveyUrl?: string | null;
+  /** Aviso da mensalidade por pagar. */
+  overdue?: OverdueDetails | null;
 };
 
 export type Rendered = {
@@ -356,6 +396,46 @@ export function renderEmail(input: MessageInput, clinic: ClinicInfo): Rendered {
           (unsub
             ? ` <a href="${escapeHtml(unsub)}" style="color:#083050">Deixar de receber</a>.`
             : ""),
+      ),
+    };
+  }
+  if (input.kind === "pilates_overdue" && input.overdue) {
+    // Mensalidade por pagar: só o mês e o valor. Nunca «Pilates», serviço, profissional nem
+    // nada de saúde (as mensagens podem ser lidas por outras pessoas).
+    const o = input.overdue;
+    const pay = o.online && portal ? `${portal}/pagamentos` : null;
+    const many = o.months.length > 1;
+    const lines = [
+      hello,
+      many
+        ? `As mensalidades de ${overdueMonthsText(o.months)} ainda não estão pagas (total ${formatEuros(o.cents)}).`
+        : `A mensalidade de ${overdueMonthsText(o.months)} ainda não está paga (${formatEuros(o.cents)}).`,
+      pay
+        ? "Pode pagar online por MB WAY ou referência Multibanco, ou na receção."
+        : "Pode pagar na receção, na próxima vez que vier.",
+      "Se já pagou, não precisa de fazer nada: obrigado e desculpe o incómodo.",
+      ...(phone ? [`Alguma dúvida? Ligue-nos para o ${phone}.`] : []),
+    ];
+    const legal =
+      "Recebe este email porque tem uma mensalidade na Rclinic. Para deixar de receber avisos, " +
+      (portal ? "mude as preferências na área de cliente ou " : "") +
+      "avise-nos na receção.";
+    return {
+      subject: "Rclinic — mensalidade por pagar",
+      text:
+        [...lines, ...(pay ? [`Pagar: ${pay}`] : [])].join("\n\n") +
+        `\n\n${legal}`,
+      html: wrapHtml(
+        "Mensalidade por pagar",
+        [
+          ...lines.map(escapeHtml),
+          ...(pay
+            ? [
+                `<a href="${escapeHtml(pay)}" style="display:inline-block;background:#083050;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px">Pagar agora</a>`,
+              ]
+            : []),
+        ],
+        escapeHtml(legal),
       ),
     };
   }

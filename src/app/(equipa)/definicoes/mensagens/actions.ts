@@ -52,6 +52,8 @@ export async function saveMessageSettings(
     surveyIdleDays: String(input?.surveyIdleDays ?? ""),
     winbackEnabled: input?.winbackEnabled === true,
     winbackMonths: String(input?.winbackMonths ?? ""),
+    overdueEnabled: input?.overdueEnabled === true,
+    overdueDays: String(input?.overdueDays ?? ""),
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();
