@@ -11,7 +11,8 @@ import { ReasonGate } from "@/components/clinical/ReasonGate";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/agenda/booking";
-import { getClient } from "@/lib/clients/queries";
+import { clientCurrentAppointment, getClient } from "@/lib/clients/queries";
+import { appointmentHref, openAppointmentLabel } from "@/lib/agenda/open-link";
 import {
   colleagues,
   loadClinicalAccess,
@@ -38,18 +39,45 @@ export default async function ClinicalPage({
   if (!isUuid(id)) notFound();
   const perms = await getMyPermissions();
 
+  const sp = await searchParams;
+  // «Abrir marcação»: a marcação de onde se veio (`?marcacao=`) ou a de hoje / a próxima.
+  const fromAppt =
+    typeof sp.marcacao === "string" && isUuid(sp.marcacao) ? sp.marcacao : null;
+  const current = fromAppt ? null : await clientCurrentAppointment(id);
+  const openHref = fromAppt
+    ? appointmentHref(fromAppt)
+    : current
+      ? appointmentHref(current.id)
+      : null;
+  const openLabel = fromAppt
+    ? "Voltar à marcação"
+    : current
+      ? openAppointmentLabel(current.startsAt, current.today)
+      : null;
+
   const shell = (children: React.ReactNode, name?: string) => (
     <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-4 py-6 sm:px-8">
-      <div>
-        <Link
-          href={`/clientes/${id}`}
-          className="text-[13px] font-semibold text-[#5b6b7a] no-underline hover:underline"
-        >
-          ‹ {name ?? "Ficha do cliente"}
-        </Link>
-        <h1 className="mt-1.5 text-[28px] font-bold tracking-tight">
-          Ficha clínica{name ? ` — ${name}` : ""}
-        </h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link
+            href={`/clientes/${id}`}
+            className="text-[13px] font-semibold text-[#5b6b7a] no-underline hover:underline"
+          >
+            ‹ {name ?? "Ficha do cliente"}
+          </Link>
+          <h1 className="mt-1.5 text-[28px] font-bold tracking-tight">
+            Ficha clínica{name ? ` — ${name}` : ""}
+          </h1>
+        </div>
+        {openHref && openLabel ? (
+          <Link
+            href={openHref}
+            data-testid="clinical-open-appointment"
+            className="flex h-10 items-center gap-1.5 rounded-[10px] bg-[#c89d56] px-4 text-sm font-semibold text-[#0b1f33] no-underline hover:bg-[#bf9249]"
+          >
+            {openLabel}
+          </Link>
+        ) : null}
       </div>
       {children}
     </main>
@@ -61,7 +89,6 @@ export default async function ClinicalPage({
   const client = await getClient(id);
   if (!client) notFound();
 
-  const sp = await searchParams;
   // Da janela da marcação: "Declaração de inaptidão" / "Pedido de sessões" abrem o documento já escolhido.
   const docKind =
     sp.documento === "inaptidao"
