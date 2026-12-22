@@ -75,3 +75,38 @@ test("faltas: aviso na marcação e na ficha", async ({ page }) => {
     "2 faltas · 1 desmarcação tarde (6 meses)",
   );
 });
+
+test("lista Contactar: no «Hoje» e na janela da marcação", async ({ page }) => {
+  await past(1, "no_show");
+  user = await signInAsNewStaff(page, "reception");
+
+  // 1) Ecrã «Hoje»: aparece, «Não atendeu» deixa-o lá, «Liguei» tira-o.
+  await page.goto("/hoje");
+  const list = page.getByTestId("today-contact");
+  const row = list
+    .getByTestId("contact-row")
+    .filter({ hasText: fx.clientName });
+  await expect(row).toContainText("Faltou ontem às");
+  await row.getByTestId("contact-no_answer").click();
+  await expect(row).toContainText("Não atendeu 1 vez");
+  await row.getByTestId("contact-called").click();
+  await expect(row).toHaveCount(0);
+
+  // 2) Janela da marcação: mostra quem contactou.
+  const { data } = await admin()
+    .from("appointments")
+    .select("starts_at")
+    .eq("id", fx.appointmentIds.at(-1)!)
+    .single();
+  const key = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Lisbon",
+  }).format(new Date(data!.starts_at));
+  await page.goto(
+    `/agenda?vista=dia&data=${key}&marcacao=${fx.appointmentIds.at(-1)}`,
+  );
+  await expect(
+    page
+      .getByRole("dialog", { name: fx.clientName, exact: true })
+      .getByTestId("appt-contact-done"),
+  ).toContainText("Contactado por telefone");
+});

@@ -2627,6 +2627,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      no_show_contacts: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          outcome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          outcome: string;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          outcome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "no_show_contacts_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "no_show_contacts_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       occupancy: {
         Row: {
           blocks_all: boolean;
@@ -4920,6 +4960,34 @@ export type Database = {
         }[];
       };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
+      no_show_contact_add: {
+        Args: { p_appointment: string; p_outcome: string };
+        Returns: string;
+      };
+      no_show_contact_state: {
+        Args: { p_ids: string[] };
+        Returns: {
+          appointment_id: string;
+          created_at: string;
+          created_by: string;
+          outcome: string;
+        }[];
+      };
+      no_show_followups: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          appointment_id: string;
+          attempts: number;
+          client_id: string;
+          client_name: string;
+          last_attempt_at: string;
+          last_attempt_by: string;
+          next_starts_at: string;
+          staff_name: string;
+          starts_at: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        }[];
+      };
       online_payment_attach: {
         Args: {
           p_entity: string;

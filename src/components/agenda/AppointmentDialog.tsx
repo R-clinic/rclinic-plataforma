@@ -18,6 +18,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/agenda/types";
 import { AppointmentPayment } from "@/components/billing/AppointmentPayment";
+import { NoShowContactBox } from "./NoShowContactBox";
 import { SaleDialog } from "@/components/billing/SaleDialog";
 import { formatEuros } from "@/lib/money";
 import { clientConfirmedText } from "@/lib/agenda/reminder";
@@ -424,6 +425,12 @@ export function AppointmentDialog({
                 {appt.attendance}.
               </p>
             ) : null}
+            <NoShowContactBox
+              key={`${appt.id}-${appt.status}`}
+              appointmentId={appt.id}
+              status={appt.status}
+              startsAt={appt.startsAt}
+            />
             {appt.packAlerts.length ? (
               <div
                 data-testid="appt-pack-alert"
