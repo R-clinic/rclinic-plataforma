@@ -142,7 +142,7 @@ export default async function MyClockPage() {
           marcados ·{" "}
           <strong>faltam {Math.max(allowance - usedVacation, 0)}</strong>
         </p>
-        <LeaveRequestForm today={today} />
+        <LeaveRequestForm today={today} leaves={leaves} />
         <MyLeaveList items={leaves} />
         <details
           open={leaves.some(
