@@ -23,6 +23,7 @@ import { listPackTypes, loadClientAccountServer } from "@/lib/billing/queries";
 import { loadClientPilates, loadPlanSuggestion } from "@/lib/pilates/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { STATUS_LABELS } from "@/lib/agenda/types";
+import { appointmentHref, openAppointmentLabel } from "@/lib/agenda/open-link";
 import { ageOn, SEX_LABELS } from "@/lib/clients/form";
 import {
   CLIENT_STATUS_LABELS,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/clients/list";
 import {
   clientAppointments,
+  clientCurrentAppointment,
   clientStanding,
   getClient,
   logClientView,
@@ -88,17 +90,23 @@ function ApptList({
       {items.length ? (
         <ul className="shadow-card divide-y divide-[#ece9e2] rounded-2xl bg-white">
           {items.map((a) => (
-            <li
-              key={a.id}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm"
-            >
-              <span className="font-semibold">
-                {whenFmt.format(new Date(a.startsAt))}
-              </span>
-              <span className="text-[#33475a]">
-                {a.serviceName} · {a.staffName}
-              </span>
-              <span className="text-muted">{STATUS_LABELS[a.status]}</span>
+            <li key={a.id}>
+              {/* Carregar abre a agenda nesse dia, com a janela da marcação aberta. */}
+              <Link
+                href={appointmentHref(a.id)}
+                data-testid="client-appt-link"
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm text-inherit no-underline hover:bg-[#faf9f6]"
+              >
+                <span className="font-semibold">
+                  {whenFmt.format(new Date(a.startsAt))}
+                </span>
+                <span className="text-[#33475a]">
+                  {a.serviceName} · {a.staffName}
+                </span>
+                <span className="text-muted">
+                  {STATUS_LABELS[a.status]} <span aria-hidden="true">›</span>
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -205,6 +213,8 @@ export default async function ClientPage({
     : "resumo";
   const today = dateKeyOf(new Date());
   const supabase = await createClient();
+  // «Abrir marcação»: a de hoje (ou a próxima) abre logo a janela da marcação.
+  const current = await clientCurrentAppointment(id);
 
   const waiting = canWaitlist
     ? ((
@@ -372,13 +382,30 @@ export default async function ClientPage({
             </p>
           ) : null}
         </div>
-        {canBook || canManage || perms.has("clinical.access") || canWaitlist ? (
+        {current ||
+        canBook ||
+        canManage ||
+        perms.has("clinical.access") ||
+        canWaitlist ? (
           <div className="flex flex-wrap items-start gap-2">
+            {current ? (
+              <Link
+                href={appointmentHref(current.id)}
+                data-testid="client-open-appointment"
+                className={`${btn} bg-[#c89d56] text-[#0b1f33] hover:bg-[#bf9249]`}
+              >
+                {openAppointmentLabel(current.startsAt, current.today)}
+              </Link>
+            ) : null}
             {canBook && client.is_active ? (
               <Link
                 href={`/agenda?cliente=${id}`}
                 data-testid="client-new-booking"
-                className={`${btn} bg-[#c89d56] text-[#0b1f33] hover:bg-[#bf9249]`}
+                className={
+                  current
+                    ? btnSecondary
+                    : `${btn} bg-[#c89d56] text-[#0b1f33] hover:bg-[#bf9249]`
+                }
               >
                 <span aria-hidden="true" className="text-lg leading-none">
                   +
