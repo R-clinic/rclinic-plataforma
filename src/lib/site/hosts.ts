@@ -12,6 +12,7 @@ export const SITE_PATHS = ["/", "/pilates", "/contactos"] as const;
 const SHARED_PATHS = [
   "/privacidade",
   "/api/saude",
+  "/api/erros",
   "/robots.txt",
   "/sitemap.xml",
 ];

@@ -364,6 +364,11 @@ describe("notificações na app", () => {
       url: "/cliente",
     });
   });
+  it("administrador: aviso de erro sem detalhes", () => {
+    const p = renderPush({ ...base, kind: "staff_alert", channel: "push" });
+    expect(p.title).toBe("Plataforma");
+    expect(p.url).toBe("/definicoes/arranque#erros");
+  });
   it("equipa: sem nome do cliente", () => {
     const p = renderPush({
       ...base,

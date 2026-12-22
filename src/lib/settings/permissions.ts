@@ -88,6 +88,10 @@ export const PERMISSION_GROUPS: {
       { code: "reports.operational", label: "Relatórios de ocupação e faltas" },
       { code: "reports.billing", label: "Relatórios de faturação" },
       { code: "audit.view", label: "Registo de auditoria" },
+      {
+        code: "system.status",
+        label: "«Pronto para arrancar?» e erros da plataforma",
+      },
     ],
   },
 ];

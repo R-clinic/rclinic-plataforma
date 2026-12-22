@@ -157,7 +157,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] Desempenho: índices em falta, política de acesso mais leve; Lighthouse 97–100 (velocidade) e
       100 (acessibilidade) no site, entrada, agenda, Pilates e definições.
 - [ ] Antes de dados reais: planos Pro (cópias de segurança, proteção de palavras-passe divulgadas),
-      emails em PT (Brevo), 2.º fator, alertas de erros (fornecedor a escolher → RGPD).
+      emails em PT (Brevo), 2.º fator, alertas de erros (feitos a 2026-12-22 sem fornecedor novo: Definições → Pronto para arrancar?).
 
 ### Comparação com o Zappy (gravação do Rodrigo, 2026-11-27)
 
@@ -484,3 +484,10 @@ Uma de cada vez, cada uma no seu pedido:
 - [x] 6. Relatório de ocupação por profissional e taxa de faltas (Relatórios → Ocupação: parte do horário marcada, grelha dia × hora, onde há mais vagas, por semana, faltas e desmarcações tardias; exportar).
 - [x] 7. Chamar de volta quem deixou de vir: email automático «Há algum tempo que não nos visita» (Definições → Mensagens; só com autorização de promoções por email, nunca pela ficha clínica, nunca Psicologia, um por ano, desligado por omissão).
 - [x] 8. Agenda pessoal no calendário do telemóvel (só «Ocupado», sem nomes) — A minha conta → «Agenda no calendário».
+
+## Preparar o arranque (2026-12-22)
+
+- [x] Página «Pronto para arrancar?» (Definições → Dados, só o administrador): o que já está pronto e o que falta,
+      parte verificada sozinha, parte marcada à mão.
+- [x] Erros da plataforma registados (servidor e navegador, sem dados de clientes) com notificação ao administrador.
+- [ ] Ir fechando a lista (contas Pro, Brevo, 2.º fator, jurista, ensaios, Zappy).

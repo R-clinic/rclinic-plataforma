@@ -508,6 +508,12 @@ export function renderPush(input: MessageInput): PushMessage {
       body: "Notificação de teste: as notificações estão a funcionar.",
       url: "/",
     };
+  if (input.kind === "staff_alert")
+    return {
+      title: "Plataforma",
+      body: "Houve um erro na plataforma. Veja em Definições → Pronto para arrancar?",
+      url: "/definicoes/arranque#erros",
+    };
   if (input.kind === "staff_booking" && det) {
     const d = dayParts(det.times[0], input.now);
     const at = `${shortDay(d)} às ${d.time}`;

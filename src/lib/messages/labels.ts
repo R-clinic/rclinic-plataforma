@@ -47,6 +47,7 @@ export const KIND_LABEL: Record<E["message_kind"], string> = {
   booking_changed: "Marcação alterada",
   booking_cancelled: "Marcação cancelada",
   staff_booking: "Aviso à equipa (online)",
+  staff_alert: "Aviso de erro da plataforma",
   campaign: "Campanha",
   survey: "Inquérito de satisfação",
   winback: "Convite para voltar",
