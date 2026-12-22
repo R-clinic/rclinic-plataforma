@@ -5,6 +5,9 @@ import {
   finalConsumerAllowed,
   otherLine,
   packLine,
+  productLine,
+  stockWarning,
+  withQty,
   saleTotal,
   serviceLine,
 } from "./sale";
@@ -83,5 +86,40 @@ describe("venda rápida", () => {
   it("consumidor final só abaixo do limite", () => {
     expect(finalConsumerAllowed(99999, 100000)).toBe(true);
     expect(finalConsumerAllowed(100000, 100000)).toBe(false);
+  });
+});
+
+describe("produtos na venda", () => {
+  const prod = productLine({
+    id: "pr1",
+    name: "Creme",
+    price_cents: 1250,
+    stock: 2,
+  });
+  it("quantidade muda o valor e vai para a base de dados", () => {
+    const three = withQty(prod, "3");
+    expect(three.amount).toBe("37,50");
+    expect(buildCheckout([three], "cash")).toEqual({
+      ok: true,
+      lines: [
+        { kind: "product", product_id: "pr1", quantity: 3, amount_cents: 3750 },
+      ],
+    });
+  });
+  it("avisa sem bloquear quando não chega o stock", () => {
+    expect(stockWarning(withQty(prod, "2"))).toBeNull();
+    expect(stockWarning(withQty(prod, "3"))).toMatch(/Só há 2 em stock/);
+    expect(
+      stockWarning(
+        productLine({ id: "pr2", name: "Bola", price_cents: 900, stock: 0 }),
+      ),
+    ).toMatch(/Sem stock/);
+  });
+  it("recusa quantidade inválida, valor acima e dívida", () => {
+    expect(buildCheckout([withQty(prod, "0")], "cash").ok).toBe(false);
+    expect(buildCheckout([{ ...prod, amount: "13,00" }], "cash").ok).toBe(
+      false,
+    );
+    expect(buildCheckout([prod], "debt").ok).toBe(false);
   });
 });

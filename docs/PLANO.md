@@ -196,7 +196,7 @@ Por fazer (por ordem de utilidade para a receção):
       primeira emissão verdadeira acompanhada, dúvidas 19 e 31.
 - [x] "Caixa" na agenda (2026-12-07, como no Zappy): venda rápida a partir da marcação ou do botão redondo da agenda
       (consulta + serviços/packs/outro, forma de pagamento ou dívida, NIF ou consumidor final, fatura-recibo no
-      Moloni numa só fatura). Falta: produtos com stock, rascunhos.
+      Moloni numa só fatura). Produtos com stock feitos (2026-12-22). Falta: rascunhos.
 - [ ] IVA por artigo (para serviços que não sejam isentos): hoje todos isentos pelo Art. 9.º (contabilista).
 - [x] Pagamentos online, parte A (2026-12-19, modo de teste): o cliente paga na área de cliente (Pagamentos) a
       mensalidade do Pilates, packs e consultas em dívida por MB WAY ou referência Multibanco; a receção envia
@@ -209,7 +209,7 @@ Por fazer (por ordem de utilidade para a receção):
 - [x] Pagamentos online, parte C (2026-12-19, modo de teste): pagar ao marcar online, só por MB WAY, com a hora
       guardada 15 minutos (editável); sem pagamento a marcação é desmarcada sozinha e o cliente avisado.
 - [ ] Escolher a empresa de pagamentos (ifthenpay, Eupago ou easypay; pedir propostas) e abrir conta.
-- [ ] Produtos vendidos na receção.
+- [x] Produtos vendidos na receção (Definições → Produtos e stock; «+ Produto» na Caixa; IVA: dúvida 35).
 
 ### Fase 4 — progresso (2026-12-02)
 

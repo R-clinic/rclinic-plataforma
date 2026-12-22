@@ -99,9 +99,11 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         perm: "billing.manage",
       },
       {
-        label: "Produtos",
-        description: "Artigos vendidos na receção.",
-        soon: "Depois da Moloni",
+        label: "Produtos e stock",
+        description:
+          "Artigos vendidos na receção (preço, IVA), entradas e acertos do stock.",
+        href: "/definicoes/produtos",
+        perm: "stock.manage",
       },
     ],
   },

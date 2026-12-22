@@ -152,3 +152,47 @@ describe("entrega da fatura", () => {
     expect(sendByEmail({}, false)).toBe(false);
   });
 });
+
+describe("produtos na fatura", () => {
+  const line = (extra: object) => ({
+    payment_id: "p9",
+    kind: "product",
+    amount_cents: 2500,
+    method: "cash",
+    paid_on: "2026-12-04",
+    period_month: null,
+    description: "Creme × 2",
+    ...extra,
+  });
+  it("produto isento leva o seu código de isenção", () => {
+    const b = buildInvoiceReceipt({
+      job: {
+        ...job,
+        lines: [line({ exemption_code: "M07", vat_percent: null })],
+      },
+      settings,
+      customerId: 99,
+      productIds: { ...ids, product: 14 },
+      today: "2026-12-04",
+    });
+    expect(b.products[0]).toMatchObject({
+      product_id: 14,
+      name: "Creme × 2",
+      exemption_reason: "M07",
+    });
+  });
+  it("produto com IVA não sai pela plataforma (falta o contabilista)", () => {
+    expect(() =>
+      buildInvoiceReceipt({
+        job: {
+          ...job,
+          lines: [line({ vat_percent: 23, exemption_code: null })],
+        },
+        settings,
+        customerId: 99,
+        productIds: { ...ids, product: 14 },
+        today: "2026-12-04",
+      }),
+    ).toThrow(InvoiceConfigError);
+  });
+});

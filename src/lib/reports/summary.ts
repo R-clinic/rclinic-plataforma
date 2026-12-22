@@ -142,6 +142,7 @@ export const PAYMENT_KIND_LABEL: Record<string, string> = {
   pilates_monthly: "Mensalidades de Pilates",
   pilates_single: "Aulas avulsas de Pilates",
   pilates_adjustment: "Acerto anual de Pilates",
+  product: "Produtos",
   other: "Outros",
 };
 export const PAYMENT_METHOD_LABEL: Record<string, string> = {

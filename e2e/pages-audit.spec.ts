@@ -63,6 +63,7 @@ const STATIC = [
   "/definicoes/promocoes",
   "/definicoes/salas",
   "/definicoes/seguros",
+  "/definicoes/produtos",
   "/definicoes/servicos",
   "/definicoes/servicos/novo",
   "/definicoes/simulador",
