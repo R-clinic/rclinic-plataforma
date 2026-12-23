@@ -142,8 +142,15 @@ test("cliente paga um pack na área de cliente com referência Multibanco", asyn
   await page.getByRole("link", { name: "‹ Pagamentos" }).click();
   await expect(page.getByTestId("nothing-to-pay")).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Pagamentos recentes" }),
+    page.getByRole("region", { name: "Pagamentos online" }),
   ).toContainText("Pago");
+  // Fica também nos pagamentos feitos (sem Moloni ligado, a fatura ainda não saiu).
+  const done = page.getByTestId("history-row").filter({
+    hasText: `Pack online ${c.suffix}`,
+  });
+  await expect(done).toContainText("350,00 €");
+  await expect(done).toContainText("Referência Multibanco");
+  await expect(done).toContainText("Fatura-recibo ainda por emitir");
 });
 
 test("receção pede o pagamento por email e o cliente paga pelo link com MB WAY", async ({
