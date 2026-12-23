@@ -280,3 +280,63 @@ export function finalConsumerAllowed(
 ): boolean {
   return totalCents < maxCents;
 }
+
+/** Linha guardada de uma venda a meio (como estava escrita). */
+export type DraftLine = {
+  kind: SaleLine["kind"];
+  id?: string;
+  label?: string;
+  amount: string;
+  qty?: string;
+};
+
+/** O que se guarda de cada linha ao «Guardar para depois». */
+export function draftLines(lines: SaleLine[]): DraftLine[] {
+  return lines.map((l) => {
+    const base: DraftLine = { kind: l.kind, amount: l.amount.slice(0, 12) };
+    if (l.kind === "other") return { ...base, label: l.label.slice(0, 200) };
+    if (l.kind === "product")
+      return { ...base, id: l.id, qty: l.qty.slice(0, 2) };
+    return { ...base, id: l.id };
+  });
+}
+
+/**
+ * Volta a montar a venda guardada com os dados de agora: o que entretanto deixou de existir
+ * (marcação já paga, pack ou produto desativado) fica de fora e conta em `dropped`.
+ */
+export function restoreDraft(
+  saved: unknown,
+  ctx: SaleContext,
+  when: (iso: string) => string,
+): { lines: SaleLine[]; dropped: number } {
+  const list = Array.isArray(saved) ? (saved as Partial<DraftLine>[]) : [];
+  const lines: SaleLine[] = [];
+  let dropped = 0;
+  for (const d of list) {
+    const amount = typeof d?.amount === "string" ? d.amount : "";
+    const keep = (l: SaleLine | null) => (l ? lines.push(l) : dropped++);
+    if (d?.kind === "other")
+      keep({
+        ...otherLine(),
+        label: String(d.label ?? "").slice(0, 200),
+        amount,
+      });
+    else if (d?.kind === "appointment") {
+      const a = ctx.due.find((x) => x.id === d.id);
+      keep(a ? { ...appointmentLine(a, when(a.starts_at)), amount } : null);
+    } else if (d?.kind === "service") {
+      const s = ctx.services.find((x) => x.id === d.id);
+      keep(s ? { ...serviceLine(s), amount } : null);
+    } else if (d?.kind === "pack") {
+      const p = ctx.packs.find((x) => x.id === d.id);
+      keep(p ? { ...packLine(p), amount } : null);
+    } else if (d?.kind === "product") {
+      const p = ctx.products?.find((x) => x.id === d.id);
+      keep(
+        p ? { ...withQty(productLine(p), String(d.qty ?? "1")), amount } : null,
+      );
+    } else dropped++;
+  }
+  return { lines, dropped };
+}
