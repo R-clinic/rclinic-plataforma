@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import type { SiteClass } from "./pilates-classes";
 
 /** Etiqueta da cache do site: limpa-se ao guardar em Definições → Site (e na equipa). */
 export const SITE_CACHE_TAG = "site";
@@ -56,6 +57,12 @@ export type SiteData = {
   highlights: { id: string; title: string; body: string }[];
   /** Fotografias do espaço; slug = página da especialidade (null = página inicial). */
   photos: SitePhoto[];
+  /** Perguntas frequentes; slug = página da especialidade (null = página inicial). */
+  faqs: { id: string; question: string; answer: string; slug: string | null }[];
+  /** Turmas de Pilates (dia, hora, lugares livres). */
+  pilatesClasses: SiteClass[];
+  /** Seguros e subsistemas marcados para o site (sem convenção: reembolso). */
+  insurers: { name: string; kind: string }[];
   /** Secção «O que dizem de nós» ligada (Definições → Site); as avaliações leem-se à parte. */
   googleReviews: boolean;
 };
@@ -77,16 +84,29 @@ export async function loadSite(): Promise<SiteData> {
     return emptySite();
   }
   const supabase = createPublicClient();
-  const [info, promos, team, disciplines, reviews, highlights, photos] =
-    await Promise.all([
-      supabase.rpc("site_info"),
-      supabase.rpc("site_current_promotions"),
-      supabase.rpc("site_team"),
-      supabase.rpc("site_disciplines"),
-      supabase.rpc("site_google_reviews"),
-      supabase.rpc("site_highlights"),
-      supabase.rpc("site_photos"),
-    ]);
+  const [
+    info,
+    promos,
+    team,
+    disciplines,
+    reviews,
+    highlights,
+    photos,
+    faqs,
+    classes,
+    insurers,
+  ] = await Promise.all([
+    supabase.rpc("site_info"),
+    supabase.rpc("site_current_promotions"),
+    supabase.rpc("site_team"),
+    supabase.rpc("site_disciplines"),
+    supabase.rpc("site_google_reviews"),
+    supabase.rpc("site_highlights"),
+    supabase.rpc("site_photos"),
+    supabase.rpc("site_faqs"),
+    supabase.rpc("site_pilates_classes"),
+    supabase.rpc("site_insurers"),
+  ]);
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
   const failed = [
     info,
@@ -96,6 +116,9 @@ export async function loadSite(): Promise<SiteData> {
     reviews,
     highlights,
     photos,
+    faqs,
+    classes,
+    insurers,
   ].find((r) => r.error);
   if (failed?.error)
     throw new Error(
@@ -132,6 +155,19 @@ export async function loadSite(): Promise<SiteData> {
     disciplines: disciplines.data ?? [],
     highlights: highlights.data ?? [],
     photos: photos.data ?? [],
+    faqs: faqs.data ?? [],
+    pilatesClasses: (classes.data ?? []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      weekday: c.weekday,
+      startTime: c.start_time,
+      durationMin: c.duration_min,
+      capacity: c.capacity,
+      freeSpots: c.free_spots,
+      instructor: c.instructor,
+      startsOn: c.starts_on,
+    })),
+    insurers: insurers.data ?? [],
     googleReviews: typeof reviews.data === "string" && reviews.data !== "",
   };
 }
@@ -156,6 +192,9 @@ function emptySite(): SiteData {
     disciplines: [],
     highlights: [],
     photos: [],
+    faqs: [],
+    pilatesClasses: [],
+    insurers: [],
     googleReviews: false,
   };
 }

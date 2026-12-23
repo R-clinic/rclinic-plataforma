@@ -120,3 +120,19 @@ export function clinicJsonLd(
 export function jsonLdText(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
+
+/** Perguntas frequentes no formato schema.org (FAQPage). null sem perguntas. */
+export function faqJsonLd(
+  faqs: { question: string; answer: string }[],
+): Record<string, unknown> | null {
+  if (!faqs.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.question,
+      acceptedAnswer: { "@type": "Answer", text: f.answer },
+    })),
+  };
+}

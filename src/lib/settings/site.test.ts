@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   moveInList,
   parseGoogleReviews,
+  parseFaq,
   parseHighlight,
   parsePromo,
   parseSiteInfo,
@@ -133,5 +134,35 @@ describe("O que nos distingue", () => {
     expect(moveInList(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
     expect(moveInList(["a", "b", "c"], "c", 1)).toEqual(["a", "b", "c"]);
     expect(moveInList(["a", "b"], "x", 1)).toEqual(["a", "b"]);
+  });
+});
+
+describe("parseFaq", () => {
+  const base = {
+    question: "  Como   marco uma consulta? ",
+    answer: "Online, na área de cliente.",
+    disciplineId: "",
+    isActive: true,
+  };
+  it("limpa espaços e põe a página inicial sem especialidade", () => {
+    expect(parseFaq(base)).toEqual({
+      ok: true,
+      row: {
+        question: "Como marco uma consulta?",
+        answer: "Online, na área de cliente.",
+        discipline_id: null,
+        is_active: true,
+      },
+    });
+  });
+  it("aceita uma especialidade", () => {
+    const r = parseFaq({ ...base, disciplineId: "pilates" });
+    expect(r.ok && r.row.discipline_id).toBe("pilates");
+  });
+  it("recusa perguntas e respostas fora dos limites", () => {
+    expect(parseFaq({ ...base, question: "Oi?" }).ok).toBe(false);
+    expect(parseFaq({ ...base, answer: "" }).ok).toBe(false);
+    expect(parseFaq({ ...base, answer: "x".repeat(1501) }).ok).toBe(false);
+    expect(parseFaq({ ...base, disciplineId: "Não!" }).ok).toBe(false);
   });
 });

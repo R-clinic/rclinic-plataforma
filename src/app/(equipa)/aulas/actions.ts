@@ -1,6 +1,7 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { SITE_CACHE_TAG } from "@/lib/site/data";
 import { issueQueuedInvoices } from "@/lib/billing/auto-invoice";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
@@ -227,6 +228,8 @@ export async function saveTemplate(input: {
   if (!data?.length)
     return { ok: false, message: "Não tens permissão para isto." };
   const { data: problems } = await supabase.rpc("pilates_ensure_sessions");
+  // O site mostra o horário das turmas.
+  updateTag(SITE_CACHE_TAG);
   refresh();
   const mine = (problems ?? []).filter((p) => p.template_id === data[0].id);
   return {
