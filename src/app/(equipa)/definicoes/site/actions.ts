@@ -5,7 +5,10 @@ import { SITE_CACHE_TAG } from "@/lib/site/data";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import {
+  moveInList,
   parseGoogleReviews,
+  parseHighlight,
+  type HighlightInput,
   parsePromo,
   parseSiteInfo,
   type PromoInput,
@@ -131,4 +134,79 @@ export async function saveStaffSite(input: {
   updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Guardado." };
+}
+
+/** «O que nos distingue»: criar ou mudar um ponto (desligar em vez de apagar). */
+export async function saveHighlight(input: {
+  id?: string;
+  values: HighlightInput;
+}): Promise<Result> {
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const parsed = parseHighlight({
+    title: str(input?.values?.title),
+    body: str(input?.values?.body),
+    isActive: input?.values?.isActive !== false,
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  let q;
+  if (input.id) {
+    q = supabase.from("site_highlights").update(parsed.row).eq("id", input.id);
+  } else {
+    const { data: last } = await supabase
+      .from("site_highlights")
+      .select("sort")
+      .order("sort", { ascending: false })
+      .limit(1);
+    q = supabase
+      .from("site_highlights")
+      .insert({ ...parsed.row, sort: (last?.[0]?.sort ?? 0) + 1 });
+  }
+  const { data, error } = await q.select("id");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "42501" ? NO_PERMISSION : "Não foi possível guardar.",
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Guardado." : "Ponto acrescentado ao site.",
+  };
+}
+
+/** Sobe ou desce um ponto de «O que nos distingue». */
+export async function moveHighlight(input: {
+  id: string;
+  dir: -1 | 1;
+}): Promise<Result> {
+  if (!isUuid(input?.id) || (input.dir !== -1 && input.dir !== 1))
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("site_highlights")
+    .select("id")
+    .order("sort")
+    .order("created_at");
+  if (error || !rows) return { ok: false, message: "Não foi possível mudar." };
+  const order = moveInList(
+    rows.map((r) => r.id),
+    input.id,
+    input.dir,
+  );
+  for (const [i, id] of order.entries()) {
+    const { data, error: e } = await supabase
+      .from("site_highlights")
+      .update({ sort: i + 1 })
+      .eq("id", id)
+      .select("id");
+    if (e || !data?.length) return { ok: false, message: NO_PERMISSION };
+  }
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return { ok: true, message: "Ordem mudada." };
 }

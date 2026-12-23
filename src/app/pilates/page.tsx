@@ -6,19 +6,26 @@ import {
   SiteHeader,
 } from "@/components/site/SiteChrome";
 import { loadSite } from "@/lib/site/data";
-import { formatPhonePt } from "@/lib/site/format";
+import { formatPhonePt, paragraphs } from "@/lib/site/format";
+import { pageMetadata } from "@/lib/site/seo";
+import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Pilates em Vagos — Rclinic",
   description:
     "Aulas de Pilates em grupos pequenos, com horário fixo semanal, em Vagos.",
-};
+  path: "/pilates",
+});
 
 export default async function PilatesPage() {
-  const { site } = await loadSite();
+  const data = await loadSite();
+  const { site } = data;
   const phone = formatPhonePt(site.phone);
+  const pilates = data.disciplines.find((d) => d.id === "pilates");
+  const approach = paragraphs(pilates?.approach);
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
+      <ClinicJsonLd data={data} />
       <SiteHeader current="pilates" />
       <main className="flex flex-1 flex-col">
         <section className="w-full bg-[#f4f3ef]">
@@ -87,7 +94,42 @@ export default async function PilatesPage() {
           </ul>
         </Section>
 
-        <Section tone="grey" label="Horários e preços">
+        {pilates?.for_whom || approach.length ? (
+          <Section tone="grey" label="Pilates: para quem e como trabalhamos">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_1.4fr]">
+              {pilates?.for_whom ? (
+                <div className="shadow-card flex flex-col gap-3 rounded-[22px] bg-white p-6 sm:p-8">
+                  <h2 className="text-brand m-0 text-2xl font-bold">
+                    Para quem
+                  </h2>
+                  <p className="m-0 text-base leading-relaxed whitespace-pre-line text-[#33475a]">
+                    {pilates.for_whom}
+                  </p>
+                </div>
+              ) : null}
+              {approach.length ? (
+                <div className="shadow-card flex flex-col gap-3 rounded-[22px] bg-white p-6 sm:p-8">
+                  <h2 className="text-brand m-0 text-2xl font-bold">
+                    Como trabalhamos
+                  </h2>
+                  {approach.map((p) => (
+                    <p
+                      key={p}
+                      className="m-0 text-base leading-relaxed whitespace-pre-line text-[#33475a]"
+                    >
+                      {p}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </Section>
+        ) : null}
+
+        <Section
+          tone={pilates?.for_whom || approach.length ? "white" : "grey"}
+          label="Horários e preços"
+        >
           <h2 className="text-brand m-0 text-4xl font-bold">
             Horários e preços
           </h2>

@@ -31,6 +31,7 @@ export function BookingWizard({
   reschedule,
   simulate = false,
   payInfo = null,
+  discipline = null,
 }: {
   services: PortalService[];
   /** Dias que se podem escolher (AAAA-MM-DD), de hoje até ao limite. */
@@ -41,12 +42,20 @@ export function BookingWizard({
   simulate?: boolean;
   /** Pagar ao marcar online (Definições → Pagamentos online). */
   payInfo?: BookingPayInfo | null;
+  /** Vindo do site («Marcar fisioterapia»): mostra primeiro os serviços desta especialidade. */
+  discipline?: string | null;
 }) {
   const router = useRouter();
   const [payLink, setPayLink] = useState<string | null>(null);
   const getSlots = simulate ? previewSlotsAction : getSlotsAction;
+  const [onlyDiscipline, setOnlyDiscipline] = useState(
+    () => !!discipline && services.some((s) => s.discipline === discipline),
+  );
+  const shown = onlyDiscipline
+    ? services.filter((s) => s.discipline === discipline)
+    : services;
   const [serviceId, setServiceId] = useState(
-    reschedule?.serviceId ?? (services.length === 1 ? services[0].id : ""),
+    reschedule?.serviceId ?? (shown.length === 1 ? shown[0].id : ""),
   );
   const [staff, setStaff] = useState<string>(ANY);
   const [day, setDay] = useState(days[0]);
@@ -133,12 +142,29 @@ export function BookingWizard({
               clínica.
             </p>
           ) : null}
+          {onlyDiscipline ? (
+            <p
+              data-testid="booking-discipline"
+              className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#4a5b6b]"
+            >
+              <span>
+                Serviços de <strong>{discipline}</strong>
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-[#083050] underline"
+                onClick={() => setOnlyDiscipline(false)}
+              >
+                Ver todos os serviços
+              </button>
+            </p>
+          ) : null}
           <div
             role="radiogroup"
             aria-label="Serviço"
             className="grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
-            {services.map((s) => (
+            {shown.map((s) => (
               <button
                 key={s.id}
                 type="button"

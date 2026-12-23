@@ -125,6 +125,13 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] **Avaliações do Google** (2026-12-22): secção «O que dizem de nós» na página inicial (nota média, até 5
       avaliações pela ordem do Google, «Ver todas» e «Deixar uma avaliação»), ligada em Definições → Site com o
       Place ID; a chave `GOOGLE_PLACES_API_KEY` só na Vercel. Desligada até o jurista responder (dúvida 37).
+- [x] **Melhorar o site, 1.º pedido** (2026-12-23): uma página por especialidade (`/especialidades/<endereço>`,
+      «Em que podemos ajudar», «Como trabalhamos», quem acompanha, «Marcar …»), secção «O que nos distingue»
+      na página inicial, «Marcar» já com a especialidade escolhida (também depois de entrar) e dados para o
+      Google e o WhatsApp (morada/telefone em schema.org, imagem de partilha, mapa do site). Textos propostos
+      por nós, à espera das notas do Rodrigo.
+- [ ] Melhorar o site, 2.º pedido: fotografias do espaço e da equipa.
+- [ ] Melhorar o site, 3.º pedido: perguntas frequentes, horário das turmas de Pilates com lugares, seguros.
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
 

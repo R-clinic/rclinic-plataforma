@@ -4,7 +4,25 @@ export type DisciplineInput = {
   name: string;
   shortLabel: string;
   description: string;
+  /** Página da especialidade no site: «Em que podemos ajudar» (opcional). */
+  forWhom?: string;
+  /** Página da especialidade no site: «Como trabalhamos» (opcional). */
+  approach?: string;
 };
+
+export const FOR_WHOM_MAX = 1000;
+export const APPROACH_MAX = 2000;
+
+/** Texto escrito pela equipa: sem espaços a mais e com, no máximo, uma linha em branco seguida. */
+function tidy(t: string | undefined): string {
+  return (t ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 
 /** "Osteopatia Clínica" → "osteopatia_clinica" (só letras e _, como a base de dados exige). */
 export function disciplineId(name: string, taken: string[]): string {
@@ -27,7 +45,13 @@ export function disciplineId(name: string, taken: string[]): string {
 export function parseDiscipline(v: DisciplineInput):
   | {
       ok: true;
-      row: { name: string; short_label: string; description: string | null };
+      row: {
+        name: string;
+        short_label: string;
+        description: string | null;
+        site_for_whom: string | null;
+        site_approach: string | null;
+      };
     }
   | { ok: false; message: string } {
   const name = v.name.trim().replace(/\s+/g, " ");
@@ -45,8 +69,26 @@ export function parseDiscipline(v: DisciplineInput):
       ok: false,
       message: "Texto do site com no máximo 300 caracteres.",
     };
+  const forWhom = tidy(v.forWhom);
+  if (forWhom.length > FOR_WHOM_MAX)
+    return {
+      ok: false,
+      message: `«Em que podemos ajudar» com no máximo ${FOR_WHOM_MAX} caracteres.`,
+    };
+  const approach = tidy(v.approach);
+  if (approach.length > APPROACH_MAX)
+    return {
+      ok: false,
+      message: `«Como trabalhamos» com no máximo ${APPROACH_MAX} caracteres.`,
+    };
   return {
     ok: true,
-    row: { name, short_label: label, description: description || null },
+    row: {
+      name,
+      short_label: label,
+      description: description || null,
+      site_for_whom: forWhom || null,
+      site_approach: approach || null,
+    },
   };
 }

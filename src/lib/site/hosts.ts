@@ -18,8 +18,16 @@ const SHARED_PATHS = [
   "/sitemap.xml",
 ];
 
+/** Páginas das especialidades (/especialidades/fisioterapia…). */
+export const SPECIALTY_PREFIX = "/especialidades/";
+
 export function isSitePath(path: string): boolean {
-  return (SITE_PATHS as readonly string[]).includes(path);
+  if ((SITE_PATHS as readonly string[]).includes(path)) return true;
+  // Uma página por especialidade: /especialidades/<endereço>, um só nível.
+  return (
+    path.startsWith(SPECIALTY_PREFIX) &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(path.slice(SPECIALTY_PREFIX.length))
+  );
 }
 
 /** Endereço da plataforma (de NEXT_PUBLIC_SITE_URL) e do site (o mesmo sem "agenda."). */

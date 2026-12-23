@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 import { saveDiscipline } from "@/app/(equipa)/definicoes/catalog-actions";
+import { APPROACH_MAX, FOR_WHOM_MAX } from "@/lib/settings/disciplines";
+import { specialtyPath } from "@/lib/site/format";
 import {
   btnPrimary,
   btnSecondary,
@@ -15,6 +17,10 @@ export type DisciplineRow = {
   name: string;
   shortLabel: string;
   description: string;
+  /** Endereço da página no site (/especialidades/<slug>); dado pela base de dados. */
+  slug: string | null;
+  forWhom: string;
+  approach: string;
   isActive: boolean;
   /** Ficha clínica reservada: só quem é desta especialidade a vê. */
   restricted: boolean;
@@ -32,6 +38,8 @@ function Form({
   const [name, setName] = useState(initial?.name ?? "");
   const [label, setLabel] = useState(initial?.shortLabel ?? "");
   const [text, setText] = useState(initial?.description ?? "");
+  const [forWhom, setForWhom] = useState(initial?.forWhom ?? "");
+  const [approach, setApproach] = useState(initial?.approach ?? "");
   const [active, setActive] = useState(initial?.isActive ?? true);
   const [restricted, setRestricted] = useState(initial?.restricted ?? false);
   const { msg, pending, run } = useSave();
@@ -44,7 +52,13 @@ function Form({
         run(async () => {
           const r = await saveDiscipline({
             id,
-            values: { name, shortLabel: label, description: text },
+            values: {
+              name,
+              shortLabel: label,
+              description: text,
+              forWhom,
+              approach,
+            },
             isActive: active,
             restricted,
           });
@@ -94,6 +108,64 @@ function Form({
           onChange={(e) => setText(e.target.value)}
         />
       </div>
+      <fieldset className="flex flex-col gap-3 rounded-xl bg-[#faf9f6] p-3">
+        <legend className="px-1 text-sm font-semibold">
+          Página da especialidade no site
+        </legend>
+        <p className="text-muted m-0 text-sm">
+          {initial?.slug ? (
+            <>
+              Aparece em{" "}
+              <a
+                href={
+                  initial.slug === "pilates"
+                    ? "/pilates"
+                    : specialtyPath(initial.slug)
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold underline"
+              >
+                {initial.slug === "pilates"
+                  ? "/pilates"
+                  : specialtyPath(initial.slug)}
+              </a>
+              . Só informação factual: o que se faz e como, sem promessas de
+              resultados.
+            </>
+          ) : (
+            "A página fica pronta ao criar a especialidade. Só informação factual: o que se faz e como, sem promessas de resultados."
+          )}
+        </p>
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor={`${uid}-w`} className="font-semibold">
+            Em que podemos ajudar (opcional)
+          </label>
+          <textarea
+            id={`${uid}-w`}
+            data-testid="discipline-for-whom"
+            rows={3}
+            maxLength={FOR_WHOM_MAX}
+            className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
+            value={forWhom}
+            onChange={(e) => setForWhom(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor={`${uid}-a`} className="font-semibold">
+            Como trabalhamos (opcional; uma linha em branco separa parágrafos)
+          </label>
+          <textarea
+            id={`${uid}-a`}
+            data-testid="discipline-approach"
+            rows={6}
+            maxLength={APPROACH_MAX}
+            className="rounded-xl border-0 bg-[#f6f5f1] p-3 shadow-[inset_0_0_0_1px_#e6e2d9]"
+            value={approach}
+            onChange={(e) => setApproach(e.target.value)}
+          />
+        </div>
+      </fieldset>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"

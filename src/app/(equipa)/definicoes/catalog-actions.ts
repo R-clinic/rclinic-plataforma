@@ -362,6 +362,8 @@ export async function saveDiscipline(input: {
     name: String(input?.values?.name ?? ""),
     shortLabel: String(input?.values?.shortLabel ?? ""),
     description: String(input?.values?.description ?? ""),
+    forWhom: String(input?.values?.forWhom ?? ""),
+    approach: String(input?.values?.approach ?? ""),
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();

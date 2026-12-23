@@ -28,6 +28,27 @@ describe("routeByHost", () => {
       "https://agenda.rclinicvagos.pt/agenda",
     );
   });
+  it("páginas das especialidades são do site (só um nível)", () => {
+    expect(
+      routeByHost(
+        "rclinicvagos.pt",
+        "/especialidades/terapia-da-fala",
+        "",
+        APP,
+      ),
+    ).toBeNull();
+    expect(
+      routeByHost(
+        "agenda.rclinicvagos.pt",
+        "/especialidades/fisioterapia",
+        "",
+        APP,
+      ),
+    ).toBe("https://rclinicvagos.pt/especialidades/fisioterapia");
+    expect(routeByHost("rclinicvagos.pt", "/especialidades/a/b", "", APP)).toBe(
+      "https://agenda.rclinicvagos.pt/especialidades/a/b",
+    );
+  });
   it("plataforma: a raiz é a área de cliente; páginas do site vão para o site", () => {
     expect(routeByHost("agenda.rclinicvagos.pt", "/", "", APP)).toBe(
       "https://agenda.rclinicvagos.pt/cliente",

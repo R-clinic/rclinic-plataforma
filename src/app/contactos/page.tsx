@@ -7,14 +7,18 @@ import {
 } from "@/components/site/SiteChrome";
 import { loadSite } from "@/lib/site/data";
 import { formatPhonePt } from "@/lib/site/format";
+import { pageMetadata } from "@/lib/site/seo";
+import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contactos — Rclinic, Vagos",
   description: "Morada, telefone, email e horário da Rclinic em Vagos.",
-};
+  path: "/contactos",
+});
 
 export default async function ContactsPage() {
-  const { site } = await loadSite();
+  const data = await loadSite();
+  const { site } = data;
   const phone = formatPhonePt(site.phone);
   const rows: { label: string; value: React.ReactNode }[] = [];
   if (site.address)
@@ -46,6 +50,7 @@ export default async function ContactsPage() {
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
+      <ClinicJsonLd data={data} />
       <SiteHeader current="contactos" />
       <main className="flex flex-1 flex-col">
         <Section label="Contactos">
