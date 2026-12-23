@@ -70,8 +70,22 @@ export type SiteData = {
   insurers: { name: string; kind: string }[];
   /** Dias fechados dos próximos 21 dias (aviso no topo). */
   closures: SiteClosure[];
+  /** «Conselhos e novidades» já publicados (mais recentes primeiro). */
+  articles: SiteArticle[];
   /** Secção «O que dizem de nós» ligada (Definições → Site); as avaliações leem-se à parte. */
   googleReviews: boolean;
+};
+
+export type SiteArticle = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body: string;
+  publishedOn: string;
+  /** Especialidade do artigo (página dela) ou null = geral. */
+  disciplineSlug: string | null;
+  disciplineName: string | null;
 };
 
 export type SitePhoto = {
@@ -103,6 +117,7 @@ export async function loadSite(): Promise<SiteData> {
     classes,
     insurers,
     closures,
+    articles,
   ] = await Promise.all([
     supabase.rpc("site_info"),
     supabase.rpc("site_current_promotions"),
@@ -115,6 +130,7 @@ export async function loadSite(): Promise<SiteData> {
     supabase.rpc("site_pilates_classes"),
     supabase.rpc("site_insurers"),
     supabase.rpc("site_closures"),
+    supabase.rpc("site_articles"),
   ]);
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
   const failed = [
@@ -129,6 +145,7 @@ export async function loadSite(): Promise<SiteData> {
     classes,
     insurers,
     closures,
+    articles,
   ].find((r) => r.error);
   if (failed?.error)
     throw new Error(
@@ -181,6 +198,16 @@ export async function loadSite(): Promise<SiteData> {
     })),
     insurers: insurers.data ?? [],
     closures: closures.data ?? [],
+    articles: (articles.data ?? []).map((a) => ({
+      id: a.id,
+      slug: a.slug,
+      title: a.title,
+      summary: a.summary,
+      body: a.body,
+      publishedOn: a.published_on,
+      disciplineSlug: a.discipline_slug ?? null,
+      disciplineName: a.discipline_name ?? null,
+    })),
     googleReviews: typeof reviews.data === "string" && reviews.data !== "",
   };
 }
@@ -209,6 +236,7 @@ function emptySite(): SiteData {
     pilatesClasses: [],
     insurers: [],
     closures: [],
+    articles: [],
     googleReviews: false,
   };
 }

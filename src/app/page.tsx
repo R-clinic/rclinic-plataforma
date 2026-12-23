@@ -1,3 +1,4 @@
+import { ArticlesSection } from "@/components/site/SiteArticles";
 import type { Metadata } from "next";
 import {
   appLink,
@@ -328,6 +329,11 @@ export default async function HomePage() {
         {insurers.length ? (
           <InsurersSection insurers={insurers} tone={afterReviews()} />
         ) : null}
+
+        <ArticlesSection
+          articles={data.articles}
+          tone={data.articles.length ? afterReviews() : "white"}
+        />
 
         {homeFaqs.length ? (
           <FaqSection faqs={homeFaqs} tone={afterReviews()} />
