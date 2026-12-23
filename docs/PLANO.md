@@ -135,7 +135,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       (cartões «A equipa» e «Quem o acompanha», só com a autorização da pessoa registada, dúvida 40). Reduzidas
       no navegador (1600 px, sem dados da câmara), guardadas na base de dados, `/fotos/<id>` em cache.
 - [ ] Fotografias verdadeiras (o Rodrigo carrega; sem clientes nas fotografias).
-- [ ] Melhorar o site, 3.º pedido: perguntas frequentes, horário das turmas de Pilates com lugares, seguros.
+- [x] **Melhorar o site, 3.º pedido** (2026-12-23): perguntas frequentes editáveis (página inicial e especialidades),
+      horário das turmas de Pilates com lugares livres em `/pilates`, seguros e subsistemas («Mostrar no site»).
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
 

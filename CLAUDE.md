@@ -293,6 +293,14 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `site_team()` devolve `photo_id`. Visitantes: `site_photos()` e `site_photo_file(id)` (só à vista; pessoa ativa e
   mostrada no site) → rota `/fotos/<id>` (fora do `proxy.ts`, `Cache-Control` imutável); a equipa vê também as
   escondidas em `/definicoes/site/foto/<id>`. Componentes em `src/components/site/SitePhotos.tsx`. Nunca clientes.
+- **Perguntas frequentes, turmas e seguros no site** (2026-12-23, `20270213090000_site_faq_classes_insurers.sql`):
+  `site_faqs` (Definições → Site, `site.manage`; `discipline_id` vazio = página inicial, senão a página dessa especialidade e
+  `/pilates`; desligar, nunca apagar; 4 propostas só factuais) → `site_faqs()` (anon), `<details>` + JSON-LD `FAQPage`
+  (`faqJsonLd`). **Horário das turmas** em `/pilates` (`site_pilates_classes()`: turmas ativas, lugares livres = lotação −
+  lugares fixos em vigor, instrutor só se estiver no site, `starts_on` só se ainda não começou; nunca alunos), contas em
+  `src/lib/site/pilates-classes.ts`; guardar uma turma chama `updateTag(SITE_CACHE_TAG)` (os lugares atualizam com a cache,
+  1 h). **Seguros**: `insurers.site_visible` («Mostrar no site» em Definições → Seguros, desligado) → `site_insurers()` e
+  secção «Seguros e subsistemas» (só reembolso: sem acordos diretos). Componentes em `src/components/site/SiteExtras.tsx`.
 - **Avaliações do Google no site** (2026-12-22, `20270113090000_google_reviews.sql`): `site_settings.google_place_id` +
   `google_reviews_enabled` (desligado; ligar exige o Place ID; Definições → Site, `GoogleReviewsForm`). A página inicial
   mostra «O que dizem de nós» (`GoogleReviews`) só com `site_google_reviews()` (anon); as avaliações pedem-se a
@@ -772,7 +780,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   o que já foi pago ou desativado fica de fora e avisa); abrir a Caixa desse cliente noutro sítio oferece «Continuar essa
   venda» ou «Descartar». Registar fecha-a (`sale_draft_close(id, 'done')`), descartar = `discarded` (nada se apaga).
   Fichas juntas: a venda guardada passa para a que fica (trigger `clients_merged_sale_drafts`).
-- **Exportar os dados de um cliente** (2026-12-23, `20270212090000_client_data_export.sql`, `clients.export`: administrador
+- **Exportar os dados de um cliente** (2026-12-23, `20270214090000_client_data_export.sql`, `clients.export`: administrador
   e gerente): ficha → «Mais» → «Exportar os dados deste cliente» (`client-data-export`) → `/clientes/[id]/dados` (ficheiro
   `Rclinic-dados-cliente-<dia>.json`) → `client_data_export(cliente)`: ficha e as tabelas com `client_id` (marcações,
   pagamentos, faturas, packs, Pilates, listas de espera, consentimentos, mensagens, seguros, credenciais, pagamentos
@@ -926,6 +934,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-23 | **Melhorar o site** (pedido do Rodrigo, «sim quero» às 7 ideias + uma secção sobre o que nos distingue), em 3 pedidos. 1.º: uma página por especialidade com «Em que podemos ajudar» e «Como trabalhamos», «O que nos distingue» na página inicial (editáveis nas Definições; textos propostos à espera das notas do Rodrigo), «Marcar» já com a especialidade e aparecer melhor no Google e no WhatsApp. 2.º: fotografias. 3.º: perguntas frequentes, turmas de Pilates com lugares, seguros.                                                                                                                                                                                                                                                       |
 | 2026-12-23 | **Fotografias no site** (2.º pedido do site): em Definições → Site carregam-se fotografias do espaço (página inicial ou página de uma especialidade; a primeira fica no topo do site) e da equipa (cartões com a fotografia, só depois de confirmar que a pessoa autorizou — dúvida 40); ficam reduzidas e sem os dados da câmara; esconder sem apagar; nunca clientes.                                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-12-23 | **Exportar os dados de um cliente** (5.ª das novas melhorias): na ficha, «Mais» → «Exportar os dados deste cliente» dá um ficheiro com tudo o que a plataforma guarda dele, para entregar quando o pedir (direito de acesso). Só administrador e gerente; fica registado; sem notas internas nem ficha clínica até o jurista responder (dúvida 39).                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-12-23 | **Perguntas frequentes, horário do Pilates e seguros no site** (3.º pedido do site): perguntas editáveis em Definições → Site (página inicial ou de uma especialidade, 4 propostas factuais); em `/pilates` o horário das turmas com os lugares livres para lugar fixo (sem nomes de alunos); seguros e subsistemas escolhidos em Definições → Seguros («Mostrar no site»), com a explicação do reembolso (não há acordos diretos).                                                                                                                                                                                                                                                                                                                  |
 
 ## Pendentes (precisam do Rodrigo)
 

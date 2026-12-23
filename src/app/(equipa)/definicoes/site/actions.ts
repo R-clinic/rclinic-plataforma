@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import {
   moveInList,
+  parseFaq,
+  type FaqInput,
   parseGoogleReviews,
   parseHighlight,
   type HighlightInput,
@@ -350,6 +352,84 @@ export async function moveSitePhoto(input: {
   for (const [i, id] of order.entries()) {
     const { data, error: e } = await supabase
       .from("site_photos")
+      .update({ sort: i + 1 })
+      .eq("id", id)
+      .select("id");
+    if (e || !data?.length) return { ok: false, message: NO_PERMISSION };
+  }
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return { ok: true, message: "Ordem mudada." };
+}
+
+// --- Perguntas frequentes ---------------------------------------------------------------
+
+/** Criar ou mudar uma pergunta frequente (desligar em vez de apagar). */
+export async function saveFaq(input: {
+  id?: string;
+  values: FaqInput;
+}): Promise<Result> {
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const parsed = parseFaq({
+    question: str(input?.values?.question),
+    answer: str(input?.values?.answer),
+    disciplineId: str(input?.values?.disciplineId),
+    isActive: input?.values?.isActive !== false,
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  let q;
+  if (input.id) {
+    q = supabase.from("site_faqs").update(parsed.row).eq("id", input.id);
+  } else {
+    const { data: last } = await supabase
+      .from("site_faqs")
+      .select("sort")
+      .order("sort", { ascending: false })
+      .limit(1);
+    q = supabase
+      .from("site_faqs")
+      .insert({ ...parsed.row, sort: (last?.[0]?.sort ?? 0) + 1 });
+  }
+  const { data, error } = await q.select("id");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "42501" ? NO_PERMISSION : "Não foi possível guardar.",
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    message: input.id ? "Guardado." : "Pergunta acrescentada ao site.",
+  };
+}
+
+/** Sobe ou desce uma pergunta frequente. */
+export async function moveFaq(input: {
+  id: string;
+  dir: -1 | 1;
+}): Promise<Result> {
+  if (!isUuid(input?.id) || (input.dir !== -1 && input.dir !== 1))
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("site_faqs")
+    .select("id")
+    .order("sort")
+    .order("created_at");
+  if (error || !rows) return { ok: false, message: "Não foi possível mudar." };
+  const order = moveInList(
+    rows.map((r) => r.id),
+    input.id,
+    input.dir,
+  );
+  for (const [i, id] of order.entries()) {
+    const { data, error: e } = await supabase
+      .from("site_faqs")
       .update({ sort: i + 1 })
       .eq("id", id)
       .select("id");

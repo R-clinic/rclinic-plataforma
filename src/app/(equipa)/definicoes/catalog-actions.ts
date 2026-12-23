@@ -676,6 +676,7 @@ export async function saveInsurer(input: {
     kind: String(v?.kind ?? ""),
     isActive: v?.isActive !== false,
     sort: String(v?.sort ?? ""),
+    siteVisible: v?.siteVisible === true,
   });
   if (!parsed.ok) return parsed;
   const supabase = await createClient();
@@ -696,6 +697,7 @@ export async function saveInsurer(input: {
           : message(error, "Não foi possível guardar a entidade."),
     };
   if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: `${parsed.row.name} guardado.` };
 }

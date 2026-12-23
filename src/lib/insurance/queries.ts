@@ -12,6 +12,7 @@ export type Insurer = {
   kind: InsurerKind;
   isActive: boolean;
   sort: number;
+  siteVisible: boolean;
 };
 
 /** Entidades (todas, para as Definições; ativas primeiro na ficha). */
@@ -19,7 +20,7 @@ export async function listInsurers(): Promise<Insurer[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("insurers")
-    .select("id, name, kind, is_active, sort")
+    .select("id, name, kind, is_active, sort, site_visible")
     .order("sort")
     .order("name");
   return (data ?? []).map((i) => ({
@@ -28,6 +29,7 @@ export async function listInsurers(): Promise<Insurer[]> {
     kind: i.kind as InsurerKind,
     isActive: i.is_active,
     sort: i.sort,
+    siteVisible: i.site_visible,
   }));
 }
 

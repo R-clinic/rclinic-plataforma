@@ -169,6 +169,41 @@ export function parseHighlight(v: HighlightInput):
   return { ok: true, row: { title, body, is_active: v.isActive } };
 }
 
+export type FaqInput = {
+  question: string;
+  answer: string;
+  /** Especialidade (página dela) ou "" = página inicial. */
+  disciplineId: string;
+  isActive: boolean;
+};
+
+/** Pergunta frequente do site (Definições → Site). */
+export function parseFaq(v: FaqInput):
+  | {
+      ok: true;
+      row: {
+        question: string;
+        answer: string;
+        discipline_id: string | null;
+        is_active: boolean;
+      };
+    }
+  | { ok: false; message: string } {
+  const question = v.question.trim().replace(/\s+/g, " ");
+  if (question.length < 5 || question.length > 200)
+    return { ok: false, message: "Pergunta entre 5 e 200 caracteres." };
+  const answer = v.answer.trim().replace(/[ \t]+/g, " ");
+  if (answer.length < 2 || answer.length > 1500)
+    return { ok: false, message: "Resposta entre 2 e 1500 caracteres." };
+  const d = v.disciplineId.trim();
+  if (d && !/^[a-z0-9_]{1,40}$/.test(d))
+    return { ok: false, message: "Escolhe onde aparece." };
+  return {
+    ok: true,
+    row: { question, answer, discipline_id: d || null, is_active: v.isActive },
+  };
+}
+
 /** Nova ordem depois de subir/descer um ponto (lista de ids pela ordem a gravar). */
 export function moveInList(ids: string[], id: string, dir: -1 | 1): string[] {
   const i = ids.indexOf(id);
