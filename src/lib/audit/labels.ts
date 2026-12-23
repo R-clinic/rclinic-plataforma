@@ -66,6 +66,7 @@ const TABLE_LABELS: Record<string, string> = {
   "public.client_merges": "Junção de fichas",
   "public.client_imports": "Importação de clientes",
   "public.manual_payments": "Pagamento",
+  "public.cash_closings": "Fecho de caixa",
   "public.payment_invoices": "Fatura de um pagamento",
   "public.invoice_jobs": "Emissão de fatura",
   "public.online_payments": "Pagamento online",

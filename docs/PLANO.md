@@ -534,7 +534,8 @@ Um pedido de cada vez:
       pagamentos e definições, e quando; filtros por pessoa, cliente, datas e tipo; exportar; na ficha do cliente,
       «Mais» → «Quem abriu ou mudou esta ficha». Só nomes de campos, nunca valores.
 - [x] 2. Área de cliente: pagamentos feitos e faturas-recibo para descarregar (menu «Pagamentos» sempre à vista).
-- [ ] 3. Fecho de caixa do dia (contar o dinheiro, comparar com o registado, diferença com motivo).
+- [x] 3. Fecho de caixa do dia (contar o dinheiro, comparar com o registado, diferença com motivo): Caixa → «Fecho de caixa»
+      (`/caixa/fecho`), contar por notas e moedas, fundo de amanhã, corrigir = fechar outra vez, últimos 30 dias.
 - [ ] 4. Venda a meio (rascunho) na Caixa.
 - [ ] 6. Exportar os dados de um cliente (pedido de acesso/portabilidade).
 - (5, aviso de reposição do Pilates a acabar: recusado.)

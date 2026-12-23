@@ -196,6 +196,13 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
             </button>
           </form>
         </details>
+        <Link
+          href={`/caixa/fecho?data=${period === "dia" ? anchor : today}`}
+          className="flex h-9 items-center rounded-[10px] bg-[#f1f4f8] px-3 text-[13px] font-bold text-[#083050]"
+          data-testid="cash-closing-link"
+        >
+          Fecho de caixa
+        </Link>
         {canEdit ? (
           <NewSaleButton canCreateClient={perms.has("clients.manage")} />
         ) : null}
