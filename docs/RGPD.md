@@ -71,7 +71,7 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 ## Direitos dos titulares (a implementar)
 
 - Acesso / portabilidade: ficha do cliente → «Mais» → «Exportar os dados deste cliente» (ficheiro JSON; administrador e
-  gerente; registado). Sem notas internas nem ficha clínica até à resposta à dúvida 39.
+  gerente; registado). Sem notas internas (não se entregam) e sem ficha clínica (entregue à parte pelo profissional); responder no máximo em 1 mês (art. 12.º, n.º 3; dúvida 39).
 - Retificação: o cliente edita contactos no portal; a receção edita o resto.
 - Apagamento: só após os prazos legais de conservação (dúvida n.º 5); até lá, anonimização
   de contactos de marketing a pedido.
