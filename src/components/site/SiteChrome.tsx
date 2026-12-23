@@ -4,6 +4,7 @@ import { siteUrl } from "@/lib/supabase/env";
 import { formatPhonePt } from "@/lib/site/format";
 import { hostsFrom } from "@/lib/site/hosts";
 import type { SiteInfo } from "@/lib/site/data";
+import { closureNotice, type SiteClosure } from "@/lib/site/closures";
 import { SiteMobileMenu } from "./SiteMobileMenu";
 
 /**
@@ -24,70 +25,89 @@ const NAV = [
   { href: "/contactos", label: "Contactos", key: "contactos" },
 ];
 
-export function SiteHeader({ current }: { current: string }) {
+export function SiteHeader({
+  current,
+  closures = [],
+}: {
+  current: string;
+  /** Dias fechados que vêm aí: faixa por cima do menu. */
+  closures?: SiteClosure[];
+}) {
+  const notice = closureNotice(closures);
   return (
-    <header className="glass-bar w-full">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6 md:py-4">
-        <Link
-          href="/"
-          aria-label="Rclinic — início"
-          className="flex items-center"
+    <>
+      {notice ? (
+        <p
+          role="note"
+          data-testid="closure-notice"
+          className="m-0 w-full bg-[#fbf3e2] px-4 py-2.5 text-center text-sm font-semibold text-[#5c4515] shadow-[inset_0_-1px_0_#ecdcb8]"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
-          <img
-            src="/brand/logo-horizontal.svg"
-            alt="Rclinic"
-            width={378}
-            height={142}
-            className="h-9 w-auto md:h-10"
-          />
-        </Link>
-        {/* Telemóvel: «Marcar online» à vista e o resto no menu ☰. */}
-        <div className="ml-auto flex items-center gap-2 md:hidden">
-          <a
-            href={appLink("/cliente")}
-            className="bg-brand inline-flex min-h-11 items-center rounded-[12px] px-4 text-[15px] font-bold whitespace-nowrap text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
+          {notice}
+        </p>
+      ) : null}
+      <header className="glass-bar w-full">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6 md:py-4">
+          <Link
+            href="/"
+            aria-label="Rclinic — início"
+            className="flex items-center"
           >
-            Marcar online
-          </a>
-          <SiteMobileMenu
-            nav={NAV}
-            current={current}
-            teamHref={appLink("/entrar")}
-            bookHref={appLink("/cliente")}
-          />
-        </div>
-        <nav
-          aria-label="Principal"
-          className="hidden flex-1 flex-wrap gap-x-6 gap-y-1 text-base font-semibold md:flex"
-        >
-          {NAV.map((n) => (
-            <Link
-              key={n.key}
-              href={n.href}
-              aria-current={current === n.key ? "page" : undefined}
-              className={`border-b-2 py-2.5 text-[15px] ${current === n.key ? "border-accent text-brand" : "hover:text-brand border-transparent text-[#4a5b6b]"}`}
+            {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
+            <img
+              src="/brand/logo-horizontal.svg"
+              alt="Rclinic"
+              width={378}
+              height={142}
+              className="h-9 w-auto md:h-10"
+            />
+          </Link>
+          {/* Telemóvel: «Marcar online» à vista e o resto no menu ☰. */}
+          <div className="ml-auto flex items-center gap-2 md:hidden">
+            <a
+              href={appLink("/cliente")}
+              className="bg-brand inline-flex min-h-11 items-center rounded-[12px] px-4 text-[15px] font-bold whitespace-nowrap text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
             >
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hidden flex-wrap items-center gap-3 md:flex">
-          <a
-            href={appLink("/entrar")}
-            className="text-brand inline-flex min-h-11 items-center rounded-[12px] bg-[#f1f4f8] px-4 text-[15px] font-semibold"
+              Marcar online
+            </a>
+            <SiteMobileMenu
+              nav={NAV}
+              current={current}
+              teamHref={appLink("/entrar")}
+              bookHref={appLink("/cliente")}
+            />
+          </div>
+          <nav
+            aria-label="Principal"
+            className="hidden flex-1 flex-wrap gap-x-6 gap-y-1 text-base font-semibold md:flex"
           >
-            Área da equipa
-          </a>
-          <a
-            href={appLink("/cliente")}
-            className="bg-brand inline-flex min-h-11 items-center rounded-[12px] px-5 text-[15px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
-          >
-            Marcar online
-          </a>
+            {NAV.map((n) => (
+              <Link
+                key={n.key}
+                href={n.href}
+                aria-current={current === n.key ? "page" : undefined}
+                className={`border-b-2 py-2.5 text-[15px] ${current === n.key ? "border-accent text-brand" : "hover:text-brand border-transparent text-[#4a5b6b]"}`}
+              >
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="hidden flex-wrap items-center gap-3 md:flex">
+            <a
+              href={appLink("/entrar")}
+              className="text-brand inline-flex min-h-11 items-center rounded-[12px] bg-[#f1f4f8] px-4 text-[15px] font-semibold"
+            >
+              Área da equipa
+            </a>
+            <a
+              href={appLink("/cliente")}
+              className="bg-brand inline-flex min-h-11 items-center rounded-[12px] px-5 text-[15px] font-bold text-white shadow-[0_6px_14px_rgba(8,48,80,0.22)]"
+            >
+              Marcar online
+            </a>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
 

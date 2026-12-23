@@ -65,7 +65,7 @@ export default async function HomePage() {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <ClinicJsonLd data={data} />
-      <SiteHeader current="inicio" />
+      <SiteHeader current="inicio" closures={data.closures} />
       <main className="flex flex-1 flex-col">
         <section className="relative w-full overflow-hidden bg-[#f4f3ef]">
           <span

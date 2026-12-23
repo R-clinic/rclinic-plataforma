@@ -72,7 +72,7 @@ export default async function SpecialtyPage({
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <ClinicJsonLd data={data} />
-      <SiteHeader current="especialidades" />
+      <SiteHeader current="especialidades" closures={data.closures} />
       <main className="flex flex-1 flex-col">
         <section className="w-full bg-[#f4f3ef]">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 py-16 sm:px-6 sm:py-[72px]">

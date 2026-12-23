@@ -244,6 +244,8 @@ export async function addClosure(input: {
           ? "Esse dia já está fechado."
           : message(error, "Não foi possível guardar."),
     };
+  // O site avisa os dias fechados.
+  updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Dia fechado." };
 }
@@ -261,6 +263,7 @@ export async function removeClosure(
     .select("day");
   if (error || !data?.length)
     return { ok: false, message: "Não foi possível reabrir o dia." };
+  updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Dia reaberto." };
 }
@@ -303,6 +306,7 @@ export async function addNationalHolidays(): Promise<{
       ok: false,
       message: message(error, "Não foi possível fechar os feriados."),
     };
+  updateTag(SITE_CACHE_TAG);
   refresh();
   const n = data ?? 0;
   return {

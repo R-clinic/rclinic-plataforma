@@ -137,6 +137,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [ ] Fotografias verdadeiras (o Rodrigo carrega; sem clientes nas fotografias).
 - [x] **Melhorar o site, 3.º pedido** (2026-12-23): perguntas frequentes editáveis (página inicial e especialidades),
       horário das turmas de Pilates com lugares livres em `/pilates`, seguros e subsistemas («Mostrar no site»).
+- [x] **Aviso de encerramento no site** (2026-12-23): faixa no topo com os dias fechados das próximas 3 semanas
+      (Definições → Encerramentos), sem o motivo. Outras ideias propostas: página de cada profissional, próxima vaga,
+      «Ligamos-lhe», preços, visitas sem cookies, artigos.
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
 

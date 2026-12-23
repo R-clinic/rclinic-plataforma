@@ -51,7 +51,7 @@ export default async function ContactsPage() {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <ClinicJsonLd data={data} />
-      <SiteHeader current="contactos" />
+      <SiteHeader current="contactos" closures={data.closures} />
       <main className="flex flex-1 flex-col">
         <Section label="Contactos">
           <p className="m-0 flex items-center gap-3 text-xs font-bold tracking-[0.18em] text-[#7a5a22] uppercase">
