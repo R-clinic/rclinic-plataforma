@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(100);
+select plan(102);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -97,6 +97,8 @@ select throws_ok($$ select public.clinical_exercise_plans('c1100000-0000-0000-00
 select throws_ok($$ select public.clinical_exercise_plan_save(null, 'c1100000-0000-0000-0000-000000000001', null, 'physio', 'x', null, '[]') $$, '42501', null, 'clinical_exercise_plan_save');
 select throws_ok($$ select public.client_account('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'client_account');
 select throws_ok($$ select public.cash_summary(current_date, current_date) $$, '42501', null, 'cash_summary');
+select throws_ok($$ select public.cash_close(current_date, 0, 0, 0, null) $$, '42501', null, 'cash_close');
+select throws_ok($$ select public.cash_closing_info(current_date) $$, '42501', null, 'cash_closing_info');
 select throws_ok($$ select public.pack_sell('c1100000-0000-0000-0000-000000000001', gen_random_uuid(), null) $$, '42501', null, 'pack_sell');
 select throws_ok($$ select public.payment_set_invoice(gen_random_uuid(), 'x', null, null) $$, '42501', null, 'payment_set_invoice');
 select throws_ok($$ select public.clinical_close_episode(gen_random_uuid(), 'discharge', null) $$, '42501', null, 'clinical_close_episode');

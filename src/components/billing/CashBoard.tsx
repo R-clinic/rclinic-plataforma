@@ -777,7 +777,7 @@ export function CashBoard({
     { id: "pending", label: "Por faturar", count: data.pending.length },
     { id: "all", label: "Todos os pagamentos", count: data.payments.length },
     { id: "debts", label: "Dívidas", count: data.debtors.length },
-    { id: "methods", label: "Fecho do dia" },
+    { id: "methods", label: "Por forma de pagamento" },
     ...(online && online.length > 0
       ? [
           {
@@ -1379,6 +1379,12 @@ export function CashBoard({
               <span>Dinheiro para contar na caixa</span>
               <strong>{formatEuros(t.byMethod.cash ?? 0)}</strong>
             </p>
+            <Link
+              href="/caixa/fecho"
+              className="w-fit rounded-lg bg-[#f1f4f8] px-3 py-2 text-[13px] font-bold text-[#083050]"
+            >
+              Contar e fechar a caixa ›
+            </Link>
           </div>
         ) : null}
       </section>

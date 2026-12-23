@@ -39,6 +39,7 @@ const STATIC = [
   "/aulas/nova",
   "/aulas/nova?dia=2027-01-04&hora=09:30",
   "/caixa",
+  "/caixa/fecho",
   "/clientes",
   "/clientes/novo",
   "/conta",

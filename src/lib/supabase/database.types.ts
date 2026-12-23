@@ -459,6 +459,57 @@ export type Database = {
           },
         ];
       };
+      cash_closings: {
+        Row: {
+          cash_in_cents: number;
+          counted_cents: number;
+          created_at: string;
+          created_by: string | null;
+          day: string;
+          difference_cents: number;
+          id: string;
+          kept_cents: number;
+          opening_cents: number;
+          reason: string | null;
+          totals: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          cash_in_cents: number;
+          counted_cents: number;
+          created_at?: string;
+          created_by?: string | null;
+          day: string;
+          difference_cents: number;
+          id?: string;
+          kept_cents: number;
+          opening_cents: number;
+          reason?: string | null;
+          totals?: NonNullable<Json>;
+        };
+        Update: {
+          cash_in_cents?: number;
+          counted_cents?: number;
+          created_at?: string;
+          created_by?: string | null;
+          day?: string;
+          difference_cents?: number;
+          id?: string;
+          kept_cents?: number;
+          opening_cents?: number;
+          reason?: string | null;
+          totals?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_closings_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       class_enrollments: {
         Row: {
           cancelled_at: string | null;
@@ -4494,6 +4545,17 @@ export type Database = {
         Returns: number;
       };
       campaign_send: { Args: { p_id: string }; Returns: number };
+      cash_close: {
+        Args: {
+          p_counted: number;
+          p_day: string;
+          p_kept?: number;
+          p_opening: number;
+          p_reason?: string;
+        };
+        Returns: string;
+      };
+      cash_closing_info: { Args: { p_day: string }; Returns: Json };
       cash_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
       client_account: { Args: { p_client: string }; Returns: Json };
       client_attendance: {
