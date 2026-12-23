@@ -101,6 +101,8 @@ export type TemplateField = {
   /** Anamnese: a resposta passa para a anamnese seguinte, para confirmar
    *  (ex.: antecedentes, medicação, profissão). */
   carry?: boolean;
+  /** Pergunta em destaque (ex.: alterações viscerais): caixa dourada no formulário e na ficha. */
+  highlight?: boolean;
 };
 
 export type Template = {

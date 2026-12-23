@@ -82,6 +82,7 @@ function Editor({
               type: f.type,
               unit: f.unit,
               carry: kind === "anamnesis" && f.carry ? true : undefined,
+              highlight: f.highlight ? true : undefined,
               options: (f.optionsText ?? "")
                 .split(";")
                 .map((o) => o.trim())
@@ -219,6 +220,15 @@ function Editor({
                 />
               </label>
             ) : null}
+            <label className="flex items-center gap-2 pl-8 text-xs">
+              <input
+                type="checkbox"
+                className="size-4"
+                checked={Boolean(f.highlight)}
+                onChange={(e) => update(i, { highlight: e.target.checked })}
+              />
+              Em destaque (caixa dourada)
+            </label>
             {kind === "anamnesis" ? (
               <label className="flex items-center gap-2 pl-8 text-xs">
                 <input

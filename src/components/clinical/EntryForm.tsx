@@ -3,7 +3,11 @@
 import { formatDate, formatShortDateTime } from "@/lib/time/format";
 import { useId, useState, useTransition } from "react";
 import { saveEntry } from "@/app/(equipa)/clientes/[id]/clinica/actions";
-import { carriedAnswers, currentSections } from "@/lib/clinical/sections";
+import {
+  carriedAnswers,
+  currentSections,
+  fieldGroups,
+} from "@/lib/clinical/sections";
 import {
   ENTRY_KIND_LABEL,
   SECTION_KINDS,
@@ -34,6 +38,23 @@ type Part = {
 };
 const emptyPart: Part = { templateName: null, fields: [], answers: {} };
 
+type Carry = (t: Template) => {
+  answers: Record<string, Answer>;
+  from: string | null;
+};
+
+/** O modelo escolhido já com as respostas trazidas (antecedentes, medicação…). */
+function partFor(t: Template | undefined, carry?: Carry): Part {
+  if (!t) return emptyPart;
+  const c = carry ? carry(t) : { answers: {}, from: null };
+  return {
+    templateName: t.name,
+    fields: t.fields,
+    answers: c.answers,
+    carriedFrom: c.from,
+  };
+}
+
 /** Um bloco de perguntas de um modelo (anamnese, exame ou reavaliação). */
 function TemplateBlock({
   title,
@@ -52,10 +73,7 @@ function TemplateBlock({
   /** Ao corrigir, o modelo já não muda (só as respostas). */
   locked: boolean;
   /** Antecedentes, medicação…: trazer as respostas da anamnese anterior. */
-  carry?: (t: Template) => {
-    answers: Record<string, Answer>;
-    from: string | null;
-  };
+  carry?: Carry;
 }) {
   const uid = useId();
   return (
@@ -68,26 +86,29 @@ function TemplateBlock({
         part.templateName ? (
           <p className="text-muted text-sm">{part.templateName}</p>
         ) : null
+      ) : templates.length === 0 ? (
+        <p className="text-muted text-sm">
+          Ainda não há modelo para esta especialidade (Definições → Modelos da
+          ficha clínica). Escreve nas notas, em baixo.
+        </p>
       ) : (
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {label}
           <select
             className={input}
             value={
-              templates.find((t) => t.name === part.templateName)?.id ?? ""
+              templates.find((t) => t.name === part.templateName)?.id ??
+              templates[0].id
             }
-            onChange={(e) => {
-              const t = templates.find((x) => x.id === e.target.value);
-              const c = t && carry ? carry(t) : { answers: {}, from: null };
-              onChange({
-                templateName: t?.name ?? null,
-                fields: t?.fields ?? [],
-                answers: c.answers,
-                carriedFrom: c.from,
-              });
-            }}
+            onChange={(e) =>
+              onChange(
+                partFor(
+                  templates.find((x) => x.id === e.target.value),
+                  carry,
+                ),
+              )
+            }
           >
-            <option value="">— sem modelo (texto livre) —</option>
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -102,20 +123,33 @@ function TemplateBlock({
           {formatDate(new Date(part.carriedFrom))}: confirma se estão atuais.
         </p>
       ) : null}
-      {part.fields.map((f) => (
-        <Question
-          key={f.id}
-          uid={uid}
-          field={f}
-          value={part.answers[f.id]}
-          onChange={(v) => {
-            const next = { ...part.answers };
-            if (v === undefined) delete next[f.id];
-            else next[f.id] = v;
-            onChange({ ...part, answers: next });
-          }}
-        />
-      ))}
+      {fieldGroups(part.fields).map((g) => {
+        const qs = g.fields.map((f) => (
+          <Question
+            key={f.id}
+            uid={uid}
+            field={f}
+            value={part.answers[f.id]}
+            onChange={(v) => {
+              const next = { ...part.answers };
+              if (v === undefined) delete next[f.id];
+              else next[f.id] = v;
+              onChange({ ...part, answers: next });
+            }}
+          />
+        ));
+        return g.highlight ? (
+          <div
+            key={g.fields[0].id}
+            data-testid="highlight-questions"
+            className="flex flex-col gap-3 rounded-xl bg-white p-3 shadow-[inset_0_0_0_2px_#c89d56]"
+          >
+            {qs}
+          </div>
+        ) : (
+          qs
+        );
+      })}
     </section>
   );
 }
@@ -172,25 +206,42 @@ export function EntryForm({
   const [appointmentId, setAppointmentId] = useState(
     editing ? (editing.appointment_id ?? "") : (defaults?.appointmentId ?? ""),
   );
+  const tplFor = (d: string, k: EntryKind) =>
+    templates.filter((t) => t.disciplineId === d && t.kind === k);
+  const carryFor =
+    (d: string): Carry =>
+    (t) =>
+      carriedAnswers(entries, d, t.name, t.fields);
+  // Sem «texto livre»: o 1.º modelo da especialidade fica logo escolhido.
+  const mainFor = (d: string, k: EntryKind) =>
+    TEMPLATE_KINDS.includes(k)
+      ? partFor(tplFor(d, k)[0], k === "anamnesis" ? carryFor(d) : undefined)
+      : emptyPart;
+  const anamnesisFor = (d: string, k: EntryKind) =>
+    k === "assessment"
+      ? partFor(tplFor(d, "anamnesis")[0], carryFor(d))
+      : emptyPart;
   // Perguntas principais (exame / reavaliação / anamnese simples).
-  const [main, setMain] = useState<Part>(
+  const [main, setMain] = useState<Part>(() =>
     editing
       ? {
           templateName: editing.template_name,
           fields: editing.data.fields ?? [],
           answers: editing.data.answers ?? {},
         }
-      : emptyPart,
+      : mainFor(discipline, kind),
   );
   // Só na avaliação inicial: a anamnese.
-  const [anamnesis, setAnamnesis] = useState<Part>(
-    editing?.data.anamnesis
-      ? {
-          templateName: editing.data.anamnesis.template_name,
-          fields: editing.data.anamnesis.fields,
-          answers: editing.data.anamnesis.answers,
-        }
-      : emptyPart,
+  const [anamnesis, setAnamnesis] = useState<Part>(() =>
+    editing
+      ? editing.data.anamnesis
+        ? {
+            templateName: editing.data.anamnesis.template_name,
+            fields: editing.data.anamnesis.fields,
+            answers: editing.data.anamnesis.answers,
+          }
+        : emptyPart
+      : anamnesisFor(discipline, kind),
   );
   const previous = editing
     ? null
@@ -202,12 +253,12 @@ export function EntryForm({
   const [vas, setVas] = useState<number | null>(editing?.pain_vas ?? null);
   const [bodyMap, setBodyMap] = useState<BodyPoint[]>(editing?.body_map ?? []);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"main" | "more">("main");
   const [pending, start] = useTransition();
 
   const usesTemplate = TEMPLATE_KINDS.includes(kind);
   const usesSections = SECTION_KINDS.includes(kind);
-  const tpl = (k: EntryKind) =>
-    templates.filter((t) => t.disciplineId === discipline && t.kind === k);
+  const tpl = (k: EntryKind) => tplFor(discipline, k);
   const openEpisodes = episodes.filter(
     (e) => e.discipline_id === discipline && !e.closed_on,
   );
@@ -217,6 +268,32 @@ export function EntryForm({
     if (!editing)
       setSections(sectionsToValues(currentSections(entries, d, ep || null)));
   }
+
+  const showMain =
+    usesTemplate &&
+    !(
+      kind === "assessment" &&
+      (editing ? !main.fields.length : !tpl("assessment").length)
+    );
+  const detailsTab = showMain && kind === "assessment";
+  const detailsAnswered = Object.keys(main.answers).length;
+  const mainBlock = (
+    <TemplateBlock
+      title={
+        kind === "assessment"
+          ? "Mais detalhes"
+          : kind === "reassessment"
+            ? "Reavaliação"
+            : "Perguntas"
+      }
+      label="Modelo de perguntas"
+      templates={tpl(kind)}
+      part={main}
+      onChange={setMain}
+      locked={Boolean(editing)}
+      carry={kind === "anamnesis" ? carryFor(discipline) : undefined}
+    />
+  );
 
   function submit() {
     setError(null);
@@ -267,10 +344,11 @@ export function EntryForm({
             className={input}
             value={kind}
             onChange={(e) => {
-              setKind(e.target.value as EntryKind);
+              const k = e.target.value as EntryKind;
+              setKind(k);
               if (!editing) {
-                setMain(emptyPart);
-                setAnamnesis(emptyPart);
+                setMain(mainFor(discipline, k));
+                setAnamnesis(anamnesisFor(discipline, k));
               }
             }}
           >
@@ -288,9 +366,12 @@ export function EntryForm({
             value={discipline}
             disabled={Boolean(editing) || disciplines.length < 2}
             onChange={(e) => {
-              setDiscipline(e.target.value);
-              setEpisodeId(onlyOpen(e.target.value));
-              refreshSections(e.target.value, onlyOpen(e.target.value));
+              const d = e.target.value;
+              setDiscipline(d);
+              setEpisodeId(onlyOpen(d));
+              refreshSections(d, onlyOpen(d));
+              setMain(mainFor(d, kind));
+              setAnamnesis(anamnesisFor(d, kind));
             }}
           >
             {disciplines.map((d) => (
@@ -346,49 +427,72 @@ export function EntryForm({
         </label>
       </div>
 
-      {kind === "assessment" ? (
-        <TemplateBlock
-          title="Anamnese"
-          label="Modelo da anamnese"
-          templates={tpl("anamnesis")}
-          part={anamnesis}
-          onChange={setAnamnesis}
-          locked={Boolean(editing)}
-          carry={(t) => carriedAnswers(entries, discipline, t.name, t.fields)}
-        />
+      {/* Na avaliação inicial, o exame (as perguntas «a mais») fica num separador ao
+          lado, só se a especialidade tiver modelo de exame. */}
+      {detailsTab ? (
+        <div
+          role="tablist"
+          aria-label="Partes da avaliação"
+          className="flex gap-4 border-b border-[#ece9e2]"
+        >
+          {(
+            [
+              ["main", "Avaliação"],
+              [
+                "more",
+                `Mais detalhes${detailsAnswered ? ` (${detailsAnswered})` : ""}`,
+              ],
+            ] as const
+          ).map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`-mb-px border-b-2 px-1 pb-2 text-sm font-semibold ${
+                tab === k
+                  ? "border-[#c89d56] text-[#083050]"
+                  : "border-transparent text-[#5b6b7a]"
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
       ) : null}
-      {usesTemplate ? (
-        <TemplateBlock
-          title={
-            kind === "assessment"
-              ? "Exame / avaliação"
-              : kind === "reassessment"
-                ? "Reavaliação"
-                : "Perguntas"
-          }
-          label="Modelo de perguntas"
-          templates={tpl(kind)}
-          part={main}
-          onChange={setMain}
-          locked={Boolean(editing)}
-          carry={
-            kind === "anamnesis"
-              ? (t) => carriedAnswers(entries, discipline, t.name, t.fields)
-              : undefined
-          }
-        />
-      ) : null}
-
-      {usesSections ? (
-        <SectionsFields
-          value={sections}
-          onChange={setSections}
-          prefilledFrom={
-            previous
-              ? `Vem do registo de ${formatDate(new Date(previous.at))} (${previous.author}).`
-              : undefined
-          }
-        />
+      <div
+        className="flex flex-col gap-4"
+        hidden={detailsTab && tab !== "main"}
+      >
+        {kind === "assessment" ? (
+          <TemplateBlock
+            title="Anamnese"
+            label="Modelo da anamnese"
+            templates={tpl("anamnesis")}
+            part={anamnesis}
+            onChange={setAnamnesis}
+            locked={Boolean(editing)}
+            carry={carryFor(discipline)}
+          />
+        ) : null}
+        {showMain && !detailsTab ? mainBlock : null}
+        {usesSections ? (
+          <SectionsFields
+            value={sections}
+            onChange={setSections}
+            prefilledFrom={
+              previous
+                ? `Vem do registo de ${formatDate(new Date(previous.at))} (${previous.author}).`
+                : undefined
+            }
+          />
+        ) : null}
+      </div>
+      {detailsTab ? (
+        <div role="tabpanel" aria-label="Mais detalhes" hidden={tab !== "more"}>
+          {mainBlock}
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-1 text-sm">
