@@ -32,6 +32,7 @@ export function BookingWizard({
   simulate = false,
   payInfo = null,
   discipline = null,
+  preferredStaff = null,
 }: {
   services: PortalService[];
   /** Dias que se podem escolher (AAAA-MM-DD), de hoje até ao limite. */
@@ -44,6 +45,8 @@ export function BookingWizard({
   payInfo?: BookingPayInfo | null;
   /** Vindo do site («Marcar fisioterapia»): mostra primeiro os serviços desta especialidade. */
   discipline?: string | null;
+  /** «Marcar com …» no site: só os serviços desta pessoa, já com ela escolhida. */
+  preferredStaff?: string | null;
 }) {
   const router = useRouter();
   const [payLink, setPayLink] = useState<string | null>(null);
@@ -51,13 +54,34 @@ export function BookingWizard({
   const [onlyDiscipline, setOnlyDiscipline] = useState(
     () => !!discipline && services.some((s) => s.discipline === discipline),
   );
+  const doesIt = (s: PortalService, id: string | null) =>
+    !!id && s.staff.some((p) => p.id === id);
+  const preferredName =
+    services.flatMap((s) => s.staff).find((p) => p.id === preferredStaff)
+      ?.name ?? null;
+  // Só se a pessoa fizer algum serviço desta especialidade online.
+  const withStaff =
+    onlyDiscipline &&
+    !!preferredName &&
+    services.some(
+      (s) => s.discipline === discipline && doesIt(s, preferredStaff),
+    );
   const shown = onlyDiscipline
-    ? services.filter((s) => s.discipline === discipline)
+    ? services.filter(
+        (s) =>
+          s.discipline === discipline &&
+          (!withStaff || doesIt(s, preferredStaff)),
+      )
     : services;
   const [serviceId, setServiceId] = useState(
     reschedule?.serviceId ?? (shown.length === 1 ? shown[0].id : ""),
   );
-  const [staff, setStaff] = useState<string>(ANY);
+  const [staff, setStaff] = useState<string>(() => {
+    const first = services.find((s) => s.id === serviceId);
+    return withStaff && first && doesIt(first, preferredStaff)
+      ? preferredStaff!
+      : ANY;
+  });
   const [day, setDay] = useState(days[0]);
   const [slots, setSlots] = useState<string[] | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
@@ -149,6 +173,12 @@ export function BookingWizard({
             >
               <span>
                 Serviços de <strong>{discipline}</strong>
+                {withStaff ? (
+                  <>
+                    {" "}
+                    com <strong>{preferredName}</strong>
+                  </>
+                ) : null}
               </span>
               <button
                 type="button"
@@ -172,7 +202,11 @@ export function BookingWizard({
                 aria-checked={serviceId === s.id}
                 onClick={() => {
                   setServiceId(s.id);
-                  setStaff(ANY);
+                  setStaff(
+                    withStaff && doesIt(s, preferredStaff)
+                      ? preferredStaff!
+                      : ANY,
+                  );
                   setSlot(null);
                 }}
                 className={chip(serviceId === s.id)}

@@ -140,6 +140,8 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [x] **Aviso de encerramento no site** (2026-12-23): faixa no topo com os dias fechados das próximas 3 semanas
       (Definições → Encerramentos), sem o motivo. Outras ideias propostas: página de cada profissional, próxima vaga,
       «Ligamos-lhe», preços, visitas sem cookies, artigos.
+- [x] **Profissionais dentro de cada especialidade** (2026-12-23): apresentação curta e «Marcar com …» (marcação online
+      já com a pessoa escolhida). A seguir: próxima vaga, «Ligamos-lhe», visitas sem cookies, artigos.
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
 

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { BOOKING_COOKIE, bookingCookieValue } from "@/lib/site/booking-cookie";
+import { BOOKING_COOKIE, readBookingCookie } from "@/lib/site/booking-cookie";
 import { loadSite } from "@/lib/site/data";
 import { bookingPath } from "@/lib/site/format";
 import { formatDateKey, formatShortDateTime } from "@/lib/time/format";
@@ -110,12 +110,12 @@ export default async function ClientHomePage() {
     );
   const pendingQ = questionnaires.filter((q) => !q.reviewed);
   // Veio do site com uma especialidade escolhida e teve de entrar primeiro.
-  const fromSite = bookingCookieValue(
+  const fromSite = readBookingCookie(
     (await cookies()).get(BOOKING_COOKIE)?.value,
   );
   const fromSiteName = fromSite
-    ? ((await loadSite()).disciplines.find((d) => d.slug === fromSite)?.name ??
-      null)
+    ? ((await loadSite()).disciplines.find((d) => d.slug === fromSite.slug)
+        ?.name ?? null)
     : null;
   const open = session.isOpen;
   const firstName = session.me.fullName.split(" ")[0];
@@ -142,7 +142,7 @@ export default async function ClientHomePage() {
             Estava a marcar <strong>{fromSiteName.toLowerCase()}</strong>.
           </span>
           <Link
-            href={bookingPath(fromSite)}
+            href={bookingPath(fromSite.slug, fromSite.staff)}
             className="font-semibold text-[#083050] underline"
           >
             Continuar a marcar

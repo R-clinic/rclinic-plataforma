@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { isProtectedPath, LOGIN_PATH } from "@/lib/auth/routes";
 import { clean } from "@/lib/supabase/env";
 import { routeByHost } from "@/lib/site/hosts";
-import { BOOKING_COOKIE, bookingCookieValue } from "@/lib/site/booking-cookie";
+import { BOOKING_COOKIE, bookingCookieFor } from "@/lib/site/booking-cookie";
 import {
   cookieOptionsFor,
   KIND_COOKIE,
@@ -117,11 +117,12 @@ function rememberBooking(
       response.cookies.set(BOOKING_COOKIE, "", { path: "/cliente", maxAge: 0 });
     return;
   }
-  const slug = bookingCookieValue(
+  const value = bookingCookieFor(
     request.nextUrl.searchParams.get("especialidade"),
+    request.nextUrl.searchParams.get("profissional"),
   );
-  if (!slug) return;
-  response.cookies.set(BOOKING_COOKIE, slug, {
+  if (!value) return;
+  response.cookies.set(BOOKING_COOKIE, value, {
     path: "/cliente",
     maxAge: 30 * 60,
     httpOnly: true,

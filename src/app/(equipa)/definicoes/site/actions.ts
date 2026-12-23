@@ -120,17 +120,25 @@ export async function saveStaffSite(input: {
   staffId: string;
   show: boolean;
   title: string;
+  bio?: string;
 }): Promise<Result> {
   if (!isUuid(input?.staffId))
     return { ok: false, message: "Pedido inválido." };
   const title = str(input.title).trim().replace(/\s+/g, " ");
   if (title.length > 80)
     return { ok: false, message: "Função com no máximo 80 caracteres." };
+  const bio = str(input.bio).replace(/\r\n/g, "\n").trim();
+  if (bio.length > 800)
+    return {
+      ok: false,
+      message: "Apresentação com no máximo 800 caracteres.",
+    };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_staff_site", {
     p_staff: input.staffId,
     p_show: input.show === true,
     p_title: title,
+    p_bio: bio,
   });
   if (error)
     return {

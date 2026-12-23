@@ -67,7 +67,7 @@ select throws_ok($$ select public.payment_void(gen_random_uuid(), 'motivo') $$, 
 select throws_ok($$ select * from public.pilates_ensure_sessions() $$, '42501', null, 'pilates_ensure_sessions');
 select throws_ok($$ select public.set_my_pin('2468') $$, '42501', null, 'set_my_pin');
 select throws_ok($$ select public.log_client_view('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'log_client_view');
-select throws_ok($$ select public.set_staff_site(gen_random_uuid(), true, 'x') $$, '42501', null, 'set_staff_site');
+select throws_ok($$ select public.set_staff_site(gen_random_uuid(), true, 'x', 'y') $$, '42501', null, 'set_staff_site');
 select throws_ok($$ select * from public.leave_document_get(gen_random_uuid()) $$, '42501', null, 'leave_document_get');
 select throws_ok($$ select public.report_activity(current_date, current_date) $$, '42501', null, 'report_activity');
 select throws_ok($$ select public.report_finance(current_date, current_date) $$, '42501', null, 'report_finance');

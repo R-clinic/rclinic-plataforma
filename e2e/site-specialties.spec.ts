@@ -188,3 +188,83 @@ test("«Marcar fisioterapia» no site: entra e continua com os serviços da espe
   ).toBeVisible();
   await expect(page.getByTestId("continue-booking")).toHaveCount(0);
 });
+
+test("profissionais na página da especialidade e «Marcar com …»", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  fx = await createPortalFixture();
+  user = await signInAsNewStaff(page, "admin");
+  const bio = `Licenciada em Fisioterapia. Formação ${fx.suffix}.`;
+
+  await page.goto("/definicoes/site");
+  const row = page
+    .getByRole("list", { name: "Equipa no site" })
+    .getByRole("listitem")
+    .filter({ hasText: fx.staffName });
+  await row.getByRole("checkbox").first().check();
+  await row
+    .getByRole("textbox", { name: `Função de ${fx.staffName} no site` })
+    .fill("Fisioterapeuta");
+  await row
+    .getByRole("textbox", { name: "Apresentação na página da especialidade" })
+    .fill(bio);
+  await row.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(row.getByText("Guardado.")).toBeVisible();
+
+  await page.goto("/especialidades/fisioterapia");
+  const card = page
+    .getByTestId("professional-card")
+    .filter({ hasText: fx.staffName });
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toContainText(bio);
+  const link = card.getByTestId("book-with");
+  await expect(link).toHaveText(`Marcar com ${fx.staffName.split(" ")[0]}`);
+  await expect(link).toHaveAttribute(
+    "href",
+    new RegExp(`especialidade=fisioterapia&profissional=${fx.staffId}$`),
+  );
+
+  // Um cliente (noutro navegador): entra e chega à marcação já com a pessoa escolhida.
+  email = `site-com-${randomUUID().slice(0, 8)}@teste.pt`;
+  const password = "ClienteTeste2026";
+  const { error } = await admin().auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      full_name: `Cliente ${fx.suffix}`,
+      phone: "+351912000445",
+      birth_date: "1990-01-01",
+    },
+  });
+  if (error) throw error;
+  const ctx = await browser.newContext({ baseURL });
+  const client = await ctx.newPage();
+  await client.goto(
+    `/cliente/marcar?especialidade=fisioterapia&profissional=${fx.staffId}`,
+  );
+  await expect(client).toHaveURL(/\/cliente\/entrar/);
+  await client
+    .getByRole("button", { name: "Prefiro entrar com palavra-passe" })
+    .click();
+  await client.getByRole("textbox", { name: "Email", exact: true }).fill(email);
+  await client.locator("input[name=password]:visible").fill(password);
+  await client.getByRole("button", { name: "Entrar", exact: true }).click();
+  await client.getByRole("button", { name: "Continuar", exact: true }).click();
+  await client.getByRole("link", { name: "Continuar a marcar" }).click();
+  await expect(client.getByTestId("booking-discipline")).toContainText(
+    `com ${fx.staffName}`,
+  );
+  await client
+    .getByRole("radiogroup", { name: "Serviço" })
+    .getByRole("radio", { name: new RegExp(fx.serviceName) })
+    .click();
+  await expect(
+    client
+      .getByRole("radiogroup", { name: "Profissional" })
+      .getByRole("radio", { name: fx.staffName }),
+  ).toHaveAttribute("aria-checked", "true");
+  await ctx.close();
+});
