@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { GoogleReviewsForm } from "@/components/settings/GoogleReviewsForm";
 import { SiteInfoForm } from "@/components/settings/SiteInfoForm";
 import { SiteTeamEditor } from "@/components/settings/SiteTeamEditor";
+import { SiteFaqEditor } from "@/components/settings/SiteFaqEditor";
 import { SitePhotosEditor } from "@/components/settings/SitePhotosEditor";
 import { SiteHighlightsEditor } from "@/components/settings/SiteHighlightsEditor";
 import { getStaffSession } from "@/lib/auth/staff";
@@ -28,6 +29,7 @@ export default async function SiteSettingsPage() {
     { data: highlights },
     { data: photos },
     { data: disciplines },
+    { data: faqs },
   ] = await Promise.all([
     supabase.from("site_settings").select("*").single(),
     supabase
@@ -50,6 +52,11 @@ export default async function SiteSettingsPage() {
       .select("id, name")
       .eq("is_active", true)
       .order("sort"),
+    supabase
+      .from("site_faqs")
+      .select("id, question, answer, discipline_id, is_active")
+      .order("sort")
+      .order("created_at"),
   ]);
   const teamPhoto = new Map(
     (photos ?? [])
@@ -127,6 +134,27 @@ export default async function SiteSettingsPage() {
             body: h.body,
             isActive: h.is_active,
           }))}
+        />
+      </section>
+
+      <section aria-labelledby="site-faq-title" className="flex flex-col gap-4">
+        <h2 id="site-faq-title" className="text-xl font-semibold">
+          Perguntas frequentes
+        </h2>
+        <p className="text-muted text-sm">
+          Perguntas sobre como funciona a clínica (marcar, pagar, desmarcar), na
+          página inicial ou na de uma especialidade. Só informação factual, sem
+          promessas de resultados. Desliga-se a que já não se quer.
+        </p>
+        <SiteFaqEditor
+          rows={(faqs ?? []).map((f) => ({
+            id: f.id,
+            question: f.question,
+            answer: f.answer,
+            disciplineId: f.discipline_id ?? "",
+            isActive: f.is_active,
+          }))}
+          disciplines={disciplines ?? []}
         />
       </section>
 

@@ -12,6 +12,7 @@ import {
   PhotoGallery,
   TeamCards,
 } from "@/components/site/SitePhotos";
+import { FaqSection, InsurersSection } from "@/components/site/SiteExtras";
 import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
 import {
   DISCIPLINE_TEXT,
@@ -40,6 +41,8 @@ export default async function HomePage() {
     highlights,
     googleReviews,
     photos,
+    faqs,
+    insurers,
   } = data;
   // Fotografias da página inicial (as das especialidades vão para as páginas delas).
   const homePhotos = photos.filter((p) => !p.slug);
@@ -48,6 +51,16 @@ export default async function HomePage() {
   // Secções alternam branco / cinzento pela ordem em que aparecem.
   let n = 0;
   const tone = (): "white" | "grey" => (n++ % 2 === 0 ? "white" : "grey");
+  // As avaliações do Google têm fundo cinzento: a secção seguinte começa em branco.
+  let reviewsDone = false;
+  const afterReviews = () => {
+    if (googleReviews && !reviewsDone) {
+      reviewsDone = true;
+      n = 0;
+    }
+    return tone();
+  };
+  const homeFaqs = faqs.filter((f) => !f.slug);
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
@@ -306,14 +319,18 @@ export default async function HomePage() {
         {googleReviews ? <GoogleReviews /> : null}
 
         {team.length ? (
-          <Section
-            id="equipa"
-            tone={googleReviews ? "white" : "grey"}
-            label="A equipa"
-          >
+          <Section id="equipa" tone={afterReviews()} label="A equipa">
             <h2 className="text-brand m-0 text-4xl font-bold">A equipa</h2>
             <TeamCards people={team} />
           </Section>
+        ) : null}
+
+        {insurers.length ? (
+          <InsurersSection insurers={insurers} tone={afterReviews()} />
+        ) : null}
+
+        {homeFaqs.length ? (
+          <FaqSection faqs={homeFaqs} tone={afterReviews()} />
         ) : null}
       </main>
       <SiteFooter site={site} />

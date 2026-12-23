@@ -19,6 +19,7 @@ import {
   specialtyPath,
   SPECIALTY_SLUG,
 } from "@/lib/site/format";
+import { FaqSection } from "@/components/site/SiteExtras";
 import { pageMetadata } from "@/lib/site/seo";
 
 export const instant = false;
@@ -204,6 +205,12 @@ export default async function SpecialtyPage({
             </nav>
           ) : null}
         </Section>
+
+        <FaqSection
+          faqs={data.faqs.filter((f) => f.slug === slug)}
+          tone={people.length ? "grey" : "white"}
+          title={`Perguntas sobre ${d.name.toLowerCase()}`}
+        />
       </main>
       <SiteFooter site={site} />
     </div>

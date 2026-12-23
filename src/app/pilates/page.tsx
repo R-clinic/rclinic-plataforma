@@ -5,6 +5,7 @@ import {
   SiteFooter,
   SiteHeader,
 } from "@/components/site/SiteChrome";
+import { FaqSection, PilatesSchedule } from "@/components/site/SiteExtras";
 import { loadSite } from "@/lib/site/data";
 import { formatPhonePt, paragraphs } from "@/lib/site/format";
 import { pageMetadata } from "@/lib/site/seo";
@@ -25,6 +26,8 @@ export default async function PilatesPage() {
   const pilates = data.disciplines.find((d) => d.id === "pilates");
   const approach = paragraphs(pilates?.approach);
   const studio = data.photos.filter((p) => p.slug === "pilates");
+  const scheduleTone =
+    pilates?.for_whom || approach.length || studio.length ? "white" : "grey";
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <ClinicJsonLd data={data} />
@@ -133,31 +136,27 @@ export default async function PilatesPage() {
           </Section>
         ) : null}
 
-        <Section
-          tone={
-            pilates?.for_whom ||
-            approach.length ||
-            studio.length ||
-            approach.length
-              ? "white"
-              : "grey"
-          }
-          label="Horários e preços"
-        >
+        <Section tone={scheduleTone} label="Horários e preços">
           <h2 className="text-brand m-0 text-4xl font-bold">
             Horários e preços
           </h2>
+          <PilatesSchedule classes={data.pilatesClasses} />
           {site.pilatesInfo ? (
             <div className="shadow-card rounded-[22px] bg-white p-6 text-base leading-relaxed whitespace-pre-line text-[#33475a]">
               {site.pilatesInfo}
             </div>
-          ) : (
+          ) : !data.pilatesClasses.length ? (
             <p className="m-0 text-base text-[#4a5b6b]">
               Fale connosco para saber os horários das turmas e os preços
               {phone ? ` (${phone})` : ""}.
             </p>
-          )}
+          ) : null}
         </Section>
+
+        <FaqSection
+          faqs={data.faqs.filter((f) => f.slug === "pilates")}
+          tone={scheduleTone === "white" ? "grey" : "white"}
+        />
       </main>
       <SiteFooter site={site} />
     </div>

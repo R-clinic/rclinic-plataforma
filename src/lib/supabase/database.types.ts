@@ -1957,6 +1957,7 @@ export type Database = {
           is_active: boolean;
           kind: string;
           name: string;
+          site_visible: boolean;
           sort: number;
           updated_at: string;
         };
@@ -1967,6 +1968,7 @@ export type Database = {
           is_active?: boolean;
           kind?: string;
           name: string;
+          site_visible?: boolean;
           sort?: number;
           updated_at?: string;
         };
@@ -1976,6 +1978,7 @@ export type Database = {
           is_active?: boolean;
           kind?: string;
           name?: string;
+          site_visible?: boolean;
           sort?: number;
           updated_at?: string;
         };
@@ -3676,6 +3679,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "services_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      site_faqs: {
+        Row: {
+          answer: string;
+          created_at: string;
+          discipline_id: string | null;
+          id: string;
+          is_active: boolean;
+          question: string;
+          sort: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          question: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          answer?: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          question?: string;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "site_faqs_discipline_id_fkey";
             columns: ["discipline_id"];
             isOneToOne: false;
             referencedRelation: "disciplines";
@@ -5830,6 +5875,15 @@ export type Database = {
           slug: string;
         }[];
       };
+      site_faqs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          answer: string;
+          id: string;
+          question: string;
+          slug: string;
+        }[];
+      };
       site_google_reviews: {
         Args: Record<PropertyKey, never>;
         Returns: string;
@@ -5858,6 +5912,13 @@ export type Database = {
           postal_code: string;
         }[];
       };
+      site_insurers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          kind: string;
+          name: string;
+        }[];
+      };
       site_photo_file: {
         Args: { p_id: string };
         Returns: {
@@ -5873,6 +5934,20 @@ export type Database = {
           id: string;
           slug: string;
           width: number;
+        }[];
+      };
+      site_pilates_classes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          capacity: number;
+          duration_min: number;
+          free_spots: number;
+          id: string;
+          instructor: string;
+          name: string;
+          start_time: string;
+          starts_on: string;
+          weekday: number;
         }[];
       };
       site_team: {

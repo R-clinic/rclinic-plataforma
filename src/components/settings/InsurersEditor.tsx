@@ -17,6 +17,7 @@ const toDraft = (i: Insurer): InsurerInput => ({
   kind: i.kind,
   isActive: i.isActive,
   sort: String(i.sort),
+  siteVisible: i.siteVisible,
 });
 
 function Fields({
@@ -75,6 +76,15 @@ function Fields({
         />
         Ativo
       </label>
+      <label className="flex h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          checked={d.siteVisible === true}
+          aria-label={`${label}: mostrar no site`}
+          onChange={(e) => onChange({ ...d, siteVisible: e.target.checked })}
+        />
+        Mostrar no site
+      </label>
     </div>
   );
 }
@@ -117,6 +127,7 @@ export function InsurersEditor({ insurers }: { insurers: Insurer[] }) {
     name: "",
     kind: "insurer",
     isActive: true,
+    siteVisible: false,
     sort: String(Math.max(0, ...insurers.map((i) => i.sort)) + 1),
   };
   const [nd, setNd] = useState(empty);

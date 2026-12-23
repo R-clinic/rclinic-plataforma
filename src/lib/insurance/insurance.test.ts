@@ -22,8 +22,23 @@ describe("parseInsurer", () => {
       }),
     ).toEqual({
       ok: true,
-      row: { name: "Médis", kind: "insurer", is_active: true, sort: 0 },
+      row: {
+        name: "Médis",
+        kind: "insurer",
+        is_active: true,
+        sort: 0,
+        site_visible: false,
+      },
     });
+    expect(
+      parseInsurer({
+        name: "ADSE",
+        kind: "subsystem",
+        isActive: true,
+        sort: "2",
+        siteVisible: true,
+      }),
+    ).toMatchObject({ ok: true, row: { site_visible: true } });
     expect(
       parseInsurer({ name: "", kind: "insurer", isActive: true, sort: "1" }).ok,
     ).toBe(false);

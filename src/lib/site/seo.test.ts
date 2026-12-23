@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clinicJsonLd, jsonLdText, pageMetadata } from "./seo";
+import { clinicJsonLd, faqJsonLd, jsonLdText, pageMetadata } from "./seo";
 
 const site = {
   address: "Rua de Teste, 1",
@@ -97,5 +97,24 @@ describe("dados para o Google", () => {
     expect(m.openGraph?.images).toEqual([
       expect.objectContaining({ url: "/brand/partilha.png", width: 1200 }),
     ]);
+  });
+});
+
+describe("faqJsonLd", () => {
+  it("perguntas no formato do Google", () => {
+    expect(faqJsonLd([])).toBeNull();
+    expect(faqJsonLd([{ question: "Como marco?", answer: "Online." }])).toEqual(
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Como marco?",
+            acceptedAnswer: { "@type": "Answer", text: "Online." },
+          },
+        ],
+      },
+    );
   });
 });

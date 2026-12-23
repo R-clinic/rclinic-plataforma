@@ -16,6 +16,8 @@ export type InsurerInput = {
   kind: string;
   isActive: boolean;
   sort: string;
+  /** Aparece no site («Seguros e subsistemas»). */
+  siteVisible?: boolean;
 };
 
 export type InsurerRow = {
@@ -23,6 +25,7 @@ export type InsurerRow = {
   kind: InsurerKind;
   is_active: boolean;
   sort: number;
+  site_visible: boolean;
 };
 
 export function parseInsurer(
@@ -43,6 +46,7 @@ export function parseInsurer(
       kind: input.kind as InsurerKind,
       is_active: input.isActive,
       sort,
+      site_visible: input.siteVisible === true,
     },
   };
 }
