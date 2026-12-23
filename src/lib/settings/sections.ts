@@ -225,6 +225,13 @@ export const SETTINGS_AREAS: SettingsArea[] = [
         href: "/definicoes/importar",
         perm: "clients.import",
       },
+      {
+        label: "Registo de auditoria",
+        description:
+          "Quem abriu ou mudou fichas, marcações, pagamentos e definições, e quando.",
+        href: "/definicoes/auditoria",
+        perm: "audit.view",
+      },
     ],
   },
 ];

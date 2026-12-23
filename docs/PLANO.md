@@ -525,3 +525,16 @@ Pedido do Rodrigo («Sim», estava em stand-by desde o meio-dia): quando a mensa
 (Definições → Pilates) sem pagamento, o cliente recebe um email com o mês e o valor e, se os pagamentos online da
 mensalidade estiverem ligados, o botão «Pagar agora». Definições → Mensagens: ligar/desligar (desligado por omissão) e
 os dias (5 por omissão, 1 a 60). Um aviso por mês em atraso; se pagar antes, não sai. Dúvida 38. Feito.
+
+## Novas melhorias (2026-12-23, «Faz todas menos a 5»)
+
+Um pedido de cada vez:
+
+- [x] 1. Registo de auditoria (Definições → Dados, só o administrador): quem abriu ou mudou fichas, marcações,
+      pagamentos e definições, e quando; filtros por pessoa, cliente, datas e tipo; exportar; na ficha do cliente,
+      «Mais» → «Quem abriu ou mudou esta ficha». Só nomes de campos, nunca valores.
+- [ ] 2. Área de cliente: pagamentos feitos e faturas-recibo para descarregar.
+- [ ] 3. Fecho de caixa do dia (contar o dinheiro, comparar com o registado, diferença com motivo).
+- [ ] 4. Venda a meio (rascunho) na Caixa.
+- [ ] 6. Exportar os dados de um cliente (pedido de acesso/portabilidade).
+- (5, aviso de reposição do Pilates a acabar: recusado.)

@@ -4404,6 +4404,32 @@ export type Database = {
           status: Database["public"]["Enums"]["message_status"];
         }[];
       };
+      audit_log_list: {
+        Args: {
+          p_client?: string;
+          p_from: string;
+          p_kind?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_staff?: string;
+          p_to: string;
+        };
+        Returns: {
+          action: string;
+          actor_kind: string;
+          actor_name: string;
+          actor_staff_id: string;
+          changed_columns: string[];
+          client_id: string;
+          client_name: string;
+          id: number;
+          occurred_at: string;
+          record_id: string;
+          table_name: string;
+          table_schema: string;
+          total: number;
+        }[];
+      };
       auth_requires_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
       calendar_feed: {
         Args: { p_token: string };
