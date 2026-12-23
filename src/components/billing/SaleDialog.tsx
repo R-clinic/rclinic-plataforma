@@ -3,7 +3,11 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   checkoutSale,
+  discardSaleDraft,
   loadSaleContext,
+  loadSaleDraft,
+  saveSaleDraft,
+  type OpenDraft,
   type SaleResult,
 } from "@/app/(equipa)/caixa/actions";
 import type { ClientHit } from "@/app/(equipa)/agenda/actions";
@@ -14,6 +18,7 @@ import {
   otherLine,
   packLine,
   productLine,
+  restoreDraft,
   stockWarning,
   withQty,
   SALE_METHODS,
@@ -46,12 +51,15 @@ export function SaleDialog({
   client: initialClient,
   appointmentId,
   canCreateClient = false,
+  resumeDraft = false,
   onClose,
   onDone,
 }: {
   client: { id: string; name: string } | null;
   appointmentId?: string;
   canCreateClient?: boolean;
+  /** Abrir já com a venda guardada deste cliente (lista «Vendas a meio» da Caixa). */
+  resumeDraft?: boolean;
   onClose: () => void;
   onDone?: () => void;
 }) {
@@ -76,6 +84,10 @@ export function SaleDialog({
   const [delivery, setDelivery] = useState<"print" | "email">("print");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<SaleResult | null>(null);
+  // Venda a meio guardada deste cliente: oferecida ao abrir; `draftId` = a que se está a acabar.
+  const [draft, setDraft] = useState<OpenDraft | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(0);
   const [pending, start] = useTransition();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -90,7 +102,10 @@ export function SaleDialog({
   useEffect(() => {
     if (!clientId) return;
     let live = true;
-    loadSaleContext(clientId, appointmentId).then((c) => {
+    Promise.all([
+      loadSaleContext(clientId, appointmentId),
+      loadSaleDraft(clientId),
+    ]).then(([c, saved]) => {
       if (!live) return;
       if (!c) {
         setLoadError(true);
@@ -102,12 +117,58 @@ export function SaleDialog({
       const first = appointmentId
         ? c.due.find((d) => d.id === appointmentId)
         : null;
-      setLines(first ? [appointmentLine(first, when(first.starts_at))] : []);
+      if (saved && resumeDraft) {
+        const back = restoreDraft(saved.lines, c, when);
+        setLines(back.lines);
+        setDropped(back.dropped);
+        setMethod((saved.method as SaleMethod | null) ?? null);
+        setDraftId(saved.id);
+      } else {
+        setDraft(saved);
+        setLines(first ? [appointmentLine(first, when(first.starts_at))] : []);
+      }
     });
     return () => {
       live = false;
     };
-  }, [clientId, appointmentId]);
+  }, [clientId, appointmentId, resumeDraft]);
+
+  function resume() {
+    if (!draft || !ctx) return;
+    const back = restoreDraft(draft.lines, ctx, when);
+    setLines(back.lines);
+    setDropped(back.dropped);
+    setMethod((draft.method as SaleMethod | null) ?? null);
+    setDraftId(draft.id);
+    setDraft(null);
+  }
+
+  function discard() {
+    if (!draft) return;
+    const id = draft.id;
+    start(async () => {
+      const r = await discardSaleDraft(id);
+      if (r.ok) setDraft(null);
+      else setError(r.message);
+    });
+  }
+
+  function saveForLater() {
+    if (!client || !lines.length) return;
+    setError(null);
+    start(async () => {
+      const r = await saveSaleDraft({ clientId: client.id, lines, method });
+      if (!r.ok) setError(r.message);
+      else {
+        setDone({
+          ok: true,
+          message:
+            "Venda guardada para depois. Está na Caixa, em «Vendas a meio» (e volta a aparecer ao abrir a Caixa deste cliente).",
+        });
+        onDone?.();
+      }
+    });
+  }
 
   const total = saleTotal(lines);
   const debt = method === "debt";
@@ -151,6 +212,7 @@ export function SaleDialog({
         method,
         invoice,
         delivery,
+        draftId,
       });
       if (r.ok && r.invoiceId && printTab)
         printTab.location.href = `/caixa/fatura/${r.invoiceId}`;
@@ -267,6 +329,47 @@ export function SaleDialog({
           <p className="px-6 py-6 text-sm text-[#5b6b7a]">A carregar…</p>
         ) : (
           <div className="flex flex-col gap-5 px-6 py-5">
+            {draft ? (
+              <div
+                className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#fff4e0] px-4 py-3 text-sm text-[#5c3a00]"
+                data-testid="sale-draft-offer"
+              >
+                <span className="min-w-0 flex-1">
+                  Há uma venda guardada
+                  {draft.updated_by_name
+                    ? ` por ${draft.updated_by_name}`
+                    : ""}{" "}
+                  ({when(draft.updated_at)} · {formatEuros(draft.total_cents)}).
+                </span>
+                <button
+                  type="button"
+                  className={`${addBtn} bg-white`}
+                  onClick={resume}
+                  disabled={pending}
+                >
+                  Continuar essa venda
+                </button>
+                <button
+                  type="button"
+                  className="h-10 rounded-[10px] px-3 text-sm font-semibold text-[#5c3a00] hover:bg-white/60"
+                  onClick={discard}
+                  disabled={pending}
+                >
+                  Descartar
+                </button>
+              </div>
+            ) : null}
+            {draftId ? (
+              <p
+                className="rounded-2xl bg-[#f1f4f8] px-4 py-3 text-sm text-[#083050]"
+                data-testid="sale-draft-resumed"
+              >
+                A continuar a venda guardada.
+                {dropped
+                  ? ` ${dropped === 1 ? "Uma linha já não está disponível" : `${dropped} linhas já não estão disponíveis`} (já paga ou desativada) e ficou de fora.`
+                  : ""}
+              </p>
+            ) : null}
             {/* Linhas da venda */}
             <section
               aria-label="Linhas da venda"
@@ -652,6 +755,15 @@ export function SaleDialog({
                     : invoiceNow
                       ? "Pagar e emitir fatura-recibo"
                       : "Registar pagamento"}
+              </button>
+              <button
+                type="button"
+                disabled={pending || !lines.length}
+                onClick={saveForLater}
+                className="h-12 rounded-xl bg-[#f1f4f8] px-4 text-sm font-bold text-[#083050] disabled:opacity-50"
+                data-testid="sale-save-draft"
+              >
+                Guardar para depois
               </button>
               {!method ? (
                 <p className="self-center text-xs text-[#5b6b7a]">

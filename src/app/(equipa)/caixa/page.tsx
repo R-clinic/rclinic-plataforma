@@ -4,6 +4,9 @@ import { CashBoard } from "@/components/billing/CashBoard";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { NewSaleButton } from "@/components/billing/NewSaleButton";
+import { SaleDrafts } from "@/components/billing/SaleDrafts";
+import type { OpenDraft } from "./actions";
+import { createClient } from "@/lib/supabase/server";
 import { moloniConfigured } from "@/lib/billing/invoicing";
 import { loadCash, loadInvoicingEnabled } from "@/lib/billing/queries";
 import { loadOnlinePayments } from "@/lib/payments/queries";
@@ -80,6 +83,10 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
     loadInvoicingEnabled(),
     canEdit ? loadOnlinePayments(from, to) : null,
   ]);
+  const drafts: OpenDraft[] = canEdit
+    ? (((await (await createClient()).rpc("sale_drafts_open", {})).data ??
+        []) as OpenDraft[])
+    : [];
 
   const step = (n: number) => {
     if (period === "semana") return addDays(anchor, 7 * n);
@@ -207,6 +214,7 @@ export default async function CashPage({ searchParams }: PageProps<"/caixa">) {
           <NewSaleButton canCreateClient={perms.has("clients.manage")} />
         ) : null}
       </div>
+      <SaleDrafts drafts={drafts} />
       {data ? (
         <CashBoard
           data={data}

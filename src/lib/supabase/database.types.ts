@@ -3586,6 +3586,71 @@ export type Database = {
         };
         Relationships: [];
       };
+      sale_drafts: {
+        Row: {
+          client_id: string;
+          closed_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          lines: NonNullable<Json>;
+          method: string | null;
+          state: string;
+          total_cents: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          closed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          lines: NonNullable<Json>;
+          method?: string | null;
+          state?: string;
+          total_cents?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          client_id?: string;
+          closed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          lines?: NonNullable<Json>;
+          method?: string | null;
+          state?: string;
+          total_cents?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_drafts_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_drafts_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_drafts_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       service_resources: {
         Row: {
           resource_id: string;
@@ -5656,6 +5721,27 @@ export type Database = {
       sale_context: {
         Args: { p_appt: string; p_client: string };
         Returns: Json;
+      };
+      sale_draft_close: {
+        Args: { p_id: string; p_state: string };
+        Returns: boolean;
+      };
+      sale_draft_save: {
+        Args: { p_client: string; p_lines: Json; p_method?: string };
+        Returns: string;
+      };
+      sale_drafts_open: {
+        Args: { p_client?: string };
+        Returns: {
+          client_id: string;
+          client_name: string;
+          id: string;
+          lines: Json;
+          method: string;
+          total_cents: number;
+          updated_at: string;
+          updated_by_name: string;
+        }[];
       };
       set_my_pin: { Args: { p_pin: string }; Returns: undefined };
       set_service_links: {

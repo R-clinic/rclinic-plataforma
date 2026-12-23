@@ -10,6 +10,7 @@ import { processInvoiceJobs } from "@/lib/billing/invoicing";
 import { billingError } from "@/lib/billing/labels";
 import {
   buildCheckout,
+  draftLines,
   SALE_METHODS,
   type SaleContext,
   type SaleLine,
@@ -515,6 +516,8 @@ export async function checkoutSale(input: {
   invoice: boolean;
   /** Fatura impressa na receção ou enviada por email (o NIF vem da ficha). */
   delivery?: "print" | "email";
+  /** Venda guardada que esta venda termina (fica «feita»). */
+  draftId?: string | null;
 }): Promise<SaleResult> {
   if (!isUuid(input?.clientId) || !Array.isArray(input.lines)) return BAD;
   const method = input.method;
@@ -570,6 +573,12 @@ export async function checkoutSale(input: {
       .lt("starts_at", tomorrow);
   }
 
+  if (input.draftId && isUuid(input.draftId))
+    await supabase.rpc("sale_draft_close", {
+      p_id: input.draftId,
+      p_state: "done",
+    });
+
   const total = built.lines.reduce((t, l) => t + l.amount_cents, 0);
   let message = debt
     ? "Fica em dívida (vê a conta do cliente)."
@@ -600,4 +609,80 @@ export async function checkoutSale(input: {
   }
   refresh();
   return { ok: true, message, invoiceId };
+}
+
+export type OpenDraft = {
+  id: string;
+  client_id: string;
+  client_name: string;
+  lines: unknown;
+  method: string | null;
+  total_cents: number;
+  updated_at: string;
+  updated_by_name: string | null;
+};
+
+/** Venda a meio guardada deste cliente (ou null). */
+export async function loadSaleDraft(
+  clientId: string,
+): Promise<OpenDraft | null> {
+  if (!isUuid(clientId)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("sale_drafts_open", {
+    p_client: clientId,
+  });
+  return ((data ?? [])[0] as OpenDraft | undefined) ?? null;
+}
+
+/** «Guardar para depois»: guarda as linhas (substitui a venda guardada do cliente). */
+export async function saveSaleDraft(input: {
+  clientId: string;
+  lines: SaleLine[];
+  method: SaleMethod | null;
+}): Promise<R> {
+  if (!isUuid(input?.clientId) || !Array.isArray(input.lines)) return BAD;
+  if (!input.lines.length)
+    return {
+      ok: false,
+      message: "Junta pelo menos uma linha antes de guardar.",
+    };
+  if (input.lines.length > 20)
+    return { ok: false, message: "Máximo 20 linhas por venda." };
+  const method =
+    input.method && SALE_METHODS.some((m) => m.id === input.method)
+      ? input.method
+      : null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sale_draft_save", {
+    p_client: input.clientId,
+    p_lines: draftLines(input.lines) as unknown as Json,
+    p_method: method ?? NULL,
+  });
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "42501"
+          ? "Não tens permissão para isto."
+          : "Não foi possível guardar a venda.",
+    };
+  refresh();
+  return {
+    ok: true,
+    message: "Venda guardada para depois.",
+    id: data ?? undefined,
+  };
+}
+
+/** Descartar a venda guardada (não se apaga: fica como descartada). */
+export async function discardSaleDraft(id: string): Promise<R> {
+  if (!isUuid(id)) return BAD;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("sale_draft_close", {
+    p_id: id,
+    p_state: "discarded",
+  });
+  if (error) return { ok: false, message: "Não foi possível descartar." };
+  refresh();
+  return { ok: true, message: "Venda guardada descartada." };
 }
