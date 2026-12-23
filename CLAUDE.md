@@ -784,7 +784,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   e gerente): ficha → «Mais» → «Exportar os dados deste cliente» (`client-data-export`) → `/clientes/[id]/dados` (ficheiro
   `Rclinic-dados-cliente-<dia>.json`) → `client_data_export(cliente)`: ficha e as tabelas com `client_id` (marcações,
   pagamentos, faturas, packs, Pilates, listas de espera, consentimentos, mensagens, seguros, credenciais, pagamentos
-  online, inquéritos), **sem** notas internas, códigos dos links, dados dos fornecedores nem ficha clínica (dúvida 39);
+  online, inquéritos), **sem** notas internas, códigos dos links, dados dos fornecedores nem ficha clínica (dúvida 39, respondida: notas internas não se entregam, ficha clínica à parte, responder no máximo em 1 mês — art. 12.º, n.º 3, RGPD);
   cada exportação → `audit.record_view('public','client_data_export', cliente)`. Tabela nova com `client_id` que o
   cliente deva receber → acrescentar às secções da função (numa migração nova).
 - **Segurança**: Content-Security-Policy em produção (`next.config.ts`; só código do próprio site).

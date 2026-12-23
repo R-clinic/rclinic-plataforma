@@ -551,5 +551,5 @@ Um pedido de cada vez:
 - [x] 4. Venda a meio na Caixa: «Guardar para depois» na venda, lista «Vendas a meio» na Caixa (quem e quando),
       «Continuar» volta a montar a venda (o que entretanto foi pago ou desativado fica de fora); uma por cliente.
 - [x] 6. Exportar os dados de um cliente: ficha → «Mais» → «Exportar os dados deste cliente» (JSON; sem notas internas
-      nem ficha clínica, dúvida 39).
+      nem ficha clínica, dúvida 39, respondida: ficha clínica entregue à parte; responder em 1 mês).
 - (5, aviso de reposição do Pilates a acabar: recusado.)
