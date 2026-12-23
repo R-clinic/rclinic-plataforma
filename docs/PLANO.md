@@ -142,6 +142,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       «Ligamos-lhe», preços, visitas sem cookies, artigos.
 - [x] **Profissionais dentro de cada especialidade** (2026-12-23): apresentação curta e «Marcar com …» (marcação online
       já com a pessoa escolhida). A seguir: próxima vaga, «Ligamos-lhe», visitas sem cookies, artigos.
+- [x] **Próxima vaga online** (2026-12-23): na página de cada especialidade, a primeira hora livre para marcar online.
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)
 
