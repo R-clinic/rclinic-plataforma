@@ -21,6 +21,7 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 | Dados de menores                                       | dependentes                                                                        | 2    | Geridos pelo encarregado até aos 16 anos (a confirmar).                                                                                                            |
 | Registo de ponto da equipa                             | entradas, saídas, pausas, dentro/fora da clínica                                   | 2B   | Nunca coordenadas; só o próprio e quem gere o RH veem; nada se apaga (prazo: dúvida 21).                                                                           |
 | Ausências da equipa e comprovativos                    | férias, faltas, baixas, documentos                                                 | 2B   | **Comprovativos = saúde**: só administrador e quem ele autorizar; aberturas registadas.                                                                            |
+| Fotografias da equipa no site                          | fotografia, quem registou a autorização e quando                                   | 2C   | Só com a autorização da pessoa (registada); tirar do site a qualquer momento; sem dados da câmara (dúvida 40).                                                     |
 
 ## Medidas técnicas em vigor
 

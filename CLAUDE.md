@@ -64,7 +64,7 @@ src/lib/clients/     validação da ficha, pesquisa e leitura de clientes
 src/lib/settings/    definições: equipa, horários, ausências, serviços, salas, encerramentos
 src/lib/portal/      portal do cliente: sessão, regras do registo, leitura de serviços e marcações
 src/lib/hr/          RH: presença (localização/rede), horas do ponto, férias/ausências, resumo do mês
-src/lib/site/        site público: separação de endereços (hosts.ts), leitura (data.ts), formatos
+src/lib/site/        site público: separação de endereços (hosts.ts), leitura (data.ts), formatos, fotografias (photos.ts)
 src/lib/insurance/   seguros/subsistemas: regras (insurance.ts), declaração para reembolso (reimbursement.ts), leituras (queries.ts)
 src/lib/reports/     relatórios: período (range.ts), totais e CSV (summary.ts), leitura (data.ts)
 src/lib/clinical/    ficha clínica: tipos e nomes (types.ts), validação de registos/modelos (forms.ts), leituras (queries.ts)
@@ -282,6 +282,17 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `pageMetadata` (título, canonical, Open Graph com `/brand/partilha.png` 1200×630) e `ClinicJsonLd` (schema.org
   `MedicalClinic`, só o que está preenchido) em `src/lib/site/seo.ts`; o mapa do site inclui as especialidades.
   Textos só factuais (dúvidas 24–25).
+- **Fotografias do site** (2026-12-23, `20270202090000_site_photos.sql`, Definições → Site, `site.manage`): `site_photos`
+  (`kind` `space`/`team`, JPEG ≤ 1,5 MB em `bytea`, nenhum fornecedor novo). Reduzidas **no navegador** (`resizePhoto`,
+  `src/lib/site/resize-photo.ts`: lado maior 1600 px, sem dados da câmara/GPS); o servidor confirma o JPEG e lê o tamanho
+  verdadeiro (`checkPhotoBytes`/`jpegSize`, `src/lib/site/photos.ts`). A imagem **não muda** (trigger, hint
+  `site_photo_fixed`: outra fotografia = outra linha), esconder com `is_active` (nunca apagar); até 12 do espaço à vista
+  (hint `site_photos_max`); espaço com `discipline_id` vai para a página dessa especialidade (e `/pilates`), sem ela para
+  a página inicial (a 1.ª no topo, `HeroPhoto`, as outras em «O nosso espaço»). Equipa: **uma** à vista por pessoa (a
+  nova esconde a anterior) e só com a autorização registada (`consent_at`, `consent_by` = quem confirmou; dúvida 40);
+  `site_team()` devolve `photo_id`. Visitantes: `site_photos()` e `site_photo_file(id)` (só à vista; pessoa ativa e
+  mostrada no site) → rota `/fotos/<id>` (fora do `proxy.ts`, `Cache-Control` imutável); a equipa vê também as
+  escondidas em `/definicoes/site/foto/<id>`. Componentes em `src/components/site/SitePhotos.tsx`. Nunca clientes.
 - **Avaliações do Google no site** (2026-12-22, `20270113090000_google_reviews.sql`): `site_settings.google_place_id` +
   `google_reviews_enabled` (desligado; ligar exige o Place ID; Definições → Site, `GoogleReviewsForm`). A página inicial
   mostra «O que dizem de nós» (`GoogleReviews`) só com `site_google_reviews()` (anon); as avaliações pedem-se a
@@ -898,6 +909,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-23 | **Pagamentos feitos na área de cliente** (2.ª das novas melhorias): o cliente vê o que pagou (na clínica e online), quando, como e quanto, e descarrega as faturas-recibo emitidas no Moloni; as registadas à mão mostram o número («peça uma cópia na receção»). Notas internas nunca aparecem.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 2026-12-23 | **Fecho de caixa do dia** (3.ª das novas melhorias): na Caixa, «Fecho de caixa» mostra o recebido no dia por forma de pagamento; a receção escreve o fundo, conta o dinheiro (pode contar nota a nota) e vê se está certo, se sobra ou falta; uma diferença pede sempre o motivo. Corrigir = fechar outra vez (o anterior fica guardado); avisa quando os pagamentos mudam depois do fecho.                                                                                                                                                                                                                                                                                                                                                          |
 | 2026-12-23 | **Melhorar o site** (pedido do Rodrigo, «sim quero» às 7 ideias + uma secção sobre o que nos distingue), em 3 pedidos. 1.º: uma página por especialidade com «Em que podemos ajudar» e «Como trabalhamos», «O que nos distingue» na página inicial (editáveis nas Definições; textos propostos à espera das notas do Rodrigo), «Marcar» já com a especialidade e aparecer melhor no Google e no WhatsApp. 2.º: fotografias. 3.º: perguntas frequentes, turmas de Pilates com lugares, seguros.                                                                                                                                                                                                                                                       |
+| 2026-12-23 | **Fotografias no site** (2.º pedido do site): em Definições → Site carregam-se fotografias do espaço (página inicial ou página de uma especialidade; a primeira fica no topo do site) e da equipa (cartões com a fotografia, só depois de confirmar que a pessoa autorizou — dúvida 40); ficam reduzidas e sem os dados da câmara; esconder sem apagar; nunca clientes.                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Pendentes (precisam do Rodrigo)
 

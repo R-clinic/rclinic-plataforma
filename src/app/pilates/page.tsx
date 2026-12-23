@@ -9,6 +9,7 @@ import { loadSite } from "@/lib/site/data";
 import { formatPhonePt, paragraphs } from "@/lib/site/format";
 import { pageMetadata } from "@/lib/site/seo";
 import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
+import { PhotoGallery } from "@/components/site/SitePhotos";
 
 export const metadata: Metadata = pageMetadata({
   title: "Pilates em Vagos — Rclinic",
@@ -23,6 +24,7 @@ export default async function PilatesPage() {
   const phone = formatPhonePt(site.phone);
   const pilates = data.disciplines.find((d) => d.id === "pilates");
   const approach = paragraphs(pilates?.approach);
+  const studio = data.photos.filter((p) => p.slug === "pilates");
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <ClinicJsonLd data={data} />
@@ -123,11 +125,23 @@ export default async function PilatesPage() {
                 </div>
               ) : null}
             </div>
+            <PhotoGallery photos={studio} />
+          </Section>
+        ) : studio.length ? (
+          <Section tone="grey" label="O estúdio de Pilates">
+            <PhotoGallery photos={studio} />
           </Section>
         ) : null}
 
         <Section
-          tone={pilates?.for_whom || approach.length ? "white" : "grey"}
+          tone={
+            pilates?.for_whom ||
+            approach.length ||
+            studio.length ||
+            approach.length
+              ? "white"
+              : "grey"
+          }
           label="Horários e preços"
         >
           <h2 className="text-brand m-0 text-4xl font-bold">

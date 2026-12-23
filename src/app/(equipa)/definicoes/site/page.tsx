@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { GoogleReviewsForm } from "@/components/settings/GoogleReviewsForm";
 import { SiteInfoForm } from "@/components/settings/SiteInfoForm";
 import { SiteTeamEditor } from "@/components/settings/SiteTeamEditor";
+import { SitePhotosEditor } from "@/components/settings/SitePhotosEditor";
 import { SiteHighlightsEditor } from "@/components/settings/SiteHighlightsEditor";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
@@ -21,20 +22,40 @@ export default async function SiteSettingsPage() {
   if (!perms.has("site.manage"))
     return <p>Não tens permissão para mudar o site.</p>;
   const supabase = await createClient();
-  const [{ data: s }, { data: staff }, { data: highlights }] =
-    await Promise.all([
-      supabase.from("site_settings").select("*").single(),
-      supabase
-        .from("staff_members")
-        .select("id, full_name, show_on_site, site_title")
-        .eq("is_active", true)
-        .order("full_name"),
-      supabase
-        .from("site_highlights")
-        .select("id, title, body, is_active")
-        .order("sort")
-        .order("created_at"),
-    ]);
+  const [
+    { data: s },
+    { data: staff },
+    { data: highlights },
+    { data: photos },
+    { data: disciplines },
+  ] = await Promise.all([
+    supabase.from("site_settings").select("*").single(),
+    supabase
+      .from("staff_members")
+      .select("id, full_name, show_on_site, site_title")
+      .eq("is_active", true)
+      .order("full_name"),
+    supabase
+      .from("site_highlights")
+      .select("id, title, body, is_active")
+      .order("sort")
+      .order("created_at"),
+    supabase
+      .from("site_photos")
+      .select("id, kind, staff_id, discipline_id, alt, is_active")
+      .order("sort")
+      .order("created_at"),
+    supabase
+      .from("disciplines")
+      .select("id, name")
+      .eq("is_active", true)
+      .order("sort"),
+  ]);
+  const teamPhoto = new Map(
+    (photos ?? [])
+      .filter((p) => p.kind === "team" && p.is_active && p.staff_id)
+      .map((p) => [p.staff_id!, p.id]),
+  );
   if (!s) return <p>Não foi possível ler os dados do site.</p>;
   const hosts = hostsFrom(clean(process.env.NEXT_PUBLIC_SITE_URL));
   // Sem domínio próprio (local, pré-visualização) o site está na raiz do mesmo endereço.
@@ -110,6 +131,31 @@ export default async function SiteSettingsPage() {
       </section>
 
       <section
+        aria-labelledby="site-photos-title"
+        className="flex flex-col gap-4"
+      >
+        <h2 id="site-photos-title" className="text-xl font-semibold">
+          Fotografias do espaço
+        </h2>
+        <p className="text-muted text-sm">
+          Aparecem na página inicial ou na página de uma especialidade. Nunca
+          com clientes. As fotografias da equipa ficam em «Equipa no site», mais
+          abaixo. Não se apagam: esconde-se a que já não se quer.
+        </p>
+        <SitePhotosEditor
+          rows={(photos ?? [])
+            .filter((p) => p.kind === "space")
+            .map((p) => ({
+              id: p.id,
+              alt: p.alt,
+              disciplineId: p.discipline_id,
+              isActive: p.is_active,
+            }))}
+          disciplines={disciplines ?? []}
+        />
+      </section>
+
+      <section
         aria-labelledby="google-reviews-title"
         className="flex flex-col gap-4"
       >
@@ -138,8 +184,8 @@ export default async function SiteSettingsPage() {
           Equipa no site
         </h2>
         <p className="text-muted text-sm">
-          Escolhe quem aparece na secção “A equipa” e a função mostrada. Pede
-          autorização a cada pessoa antes de a mostrar.
+          Escolhe quem aparece na secção “A equipa”, a função mostrada e a
+          fotografia. Pede autorização a cada pessoa antes de a mostrar.
         </p>
         <SiteTeamEditor
           staff={(staff ?? []).map((m) => ({
@@ -147,6 +193,7 @@ export default async function SiteSettingsPage() {
             name: m.full_name,
             show: m.show_on_site,
             title: m.site_title ?? "",
+            photoId: teamPhoto.get(m.id) ?? null,
           }))}
         />
       </section>

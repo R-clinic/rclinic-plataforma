@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { PHOTO_PREFIX } from "@/lib/site/photos";
 import {
   INDEXABLE_PATHS,
   publicSiteUrl,
@@ -15,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         ...INDEXABLE_PATHS.map((p) => (p === "/" ? "/$" : p)),
         SPECIALTY_PREFIX,
         "/brand/",
+        PHOTO_PREFIX,
       ],
       disallow: "/",
     },

@@ -14,6 +14,11 @@ import {
   type PromoInput,
   type SiteInfoInput,
 } from "@/lib/settings/site";
+import {
+  checkPhotoBytes,
+  parseAlt,
+  photoErrorMessage,
+} from "@/lib/site/photos";
 
 type Result = { ok: boolean; message: string };
 const NO_PERMISSION = "Não tens permissão para alterar o site.";
@@ -201,6 +206,150 @@ export async function moveHighlight(input: {
   for (const [i, id] of order.entries()) {
     const { data, error: e } = await supabase
       .from("site_highlights")
+      .update({ sort: i + 1 })
+      .eq("id", id)
+      .select("id");
+    if (e || !data?.length) return { ok: false, message: NO_PERMISSION };
+  }
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return { ok: true, message: "Ordem mudada." };
+}
+
+// --- Fotografias do espaço e da equipa ------------------------------------------------
+
+const DISCIPLINE_ID = /^[a-z0-9_]{1,40}$/;
+
+/**
+ * Acrescenta uma fotografia (já reduzida no navegador). O servidor confirma que é um
+ * JPEG e lê o tamanho verdadeiro. Equipa: exige a autorização da pessoa.
+ */
+export async function addSitePhoto(fd: FormData): Promise<Result> {
+  const kind = fd.get("kind");
+  const file = fd.get("file");
+  if ((kind !== "space" && kind !== "team") || !(file instanceof File))
+    return { ok: false, message: "Escolhe a fotografia." };
+  const alt = parseAlt(fd.get("alt"));
+  if (!alt.ok) return alt;
+  const staffId = str(fd.get("staffId"));
+  const disciplineId = str(fd.get("disciplineId"));
+  if (kind === "team") {
+    if (!isUuid(staffId)) return { ok: false, message: "Pedido inválido." };
+    if (fd.get("consent") !== "1")
+      return {
+        ok: false,
+        message: "Confirma que a pessoa autorizou a fotografia no site.",
+      };
+  } else if (disciplineId && !DISCIPLINE_ID.test(disciplineId)) {
+    return { ok: false, message: "Pedido inválido." };
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const checked = checkPhotoBytes(bytes);
+  if (!checked.ok) return checked;
+  const supabase = await createClient();
+  let sort = 0;
+  if (kind === "space") {
+    const { data: last } = await supabase
+      .from("site_photos")
+      .select("sort")
+      .eq("kind", "space")
+      .order("sort", { ascending: false })
+      .limit(1);
+    sort = (last?.[0]?.sort ?? 0) + 1;
+  }
+  const { error } = await supabase.from("site_photos").insert({
+    kind,
+    alt: alt.alt,
+    sort,
+    staff_id: kind === "team" ? staffId : null,
+    discipline_id: kind === "space" && disciplineId ? disciplineId : null,
+    consent_at: kind === "team" ? new Date().toISOString() : null,
+    width: checked.width,
+    height: checked.height,
+    size_bytes: bytes.length,
+    content: `\\x${Buffer.from(bytes).toString("hex")}`,
+  });
+  if (error) return { ok: false, message: photoErrorMessage(error) };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    message:
+      kind === "team"
+        ? "Fotografia guardada: já aparece no site."
+        : "Fotografia acrescentada ao site.",
+  };
+}
+
+/** Muda a descrição, a página onde aparece ou se está à vista (nunca a imagem). */
+export async function updateSitePhoto(input: {
+  id: string;
+  alt?: string;
+  disciplineId?: string | null;
+  isActive?: boolean;
+}): Promise<Result> {
+  if (!isUuid(input?.id)) return { ok: false, message: "Pedido inválido." };
+  const row: {
+    alt?: string;
+    discipline_id?: string | null;
+    is_active?: boolean;
+  } = {};
+  if (input.alt !== undefined) {
+    const alt = parseAlt(input.alt);
+    if (!alt.ok) return alt;
+    row.alt = alt.alt;
+  }
+  if (input.disciplineId !== undefined) {
+    const d = input.disciplineId || null;
+    if (d !== null && !DISCIPLINE_ID.test(d))
+      return { ok: false, message: "Pedido inválido." };
+    row.discipline_id = d;
+  }
+  if (input.isActive !== undefined) row.is_active = input.isActive === true;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("site_photos")
+    .update(row)
+    .eq("id", input.id)
+    .select("id");
+  if (error) return { ok: false, message: photoErrorMessage(error) };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    message:
+      input.isActive === false
+        ? "Fotografia escondida do site."
+        : input.isActive === true
+          ? "Fotografia de novo no site."
+          : "Guardado.",
+  };
+}
+
+/** Sobe ou desce uma fotografia do espaço. */
+export async function moveSitePhoto(input: {
+  id: string;
+  dir: -1 | 1;
+}): Promise<Result> {
+  if (!isUuid(input?.id) || (input.dir !== -1 && input.dir !== 1))
+    return { ok: false, message: "Pedido inválido." };
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("site_photos")
+    .select("id")
+    .eq("kind", "space")
+    .order("sort")
+    .order("created_at");
+  if (error || !rows) return { ok: false, message: "Não foi possível mudar." };
+  const order = moveInList(
+    rows.map((r) => r.id),
+    input.id,
+    input.dir,
+  );
+  for (const [i, id] of order.entries()) {
+    const { data, error: e } = await supabase
+      .from("site_photos")
       .update({ sort: i + 1 })
       .eq("id", id)
       .select("id");

@@ -7,6 +7,11 @@ import {
 } from "@/components/site/SiteChrome";
 import { GoogleReviews } from "@/components/site/GoogleReviews";
 import { loadSite } from "@/lib/site/data";
+import {
+  HeroPhoto,
+  PhotoGallery,
+  TeamCards,
+} from "@/components/site/SitePhotos";
 import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
 import {
   DISCIPLINE_TEXT,
@@ -27,8 +32,18 @@ const card = "flex flex-col gap-2.5 rounded-[22px] bg-white p-6 shadow-card";
 
 export default async function HomePage() {
   const data = await loadSite();
-  const { site, promotions, team, disciplines, highlights, googleReviews } =
-    data;
+  const {
+    site,
+    promotions,
+    team,
+    disciplines,
+    highlights,
+    googleReviews,
+    photos,
+  } = data;
+  // Fotografias da página inicial (as das especialidades vão para as páginas delas).
+  const homePhotos = photos.filter((p) => !p.slug);
+  const [hero, ...gallery] = homePhotos;
   const phone = formatPhonePt(site.phone);
   // Secções alternam branco / cinzento pela ordem em que aparecem.
   let n = 0;
@@ -88,15 +103,19 @@ export default async function HomePage() {
               ) : null}
             </div>
             <div className="flex min-w-0 flex-[1_1_340px] items-center justify-center">
-              <div className="shadow-card flex aspect-square w-full max-w-[340px] items-center justify-center rounded-full bg-white p-12">
-                {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
-                <img
-                  src="/brand/logo-vertical.svg"
-                  alt=""
-                  aria-hidden="true"
-                  className="h-auto w-full max-w-[200px]"
-                />
-              </div>
+              {hero ? (
+                <HeroPhoto photo={hero} />
+              ) : (
+                <div className="shadow-card flex aspect-square w-full max-w-[340px] items-center justify-center rounded-full bg-white p-12">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
+                  <img
+                    src="/brand/logo-vertical.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="h-auto w-full max-w-[200px]"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -227,6 +246,7 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+          <PhotoGallery photos={gallery} />
         </Section>
 
         <Section label="Marcar é simples" tone={tone()}>
@@ -292,19 +312,7 @@ export default async function HomePage() {
             label="A equipa"
           >
             <h2 className="text-brand m-0 text-4xl font-bold">A equipa</h2>
-            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 p-0">
-              {team.map((t) => (
-                <li
-                  key={t.name}
-                  className="shadow-card flex flex-col gap-1.5 rounded-[22px] bg-white p-5"
-                >
-                  <span className="text-brand text-lg font-bold">{t.name}</span>
-                  <span className="text-sm text-[#4a5b6b]">
-                    {t.title ?? t.specialties.join(", ")}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <TeamCards people={team} />
           </Section>
         ) : null}
       </main>

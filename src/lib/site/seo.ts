@@ -1,3 +1,4 @@
+import { photoUrl } from "./photos";
 import type { Metadata } from "next";
 import { clean } from "@/lib/supabase/env";
 import { publicSiteUrl } from "./hosts";
@@ -63,6 +64,8 @@ export type JsonLdInput = {
     mapsUrl: string | null;
   };
   disciplines: { id: string; name: string; slug: string | null }[];
+  /** Fotografias do espaço (as da página inicial entram como imagens da clínica). */
+  photos?: { id: string; slug: string | null }[];
 };
 
 /**
@@ -81,7 +84,13 @@ export function clinicJsonLd(
     name: "Rclinic",
     url: `${base}/`,
     logo: `${base}/brand/logo-vertical.svg`,
-    image: `${base}${SHARE_IMAGE}`,
+    image: [
+      ...(d.photos ?? [])
+        .filter((p) => !p.slug)
+        .slice(0, 3)
+        .map((p) => `${base}${photoUrl(p.id)}`),
+      `${base}${SHARE_IMAGE}`,
+    ],
   };
   if (s.phone) out.telephone = s.phone;
   if (s.email) out.email = s.email;

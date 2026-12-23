@@ -161,7 +161,8 @@ function redirectToLogin(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Tudo menos ficheiros estáticos e ícones
-    "/((?!_next/static|_next/image|icons/|brand/|icon.svg|apple-icon.png|manifest.webmanifest|favicon.ico).*)",
+    // Tudo menos ficheiros estáticos, ícones e fotografias do site (servem em qualquer
+    // endereço e ficam em cache: sem sessão nem cookies)
+    "/((?!_next/static|_next/image|icons/|brand/|fotos/|icon.svg|apple-icon.png|manifest.webmanifest|favicon.ico).*)",
   ],
 };
