@@ -533,7 +533,7 @@ Um pedido de cada vez:
 - [x] 1. Registo de auditoria (Definições → Dados, só o administrador): quem abriu ou mudou fichas, marcações,
       pagamentos e definições, e quando; filtros por pessoa, cliente, datas e tipo; exportar; na ficha do cliente,
       «Mais» → «Quem abriu ou mudou esta ficha». Só nomes de campos, nunca valores.
-- [ ] 2. Área de cliente: pagamentos feitos e faturas-recibo para descarregar.
+- [x] 2. Área de cliente: pagamentos feitos e faturas-recibo para descarregar (menu «Pagamentos» sempre à vista).
 - [ ] 3. Fecho de caixa do dia (contar o dinheiro, comparar com o registado, diferença com motivo).
 - [ ] 4. Venda a meio (rascunho) na Caixa.
 - [ ] 6. Exportar os dados de um cliente (pedido de acesso/portabilidade).

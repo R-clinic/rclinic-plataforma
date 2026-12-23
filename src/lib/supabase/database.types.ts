@@ -5305,6 +5305,13 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      portal_invoice_pdf: {
+        Args: { p_invoice: string };
+        Returns: {
+          company_id: number;
+          document_id: number;
+        }[];
+      };
       portal_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       portal_me: {
         Args: Record<PropertyKey, never>;
@@ -5345,6 +5352,21 @@ export type Database = {
       };
       portal_packs: { Args: Record<PropertyKey, never>; Returns: Json };
       portal_payables: { Args: Record<PropertyKey, never>; Returns: Json };
+      portal_payment_history: {
+        Args: { p_limit?: number };
+        Returns: {
+          amount_cents: number;
+          invoice_id: string;
+          invoice_number: string;
+          invoice_pdf: boolean;
+          kind: Database["public"]["Enums"]["payment_kind"];
+          label: string;
+          method: Database["public"]["Enums"]["payment_method"];
+          paid_on: string;
+          payment_id: string;
+          period_month: string;
+        }[];
+      };
       portal_payment_start: {
         Args: { p_keys: string[]; p_method: string; p_provider: string };
         Returns: Json;

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { historyItem, type HistoryItem, type HistoryRow } from "./history";
 import {
   parseBookingPayInfo,
   parseOnlinePayment,
@@ -43,12 +44,6 @@ export async function loadBookingPayInfo(): Promise<BookingPayInfo | null> {
   const { data, error } = await supabase.rpc("portal_booking_pay_info");
   if (error || !data) return null;
   return parseBookingPayInfo(data);
-}
-
-export async function portalPaymentsOpen(): Promise<boolean> {
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("portal_online_payments_open");
-  return data === true;
 }
 
 export type StaffRequest = {
@@ -140,4 +135,14 @@ export async function loadOnlinePayments(
       },
     ];
   });
+}
+
+/** Área de cliente: os pagamentos feitos (na clínica ou online) e a fatura-recibo de cada um. */
+export async function loadPortalPaymentHistory(): Promise<HistoryItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("portal_payment_history", {
+    p_limit: 50,
+  });
+  if (error || !data) return [];
+  return (data as unknown as HistoryRow[]).map(historyItem);
 }

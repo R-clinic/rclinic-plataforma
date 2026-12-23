@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { clientSignOutAction } from "@/app/cliente/actions";
-import { portalPaymentsOpen } from "@/lib/payments/queries";
 import { getPortalSession } from "@/lib/portal/session";
 
 /** Área de cliente: exige sessão de cliente (a equipa usa a sua própria área). */
@@ -13,7 +12,6 @@ export default async function ClientAreaLayout({
 }) {
   const session = await getPortalSession();
   if (session.state === "anonymous") redirect("/cliente/entrar");
-  const payments = session.state === "ok" && (await portalPaymentsOpen());
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -36,9 +34,7 @@ export default async function ClientAreaLayout({
             <Link href="/cliente">As minhas marcações</Link>
             <Link href="/cliente/marcar">Marcar</Link>
             <Link href="/cliente/pilates">Pilates</Link>
-            {payments ? (
-              <Link href="/cliente/pagamentos">Pagamentos</Link>
-            ) : null}
+            <Link href="/cliente/pagamentos">Pagamentos</Link>
             <Link href="/cliente/exercicios">Exercícios</Link>
             <Link href="/cliente/preferencias">Preferências</Link>
           </nav>
