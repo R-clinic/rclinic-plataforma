@@ -1,3 +1,4 @@
+import type { SiteClosure } from "./closures";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -63,6 +64,8 @@ export type SiteData = {
   pilatesClasses: SiteClass[];
   /** Seguros e subsistemas marcados para o site (sem convenção: reembolso). */
   insurers: { name: string; kind: string }[];
+  /** Dias fechados dos próximos 21 dias (aviso no topo). */
+  closures: SiteClosure[];
   /** Secção «O que dizem de nós» ligada (Definições → Site); as avaliações leem-se à parte. */
   googleReviews: boolean;
 };
@@ -95,6 +98,7 @@ export async function loadSite(): Promise<SiteData> {
     faqs,
     classes,
     insurers,
+    closures,
   ] = await Promise.all([
     supabase.rpc("site_info"),
     supabase.rpc("site_current_promotions"),
@@ -106,6 +110,7 @@ export async function loadSite(): Promise<SiteData> {
     supabase.rpc("site_faqs"),
     supabase.rpc("site_pilates_classes"),
     supabase.rpc("site_insurers"),
+    supabase.rpc("site_closures"),
   ]);
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
   const failed = [
@@ -119,6 +124,7 @@ export async function loadSite(): Promise<SiteData> {
     faqs,
     classes,
     insurers,
+    closures,
   ].find((r) => r.error);
   if (failed?.error)
     throw new Error(
@@ -168,6 +174,7 @@ export async function loadSite(): Promise<SiteData> {
       startsOn: c.starts_on,
     })),
     insurers: insurers.data ?? [],
+    closures: closures.data ?? [],
     googleReviews: typeof reviews.data === "string" && reviews.data !== "",
   };
 }
@@ -195,6 +202,7 @@ function emptySite(): SiteData {
     faqs: [],
     pilatesClasses: [],
     insurers: [],
+    closures: [],
     googleReviews: false,
   };
 }

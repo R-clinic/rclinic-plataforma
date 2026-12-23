@@ -5940,6 +5940,13 @@ export type Database = {
         Args: { p_hours: Json; p_staff_id: string };
         Returns: undefined;
       };
+      site_closures: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          day: string;
+          holiday: boolean;
+        }[];
+      };
       site_current_promotions: {
         Args: Record<PropertyKey, never>;
         Returns: {
