@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(106);
+select plan(107);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -14,7 +14,7 @@ select results_eq(
             ('payment_request_payment(text,uuid)'), ('payment_request_start(text,text,text)'),
             ('payment_request_view(text)'), ('portal_is_open()'),
             ('reminder_reply_info(text)'), ('reminder_reply(text,text)'),
-            ('site_closures()'), ('site_current_promotions()'), ('site_disciplines()'), ('site_faqs()'), ('site_google_reviews()'),
+            ('site_callback_request(text,text,text,text,boolean)'), ('site_closures()'), ('site_current_promotions()'), ('site_disciplines()'), ('site_faqs()'), ('site_google_reviews()'),
             ('site_highlights()'), ('site_info()'), ('site_insurers()'), ('site_next_slot(text)'), ('site_photo_file(uuid)'), ('site_photos()'), ('site_pilates_classes()'), ('site_team()'),
             ('survey_answer(text,jsonb)'), ('survey_info(text)') $$,
   'anónimos só chamam as funções do site, portal_is_open, o calendário pessoal (link), "deixar de receber", o link do pedido de pagamento, o do lembrete e o do inquérito'
@@ -68,6 +68,7 @@ select throws_ok($$ select * from public.pilates_ensure_sessions() $$, '42501', 
 select throws_ok($$ select public.set_my_pin('2468') $$, '42501', null, 'set_my_pin');
 select throws_ok($$ select public.log_client_view('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'log_client_view');
 select throws_ok($$ select public.set_staff_site(gen_random_uuid(), true, 'x', 'y') $$, '42501', null, 'set_staff_site');
+select throws_ok($$ select public.callback_request_set(gen_random_uuid(), 'called') $$, '42501', null, 'callback_request_set');
 select throws_ok($$ select * from public.leave_document_get(gen_random_uuid()) $$, '42501', null, 'leave_document_get');
 select throws_ok($$ select public.report_activity(current_date, current_date) $$, '42501', null, 'report_activity');
 select throws_ok($$ select public.report_finance(current_date, current_date) $$, '42501', null, 'report_finance');

@@ -1,3 +1,4 @@
+import { CallbackCard } from "@/components/site/CallbackForm";
 import type { Metadata } from "next";
 import {
   appLink,
@@ -94,7 +95,10 @@ export default async function ContactsPage() {
             ) : null}
           </div>
         </Section>
-        <Section tone="grey" label="Informação legal">
+        <Section tone="grey" label="Pedir que lhe liguem">
+          <CallbackCard />
+        </Section>
+        <Section label="Informação legal">
           <div className="flex flex-wrap gap-x-12 gap-y-6 text-[15px] leading-relaxed text-[#33475a]">
             <div className="flex flex-[1_1_320px] flex-col gap-1.5">
               <strong className="text-brand">Informação legal</strong>

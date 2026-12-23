@@ -1,3 +1,4 @@
+import { CallbackCard } from "@/components/site/CallbackForm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -197,6 +198,7 @@ export default async function SpecialtyPage({
               Marcar online
             </a>
           </div>
+          <CallbackCard slug={slug} />
           {others.length ? (
             <nav
               aria-label="Outras especialidades"
