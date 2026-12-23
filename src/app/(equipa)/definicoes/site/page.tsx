@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { GoogleReviewsForm } from "@/components/settings/GoogleReviewsForm";
 import { SiteInfoForm } from "@/components/settings/SiteInfoForm";
 import { SiteTeamEditor } from "@/components/settings/SiteTeamEditor";
+import { SiteHighlightsEditor } from "@/components/settings/SiteHighlightsEditor";
 import { getStaffSession } from "@/lib/auth/staff";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -19,14 +21,20 @@ export default async function SiteSettingsPage() {
   if (!perms.has("site.manage"))
     return <p>Não tens permissão para mudar o site.</p>;
   const supabase = await createClient();
-  const [{ data: s }, { data: staff }] = await Promise.all([
-    supabase.from("site_settings").select("*").single(),
-    supabase
-      .from("staff_members")
-      .select("id, full_name, show_on_site, site_title")
-      .eq("is_active", true)
-      .order("full_name"),
-  ]);
+  const [{ data: s }, { data: staff }, { data: highlights }] =
+    await Promise.all([
+      supabase.from("site_settings").select("*").single(),
+      supabase
+        .from("staff_members")
+        .select("id, full_name, show_on_site, site_title")
+        .eq("is_active", true)
+        .order("full_name"),
+      supabase
+        .from("site_highlights")
+        .select("id, title, body, is_active")
+        .order("sort")
+        .order("created_at"),
+    ]);
   if (!s) return <p>Não foi possível ler os dados do site.</p>;
   const hosts = hostsFrom(clean(process.env.NEXT_PUBLIC_SITE_URL));
   // Sem domínio próprio (local, pré-visualização) o site está na raiz do mesmo endereço.
@@ -71,6 +79,33 @@ export default async function SiteSettingsPage() {
             ersNumber: s.ers_number ?? "",
             pilatesInfo: s.pilates_info ?? "",
           }}
+        />
+      </section>
+
+      <section
+        aria-labelledby="site-highlights-title"
+        className="flex flex-col gap-4"
+      >
+        <h2 id="site-highlights-title" className="text-xl font-semibold">
+          O que nos distingue
+        </h2>
+        <p className="text-muted text-sm">
+          Pontos curtos na página inicial sobre a forma como a clínica trabalha.
+          Só informação factual, sem promessas de resultados nem comparações com
+          outras clínicas. Os textos de cada especialidade («Em que podemos
+          ajudar» e «Como trabalhamos») mudam-se em{" "}
+          <Link href="/definicoes/servicos" className="font-semibold underline">
+            Serviços → Especialidades
+          </Link>
+          .
+        </p>
+        <SiteHighlightsEditor
+          rows={(highlights ?? []).map((h) => ({
+            id: h.id,
+            title: h.title,
+            body: h.body,
+            isActive: h.is_active,
+          }))}
         />
       </section>
 

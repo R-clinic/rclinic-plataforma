@@ -14,8 +14,8 @@ select results_eq(
             ('payment_request_payment(text,uuid)'), ('payment_request_start(text,text,text)'),
             ('payment_request_view(text)'), ('portal_is_open()'),
             ('reminder_reply_info(text)'), ('reminder_reply(text,text)'),
-            ('site_current_promotions()'), ('site_disciplines()'), ('site_google_reviews()'), ('site_info()'),
-            ('site_team()'),
+            ('site_current_promotions()'), ('site_disciplines()'), ('site_google_reviews()'),
+            ('site_highlights()'), ('site_info()'), ('site_team()'),
             ('survey_answer(text,jsonb)'), ('survey_info(text)') $$,
   'anónimos só chamam as funções do site, portal_is_open, o calendário pessoal (link), "deixar de receber", o link do pedido de pagamento, o do lembrete e o do inquérito'
 );

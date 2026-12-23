@@ -10,6 +10,8 @@ import { bookingDays } from "@/lib/portal/rules";
 import { loadBookingPayInfo } from "@/lib/payments/queries";
 import { isUuid } from "@/lib/agenda/booking";
 import { dateKeyOf } from "@/lib/time/lisbon";
+import { loadSite } from "@/lib/site/data";
+import { SPECIALTY_SLUG } from "@/lib/site/format";
 
 export const metadata: Metadata = { title: "Marcar" };
 export const instant = false;
@@ -26,11 +28,21 @@ export default async function BookPage({
     typeof sp.reagendar === "string" && isUuid(sp.reagendar)
       ? sp.reagendar
       : null;
-  const [services, items, payInfo] = await Promise.all([
+  // Vindo do site («Marcar fisioterapia»): ?especialidade=fisioterapia.
+  const wanted =
+    !reId &&
+    typeof sp.especialidade === "string" &&
+    SPECIALTY_SLUG.test(sp.especialidade)
+      ? sp.especialidade
+      : null;
+  const [services, items, payInfo, site] = await Promise.all([
     portalServices(),
     reId ? myAppointments() : [],
     reId ? null : loadBookingPayInfo(),
+    wanted ? loadSite() : null,
   ]);
+  const discipline =
+    site?.disciplines.find((d) => d.slug === wanted)?.name ?? null;
 
   let reschedule: { id: string; serviceId: string; label: string } | undefined;
   if (reId) {
@@ -64,6 +76,7 @@ export default async function BookPage({
         days={bookingDays(dateKeyOf(new Date()), 60)}
         reschedule={reschedule}
         payInfo={payInfo}
+        discipline={discipline}
       />
     </>
   );

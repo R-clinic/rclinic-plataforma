@@ -1,3 +1,7 @@
+import { cookies } from "next/headers";
+import { BOOKING_COOKIE, bookingCookieValue } from "@/lib/site/booking-cookie";
+import { loadSite } from "@/lib/site/data";
+import { bookingPath } from "@/lib/site/format";
 import { formatDateKey, formatShortDateTime } from "@/lib/time/format";
 import { dateKeyOf } from "@/lib/time/lisbon";
 import { portalPackNotice } from "@/lib/billing/pack-alerts";
@@ -105,6 +109,14 @@ export default async function ClientHomePage() {
       today,
     );
   const pendingQ = questionnaires.filter((q) => !q.reviewed);
+  // Veio do site com uma especialidade escolhida e teve de entrar primeiro.
+  const fromSite = bookingCookieValue(
+    (await cookies()).get(BOOKING_COOKIE)?.value,
+  );
+  const fromSiteName = fromSite
+    ? ((await loadSite()).disciplines.find((d) => d.slug === fromSite)?.name ??
+      null)
+    : null;
   const open = session.isOpen;
   const firstName = session.me.fullName.split(" ")[0];
 
@@ -121,6 +133,22 @@ export default async function ClientHomePage() {
           </Link>
         ) : null}
       </div>
+      {open && fromSite && fromSiteName ? (
+        <p
+          data-testid="continue-booking"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f1f4f8] p-3 text-sm"
+        >
+          <span>
+            Estava a marcar <strong>{fromSiteName.toLowerCase()}</strong>.
+          </span>
+          <Link
+            href={bookingPath(fromSite)}
+            className="font-semibold text-[#083050] underline"
+          >
+            Continuar a marcar
+          </Link>
+        </p>
+      ) : null}
       {!open ? (
         <p className="rounded-xl bg-[#fbf6ec] p-3 text-sm">
           As marcações online estão em pausa. Para marcar, liga para a clínica.

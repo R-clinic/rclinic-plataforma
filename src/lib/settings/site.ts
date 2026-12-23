@@ -150,3 +150,31 @@ export function parseGoogleReviews(v: { enabled: boolean; placeId: string }):
     row: { google_reviews_enabled: v.enabled, google_place_id: placeId },
   };
 }
+
+/** «O que nos distingue» (página inicial do site). */
+export type HighlightInput = { title: string; body: string; isActive: boolean };
+
+export function parseHighlight(v: HighlightInput):
+  | {
+      ok: true;
+      row: { title: string; body: string; is_active: boolean };
+    }
+  | { ok: false; message: string } {
+  const title = v.title.trim().replace(/\s+/g, " ");
+  if (title.length < 2 || title.length > 80)
+    return { ok: false, message: "Título entre 2 e 80 caracteres." };
+  const body = v.body.trim().replace(/[ \t]+/g, " ");
+  if (body.length < 2 || body.length > 500)
+    return { ok: false, message: "Texto entre 2 e 500 caracteres." };
+  return { ok: true, row: { title, body, is_active: v.isActive } };
+}
+
+/** Nova ordem depois de subir/descer um ponto (lista de ids pela ordem a gravar). */
+export function moveInList(ids: string[], id: string, dir: -1 | 1): string[] {
+  const i = ids.indexOf(id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return ids;
+  const out = [...ids];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}

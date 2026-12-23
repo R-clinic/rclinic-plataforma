@@ -1511,6 +1511,9 @@ export type Database = {
           is_active: boolean;
           name: string;
           short_label: string;
+          site_approach: string | null;
+          site_for_whom: string | null;
+          site_slug: string | null;
           sort: number;
         };
         ComputedFields: never;
@@ -1521,6 +1524,9 @@ export type Database = {
           is_active?: boolean;
           name: string;
           short_label: string;
+          site_approach?: string | null;
+          site_for_whom?: string | null;
+          site_slug?: string | null;
           sort?: number;
         };
         Update: {
@@ -1530,6 +1536,9 @@ export type Database = {
           is_active?: boolean;
           name?: string;
           short_label?: string;
+          site_approach?: string | null;
+          site_for_whom?: string | null;
+          site_slug?: string | null;
           sort?: number;
         };
         Relationships: [];
@@ -3739,6 +3748,37 @@ export type Database = {
           },
         ];
       };
+      site_highlights: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          sort: number;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          sort?: number;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          sort?: number;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       site_promotions: {
         Row: {
           body: string | null;
@@ -5777,15 +5817,26 @@ export type Database = {
       site_disciplines: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          approach: string;
           description: string;
+          for_whom: string;
           id: string;
           name: string;
           short_label: string;
+          slug: string;
         }[];
       };
       site_google_reviews: {
         Args: Record<PropertyKey, never>;
         Returns: string;
+      };
+      site_highlights: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          body: string;
+          id: string;
+          title: string;
+        }[];
       };
       site_info: {
         Args: Record<PropertyKey, never>;

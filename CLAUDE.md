@@ -82,7 +82,7 @@ src/app/(equipa)/    área da equipa (o layout exige 2.º fator e pertencer à e
 src/app/cliente/     portal do cliente: entrar, criar conta, recuperar; (area)/ marcações e marcar
 src/app/(equipa)/ponto/  picar o ponto (aparelho da clínica) e /ponto/meu (o meu ponto, PIN, férias)
 src/app/(equipa)/rh/     RH: ponto de todos, férias e ausências, resumo do mês (+ CSV), comprovativos
-src/app/page.tsx, pilates/, contactos/   site da clínica (rclinicvagos.pt); componentes em src/components/site/
+src/app/page.tsx, pilates/, contactos/, especialidades/[slug]/   site da clínica (rclinicvagos.pt); componentes em src/components/site/
 src/app/(equipa)/definicoes/site/        dados do site e equipa visível; promoções em definicoes/promocoes/ (`site.manage`)
 src/app/(equipa)/aulas/   Pilates da equipa (menu "Pilates"; `/pilates` é a página do site): semana, aula,
                          turmas, mensalidades, acerto anual
@@ -269,6 +269,19 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   **Cache**: `loadSite()` usa `"use cache"` + `cacheTag(SITE_CACHE_TAG)` (1 h) com `createPublicClient()`;
   quem muda dados que o site mostra chama `updateTag(SITE_CACHE_TAG)` (Definições → Site, equipa).
   Testes do site criam dados pela página (escrever na BD por fora não limpa a cache).
+- **Páginas das especialidades e «O que nos distingue»** (2026-12-23, `20270201090000_site_specialties.sql`):
+  `disciplines.site_slug` (endereço `/especialidades/<slug>`, dado pelo trigger a partir do nome e **não muda** com o
+  nome; o Pilates usa `/pilates`), `site_for_whom` («Em que podemos ajudar») e `site_approach` («Como trabalhamos»,
+  linha em branco = parágrafo), editáveis em Definições → Serviços → Especialidades; `site_disciplines()` devolve-os.
+  `site_highlights` (Definições → Site, `site.manage`; desligar, nunca apagar) → `site_highlights()` (anon) na página
+  inicial. Página `src/app/especialidades/[slug]/page.tsx` (endereço desconhecido = «Página não encontrada» com
+  `noindex`, código 200 por causa do streaming). **Marcar com a especialidade**: `bookingPath(slug)` →
+  `/cliente/marcar?especialidade=` (o `BookingWizard` mostra só os serviços dela, «Ver todos os serviços»); sem sessão
+  o `proxy.ts` guarda o endereço no cookie `rc_marcar` (30 min, só o endereço) e a área de cliente mostra
+  «Continuar a marcar» (`continue-booking`); apaga-se ao abrir a página de marcar com sessão. **Google/WhatsApp**:
+  `pageMetadata` (título, canonical, Open Graph com `/brand/partilha.png` 1200×630) e `ClinicJsonLd` (schema.org
+  `MedicalClinic`, só o que está preenchido) em `src/lib/site/seo.ts`; o mapa do site inclui as especialidades.
+  Textos só factuais (dúvidas 24–25).
 - **Avaliações do Google no site** (2026-12-22, `20270113090000_google_reviews.sql`): `site_settings.google_place_id` +
   `google_reviews_enabled` (desligado; ligar exige o Place ID; Definições → Site, `GoogleReviewsForm`). A página inicial
   mostra «O que dizem de nós» (`GoogleReviews`) só com `site_google_reviews()` (anon); as avaliações pedem-se a
@@ -741,7 +754,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   `cash_closing_info(dia)` (também `reports.billing`): totais do dia, fundo sugerido (o que ficou no último fecho), fechos do
   dia e dos últimos 30 dias com «Mudou depois do fecho» (pagamentos em dinheiro registados/anulados depois). Contas e
   textos em `src/lib/billing/cash-closing.ts` (`sumDenominations` para contar notas e moedas no `CashClosingForm`).
-- **Venda a meio** (2026-12-23, `20270124090000_sale_drafts.sql`, `payments.manage`): «Guardar para depois» no `SaleDialog`
+- **Venda a meio** (2026-12-23, `20270202090000_sale_drafts.sql`, `payments.manage`): «Guardar para depois» no `SaleDialog`
   → `sale_draft_save(cliente, linhas, forma)` (uma aberta por cliente: guardar outra vez substitui; linhas como estavam
   escritas, `draftLines`, ≤ 20) em `sale_drafts`; nada de dinheiro muda. A Caixa mostra «Vendas a meio» (`SaleDrafts`,
   `sale_drafts_open()`), «Continuar» abre a venda já montada (`resumeDraft`, `restoreDraft` em `src/lib/billing/sale.ts`:
@@ -892,6 +905,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
 | 2026-12-23 | **Pagamentos feitos na área de cliente** (2.ª das novas melhorias): o cliente vê o que pagou (na clínica e online), quando, como e quanto, e descarrega as faturas-recibo emitidas no Moloni; as registadas à mão mostram o número («peça uma cópia na receção»). Notas internas nunca aparecem.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 2026-12-23 | **Fecho de caixa do dia** (3.ª das novas melhorias): na Caixa, «Fecho de caixa» mostra o recebido no dia por forma de pagamento; a receção escreve o fundo, conta o dinheiro (pode contar nota a nota) e vê se está certo, se sobra ou falta; uma diferença pede sempre o motivo. Corrigir = fechar outra vez (o anterior fica guardado); avisa quando os pagamentos mudam depois do fecho.                                                                                                                                                                                                                                                                                                                                                          |
 | 2026-12-23 | **Venda a meio na Caixa** (4.ª das novas melhorias): «Guardar para depois» na venda deixa-a guardada (noutro computador também); a Caixa mostra «Vendas a meio» com quem guardou e quando, e «Continuar» volta a abri-la com as mesmas linhas. Uma por cliente; descartar não apaga.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-12-23 | **Melhorar o site** (pedido do Rodrigo, «sim quero» às 7 ideias + uma secção sobre o que nos distingue), em 3 pedidos. 1.º: uma página por especialidade com «Em que podemos ajudar» e «Como trabalhamos», «O que nos distingue» na página inicial (editáveis nas Definições; textos propostos à espera das notas do Rodrigo), «Marcar» já com a especialidade e aparecer melhor no Google e no WhatsApp. 2.º: fotografias. 3.º: perguntas frequentes, turmas de Pilates com lugares, seguros.                                                                                                                                                                                                                                                       |
 
 ## Pendentes (precisam do Rodrigo)
 

@@ -39,7 +39,15 @@ export type SiteData = {
     name: string;
     short_label: string;
     description: string | null;
+    /** Endereço da página (/especialidades/<slug>); o Pilates usa /pilates. */
+    slug: string | null;
+    /** «Em que podemos ajudar». */
+    for_whom: string | null;
+    /** «Como trabalhamos». */
+    approach: string | null;
   }[];
+  /** «O que nos distingue» (Definições → Site). */
+  highlights: { id: string; title: string; body: string }[];
   /** Secção «O que dizem de nós» ligada (Definições → Site); as avaliações leem-se à parte. */
   googleReviews: boolean;
 };
@@ -53,15 +61,17 @@ export async function loadSite(): Promise<SiteData> {
     return emptySite();
   }
   const supabase = createPublicClient();
-  const [info, promos, team, disciplines, reviews] = await Promise.all([
-    supabase.rpc("site_info"),
-    supabase.rpc("site_current_promotions"),
-    supabase.rpc("site_team"),
-    supabase.rpc("site_disciplines"),
-    supabase.rpc("site_google_reviews"),
-  ]);
+  const [info, promos, team, disciplines, reviews, highlights] =
+    await Promise.all([
+      supabase.rpc("site_info"),
+      supabase.rpc("site_current_promotions"),
+      supabase.rpc("site_team"),
+      supabase.rpc("site_disciplines"),
+      supabase.rpc("site_google_reviews"),
+      supabase.rpc("site_highlights"),
+    ]);
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
-  const failed = [info, promos, team, disciplines, reviews].find(
+  const failed = [info, promos, team, disciplines, reviews, highlights].find(
     (r) => r.error,
   );
   if (failed?.error)
@@ -96,6 +106,7 @@ export async function loadSite(): Promise<SiteData> {
       specialties: t.specialties ?? [],
     })),
     disciplines: disciplines.data ?? [],
+    highlights: highlights.data ?? [],
     googleReviews: typeof reviews.data === "string" && reviews.data !== "",
   };
 }
@@ -118,6 +129,7 @@ function emptySite(): SiteData {
     promotions: [],
     team: [],
     disciplines: [],
+    highlights: [],
     googleReviews: false,
   };
 }

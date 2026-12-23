@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseGoogleReviews, parsePromo, parseSiteInfo } from "./site";
+import {
+  moveInList,
+  parseGoogleReviews,
+  parseHighlight,
+  parsePromo,
+  parseSiteInfo,
+} from "./site";
 
 const empty = {
   address: "",
@@ -99,5 +105,33 @@ describe("parseGoogleReviews", () => {
       ok: true,
       row: { google_reviews_enabled: false, google_place_id: null },
     });
+  });
+});
+
+describe("O que nos distingue", () => {
+  it("título e texto arrumados", () => {
+    const r = parseHighlight({
+      title: "  Avaliar   antes ",
+      body: " Começa  por uma avaliação. ",
+      isActive: true,
+    });
+    expect(r.ok && r.row).toEqual({
+      title: "Avaliar antes",
+      body: "Começa por uma avaliação.",
+      is_active: true,
+    });
+  });
+  it("vazio ou comprido demais é recusado", () => {
+    expect(parseHighlight({ title: "", body: "ab", isActive: true }).ok).toBe(
+      false,
+    );
+    expect(
+      parseHighlight({ title: "Ok", body: "x".repeat(501), isActive: true }).ok,
+    ).toBe(false);
+  });
+  it("subir e descer na lista", () => {
+    expect(moveInList(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
+    expect(moveInList(["a", "b", "c"], "c", 1)).toEqual(["a", "b", "c"]);
+    expect(moveInList(["a", "b"], "x", 1)).toEqual(["a", "b"]);
   });
 });
