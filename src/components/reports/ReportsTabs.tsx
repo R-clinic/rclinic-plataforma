@@ -26,6 +26,12 @@ const TABS = [
     perm: "reports.view",
   },
   {
+    id: "site",
+    href: "/relatorios/site",
+    label: "Site",
+    perm: "reports.view",
+  },
+  {
     id: "margens",
     href: "/relatorios/margens",
     label: "Margens",

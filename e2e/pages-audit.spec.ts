@@ -80,6 +80,8 @@ const STATIC = [
   "/relatorios",
   "/relatorios/inquerito",
   "/relatorios/inquerito?periodo=ano",
+  "/relatorios/site",
+  "/relatorios/site?periodo=ano",
   "/relatorios/ocupacao",
   "/relatorios/ocupacao?periodo=ano",
   "/relatorios/financeiro",

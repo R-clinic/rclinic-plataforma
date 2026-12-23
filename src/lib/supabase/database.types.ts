@@ -4126,6 +4126,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      site_visits: {
+        Row: {
+          day: string;
+          device: string;
+          hits: number;
+          kind: string;
+          path: string;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          device: string;
+          hits?: number;
+          kind: string;
+          path: string;
+          source: string;
+        };
+        Update: {
+          day?: string;
+          device?: string;
+          hits?: number;
+          kind?: string;
+          path?: string;
+          source?: string;
+        };
+        Relationships: [];
+      };
       staff_costs: {
         Row: {
           amount_cents: number;
@@ -6214,6 +6242,19 @@ export type Database = {
           specialties: string[];
           title: string;
         }[];
+      };
+      site_visit_add: {
+        Args: {
+          p_device: string;
+          p_kind: string;
+          p_path: string;
+          p_source: string;
+        };
+        Returns: undefined;
+      };
+      site_visit_stats: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
       };
       staff_cost_set: {
         Args: {

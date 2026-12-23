@@ -18,6 +18,7 @@ const SHARED_PATHS = [
   "/privacidade",
   "/api/saude",
   "/api/erros",
+  "/api/visita",
   "/api/avaliacoes",
   "/robots.txt",
   "/sitemap.xml",
