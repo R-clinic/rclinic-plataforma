@@ -35,6 +35,11 @@ export default async function BookPage({
     SPECIALTY_SLUG.test(sp.especialidade)
       ? sp.especialidade
       : null;
+  // «Marcar com …» na página da especialidade: ?profissional=<id>.
+  const wantedStaff =
+    wanted && typeof sp.profissional === "string" && isUuid(sp.profissional)
+      ? sp.profissional
+      : null;
   const [services, items, payInfo, site] = await Promise.all([
     portalServices(),
     reId ? myAppointments() : [],
@@ -77,6 +82,7 @@ export default async function BookPage({
         reschedule={reschedule}
         payInfo={payInfo}
         discipline={discipline}
+        preferredStaff={discipline ? wantedStaff : null}
       />
     </>
   );

@@ -41,6 +41,10 @@ export type SiteData = {
     specialties: string[];
     /** Fotografia da pessoa (se houver e estiver autorizada). */
     photoId: string | null;
+    /** Apresentação curta (Definições → Site). */
+    bio: string | null;
+    /** Só para quem se marca online: «Marcar com …» abre a marcação já com a pessoa. */
+    bookingStaff: string | null;
   }[];
   disciplines: {
     id: string;
@@ -157,6 +161,8 @@ export async function loadSite(): Promise<SiteData> {
       title: t.title,
       specialties: t.specialties ?? [],
       photoId: t.photo_id ?? null,
+      bio: t.bio ?? null,
+      bookingStaff: t.booking_staff ?? null,
     })),
     disciplines: disciplines.data ?? [],
     highlights: highlights.data ?? [],

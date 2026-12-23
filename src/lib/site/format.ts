@@ -50,8 +50,14 @@ export function paragraphs(text: string | null | undefined): string[] {
  * «Marcar» com a especialidade já escolhida: a área de cliente mostra logo os serviços dela.
  * O Pilates marca-se na área de cliente própria (aulas), por isso vai para a entrada.
  */
-export function bookingPath(slug: string | null): string {
+export function bookingPath(
+  slug: string | null,
+  staffId?: string | null,
+): string {
   if (!slug || slug === "pilates" || !SPECIALTY_SLUG.test(slug))
     return "/cliente";
-  return `/cliente/marcar?especialidade=${slug}`;
+  const staff = staffId && UUID.test(staffId) ? `&profissional=${staffId}` : "";
+  return `/cliente/marcar?especialidade=${slug}${staff}`;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

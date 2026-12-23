@@ -100,3 +100,78 @@ export function TeamCards({ people }: { people: SiteData["team"] }) {
     </ul>
   );
 }
+
+/**
+ * Profissionais dentro da página de uma especialidade: fotografia, função, apresentação e
+ * «Marcar com …» (só quem se marca online; abre a marcação já com a pessoa escolhida).
+ */
+export function ProfessionalCards({
+  people,
+  bookHref,
+}: {
+  people: SiteData["team"];
+  bookHref: (staffId: string) => string;
+}) {
+  return (
+    <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 md:grid-cols-2">
+      {people.map((t) => (
+        <li
+          key={t.name}
+          data-testid="professional-card"
+          className="shadow-card flex flex-col gap-4 rounded-[22px] bg-white p-6 sm:p-7"
+        >
+          <div className="flex items-center gap-4">
+            {t.photoId ? (
+              // eslint-disable-next-line @next/next/no-img-element -- já reduzida ao guardar
+              <img
+                src={photoUrl(t.photoId)}
+                alt={`Fotografia de ${t.name}`}
+                width={88}
+                height={88}
+                loading="lazy"
+                decoding="async"
+                className="size-22 shrink-0 rounded-full bg-[#e9e5dc] object-cover shadow-[0_0_0_3px_#ffffff,0_0_0_4.5px_#c89d56]"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="text-brand flex size-22 shrink-0 items-center justify-center rounded-full bg-[#f1f4f8] text-2xl font-bold"
+              >
+                {initials(t.name)}
+              </span>
+            )}
+            <span className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-brand m-0 text-xl font-bold">{t.name}</h3>
+              <span className="text-sm text-[#4a5b6b]">
+                {t.title ?? t.specialties.join(", ")}
+              </span>
+            </span>
+          </div>
+          {t.bio
+            ? t.bio
+                .split(/\n\s*\n/)
+                .map((p) => p.trim())
+                .filter(Boolean)
+                .map((p) => (
+                  <p
+                    key={p}
+                    className="m-0 text-base leading-relaxed whitespace-pre-line text-[#33475a]"
+                  >
+                    {p}
+                  </p>
+                ))
+            : null}
+          {t.bookingStaff ? (
+            <a
+              href={bookHref(t.bookingStaff)}
+              data-testid="book-with"
+              className="text-brand mt-auto inline-flex min-h-12 items-center self-start rounded-[14px] bg-[#f1f4f8] px-5 text-base font-bold"
+            >
+              Marcar com {t.name.split(" ")[0]}
+            </a>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}

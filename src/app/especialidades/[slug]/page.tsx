@@ -9,7 +9,7 @@ import {
   SiteHeader,
 } from "@/components/site/SiteChrome";
 import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
-import { PhotoGallery, TeamCards } from "@/components/site/SitePhotos";
+import { PhotoGallery, ProfessionalCards } from "@/components/site/SitePhotos";
 import { loadSite, type SiteData } from "@/lib/site/data";
 import {
   bookingPath,
@@ -160,9 +160,14 @@ export default async function SpecialtyPage({
         {people.length ? (
           <Section tone="grey" label={`Quem faz ${d.name.toLowerCase()}`}>
             <h2 className="text-brand m-0 text-3xl font-bold">
-              Quem o acompanha
+              {people.length === 1
+                ? "Quem o acompanha"
+                : `A nossa equipa de ${d.name.toLowerCase()}`}
             </h2>
-            <TeamCards people={people} />
+            <ProfessionalCards
+              people={people}
+              bookHref={(id) => appLink(bookingPath(slug, id))}
+            />
           </Section>
         ) : null}
 

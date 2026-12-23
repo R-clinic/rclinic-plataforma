@@ -4119,6 +4119,7 @@ export type Database = {
           professional_id: string | null;
           role_id: string;
           show_on_site: boolean;
+          site_bio: string | null;
           site_title: string | null;
           updated_at: string;
           user_id: string | null;
@@ -4139,6 +4140,7 @@ export type Database = {
           professional_id?: string | null;
           role_id: string;
           show_on_site?: boolean;
+          site_bio?: string | null;
           site_title?: string | null;
           updated_at?: string;
           user_id?: string | null;
@@ -4158,6 +4160,7 @@ export type Database = {
           professional_id?: string | null;
           role_id?: string;
           show_on_site?: boolean;
+          site_bio?: string | null;
           site_title?: string | null;
           updated_at?: string;
           user_id?: string | null;
@@ -5933,7 +5936,12 @@ export type Database = {
         Returns: undefined;
       };
       set_staff_site: {
-        Args: { p_show: boolean; p_staff: string; p_title: string };
+        Args: {
+          p_bio?: string;
+          p_show: boolean;
+          p_staff: string;
+          p_title: string;
+        };
         Returns: undefined;
       };
       set_working_hours: {
@@ -6047,6 +6055,8 @@ export type Database = {
       site_team: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          bio: string;
+          booking_staff: string;
           name: string;
           photo_id: string;
           specialties: string[];

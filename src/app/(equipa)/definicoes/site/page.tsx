@@ -34,7 +34,9 @@ export default async function SiteSettingsPage() {
     supabase.from("site_settings").select("*").single(),
     supabase
       .from("staff_members")
-      .select("id, full_name, show_on_site, site_title")
+      .select(
+        "id, full_name, show_on_site, site_title, site_bio, online_booking, has_agenda",
+      )
       .eq("is_active", true)
       .order("full_name"),
     supabase
@@ -221,6 +223,8 @@ export default async function SiteSettingsPage() {
             name: m.full_name,
             show: m.show_on_site,
             title: m.site_title ?? "",
+            bio: m.site_bio ?? "",
+            bookable: m.online_booking && m.has_agenda,
             photoId: teamPhoto.get(m.id) ?? null,
           }))}
         />

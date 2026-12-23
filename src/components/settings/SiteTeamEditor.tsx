@@ -14,6 +14,10 @@ type Member = {
   name: string;
   show: boolean;
   title: string;
+  /** Apresentação curta na página da especialidade. */
+  bio: string;
+  /** Pode marcar-se online com esta pessoa («Marcar com …»). */
+  bookable: boolean;
   /** Fotografia à vista (se houver). */
   photoId: string | null;
 };
@@ -153,8 +157,10 @@ function TeamPhoto({ m }: { m: Member }) {
 function Row({ m }: { m: Member }) {
   const [show, setShow] = useState(m.show);
   const [title, setTitle] = useState(m.title);
+  const [bio, setBio] = useState(m.bio);
+  const bioId = useId();
   const { msg, pending, run, clear } = useSave();
-  const changed = show !== m.show || title !== m.title;
+  const changed = show !== m.show || title !== m.title || bio !== m.bio;
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-[#ece9e2] p-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -186,12 +192,33 @@ function Row({ m }: { m: Member }) {
           disabled={pending || !changed}
           className={btnSecondary}
           onClick={() =>
-            run(() => saveStaffSite({ staffId: m.id, show, title }))
+            run(() => saveStaffSite({ staffId: m.id, show, title, bio }))
           }
         >
           Guardar
         </button>
       </div>
+      <label htmlFor={bioId} className="text-sm font-semibold">
+        Apresentação na página da especialidade
+      </label>
+      <textarea
+        id={bioId}
+        rows={3}
+        maxLength={800}
+        placeholder="Ex.: Licenciada em Fisioterapia (2015). Formação em terapia manual."
+        className={inputCls}
+        value={bio}
+        onChange={(e) => {
+          clear();
+          setBio(e.target.value);
+        }}
+      />
+      <p className="text-muted m-0 text-xs">
+        Só factos: formação, experiência, áreas em que trabalha.{" "}
+        {m.bookable
+          ? "No site aparece «Marcar com …», que abre a marcação online já com esta pessoa."
+          : "Não aparece «Marcar com …» porque não tem marcações online (Definições → Equipa)."}
+      </p>
       <SaveMessage msg={msg} />
       <TeamPhoto m={m} />
     </li>
