@@ -1,3 +1,4 @@
+import { ArticlesSection } from "@/components/site/SiteArticles";
 import type { Metadata } from "next";
 import {
   appLink,
@@ -28,6 +29,9 @@ export default async function PilatesPage() {
   const studio = data.photos.filter((p) => p.slug === "pilates");
   const scheduleTone =
     pilates?.for_whom || approach.length || studio.length ? "white" : "grey";
+  const pilatesFaqs = data.faqs.filter((f) => f.slug === "pilates");
+  const pilatesFaqTone: "white" | "grey" =
+    scheduleTone === "white" ? "grey" : "white";
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
       <ClinicJsonLd data={data} />
@@ -153,9 +157,17 @@ export default async function PilatesPage() {
           ) : null}
         </Section>
 
-        <FaqSection
-          faqs={data.faqs.filter((f) => f.slug === "pilates")}
-          tone={scheduleTone === "white" ? "grey" : "white"}
+        <FaqSection faqs={pilatesFaqs} tone={pilatesFaqTone} />
+        <ArticlesSection
+          articles={data.articles.filter((a) => a.disciplineSlug === "pilates")}
+          tone={
+            pilatesFaqs.length
+              ? pilatesFaqTone === "white"
+                ? "grey"
+                : "white"
+              : pilatesFaqTone
+          }
+          title="Conselhos sobre Pilates"
         />
       </main>
       <SiteFooter site={site} />

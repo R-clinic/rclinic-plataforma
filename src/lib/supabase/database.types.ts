@@ -3815,6 +3815,54 @@ export type Database = {
           },
         ];
       };
+      site_articles: {
+        Row: {
+          body: string;
+          created_at: string;
+          discipline_id: string | null;
+          id: string;
+          is_active: boolean;
+          published_on: string;
+          slug: string;
+          summary: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          published_on?: string;
+          slug?: string;
+          summary: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          published_on?: string;
+          slug?: string;
+          summary?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "site_articles_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       site_faqs: {
         Row: {
           answer: string;
@@ -6027,6 +6075,19 @@ export type Database = {
       set_working_hours: {
         Args: { p_hours: Json; p_staff_id: string };
         Returns: undefined;
+      };
+      site_articles: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          body: string;
+          discipline_name: string;
+          discipline_slug: string;
+          id: string;
+          published_on: string;
+          slug: string;
+          summary: string;
+          title: string;
+        }[];
       };
       site_callback_request: {
         Args: {

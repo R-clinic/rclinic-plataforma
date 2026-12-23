@@ -207,6 +207,7 @@ test("site público e área de cliente abrem sem erros", async ({ page }) => {
     "/privacidade",
     "/especialidades/fisioterapia",
     "/especialidades/psicologia",
+    "/conselhos",
     "/r/0123456789abcdef",
     "/inquerito/0123456789abcdef",
     "/pagina-que-nao-existe",

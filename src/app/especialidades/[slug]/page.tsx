@@ -1,3 +1,4 @@
+import { ArticlesSection } from "@/components/site/SiteArticles";
 import { CallbackCard } from "@/components/site/CallbackForm";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -71,6 +72,8 @@ export default async function SpecialtyPage({
   const approach = paragraphs(d.approach);
   const people = team.filter((t) => t.specialties.includes(d.name));
   const others = disciplines.filter((o) => o.id !== d.id && o.slug);
+  const ownFaqs = data.faqs.filter((f) => f.slug === slug);
+  const faqTone: "white" | "grey" = people.length ? "grey" : "white";
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
@@ -219,9 +222,16 @@ export default async function SpecialtyPage({
         </Section>
 
         <FaqSection
-          faqs={data.faqs.filter((f) => f.slug === slug)}
-          tone={people.length ? "grey" : "white"}
+          faqs={ownFaqs}
+          tone={faqTone}
           title={`Perguntas sobre ${d.name.toLowerCase()}`}
+        />
+        <ArticlesSection
+          articles={data.articles.filter((a) => a.disciplineSlug === slug)}
+          tone={
+            ownFaqs.length ? (faqTone === "grey" ? "white" : "grey") : faqTone
+          }
+          title={`Conselhos sobre ${d.name.toLowerCase()}`}
         />
       </main>
       <SiteFooter site={site} />

@@ -6,7 +6,12 @@
  */
 
 /** Páginas do site público. */
-export const SITE_PATHS = ["/", "/pilates", "/contactos"] as const;
+export const SITE_PATHS = [
+  "/",
+  "/pilates",
+  "/contactos",
+  "/conselhos",
+] as const;
 
 /** Páginas que servem nos dois endereços. */
 const SHARED_PATHS = [
@@ -21,13 +26,20 @@ const SHARED_PATHS = [
 /** Páginas das especialidades (/especialidades/fisioterapia…). */
 export const SPECIALTY_PREFIX = "/especialidades/";
 
+/** Artigos «Conselhos e novidades» (/conselhos/<endereço>). */
+export const ARTICLE_PREFIX = "/conselhos/";
+
 export function isSitePath(path: string): boolean {
   if ((SITE_PATHS as readonly string[]).includes(path)) return true;
-  // Uma página por especialidade: /especialidades/<endereço>, um só nível.
-  return (
-    path.startsWith(SPECIALTY_PREFIX) &&
-    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(path.slice(SPECIALTY_PREFIX.length))
-  );
+  // Uma página por especialidade (/especialidades/<endereço>) e por artigo
+  // (/conselhos/<endereço>), um só nível.
+  for (const prefix of [SPECIALTY_PREFIX, ARTICLE_PREFIX])
+    if (
+      path.startsWith(prefix) &&
+      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(path.slice(prefix.length))
+    )
+      return true;
+  return false;
 }
 
 /** Endereço da plataforma (de NEXT_PUBLIC_SITE_URL) e do site (o mesmo sem "agenda."). */

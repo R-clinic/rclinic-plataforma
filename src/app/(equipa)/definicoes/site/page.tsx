@@ -1,3 +1,5 @@
+import { SiteArticlesEditor } from "@/components/settings/SiteArticlesEditor";
+import { dateKeyOf } from "@/lib/time/lisbon";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { GoogleReviewsForm } from "@/components/settings/GoogleReviewsForm";
@@ -30,6 +32,7 @@ export default async function SiteSettingsPage() {
     { data: photos },
     { data: disciplines },
     { data: faqs },
+    { data: articles },
   ] = await Promise.all([
     supabase.from("site_settings").select("*").single(),
     supabase
@@ -59,6 +62,13 @@ export default async function SiteSettingsPage() {
       .select("id, question, answer, discipline_id, is_active")
       .order("sort")
       .order("created_at"),
+    supabase
+      .from("site_articles")
+      .select(
+        "id, slug, title, summary, body, discipline_id, published_on, is_active",
+      )
+      .order("published_on", { ascending: false })
+      .order("created_at", { ascending: false }),
   ]);
   const teamPhoto = new Map(
     (photos ?? [])
@@ -157,6 +167,36 @@ export default async function SiteSettingsPage() {
             isActive: f.is_active,
           }))}
           disciplines={disciplines ?? []}
+        />
+      </section>
+
+      <section
+        aria-labelledby="site-articles-title"
+        className="flex flex-col gap-4"
+      >
+        <h2 id="site-articles-title" className="text-xl font-semibold">
+          Conselhos e novidades
+        </h2>
+        <p className="text-muted text-sm">
+          Artigos curtos da equipa em /conselhos (e na página da especialidade
+          escolhida). Só informação geral e factual: sem promessas de
+          resultados, sem casos de clientes. O endereço sai do título e não muda
+          depois. Esconde-se o que já não se quer (nunca se apaga).
+        </p>
+        <SiteArticlesEditor
+          rows={(articles ?? []).map((a) => ({
+            id: a.id,
+            slug: a.slug,
+            title: a.title,
+            summary: a.summary,
+            body: a.body,
+            disciplineId: a.discipline_id ?? "",
+            publishedOn: a.published_on,
+            isActive: a.is_active,
+          }))}
+          disciplines={disciplines ?? []}
+          today={dateKeyOf(new Date())}
+          siteBase={site === "/" ? "" : site}
         />
       </section>
 

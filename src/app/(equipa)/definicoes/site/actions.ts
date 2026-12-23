@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { SITE_CACHE_TAG } from "@/lib/site/data";
+import { parseArticle, type ArticleInput } from "@/lib/site/articles";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/agenda/booking";
 import {
@@ -446,4 +447,43 @@ export async function moveFaq(input: {
   updateTag(SITE_CACHE_TAG);
   refresh();
   return { ok: true, message: "Ordem mudada." };
+}
+
+// --- Conselhos e novidades (artigos) -------------------------------------------------------
+
+/** Criar ou mudar um artigo (desligar em vez de apagar; o endereço não muda). */
+export async function saveArticle(input: {
+  id?: string;
+  values: ArticleInput;
+}): Promise<Result & { slug?: string }> {
+  if (input?.id !== undefined && !isUuid(input.id))
+    return { ok: false, message: "Pedido inválido." };
+  const parsed = parseArticle({
+    title: str(input?.values?.title),
+    summary: str(input?.values?.summary),
+    body: str(input?.values?.body),
+    disciplineId: str(input?.values?.disciplineId),
+    publishedOn: str(input?.values?.publishedOn),
+    isActive: input?.values?.isActive !== false,
+  });
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const q = input.id
+    ? supabase.from("site_articles").update(parsed.row).eq("id", input.id)
+    : supabase.from("site_articles").insert(parsed.row);
+  const { data, error } = await q.select("id, slug");
+  if (error)
+    return {
+      ok: false,
+      message:
+        error.code === "42501" ? NO_PERMISSION : "Não foi possível guardar.",
+    };
+  if (!data?.length) return { ok: false, message: NO_PERMISSION };
+  updateTag(SITE_CACHE_TAG);
+  refresh();
+  return {
+    ok: true,
+    slug: data[0].slug,
+    message: input.id ? "Guardado." : "Artigo guardado.",
+  };
 }
