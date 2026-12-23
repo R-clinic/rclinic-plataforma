@@ -325,7 +325,8 @@ export default async function ClientPage({
     moreNewBooking ||
     (canWaitlist && !waiting.length) ||
     moreManage ||
-    canAudit;
+    canAudit ||
+    perms.has("clients.export");
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -499,6 +500,16 @@ export default async function ClientPage({
                     >
                       Juntar fichas
                     </Link>
+                  ) : null}
+                  {perms.has("clients.export") ? (
+                    <a
+                      href={`/clientes/${id}/dados`}
+                      download
+                      data-testid="client-data-export"
+                      className={btnSecondary}
+                    >
+                      Exportar os dados deste cliente
+                    </a>
                   ) : null}
                   {canAudit ? (
                     <Link

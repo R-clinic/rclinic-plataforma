@@ -4741,6 +4741,7 @@ export type Database = {
           phone_e164: string;
         }[];
       };
+      client_data_export: { Args: { p_client: string }; Returns: Json };
       client_debts: {
         Args: { p_ids: string[] };
         Returns: {

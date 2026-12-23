@@ -549,5 +549,6 @@ Um pedido de cada vez:
       (`/caixa/fecho`), contar por notas e moedas, fundo de amanhã, corrigir = fechar outra vez, últimos 30 dias.
 - [x] 4. Venda a meio na Caixa: «Guardar para depois» na venda, lista «Vendas a meio» na Caixa (quem e quando),
       «Continuar» volta a montar a venda (o que entretanto foi pago ou desativado fica de fora); uma por cliente.
-- [ ] 6. Exportar os dados de um cliente (pedido de acesso/portabilidade).
+- [x] 6. Exportar os dados de um cliente: ficha → «Mais» → «Exportar os dados deste cliente» (JSON; sem notas internas
+      nem ficha clínica, dúvida 39).
 - (5, aviso de reposição do Pilates a acabar: recusado.)
