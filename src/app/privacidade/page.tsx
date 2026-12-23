@@ -32,6 +32,15 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">«Prefere que lhe liguemos?»</h2>
+        <p>
+          Se pedir no site que lhe liguemos, guardamos só o nome, o telemóvel e
+          a melhor altura, e usamo-los apenas para lhe ligar. Apagam-se 30 dias
+          depois de tratado o pedido (ou ao fim de 60 dias, se não o
+          conseguirmos contactar).
+        </p>
+      </section>
+      <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Onde ficam</h2>
         <p>
           Em servidores na União Europeia (Irlanda). O acesso é limitado à

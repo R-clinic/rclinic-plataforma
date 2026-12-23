@@ -64,6 +64,7 @@ export const REQUIRED_CRON_JOBS = [
   "faturas",
   "feriados",
   "mensagens",
+  "pedidos-contacto",
   "pilates-manutencao",
   "reservas-por-pagar",
 ];

@@ -8,6 +8,11 @@ import { loadToday } from "@/lib/agenda/today-data";
 import { loadFollowups } from "@/lib/agenda/no-show-data";
 import { getMyPermissions } from "@/lib/auth/permissions";
 import { FollowupList } from "@/components/agenda/FollowupList";
+import {
+  CallbackRequests,
+  type CallbackRow,
+} from "@/components/agenda/CallbackRequests";
+import { createClient } from "@/lib/supabase/server";
 import { formatEuros } from "@/lib/money";
 import { formatHour } from "@/lib/time/format";
 import { addDays, dateKeyOf, formatLongDate } from "@/lib/time/lisbon";
@@ -32,6 +37,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
   const [data, perms] = await Promise.all([loadToday(day), getMyPermissions()]);
   // Lista «Contactar»: só para quem marca para todos (a receção).
   const followups = perms.has("agenda.manage") ? await loadFollowups() : null;
+  const callbacks = perms.has("agenda.manage") ? await loadCallbacks() : [];
   const s = data.summary;
 
   return (
@@ -75,6 +81,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/hoje">) {
         <Tile label="Questionários por preencher" value={s.questionnaires} />
         <Tile label="Packs a acabar" value={s.packs} />
       </ul>
+
+      <CallbackRequests rows={callbacks} />
 
       {followups ? (
         <FollowupList rows={followups} canSeeClients={data.canSeeClients} />
@@ -287,4 +295,21 @@ function DayLink({
       {children}
     </Link>
   );
+}
+
+/** Pedidos «Ligamos-lhe» do site por tratar (só quem marca para todos). */
+async function loadCallbacks(): Promise<CallbackRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("callback_requests_open");
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    createdAt: r.created_at,
+    name: r.name,
+    phone: r.phone_e164,
+    preferred: (["morning", "afternoon"].includes(r.preferred)
+      ? r.preferred
+      : "any") as CallbackRow["preferred"],
+    discipline: r.discipline ?? null,
+    attempts: r.attempts,
+  }));
 }

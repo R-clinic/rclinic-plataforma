@@ -392,6 +392,70 @@ export type Database = {
         };
         Relationships: [];
       };
+      callback_requests: {
+        Row: {
+          attempts: number;
+          closed_at: string | null;
+          closed_by: string | null;
+          consent_at: string;
+          created_at: string;
+          discipline_id: string | null;
+          erased_at: string | null;
+          id: string;
+          name: string | null;
+          outcome: string | null;
+          phone_e164: string | null;
+          preferred: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          consent_at: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          erased_at?: string | null;
+          id?: string;
+          name?: string | null;
+          outcome?: string | null;
+          phone_e164?: string | null;
+          preferred?: string;
+          status?: string;
+        };
+        Update: {
+          attempts?: number;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          consent_at?: string;
+          created_at?: string;
+          discipline_id?: string | null;
+          erased_at?: string | null;
+          id?: string;
+          name?: string | null;
+          outcome?: string | null;
+          phone_e164?: string | null;
+          preferred?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "callback_requests_closed_by_fkey";
+            columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "callback_requests_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       campaigns: {
         Row: {
           audience: Database["public"]["Enums"]["campaign_audience"];
@@ -4739,6 +4803,22 @@ export type Database = {
       };
       calendar_feed_status: { Args: Record<PropertyKey, never>; Returns: Json };
       calendar_feed_token: { Args: { p_reset?: boolean }; Returns: Json };
+      callback_request_set: {
+        Args: { p_id: string; p_outcome: string };
+        Returns: undefined;
+      };
+      callback_requests_open: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          attempts: number;
+          created_at: string;
+          discipline: string;
+          id: string;
+          name: string;
+          phone_e164: string;
+          preferred: string;
+        }[];
+      };
       campaign_preview: {
         Args: {
           p_audience: Database["public"]["Enums"]["campaign_audience"];
@@ -5946,6 +6026,16 @@ export type Database = {
       };
       set_working_hours: {
         Args: { p_hours: Json; p_staff_id: string };
+        Returns: undefined;
+      };
+      site_callback_request: {
+        Args: {
+          p_consent: boolean;
+          p_name: string;
+          p_phone: string;
+          p_preferred: string;
+          p_slug: string;
+        };
         Returns: undefined;
       };
       site_closures: {
