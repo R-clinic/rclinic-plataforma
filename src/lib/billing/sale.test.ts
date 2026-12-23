@@ -10,6 +10,10 @@ import {
   withQty,
   saleTotal,
   serviceLine,
+  draftLines,
+  restoreDraft,
+  type SaleContext,
+  type SaleLine,
 } from "./sale";
 
 const appt = appointmentLine(
@@ -121,5 +125,69 @@ describe("produtos na venda", () => {
       false,
     );
     expect(buildCheckout([prod], "debt").ok).toBe(false);
+  });
+});
+
+describe("venda a meio", () => {
+  const ctx = {
+    client: {
+      id: "c",
+      name: "Ana",
+      nif: null,
+      invoice_nif: null,
+      has_email: false,
+    },
+    due: [
+      {
+        id: "a1",
+        starts_at: "2026-12-22T10:00:00Z",
+        status: "confirmed",
+        service: "Fisio",
+        due_cents: 4000,
+      },
+    ],
+    services: [
+      { id: "s1", name: "Massagem", discipline: "Fisio", price_cents: 3000 },
+    ],
+    packs: [],
+    products: [{ id: "p1", name: "Bola", price_cents: 1000, stock: 3 }],
+    debt_cents: 0,
+    invoicing: null,
+  } satisfies SaleContext;
+
+  it("guarda e volta a montar a venda, sem o que deixou de existir", () => {
+    const lines: SaleLine[] = [
+      appointmentLine(ctx.due[0], "22/12 10:00"),
+      withQty(productLine(ctx.products[0]), "2"),
+      { ...otherLine(), label: "Banda", amount: "5,00" },
+      {
+        key: "x",
+        kind: "pack",
+        id: "gone",
+        label: "Pack",
+        max: 100,
+        amount: "1,00",
+      },
+    ];
+    const saved = draftLines(lines);
+    expect(saved[1]).toEqual({
+      kind: "product",
+      id: "p1",
+      amount: "20,00",
+      qty: "2",
+    });
+    const back = restoreDraft(
+      JSON.parse(JSON.stringify(saved)),
+      ctx,
+      () => "agora",
+    );
+    expect(back.dropped).toBe(1);
+    expect(back.lines.map((l) => l.kind)).toEqual([
+      "appointment",
+      "product",
+      "other",
+    ]);
+    expect(saleTotal(back.lines)).toBe(4000 + 2000 + 500);
+    expect(restoreDraft("lixo", ctx, () => "").lines).toEqual([]);
   });
 });
