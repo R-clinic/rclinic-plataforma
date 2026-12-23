@@ -293,7 +293,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `site_team()` devolve `photo_id`. Visitantes: `site_photos()` e `site_photo_file(id)` (só à vista; pessoa ativa e
   mostrada no site) → rota `/fotos/<id>` (fora do `proxy.ts`, `Cache-Control` imutável); a equipa vê também as
   escondidas em `/definicoes/site/foto/<id>`. Componentes em `src/components/site/SitePhotos.tsx`. Nunca clientes.
-- **Perguntas frequentes, turmas e seguros no site** (2026-12-23, `20270210090000_site_faq_classes_insurers.sql`):
+- **Perguntas frequentes, turmas e seguros no site** (2026-12-23, `20270213090000_site_faq_classes_insurers.sql`):
   `site_faqs` (Definições → Site, `site.manage`; `discipline_id` vazio = página inicial, senão a página dessa especialidade e
   `/pilates`; desligar, nunca apagar; 4 propostas só factuais) → `site_faqs()` (anon), `<details>` + JSON-LD `FAQPage`
   (`faqJsonLd`). **Horário das turmas** em `/pilates` (`site_pilates_classes()`: turmas ativas, lugares livres = lotação −
