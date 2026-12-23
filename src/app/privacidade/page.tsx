@@ -41,6 +41,16 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Visitas ao site</h2>
+        <p>
+          Para contar as visitas não usamos cookies. Contamos só quantas vezes
+          cada página é vista e quantas vezes se carrega em «Marcar» ou no
+          telefone, por dia, com a origem geral (por exemplo, Google) e se é
+          telemóvel ou computador. Não guardamos o endereço IP nem nada que o
+          identifique.
+        </p>
+      </section>
+      <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Onde ficam</h2>
         <p>
           Em servidores na União Europeia (Irlanda). O acesso é limitado à

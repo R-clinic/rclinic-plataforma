@@ -1,3 +1,4 @@
+import { SiteBeacon } from "@/components/site/SiteBeacon";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { siteUrl } from "@/lib/supabase/env";
@@ -36,6 +37,7 @@ export function SiteHeader({
   const notice = closureNotice(closures);
   return (
     <>
+      <SiteBeacon />
       {notice ? (
         <p
           role="note"
