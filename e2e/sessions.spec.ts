@@ -34,6 +34,10 @@ test("equipa: sessão termina ao fechar o navegador e ao fim de 1 hora sem uso",
   context,
 }) => {
   user = await signInAsNewStaff(page, "admin");
+  // No telemóvel a agenda ainda muda o endereço (abre no dia) depois de entrar: esse pedido
+  // renovava a última atividade por cima da data falsa. Sair da página antes de a mudar.
+  await page.waitForLoadState("networkidle");
+  await page.goto("about:blank");
   const cookies = await context.cookies();
   const auth = cookies.filter((c) => c.name.startsWith("sb-"));
   expect(auth.length).toBeGreaterThan(0);

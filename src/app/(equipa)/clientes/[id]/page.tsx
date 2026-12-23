@@ -39,7 +39,7 @@ import {
   logClientView,
   type ClientAppointment,
 } from "@/lib/clients/queries";
-import { dateKeyOf } from "@/lib/time/lisbon";
+import { addDays, dateKeyOf } from "@/lib/time/lisbon";
 import { packAlertsByClient } from "@/lib/billing/pack-alerts";
 import {
   attendanceChip,
@@ -320,8 +320,12 @@ export default async function ClientPage({
     canManage &&
     !client.merged_into &&
     (client.is_active || perms.has("clients.merge"));
+  const canAudit = perms.has("audit.view");
   const moreItems =
-    moreNewBooking || (canWaitlist && !waiting.length) || moreManage;
+    moreNewBooking ||
+    (canWaitlist && !waiting.length) ||
+    moreManage ||
+    canAudit;
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -494,6 +498,15 @@ export default async function ClientPage({
                       className={btnSecondary}
                     >
                       Juntar fichas
+                    </Link>
+                  ) : null}
+                  {canAudit ? (
+                    <Link
+                      href={`/definicoes/auditoria?cliente=${id}&de=${addDays(today, -365)}`}
+                      data-testid="client-audit"
+                      className={btnSecondary}
+                    >
+                      Quem abriu ou mudou esta ficha
                     </Link>
                   ) : null}
                 </div>

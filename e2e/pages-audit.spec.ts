@@ -51,6 +51,7 @@ const STATIC = [
   "/definicoes/faturacao",
   "/definicoes/importar",
   "/definicoes/arranque",
+  "/definicoes/auditoria",
   "/definicoes/equipa",
   "/definicoes/equipa/nova",
   "/definicoes/exercicios",
