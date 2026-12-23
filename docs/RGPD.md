@@ -70,7 +70,8 @@ Rclinic (dados da empresa a preencher: denominação, NIF, morada, contacto RGPD
 
 ## Direitos dos titulares (a implementar)
 
-- Acesso / portabilidade: exportação dos dados do cliente pela receção (Fase 2).
+- Acesso / portabilidade: ficha do cliente → «Mais» → «Exportar os dados deste cliente» (ficheiro JSON; administrador e
+  gerente; registado). Sem notas internas nem ficha clínica até à resposta à dúvida 39.
 - Retificação: o cliente edita contactos no portal; a receção edita o resto.
 - Apagamento: só após os prazos legais de conservação (dúvida n.º 5); até lá, anonimização
   de contactos de marketing a pedido.

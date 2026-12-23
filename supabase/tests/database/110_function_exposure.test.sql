@@ -4,7 +4,7 @@
 --    recebe "sem permissão" ou nada.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(105);
+select plan(106);
 
 select results_eq(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -102,6 +102,7 @@ select throws_ok($$ select public.cash_closing_info(current_date) $$, '42501', n
 select throws_ok($$ select public.sale_draft_save(gen_random_uuid(), '[]') $$, '42501', null, 'sale_draft_save');
 select throws_ok($$ select public.sale_draft_close(gen_random_uuid(), 'done') $$, '42501', null, 'sale_draft_close');
 select is_empty($$ select * from public.sale_drafts_open() $$, 'sale_drafts_open vazio');
+select throws_ok($$ select public.client_data_export('c1100000-0000-0000-0000-000000000001') $$, '42501', null, 'client_data_export');
 select throws_ok($$ select public.pack_sell('c1100000-0000-0000-0000-000000000001', gen_random_uuid(), null) $$, '42501', null, 'pack_sell');
 select throws_ok($$ select public.payment_set_invoice(gen_random_uuid(), 'x', null, null) $$, '42501', null, 'payment_set_invoice');
 select throws_ok($$ select public.clinical_close_episode(gen_random_uuid(), 'discharge', null) $$, '42501', null, 'clinical_close_episode');
