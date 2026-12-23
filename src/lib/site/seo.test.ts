@@ -66,6 +66,23 @@ describe("dados para o Google", () => {
       addressCountry: "PT",
     });
   });
+  it("fotografias da página inicial entram como imagens da clínica", () => {
+    const j = clinicJsonLd(
+      {
+        site,
+        disciplines: [],
+        photos: [
+          { id: "a", slug: null },
+          { id: "b", slug: "fisioterapia" },
+        ],
+      },
+      "https://x.pt",
+    );
+    expect(j.image).toEqual([
+      "https://x.pt/fotos/a",
+      "https://x.pt/brand/partilha.png",
+    ]);
+  });
   it("o texto nunca fecha a etiqueta <script>", () => {
     expect(jsonLdText({ a: "</script><b>" })).not.toContain("<");
   });

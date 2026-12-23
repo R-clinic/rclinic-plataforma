@@ -9,7 +9,11 @@ export function ClinicJsonLd({ data }: { data: SiteData }) {
       // O texto é JSON com «<» escapado (jsonLdText): não pode fechar a etiqueta.
       dangerouslySetInnerHTML={{
         __html: jsonLdText(
-          clinicJsonLd({ site: data.site, disciplines: data.disciplines }),
+          clinicJsonLd({
+            site: data.site,
+            disciplines: data.disciplines,
+            photos: data.photos,
+          }),
         ),
       }}
     />

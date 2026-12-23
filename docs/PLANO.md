@@ -130,7 +130,11 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       na página inicial, «Marcar» já com a especialidade escolhida (também depois de entrar) e dados para o
       Google e o WhatsApp (morada/telefone em schema.org, imagem de partilha, mapa do site). Textos propostos
       por nós, à espera das notas do Rodrigo.
-- [ ] Melhorar o site, 2.º pedido: fotografias do espaço e da equipa.
+- [x] **Melhorar o site, 2.º pedido** (2026-12-23): fotografias do espaço (Definições → Site, até 12 à vista;
+      página inicial ou página de uma especialidade; a primeira da página inicial vai para o topo) e da equipa
+      (cartões «A equipa» e «Quem o acompanha», só com a autorização da pessoa registada, dúvida 40). Reduzidas
+      no navegador (1600 px, sem dados da câmara), guardadas na base de dados, `/fotos/<id>` em cache.
+- [ ] Fotografias verdadeiras (o Rodrigo carrega; sem clientes nas fotografias).
 - [ ] Melhorar o site, 3.º pedido: perguntas frequentes, horário das turmas de Pilates com lugares, seguros.
 
 ### Fase 3A — Pilates: regras (Rodrigo, 2026-11-27)

@@ -3714,6 +3714,96 @@ export type Database = {
         };
         Relationships: [];
       };
+      site_photos: {
+        Row: {
+          alt: string;
+          consent_at: string | null;
+          consent_by: string | null;
+          content: string;
+          created_at: string;
+          created_by: string | null;
+          discipline_id: string | null;
+          height: number;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          mime: string;
+          size_bytes: number;
+          sort: number;
+          staff_id: string | null;
+          updated_at: string;
+          width: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          alt: string;
+          consent_at?: string | null;
+          consent_by?: string | null;
+          content: string;
+          created_at?: string;
+          created_by?: string | null;
+          discipline_id?: string | null;
+          height: number;
+          id?: string;
+          is_active?: boolean;
+          kind: string;
+          mime?: string;
+          size_bytes: number;
+          sort?: number;
+          staff_id?: string | null;
+          updated_at?: string;
+          width: number;
+        };
+        Update: {
+          alt?: string;
+          consent_at?: string | null;
+          consent_by?: string | null;
+          content?: string;
+          created_at?: string;
+          created_by?: string | null;
+          discipline_id?: string | null;
+          height?: number;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          mime?: string;
+          size_bytes?: number;
+          sort?: number;
+          staff_id?: string | null;
+          updated_at?: string;
+          width?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "site_photos_consent_by_fkey";
+            columns: ["consent_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "site_photos_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "site_photos_discipline_id_fkey";
+            columns: ["discipline_id"];
+            isOneToOne: false;
+            referencedRelation: "disciplines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "site_photos_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       site_promotions: {
         Row: {
           body: string | null;
@@ -5768,10 +5858,28 @@ export type Database = {
           postal_code: string;
         }[];
       };
+      site_photo_file: {
+        Args: { p_id: string };
+        Returns: {
+          content: string;
+          mime: string;
+        }[];
+      };
+      site_photos: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          alt: string;
+          height: number;
+          id: string;
+          slug: string;
+          width: number;
+        }[];
+      };
       site_team: {
         Args: Record<PropertyKey, never>;
         Returns: {
           name: string;
+          photo_id: string;
           specialties: string[];
           title: string;
         }[];

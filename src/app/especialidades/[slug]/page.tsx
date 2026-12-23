@@ -9,6 +9,7 @@ import {
   SiteHeader,
 } from "@/components/site/SiteChrome";
 import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
+import { PhotoGallery, TeamCards } from "@/components/site/SitePhotos";
 import { loadSite, type SiteData } from "@/lib/site/data";
 import {
   bookingPath,
@@ -59,7 +60,8 @@ export default async function SpecialtyPage({
   if (slug === "pilates") redirect("/pilates");
   const { data, discipline: d } = await find(slug);
   if (!d) notFound();
-  const { site, team, disciplines } = data;
+  const { site, team, disciplines, photos } = data;
+  const ownPhotos = photos.filter((p) => p.slug === d.slug);
   const phone = formatPhonePt(site.phone);
   const intro = d.description ?? DISCIPLINE_TEXT[d.id] ?? null;
   const approach = paragraphs(d.approach);
@@ -146,6 +148,11 @@ export default async function SpecialtyPage({
                 </div>
               ) : null}
             </div>
+            <PhotoGallery photos={ownPhotos} />
+          </Section>
+        ) : ownPhotos.length ? (
+          <Section label={`${d.name}: o espaço`}>
+            <PhotoGallery photos={ownPhotos} />
           </Section>
         ) : null}
 
@@ -154,19 +161,7 @@ export default async function SpecialtyPage({
             <h2 className="text-brand m-0 text-3xl font-bold">
               Quem o acompanha
             </h2>
-            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 p-0">
-              {people.map((t) => (
-                <li
-                  key={t.name}
-                  className="shadow-card flex flex-col gap-1.5 rounded-[22px] bg-white p-5"
-                >
-                  <span className="text-brand text-lg font-bold">{t.name}</span>
-                  <span className="text-sm text-[#4a5b6b]">
-                    {t.title ?? t.specialties.join(", ")}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <TeamCards people={people} />
           </Section>
         ) : null}
 

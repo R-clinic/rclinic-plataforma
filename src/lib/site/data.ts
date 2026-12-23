@@ -33,7 +33,13 @@ export type SiteData = {
     body: string | null;
     endsOn: string | null;
   }[];
-  team: { name: string; title: string | null; specialties: string[] }[];
+  team: {
+    name: string;
+    title: string | null;
+    specialties: string[];
+    /** Fotografia da pessoa (se houver e estiver autorizada). */
+    photoId: string | null;
+  }[];
   disciplines: {
     id: string;
     name: string;
@@ -48,8 +54,18 @@ export type SiteData = {
   }[];
   /** «O que nos distingue» (Definições → Site). */
   highlights: { id: string; title: string; body: string }[];
+  /** Fotografias do espaço; slug = página da especialidade (null = página inicial). */
+  photos: SitePhoto[];
   /** Secção «O que dizem de nós» ligada (Definições → Site); as avaliações leem-se à parte. */
   googleReviews: boolean;
+};
+
+export type SitePhoto = {
+  id: string;
+  slug: string | null;
+  alt: string;
+  width: number;
+  height: number;
 };
 
 export async function loadSite(): Promise<SiteData> {
@@ -61,7 +77,7 @@ export async function loadSite(): Promise<SiteData> {
     return emptySite();
   }
   const supabase = createPublicClient();
-  const [info, promos, team, disciplines, reviews, highlights] =
+  const [info, promos, team, disciplines, reviews, highlights, photos] =
     await Promise.all([
       supabase.rpc("site_info"),
       supabase.rpc("site_current_promotions"),
@@ -69,11 +85,18 @@ export async function loadSite(): Promise<SiteData> {
       supabase.rpc("site_disciplines"),
       supabase.rpc("site_google_reviews"),
       supabase.rpc("site_highlights"),
+      supabase.rpc("site_photos"),
     ]);
   // Falha da base de dados: erro (mantém-se a versão anterior) em vez de guardar um site vazio.
-  const failed = [info, promos, team, disciplines, reviews, highlights].find(
-    (r) => r.error,
-  );
+  const failed = [
+    info,
+    promos,
+    team,
+    disciplines,
+    reviews,
+    highlights,
+    photos,
+  ].find((r) => r.error);
   if (failed?.error)
     throw new Error(
       `Erro ao ler o site: ${failed.error.code ?? ""} ${failed.error.message ?? ""}`,
@@ -104,9 +127,11 @@ export async function loadSite(): Promise<SiteData> {
       name: t.name,
       title: t.title,
       specialties: t.specialties ?? [],
+      photoId: t.photo_id ?? null,
     })),
     disciplines: disciplines.data ?? [],
     highlights: highlights.data ?? [],
+    photos: photos.data ?? [],
     googleReviews: typeof reviews.data === "string" && reviews.data !== "",
   };
 }
@@ -130,6 +155,7 @@ function emptySite(): SiteData {
     team: [],
     disciplines: [],
     highlights: [],
+    photos: [],
     googleReviews: false,
   };
 }
