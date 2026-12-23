@@ -9,6 +9,8 @@ import {
   SiteHeader,
 } from "@/components/site/SiteChrome";
 import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
+import { NextSlot } from "@/components/site/NextSlot";
+import { Suspense } from "react";
 import { PhotoGallery, ProfessionalCards } from "@/components/site/SitePhotos";
 import { loadSite, type SiteData } from "@/lib/site/data";
 import {
@@ -115,6 +117,9 @@ export default async function SpecialtyPage({
                 </a>
               ) : null}
             </div>
+            <Suspense fallback={null}>
+              <NextSlot slug={slug} href={appLink(bookingPath(slug))} />
+            </Suspense>
           </div>
         </section>
 

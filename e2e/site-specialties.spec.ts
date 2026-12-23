@@ -268,3 +268,14 @@ test("profissionais na página da especialidade e «Marcar com …»", async ({
   ).toHaveAttribute("aria-checked", "true");
   await ctx.close();
 });
+
+test("«Próxima vaga online» na página da especialidade", async ({ page }) => {
+  fx = await createPortalFixture();
+  await page.goto("/especialidades/fisioterapia");
+  const slot = page.getByTestId("next-slot");
+  await expect(slot).toContainText("Próxima vaga online:");
+  await expect(
+    slot.getByRole("link", { name: "Ver horas livres" }),
+  ).toHaveAttribute("href", /\/cliente\/marcar\?especialidade=fisioterapia$/);
+  // (Portal fechado = nada: testado na base de dados, 345_site_next_slot.)
+});

@@ -6021,6 +6021,7 @@ export type Database = {
           name: string;
         }[];
       };
+      site_next_slot: { Args: { p_slug: string }; Returns: string };
       site_photo_file: {
         Args: { p_id: string };
         Returns: {
