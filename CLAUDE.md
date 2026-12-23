@@ -301,7 +301,7 @@ docs/                plano, dúvidas legais, RGPD, migração, guias
   `src/lib/site/pilates-classes.ts`; guardar uma turma chama `updateTag(SITE_CACHE_TAG)` (os lugares atualizam com a cache,
   1 h). **Seguros**: `insurers.site_visible` («Mostrar no site» em Definições → Seguros, desligado) → `site_insurers()` e
   secção «Seguros e subsistemas» (só reembolso: sem acordos diretos). Componentes em `src/components/site/SiteExtras.tsx`.
-- **Aviso de encerramento no site** (2026-12-23, `20270214090000_site_closures.sql`): faixa no topo de todas as páginas do
+- **Aviso de encerramento no site** (2026-12-23, `20270215090000_site_closures.sql`): faixa no topo de todas as páginas do
   site (`SiteHeader closures`, `closure-notice`) com os dias fechados dos próximos 21 dias (`site_closures()`, anon: só o dia
   e se é feriado, **nunca o motivo**). Texto por extenso em `src/lib/site/closures.ts` (`closureNotice`: dias seguidos
   juntam-se, até 3 períodos; só datas, nada de «hoje»/«amanhã» por causa da cache). Fechar/reabrir um dia e «Fechar já os
