@@ -765,7 +765,7 @@ potenciais|inativos`, `letra=A`, `anos=1` = fazem anos este mês). Exportar (`/c
   `cash_closing_info(dia)` (também `reports.billing`): totais do dia, fundo sugerido (o que ficou no último fecho), fechos do
   dia e dos últimos 30 dias com «Mudou depois do fecho» (pagamentos em dinheiro registados/anulados depois). Contas e
   textos em `src/lib/billing/cash-closing.ts` (`sumDenominations` para contar notas e moedas no `CashClosingForm`).
-- **Venda a meio** (2026-12-23, `20270202090000_sale_drafts.sql`, `payments.manage`): «Guardar para depois» no `SaleDialog`
+- **Venda a meio** (2026-12-23, `20270211090000_sale_drafts.sql`, `payments.manage`): «Guardar para depois» no `SaleDialog`
   → `sale_draft_save(cliente, linhas, forma)` (uma aberta por cliente: guardar outra vez substitui; linhas como estavam
   escritas, `draftLines`, ≤ 20) em `sale_drafts`; nada de dinheiro muda. A Caixa mostra «Vendas a meio» (`SaleDrafts`,
   `sale_drafts_open()`), «Continuar» abre a venda já montada (`resumeDraft`, `restoreDraft` em `src/lib/billing/sale.ts`:
