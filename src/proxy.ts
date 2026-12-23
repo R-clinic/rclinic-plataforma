@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { isProtectedPath, LOGIN_PATH } from "@/lib/auth/routes";
 import { clean } from "@/lib/supabase/env";
 import { routeByHost } from "@/lib/site/hosts";
+import { BOOKING_COOKIE, bookingCookieValue } from "@/lib/site/booking-cookie";
 import {
   cookieOptionsFor,
   KIND_COOKIE,
@@ -95,7 +96,38 @@ export async function proxy(request: NextRequest) {
     if (!request.cookies.get(KIND_COOKIE))
       response.cookies.set(KIND_COOKIE, kind, markerCookieOptions(kind));
   }
+  rememberBooking(request, response, Boolean(data?.claims));
   return response;
+}
+
+/**
+ * «Marcar fisioterapia» no site → /cliente/marcar?especialidade=fisioterapia. Quem ainda
+ * não entrou passa pela entrada; a especialidade fica guardada 30 min neste navegador
+ * (só o endereço da especialidade, nada do cliente) para continuar depois de entrar.
+ * Já com sessão, abrir a página de marcar apaga-a (já lá chegou).
+ */
+function rememberBooking(
+  request: NextRequest,
+  response: NextResponse,
+  signedIn: boolean,
+) {
+  if (request.nextUrl.pathname !== "/cliente/marcar") return;
+  if (signedIn) {
+    if (request.cookies.get(BOOKING_COOKIE))
+      response.cookies.set(BOOKING_COOKIE, "", { path: "/cliente", maxAge: 0 });
+    return;
+  }
+  const slug = bookingCookieValue(
+    request.nextUrl.searchParams.get("especialidade"),
+  );
+  if (!slug) return;
+  response.cookies.set(BOOKING_COOKIE, slug, {
+    path: "/cliente",
+    maxAge: 30 * 60,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
 }
 
 function isClientLoginPage(path: string) {

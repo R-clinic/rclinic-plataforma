@@ -118,6 +118,7 @@ export function SiteFooter({ site }: { site: SiteInfo }) {
           className="flex flex-[1_1_200px] flex-col gap-2 text-[15px]"
         >
           <Link href="/#especialidades">Especialidades</Link>
+          <Link href="/#o-que-nos-distingue">O que nos distingue</Link>
           <Link href="/pilates">Pilates</Link>
           <Link href="/contactos">Contactos</Link>
           <a href={appLink("/cliente")}>Área de cliente</a>

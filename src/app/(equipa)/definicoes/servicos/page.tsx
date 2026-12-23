@@ -21,7 +21,7 @@ export default async function ServicesPage() {
   const { data: disciplines } = await supabase
     .from("disciplines")
     .select(
-      "id, name, short_label, description, is_active, clinical_restricted",
+      "id, name, short_label, description, site_slug, site_for_whom, site_approach, is_active, clinical_restricted",
     )
     .order("sort");
   const groups = [...new Set(services.map((s) => s.discipline))];
@@ -99,6 +99,9 @@ export default async function ServicesPage() {
           name: d.name,
           shortLabel: d.short_label,
           description: d.description ?? "",
+          slug: d.site_slug,
+          forWhom: d.site_for_whom ?? "",
+          approach: d.site_approach ?? "",
           isActive: d.is_active,
           restricted: d.clinical_restricted,
         }))}

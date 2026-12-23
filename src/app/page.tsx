@@ -7,23 +7,36 @@ import {
 } from "@/components/site/SiteChrome";
 import { GoogleReviews } from "@/components/site/GoogleReviews";
 import { loadSite } from "@/lib/site/data";
-import { DISCIPLINE_TEXT, formatPhonePt, promoUntil } from "@/lib/site/format";
+import { ClinicJsonLd } from "@/components/site/ClinicJsonLd";
+import {
+  DISCIPLINE_TEXT,
+  formatPhonePt,
+  promoUntil,
+  specialtyPath,
+} from "@/lib/site/format";
+import { pageMetadata } from "@/lib/site/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Rclinic — Fisioterapia e Pilates em Vagos",
   description:
     "Clínica de fisioterapia em Vagos, com Pilates, terapia da fala, psicologia e nutrição. Marcações online.",
-};
+  path: "/",
+});
 
 const card = "flex flex-col gap-2.5 rounded-[22px] bg-white p-6 shadow-card";
 
 export default async function HomePage() {
-  const { site, promotions, team, disciplines, googleReviews } =
-    await loadSite();
+  const data = await loadSite();
+  const { site, promotions, team, disciplines, highlights, googleReviews } =
+    data;
   const phone = formatPhonePt(site.phone);
+  // Secções alternam branco / cinzento pela ordem em que aparecem.
+  let n = 0;
+  const tone = (): "white" | "grey" => (n++ % 2 === 0 ? "white" : "grey");
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white">
+      <ClinicJsonLd data={data} />
       <SiteHeader current="inicio" />
       <main className="flex flex-1 flex-col">
         <section className="relative w-full overflow-hidden bg-[#f4f3ef]">
@@ -89,7 +102,7 @@ export default async function HomePage() {
         </section>
 
         {promotions.length ? (
-          <Section label="Novidades e promoções">
+          <Section label="Novidades e promoções" tone={tone()}>
             <h2 className="text-brand m-0 text-3xl font-bold">
               Novidades e promoções
             </h2>
@@ -118,11 +131,7 @@ export default async function HomePage() {
           </Section>
         ) : null}
 
-        <Section
-          id="especialidades"
-          label="Especialidades"
-          tone={promotions.length ? "grey" : "white"}
-        >
+        <Section id="especialidades" label="Especialidades" tone={tone()}>
           <div className="flex flex-col gap-2.5">
             <h2 className="text-brand m-0 text-4xl font-bold">
               Especialidades
@@ -146,8 +155,12 @@ export default async function HomePage() {
                     {d.description ?? DISCIPLINE_TEXT[d.id]}
                   </p>
                 ) : null}
-                {d.id === "pilates" ? (
-                  <a href="/pilates" className="mt-auto text-[15px] font-bold">
+                {d.slug ? (
+                  <a
+                    href={specialtyPath(d.slug)}
+                    className="mt-auto pt-1 text-[15px] font-bold"
+                    aria-label={`Saber mais sobre ${d.name}`}
+                  >
                     Saber mais
                   </a>
                 ) : null}
@@ -156,7 +169,45 @@ export default async function HomePage() {
           </ul>
         </Section>
 
-        <Section tone="grey" label="O nosso espaço">
+        {highlights.length ? (
+          <Section
+            id="o-que-nos-distingue"
+            tone={tone()}
+            label="O que nos distingue"
+          >
+            <div className="flex flex-col gap-2.5">
+              <h2 className="text-brand m-0 text-4xl font-bold">
+                O que nos distingue
+              </h2>
+              <p className="m-0 max-w-[640px] text-lg text-[#4a5b6b]">
+                A forma como trabalhamos, em todas as especialidades.
+              </p>
+            </div>
+            <ul
+              data-testid="site-highlights"
+              className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5 p-0"
+            >
+              {highlights.map((h, i) => (
+                <li key={h.id} className={card}>
+                  <span
+                    aria-hidden="true"
+                    className="text-[28px] leading-none font-bold text-[#c89d56]"
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="text-brand m-0 text-[20px] font-bold">
+                    {h.title}
+                  </h3>
+                  <p className="m-0 text-[15px] leading-relaxed whitespace-pre-line text-[#33475a]">
+                    {h.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+
+        <Section tone={tone()} label="O nosso espaço">
           <h2 className="text-brand m-0 text-4xl font-bold">O nosso espaço</h2>
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-5 p-0">
             {[
@@ -178,7 +229,7 @@ export default async function HomePage() {
           </ul>
         </Section>
 
-        <Section label="Marcar é simples">
+        <Section label="Marcar é simples" tone={tone()}>
           <h2 className="text-brand m-0 text-4xl font-bold">
             Marcar é simples
           </h2>

@@ -23,7 +23,28 @@ describe("parseDiscipline", () => {
       name: "Osteopatia",
       short_label: "OSTEO",
       description: null,
+      site_for_whom: null,
+      site_approach: null,
     });
+  });
+  it("textos da página: arrumados e com limite", () => {
+    const r = parseDiscipline({
+      name: "Osteopatia",
+      shortLabel: "OSTEO",
+      description: "",
+      forWhom: "  Dores  ",
+      approach: "Primeiro.  \r\n\r\n\r\n\r\n  Depois.",
+    });
+    expect(r.ok && r.row.site_for_whom).toBe("Dores");
+    expect(r.ok && r.row.site_approach).toBe("Primeiro.\n\nDepois.");
+    expect(
+      parseDiscipline({
+        name: "Osteopatia",
+        shortLabel: "OSTEO",
+        description: "",
+        approach: "x".repeat(2001),
+      }).ok,
+    ).toBe(false);
   });
   it("etiqueta inválida", () => {
     expect(
