@@ -32,7 +32,7 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
 - [ ] Supabase de produção (Pro) — mais tarde, antes de dados reais.
 - [x] Vercel ligado ao GitHub: https://rclinic-plataforma.vercel.app
 - [ ] Abrir no telemóvel e "Adicionar ao ecrã principal" (confirmação do Rodrigo).
-- [ ] Restauro de uma cópia de segurança testado.
+- [ ] Restauro de uma cópia de segurança testado (passos em `docs/GUIA-CONTAS.md` §6, verificação `supabase/restore-check.sql`; precisa do Supabase Pro).
 - [ ] Decisão escrita do programa de faturação (Vendus / InvoiceXpress / Moloni), validada
       com o contabilista. Comparação pronta: `docs/FATURACAO.md`.
 
@@ -183,6 +183,9 @@ Decisões técnicas e convenções: ver `CLAUDE.md`.
       100 (acessibilidade) no site, entrada, agenda, Pilates e definições.
 - [ ] Antes de dados reais: planos Pro (cópias de segurança, proteção de palavras-passe divulgadas),
       emails em PT (Brevo), 2.º fator, alertas de erros (feitos a 2026-12-22 sem fornecedor novo: Definições → Pronto para arrancar?).
+- [ ] Antes de dados reais (revisão de 2026-12-30, opinião de um programador): repositório do GitHub **privado**,
+      2FA e códigos de recuperação no GitHub, Supabase e Vercel, segundo dono na Supabase, AIPD validada pelo jurista.
+      Nos minutos de testes: no `main`, o conteúdo igual a um ramo já testado não repete os testes pesados.
 
 ### Comparação com o Zappy (gravação do Rodrigo, 2026-11-27)
 

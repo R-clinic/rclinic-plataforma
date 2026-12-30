@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # para ver se o mesmo conteúdo já passou num ramo (poupa minutos no main)
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      heavy: ${{ steps.reuse.outputs.heavy }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,6 +53,31 @@ jobs:
             echo "Só mudaram documentos: os testes pesados não correm."
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: No main, o mesmo conteúdo já passou num ramo? (então não se repetem os testes pesados)
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.diff.outputs.code }}
+        run: |
+          # Ao juntar um pedido atualizado, o main fica exatamente igual ao ramo que já foi testado
+          # (mesma "árvore" de ficheiros). Nesse caso os testes no navegador e da base de dados
+          # não voltam a correr: os minutos do GitHub em repositórios privados são pagos.
+          # Se o conteúdo for diferente (ex.: outro pedido entrou entretanto), corre tudo.
+          heavy="$CODE"
+          if [ "$CODE" = "true" ] && [ "$GITHUB_REF_NAME" = "main" ] && [ "${{ github.event_name }}" = "push" ]; then
+            tree=$(git rev-parse 'HEAD^{tree}')
+            shas=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&event=push&per_page=30" \
+              --jq '.workflow_runs[] | select(.head_branch != "main") | .head_sha' || true)
+            for sha in $shas; do
+              t=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq '.tree.sha' 2>/dev/null || true)
+              if [ "$t" = "$tree" ]; then
+                echo "O conteúdo é igual ao de $sha, que já passou em todos os testes."
+                heavy=false
+                break
+              fi
+            done
+          fi
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
 
   secrets:
     name: Sem segredos no código
@@ -85,7 +112,7 @@ jobs:
   e2e:
     name: Testes no navegador (Playwright)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -119,7 +146,7 @@ jobs:
   database:
     name: Base de dados (migrações + testes RLS)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
