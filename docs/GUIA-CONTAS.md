@@ -106,6 +106,19 @@ Os restantes membros da equipa vais convidá-los tu, a partir da app (Fase 1, pa
 - **Supabase:** organização `Rclinic` → plano **Pro** → novo projeto `rclinic-prod`
   (Irlanda); assinar o **DPA**; confirmar **Database → Backups** (cópias diárias) e fazer
   um teste de restauro com o Claude; ambiente `production` no GitHub (secção 3).
+- **Ensaio de restauro** (logo a seguir a criar o `rclinic-prod`, **antes** de lá entrar qualquer
+  dado real, para que restaurar por cima não estrague nada):
+  1. Aplicar as migrações e criar um ou dois dados fictícios (um cliente, uma marcação).
+  2. Esperar pela primeira cópia diária (Database → Backups mostra a data).
+  3. No SQL Editor correr `supabase/restore-check.sql` e exportar o resultado (CSV).
+  4. Criar mais um dado fictício (para se ver que desaparece) e restaurar a cópia
+     (Database → Backups → Restore; se houver «Restore to a new project», usar esse).
+  5. Correr outra vez `supabase/restore-check.sql`: as linhas têm de bater com o passo 3, o dado do
+     passo 4 tem de ter desaparecido e «Tabelas sem proteção» tem de dar 0. Abrir a app e entrar.
+  6. Anotar a data e quanto tempo demorou em Definições → «Pronto para arrancar?» (Ensaio: recuperar
+     uma cópia de segurança) e no `docs/PLANO.md` (Fase 0).
+- **Cópia fora da Supabase** (recomendado depois do arranque): uma vez por mês, descarregar a cópia
+  (Database → Backups → Download) para um disco cifrado guardado na clínica.
 - **Vercel:** passar a **Pro** (uso comercial) e aceitar o **DPA**.
 - Anotar tudo em `docs/RGPD.md`.
 
